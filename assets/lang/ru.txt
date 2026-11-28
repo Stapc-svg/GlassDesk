@@ -530,3 +530,5 @@ Large	Большой
 Custom size	Свой размер
 Now	Сейчас
 No more events today	Сегодня больше нет событий
+Small, Medium and Large	Маленький, средний и большой
+Right-click a widget or a fence and pick a size, like widgets on an iPhone.	Правый щелчок по виджету или панели — выберите размер, как у виджетов iPhone.

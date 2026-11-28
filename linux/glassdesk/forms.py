@@ -750,14 +750,18 @@ class Launcher(GlassForm):
 
 # ================================================================ welcome screen
 class WelcomeWindow(GlassForm):
-    TIPS = [("Liquid glass", "Glass that really bends light, like Apple's. Settings → Appearance → Glass style."),
-            ("Clipboard widget", "The last things you copied; click one to copy it again. Kept in memory only."),
-            ("Quick search", "Press Ctrl + Alt + F to find and open anything on your desktop."),
-            ("New weather and clock", "Drawn skies, photo clock backgrounds, a vinyl music widget and smooth fades.")]
-    ICONS = (4, 3, 2, 1)   # drop, color dots, magnifier, clock
+    TIPS = [("drop", "Liquid glass", "Glass that really bends light, like Apple's. Settings → Appearance → Glass style."),
+            ("sizes", "Small, Medium and Large", "Right-click a widget or a fence and pick a size, like widgets on an iPhone."),
+            ("search", "Quick search", "Press Ctrl + Alt + F to find and open anything on your desktop."),
+            ("sliders", "Quick settings", "Volume, brightness, Wi-Fi, Bluetooth and dark mode right on the desktop.")]
 
-    def __init__(self, app):
-        super().__init__(app, int(640 * app.theme.base_scale), int(500 * app.theme.base_scale), "Welcome to GlassDesk 2.0")
+    def __init__(self, app, head=None, sub=None, tips=None, ok="Get started"):
+        self.tips = tips or self.TIPS
+        self.head = head or "Welcome to GlassDesk " + ".".join(core.VERSION.split(".")[:2])
+        self.sub = sub or "A few things to try first."
+        self.ok = ok
+        rows = max(2, (len(self.tips) + 1) // 2)
+        super().__init__(app, int(640 * app.theme.base_scale), int((500 + (rows - 2) * 120) * app.theme.base_scale), self.head)
         self.set_keep_above(True)
         # the intro: logo pops in, title slides in, the four cards rise one after another
         self.t0 = None
@@ -806,8 +810,8 @@ class WelcomeWindow(GlassForm):
         cr.save()
         cr.translate((1 - tin) * self.s(40), 0)
         cr.push_group()
-        text(cr, "Welcome to GlassDesk 2.0", tx, ly - self.s(2), self.W - tx - self.s(60), size=self.s(21), bold=True, color=tc)
-        text(cr, "Here's what's new — all made from your ideas.", tx, ly + self.s(38), self.W - tx - self.s(40), size=self.s(11), color=sc)
+        text(cr, self.head, tx, ly - self.s(2), self.W - tx - self.s(60), size=self.s(21), bold=True, color=tc)
+        text(cr, self.sub, tx, ly + self.s(38), self.W - tx - self.s(40), size=self.s(11), color=sc)
         cr.pop_group_to_source()
         cr.paint_with_alpha(max(0, min(1, tin)))
         cr.restore()
@@ -817,8 +821,9 @@ class WelcomeWindow(GlassForm):
         gap = self.s(14)
         top = ly + ls + self.s(30)
         tw = (self.W - 2 * pad - gap) / 2
-        th = (by - self.s(26) - top - gap) / 2
-        for i, (title, desc) in enumerate(self.TIPS):
+        rows = max(2, (len(self.tips) + 1) // 2)
+        th = (by - self.s(26) - top - gap * (rows - 1)) / rows
+        for i, (icon, title, desc) in enumerate(self.tips):
             x, y = pad + (i % 2) * (tw + gap), top + (i // 2) * (th + gap)
             ci = self.step(0.35 + i * 0.12, 0.6)
             if ci <= 0.001:
@@ -830,22 +835,25 @@ class WelcomeWindow(GlassForm):
             d = self.s(40)
             ix, iy = x + self.s(16), y + self.s(16)
             self.accent_fill(cr, ix, iy, d, d, self.s(11))
-            self.tip_icon(cr, self.ICONS[i], ix, iy, d)
+            self.tip_icon(cr, icon, ix, iy, d)
             text(cr, title, ix + d + self.s(14), y + self.s(14), tw - d - self.s(44), size=self.s(11.4), bold=True, color=tc)
             text(cr, desc, ix + d + self.s(14), y + self.s(37), tw - d - self.s(46), size=self.s(9.4), color=sc, wrap=True, lines=3)
             cr.restore()
         text(cr, "GlassDesk " + core.VERSION, pad, by, self.s(200), size=self.s(9), color=sc, h=bh, valign="middle")
         sw = self.s(150)
-        self.accent_button(cr, self.W - pad - sw, by, sw, bh, "Get started", self.finish)
+        self.accent_button(cr, self.W - pad - sw, by, sw, bh, self.ok, self.finish)
         ow = self.s(140)
         self.plain_button(cr, self.W - pad - sw - self.s(12) - ow, by, ow, bh, "Open Settings",
                           lambda: (self.finish(), self.app.show_settings()))
 
-    def tip_icon(self, cr, i, x, y, d):
+    def tip_icon(self, cr, icon, x, y, d):
         cx, cy, s = x + d / 2, y + d / 2, d * 0.24
         cr.set_source_rgba(1, 1, 1, 1)
         cr.set_line_width(self.s(2))
         cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        i = {"drop": 4, "fences": 0, "clock": 1, "search": 2, "dots": 3}.get(icon, 5)
+        if i == 5:
+            return self.more_icon(cr, icon, cx, cy, s)
         if i == 4:   # liquid glass: a drop
             cr.move_to(cx, cy - s * 1.25)
             cr.curve_to(cx + s * 0.35, cy - s * 0.6, cx + s, cy - s * 0.1, cx + s, cy + s * 0.35)
@@ -868,11 +876,83 @@ class WelcomeWindow(GlassForm):
                 cr.arc(cx + ox * s, cy + oy * s, s * 0.52, 0, 2 * math.pi)
                 cr.fill()
 
+    def more_icon(self, cr, icon, cx, cy, s):
+        """Icons for the cards of newer versions."""
+        if icon in ("peek", "hide"):      # an eye (with a line through it)
+            cr.move_to(cx - s * 1.2, cy)
+            cr.curve_to(cx - s * 0.6, cy - s * 0.9, cx + s * 0.6, cy - s * 0.9, cx + s * 1.2, cy)
+            cr.curve_to(cx + s * 0.6, cy + s * 0.9, cx - s * 0.6, cy + s * 0.9, cx - s * 1.2, cy)
+            cr.stroke()
+            cr.arc(cx, cy, s * 0.35, 0, 2 * math.pi); cr.fill()
+            if icon == "hide":
+                cr.move_to(cx - s, cy + s); cr.line_to(cx + s, cy - s); cr.stroke()
+        elif icon == "sliders":
+            for yy, kx in ((-0.45, 0.45), (0.55, -0.4)):
+                cr.move_to(cx - s, cy + yy * s); cr.line_to(cx + s, cy + yy * s); cr.stroke()
+                cr.arc(cx + kx * s, cy + yy * s, s * 0.33, 0, 2 * math.pi); cr.fill()
+        elif icon == "game":
+            rounded(cr, cx - s * 1.2, cy - s * 0.6, s * 2.4, s * 1.3, s * 0.6); cr.stroke()
+            cr.move_to(cx - s * 0.75, cy); cr.line_to(cx - s * 0.25, cy); cr.move_to(cx - s * 0.5, cy - s * 0.25); cr.line_to(cx - s * 0.5, cy + s * 0.25); cr.stroke()
+            cr.arc(cx + s * 0.5, cy - s * 0.1, s * 0.15, 0, 2 * math.pi); cr.fill()
+            cr.arc(cx + s * 0.8, cy + s * 0.17, s * 0.15, 0, 2 * math.pi); cr.fill()
+        elif icon == "broom":             # a sparkle
+            pts = [(0, -1.1), (0.28, -0.28), (1.1, 0), (0.28, 0.28), (0, 1.1), (-0.28, 0.28), (-1.1, 0), (-0.28, -0.28)]
+            cr.move_to(cx + pts[0][0] * s, cy + pts[0][1] * s)
+            for px, py in pts[1:]:
+                cr.line_to(cx + px * s, cy + py * s)
+            cr.close_path(); cr.fill()
+        elif icon == "sizes":             # three squares: small, medium, large
+            rounded(cr, cx - s * 1.15, cy + s * 0.25, s * 0.7, s * 0.7, 2); cr.stroke()
+            rounded(cr, cx - s * 0.25, cy - s * 1.0, s * 1.4, s * 0.7, 2); cr.stroke()
+            rounded(cr, cx - s * 0.25, cy - s * 0.05, s * 1.4, s * 1.0, 2); cr.stroke()
+        elif icon == "vinyl":
+            cr.arc(cx, cy, s, 0, 2 * math.pi); cr.stroke()
+            cr.arc(cx, cy, s * 0.3, 0, 2 * math.pi); cr.fill()
+        elif icon == "photo":
+            rounded(cr, cx - s * 1.1, cy - s * 0.85, s * 2.2, s * 1.7, 3); cr.stroke()
+            cr.move_to(cx - s * 0.9, cy + s * 0.6); cr.line_to(cx - s * 0.2, cy - s * 0.1); cr.line_to(cx + s * 0.3, cy + s * 0.35); cr.line_to(cx + s * 0.9, cy - s * 0.2); cr.stroke()
+        elif icon == "roll":
+            rounded(cr, cx - s * 1.1, cy + s * 0.4, s * 2.2, s * 0.6, 3); cr.stroke()
+            cr.move_to(cx, cy + s * 0.1); cr.line_to(cx, cy - s * 1.1); cr.move_to(cx - s * 0.45, cy - s * 0.65); cr.line_to(cx, cy - s * 1.1); cr.line_to(cx + s * 0.45, cy - s * 0.65); cr.stroke()
+        else:
+            cr.arc(cx, cy, s * 0.5, 0, 2 * math.pi); cr.fill()
+
     def on_key(self, e):
         if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self.finish()
             return True
         return False
+
+
+# what's new in each version, newest first: (version, [(icon, title, text)])
+WHATS_NEW = [
+    ((2, 2, 1), [("sizes", "Small, Medium and Large", "Right-click a widget or a fence and pick a size, like widgets on an iPhone.")]),
+    ((2, 2, 0), [("hide", "Double-click to hide all", "Double-click an empty spot on the desktop for a clean wallpaper. Again to undo."),
+                 ("peek", "Peek at your desktop", "Ctrl + Alt + Space brings your fences and widgets over your apps. Esc puts them back."),
+                 ("sliders", "Quick settings widget", "Volume, brightness, Wi-Fi, Bluetooth and dark mode, right on the desktop."),
+                 ("game", "Game stats widget", "GPU load, graphics memory, temperatures and CPU. Turn it on in Settings › Widgets."),
+                 ("broom", "Smart cleanup", "GlassDesk menu › Tidy up old files. Nothing moves until you press Tidy.")]),
+    ((2, 1, 0), [("search", "Quick search in liquid glass", "Every app sits on its own little glass tile (Ctrl + Alt + F)."),
+                 ("vinyl", "The real album cover", "The music widget shows the cover of what's playing."),
+                 ("photo", "Your own clock photos", "Clock background › My photos. A new picture every 30 minutes."),
+                 ("roll", "Roll up widgets", "Right-click a widget › Roll up to shrink it to a small bar.")]),
+]
+
+
+def whats_new_since(old, new):
+    """The cards for an update from version old to version new (at most 6)."""
+    tips = [t for v, ts in WHATS_NEW if old < v <= new for t in ts]
+    if len(tips) > 6:
+        rest = ", ".join(t[1] for t in tips[5:])
+        tips = tips[:5] + [("star", "And also", rest)]
+    return tips
+
+
+def parse_version(v):
+    try:
+        return tuple(int(p) for p in str(v).split(".")[:3]) + (0,) * (3 - len(str(v).split(".")[:3]))
+    except Exception:
+        return None
 
 
 # ================================================================ organize desktop

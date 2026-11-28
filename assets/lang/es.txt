@@ -530,3 +530,5 @@ Large	Grande
 Custom size	Tamaño personalizado
 Now	Ahora
 No more events today	No hay más eventos hoy
+Small, Medium and Large	Pequeño, mediano y grande
+Right-click a widget or a fence and pick a size, like widgets on an iPhone.	Clic derecho en un widget o una cerca y elige un tamaño, como los widgets del iPhone.

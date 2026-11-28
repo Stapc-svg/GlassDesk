@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1
+
+- **Small, Medium and Large widgets, like on an iPhone.** Right-click a widget and pick a size. Weather, Calendar and Clock get their own layout for each size: Small shows the basics, Medium adds the next hours or the month, Large shows everything. Other widgets get smaller or bigger. Fences get the same three sizes from their right-click menu: Small (2 × 2 icons), Medium (4 × 2) and Large (4 × 4).
+- **Proper Windows file details.** GlassDesk.exe now shows its real version, publisher and copyright in Properties › Details, and has a standard Windows app manifest. Missing details made a few antivirus scanners suspicious of it.
+- **Every release is scanned on VirusTotal**, and the result is added to the release notes.
+- **Linux gets 2.2:** double-click to hide everything, peek (Ctrl + Alt + Space), the Quick settings and Game stats widgets, smart cleanup, what's new after updates, and Small / Medium / Large widgets and fences.
+
 ## 2.2.0
 
 - **Double-click to hide everything.** Double-click an empty spot on the desktop and every fence, widget and desktop icon fades away, for a clean wallpaper in screenshots or video calls. Double-click again to bring it all back. (Settings › General › Behavior.)
@@ -8,7 +15,6 @@
 - **Game stats widget.** Graphics card load (any NVIDIA, AMD or Intel GPU, the same numbers as Task Manager), graphics memory, CPU, a load graph, and the PC's temperature. NVIDIA cards also show GPU temperature and fan speed. Off by default: turn it on in Settings › Widgets.
 - **What's new after every update.** When GlassDesk updates, people who already used it see a window with what's new since the version they had. New users get the welcome screen instead. Settings › About › What's new shows it again.
 - **Important updates pop up.** GlassDesk now looks for updates three times a day. If a release's title says "important update", its window opens straight away instead of a quiet notification, and it can't be skipped.
-- **Small, Medium and Large widgets, like on an iPhone.** Right-click a widget and pick a size. Weather, Calendar and Clock get their own layout for each size: Small shows the basics, Medium adds the next hours or the month, Large shows everything. Other widgets get smaller or bigger. Fences get the same three sizes from their right-click menu: Small (2 × 2 icons), Medium (4 × 2) and Large (4 × 4).
 - **Smart cleanup — only when you say yes.** GlassDesk can find old screenshots, installers you downloaded weeks ago, desktop files you haven't opened in two months and huge old downloads. Nothing moves until you look at the list and press **Tidy**. Files go to plain folders (Old screenshots, Old installers, Old desktop files), big files to the Recycle Bin, and **Undo** puts everything back. Tray menu › Tidy up old files…, or turn on a weekly reminder in Settings › Organizer › Smart cleanup.
 
 ## 2.1.1

@@ -45,6 +45,10 @@ class GlassDeskApp(Gtk.Application):
         self.live_groups = {}
         self._drop_target = None
         self._css = None
+        self.peeking = False
+        self._shade = None
+        self.dbl = None
+        self._clean_icons = False
 
     # ------------------------------------------------------------ command line
     def do_command_line(self, cmd):
@@ -100,6 +104,11 @@ class GlassDeskApp(Gtk.Application):
             if grp:
                 self.settings["groups"] = [grp.split(",")]
             self.settings["show_photos"] = bool(os.environ.get("GLASSDESK_SAMPLE_PHOTO"))
+            self.settings["show_game"] = os.environ.get("GLASSDESK_PREVIEW_GAME") != "0"
+            for part in (os.environ.get("GLASSDESK_PREVIEW_SIZES") or "").split(","):
+                if ":" in part:
+                    k, v = part.split(":", 1)
+                    self.settings["wsizes"]["w:" + k] = v
         self.switch_display_layout()
         self.pick_wallpaper_accent()
         self.theme = Theme(self.settings)
@@ -123,11 +132,24 @@ class GlassDeskApp(Gtk.Application):
             self.settings["_first_run_done"] = True
             core.set_autostart(self.settings["start_at_login"])
             self.settings.save()
-        # the welcome screen shows once ever, and stays gone after updates
-        if not str(self.settings.get("_welcome_shown") or "").startswith("2."):   # first run, and once more for 2.0
+        # the welcome screen shows once ever; after an update, people who already used GlassDesk see what's new
+        from .forms import parse_version
+        shown = str(self.settings.get("_welcome_shown") or "")
+        prev = parse_version(self.settings.get("last_version") or shown or "")
+        self.settings["last_version"] = core.VERSION
+        if not shown.startswith("2."):   # first run, and once more for 2.0
             self.settings["_welcome_shown"] = core.VERSION
-            self.settings.save()
             GLib.timeout_add(1200, lambda: (self.show_welcome(), False)[1])
+        elif prev and prev < parse_version(core.VERSION):
+            GLib.timeout_add(1200, lambda: (self.show_whats_new(prev), False)[1])
+        self.settings.save()
+        # double-click the desktop to hide everything (X11), and the weekly cleanup reminder
+        from .tricks import DoubleClick
+        self.dbl = DoubleClick(self)
+        self.dbl.set_enabled(self.settings.get("double_click_hide", True))
+        from . import cleanup
+        GLib.timeout_add_seconds(90, lambda: (cleanup.remind(self), False)[1])
+        GLib.timeout_add_seconds(6 * 3600, lambda: (cleanup.remind(self), True)[1])
         if self.settings["hide_desktop_icons"]:
             core.set_desktop_icons_hidden(True)
         GLib.timeout_add_seconds(15, self._check_wallpaper)
@@ -252,7 +274,15 @@ class GlassDeskApp(Gtk.Application):
         # widgets: columns from the right
         order = ["show_clock", "show_system", "show_calendar", "show_weather", "show_music", "show_day", "show_github", "show_focus",
                  "show_network", "show_todo", "show_clip", "show_notes", "show_quote", "show_countdown", "show_photos"]
-        x, y, colw = wa.x + wa.width - gap, wa.y + gap, 0
+        order += [k for k in self.widgets if k not in order]   # newer widgets (Quick settings, Game stats...) too
+        # first the ones you already placed, then the rest go into free space, in columns from the right
+        taken = []
+        for f in self.fences.values():
+            if f.get_visible() or f.wanted:
+                fx, fy = f.panel_origin()
+                fw, fh = f.panel_size()
+                taken.append((fx, fy, fw, fh))
+        new = []
         for key in order:
             wd = self.widgets[key]
             if not wd.wanted:
@@ -261,14 +291,29 @@ class GlassDeskApp(Gtk.Application):
             pw, ph = wd.panel_size()
             ph = wd.content_height(ph)
             if pos:
-                wd.place(*self._on_screen(pos[0], pos[1], pw, ph))
-                continue
-            if y + ph > wa.y + wa.height - gap and y > wa.y + gap:
-                x -= colw + gap
-                y, colw = wa.y + gap, 0
-            wd.place(x - pw, y)
-            y += ph + gap
-            colw = max(colw, pw)
+                px, py = self._on_screen(pos[0], pos[1], pw, ph)
+                wd.place(px, py)
+                taken.append((px, py, pw, ph))
+            else:
+                new.append((wd, pw, ph))
+        for wd, pw, ph in new:
+            px, py = self._free_spot(wa, gap, pw, ph, taken)
+            wd.place(px, py)
+            taken.append((px, py, pw, ph))
+
+    @staticmethod
+    def _free_spot(wa, gap, pw, ph, taken):
+        """The first place, from the top right, where a pw x ph panel doesn't cover another one."""
+        hit = lambda x, y: any(x < tx + tw + gap and tx < x + pw + gap and y < ty + th + gap and ty < y + ph + gap for tx, ty, tw, th in taken)
+        right = wa.x + wa.width - gap
+        while right - pw >= wa.x:
+            y = wa.y + gap
+            while y + ph <= wa.y + wa.height - gap:
+                if not hit(right - pw, y):
+                    return right - pw, y
+                y += 10
+            right -= 40
+        return wa.x + wa.width - gap - pw, wa.y + gap
 
     def reset_positions(self, fences=True, widgets=True):
         for k in list(self.settings["positions"]):
@@ -287,6 +332,9 @@ class GlassDeskApp(Gtk.Application):
         f = self.widgets.get("show_focus")
         if f:
             f.settings_changed()
+        if self.dbl:
+            self.dbl.set_enabled(self.settings.get("double_click_hide", True))
+        self.bind_keys()
         self.settings.save()
 
     def toggle_all(self):
@@ -315,6 +363,62 @@ class GlassDeskApp(Gtk.Application):
                 w.show_all()
             else:
                 w.hide()
+        # a double-click on the desktop hides the desktop icons too, for a clean wallpaper
+        if not self.visible_all and getattr(self, "_clean_req", False):
+            core.set_desktop_icons_hidden(True)
+            self._clean_icons = True
+        elif self.visible_all and self._clean_icons:
+            core.set_desktop_icons_hidden(bool(self.settings["hide_desktop_icons"]))
+            self._clean_icons = False
+        self._clean_req = False
+
+    def toggle_clean(self):
+        """Double-click on the desktop: hide (or bring back) every panel and the desktop icons."""
+        if getattr(self, "_fading", False) or self.peeking:
+            return
+        self._clean_req = self.visible_all
+        self.toggle_all()
+
+    # ---- peek: panels on top of your apps for a moment (Ctrl + Alt + Space)
+    def peek(self):
+        if self.peeking:
+            return self.end_peek()
+        if not self.visible_all:
+            return self.toggle_all()
+        from .tricks import PeekShade
+        vis = [w for w in self.all_windows() if w.get_visible()]
+        if not vis:
+            return
+        self.peeking = True
+        self._shade = PeekShade(self)
+        self._shade.show_all()
+        for w in vis:
+            w.set_keep_below(False)
+            w.set_keep_above(True)
+            gw = w.get_window()
+            if gw:
+                gw.raise_()
+        if Keybinder is not None:
+            try:
+                Keybinder.bind("Escape", lambda *a: self.end_peek())
+            except Exception:
+                pass
+
+    def end_peek(self):
+        if not self.peeking:
+            return
+        self.peeking = False
+        if Keybinder is not None:
+            try:
+                Keybinder.unbind("Escape")
+            except Exception:
+                pass
+        for w in self.all_windows():
+            w.set_keep_above(False)
+            w.set_keep_below(True)
+        if self._shade:
+            self._shade.destroy()
+            self._shade = None
 
     def hide_widget(self, setting):
         self.settings[setting] = False
@@ -428,8 +532,10 @@ class GlassDeskApp(Gtk.Application):
     def make_tray(self):
         menu = Gtk.Menu()
         for label, cb in (("Settings", self.show_settings), ("Find on desktop", self.show_search),
-                          ("Organize desktop…", self.show_organize),
-                          ("Show / hide panels", self.toggle_all), (None, None), ("Quit GlassDesk", self.quit_app)):
+                          ("Peek at desktop   Ctrl+Alt+Space", self.peek),
+                          ("Organize desktop…", self.show_organize), ("Tidy up old files…", self.show_cleanup),
+                          ("Show / hide panels", self.toggle_all), ("Hide everything (clean wallpaper)", self.toggle_clean),
+                          (None, None), ("Quit GlassDesk", self.quit_app)):
             mi = Gtk.SeparatorMenuItem() if label is None else Gtk.MenuItem(label=label)
             if cb:
                 mi.connect("activate", lambda _m, f=cb: f())
@@ -457,17 +563,27 @@ class GlassDeskApp(Gtk.Application):
                 self.indicator = None
 
     def bind_keys(self):
-        if Keybinder is None:
+        if Keybinder is None or core.PREVIEW:
             return
         try:
-            Keybinder.init()
-            Keybinder.bind("<Ctrl><Alt>G", lambda *a: self.toggle_all())
-            Keybinder.bind("<Ctrl><Alt>F", lambda *a: self.show_search())
+            if not getattr(self, "_keys_init", False):
+                Keybinder.init()
+                Keybinder.bind("<Ctrl><Alt>G", lambda *a: self.toggle_all())
+                Keybinder.bind("<Ctrl><Alt>F", lambda *a: self.show_search())
+                self._keys_init = True
+            want = bool(self.settings.get("peek_key", True))
+            if want != getattr(self, "_peek_bound", False):
+                if want:
+                    Keybinder.bind("<Ctrl><Alt>space", lambda *a: self.peek())
+                else:
+                    Keybinder.unbind("<Ctrl><Alt>space")
+                self._peek_bound = want
         except Exception as e:
             core.log("keys: %s" % e)
 
     def quit_app(self):
-        if self.settings and self.settings["hide_desktop_icons"]:
+        self.end_peek()
+        if self.settings and (self.settings["hide_desktop_icons"] or self._clean_icons):
             core.set_desktop_icons_hidden(False)
         if self.settings:
             self.settings.save_now()
@@ -722,6 +838,19 @@ class GlassDeskApp(Gtk.Application):
     def show_welcome(self):
         from .forms import WelcomeWindow
         WelcomeWindow(self).show_all()
+
+    def show_whats_new(self, prev):
+        from .forms import WelcomeWindow, whats_new_since, parse_version
+        tips = whats_new_since(prev, parse_version(core.VERSION))
+        if not tips:
+            return
+        short = lambda v: ".".join(str(p) for p in (v if v[2] else v[:2]))
+        WelcomeWindow(self, "GlassDesk %s is here" % short(parse_version(core.VERSION)),
+                      "What's new since version %s, the one you had." % short(prev), tips, "Got it").show_all()
+
+    def show_cleanup(self):
+        from . import cleanup
+        cleanup.review(self)
 
     def show_organize(self):
         from .forms import OrganizeWindow
@@ -1016,6 +1145,24 @@ menu separator {{ background-color: {line}; margin: 4px 6px; }}
         l.set_query("ocea")
         l.render_png(os.path.join(out, "launcher-theme.png"), (610, 230))
         WelcomeWindow(self).render_png(os.path.join(out, "welcome.png"), (640, 290))
+        from .forms import whats_new_since, parse_version
+        WelcomeWindow(self, "GlassDesk 2.2.1 is here", "What's new since version 2.1, the one you had.",
+                      whats_new_since((2, 1, 0), parse_version(core.VERSION)), "Got it").render_png(os.path.join(out, "whatsnew.png"), (640, 230))
+        from . import cleanup
+        now = __import__("time").time()
+        class St:
+            def __init__(self, size, days):
+                self.st_size, self.st_mtime = size, now - days * 86400
+        f = cleanup.folders()
+        items = [cleanup.Item("/x/Screenshot from 2026-09-02 18-14-55.png", "shots", "x", St(412000, 85)),
+                 cleanup.Item("/x/Screenshot from 2026-10-11 09-22-10.png", "shots", "x", St(1210000, 46)),
+                 cleanup.Item("/x/Screenshot from 2026-10-28 20-45-12.png", "shots", "x", St(880000, 29)),
+                 cleanup.Item("/x/steam_latest.deb", "installers", "x", St(3900000, 120)),
+                 cleanup.Item("/x/discord-0.0.71.deb", "installers", "x", St(98000000, 64)),
+                 cleanup.Item("/x/GlassDesk-2.0.0-x86_64.AppImage", "installers", "x", St(1391000, 40)),
+                 cleanup.Item("/x/old notes.txt", "desktop", "x", St(4000, 140)),
+                 cleanup.Item("/x/ubuntu-26.04-desktop-amd64.iso", "big", None, St(6482409472, 62))]
+        cleanup.CleanupWindow(self, items).render_png(os.path.join(out, "cleanup.png"), (640, 230))
         OrganizeWindow(self).render_png(os.path.join(out, "organize.png"), (510, 220))
 
     def _shot_settings(self, out):

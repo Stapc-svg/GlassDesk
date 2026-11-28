@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.2-7C9CFF" alt="Version 2.2">
+  <img src="https://img.shields.io/badge/version-2.2.1-7C9CFF" alt="Version 2.2.1">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
@@ -175,6 +175,7 @@ GlassDesk sorts the icons on your desktop into frosted-glass **fences**, such as
 - **🎮 Game stats widget:** GPU load, graphics memory, CPU and temperatures.
 - **🆕 What's new after updates:** when GlassDesk updates, you see what changed since your version.
 - **🛡️ No false virus warnings:** the music widget no longer uses a hidden PowerShell script (fixed in 2.1.1).
+- **🐧 On Linux too:** everything in 2.2 also comes to GlassDesk for Linux (double-click to hide needs X11).
 - **🧹 Smart cleanup:** finds old screenshots, installers and forgotten files. Nothing moves until you press **Tidy**, and **Undo** puts it all back.
 
 <p align="center">
