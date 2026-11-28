@@ -530,3 +530,5 @@ Large	大
 Custom size	自定义大小
 Now	现在
 No more events today	今天没有更多活动
+Small, Medium and Large	小、中、大
+Right-click a widget or a fence and pick a size, like widgets on an iPhone.	右键点击小组件或围栏并选择大小，就像 iPhone 小组件一样。

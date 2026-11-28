@@ -314,11 +314,17 @@ class SettingsWindow(Gtk.Window):
         self.row("Open items with a single click", "Instead of a double-click.", self.toggle("single_click"))
         self.row("Hide the normal desktop icons", "So they don't sit under the fences. Works on GNOME, Cinnamon, MATE and XFCE.",
                  self.toggle("hide_desktop_icons", core.set_desktop_icons_hidden))
+        works = self.app.dbl is not None and self.app.dbl.works
+        self.row("Double-click the desktop to hide everything",
+                 "Double-click an empty spot for a clean wallpaper; again to bring it back. Needs X11 and works where GlassDesk hides the desktop icons."
+                 if works else "Needs an X11 session; on Wayland use the GlassDesk menu › Hide everything, or Ctrl + Alt + G.",
+                 self.toggle("double_click_hide"))
         self.section("Keyboard shortcuts")
         sub = "Ctrl + Alt + F finds anything on your desktop; Ctrl + Alt + G shows or hides all panels." \
             if __import__("glassdesk.app", fromlist=["Keybinder"]).Keybinder else \
             "Add these in your system's Keyboard settings → Custom shortcuts:  glassdesk --search  and  glassdesk --toggle"
         self.row("Search and show/hide", sub, self.button("Search now", self.app.show_search))
+        self.row("Peek shortcut", "Ctrl + Alt + Space brings your fences and widgets over your apps. Esc puts them back.", self.toggle("peek_key"))
 
         # Appearance
         self.page("appearance", "Appearance")
@@ -407,10 +413,13 @@ class SettingsWindow(Gtk.Window):
                                ("show_focus", "Focus timer", "Pomodoro: focus, then a short break"),
                                ("show_music", "Music", "The song that's playing, or the last one you listened to"),
                                ("show_day", "Today", "Rings for the day, week, month and year"),
-                               ("show_clip", "Clipboard", "The last things you copied; click one to copy it again. Memory only, never saved")):
+                               ("show_clip", "Clipboard", "The last things you copied; click one to copy it again. Memory only, never saved"),
+                               ("show_quick", "Quick settings", "Volume, brightness, Wi-Fi, Bluetooth, dark mode and mute"),
+                               ("show_game", "Game stats", "Graphics card load, memory and temperature, CPU and its temperature")):
             self.row(name, sub, self.toggle(key))
         self.section("Stacks and sizes")
         self.row("Stack widgets", "Drag a widget onto another one, then click the tabs to switch. Fences stack the same way.", None)
+        self.row("Small, Medium and Large", "Right-click a widget or a fence and pick a size. Weather, Calendar and Clock change their layout for each size.", None)
         self.row("Resize widgets", "Drag a widget's bottom-right corner; everything inside grows with it.",
                  self.button("Reset all sizes", lambda: (S["zoom"].clear(), [setattr(w, "zoom", 1.0) for w in self.app.widgets.values()], self.app.settings_changed())))
         self.row("Layout for each monitor setup", "Remembers where everything goes when you plug in or unplug a monitor.", self.toggle("per_display"))
@@ -435,6 +444,17 @@ class SettingsWindow(Gtk.Window):
         self.row(core.desktop_dir(), "GlassDesk sorts what is in this folder.", self.button("Open", lambda: core.open_path(core.desktop_dir())))
         self.row("Stack similar files", "4 or more files of the same type become one stack. Click it to open.", self.toggle("stacks"))
         self.row("Organize desktop", "See where every file goes and pick which ones to sort.", self.button("Preview…", self.app.show_organize, True))
+        self.section("Smart cleanup")
+        from . import cleanup
+        self.row("Suggest tidying old files", "Once a week, if there's a lot to tidy. Nothing moves until you say yes.", self.toggle("smart_cleanup"))
+        self.row("Old screenshots", "Older than 2 weeks → Pictures › Old screenshots", self.toggle("clean_shots"))
+        self.row("Old installers", ".deb, .rpm, .AppImage… in Downloads older than 2 weeks → Downloads › Old installers", self.toggle("clean_installers"))
+        self.row("Forgotten desktop files", "Not opened in 2 months → Desktop › Old desktop files (app launchers stay)", self.toggle("clean_desktop"))
+        self.row("Big old downloads", "Over 500 MB and a month old → Trash, only the ones you tick", self.toggle("clean_big"))
+        self.row("Look now", "See what could be tidied. You choose what moves.", self.button("Review…", self.app.show_cleanup, True))
+        if cleanup.can_undo():
+            self.row("Undo last tidy-up", "Put the files from the last tidy-up back where they were.",
+                     self.button("Undo", lambda: (cleanup.undo(), self.app.refresh_fences(), self.rebuild())))
         self.section("Category fences")
         for key, name, _e in core.CATEGORIES:
             sw = Gtk.Switch(active=S["categories"].get(key, True))

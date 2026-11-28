@@ -15,12 +15,55 @@ class Widget(GlassWindow):
     SETTING = ""
 
     zoomable = True
+    # widgets with their own Small / Medium / Large layouts, like on an iPhone (the others zoom)
+    LAYOUTS = None          # {"small": (w, h), "medium": (w, h), "large": (w, h)}
+    DEFAULT_SIZE = "medium"
+    SMALL, MEDIUM, LARGE = (170, 170), (360, 170), (360, 360)
 
     def __init__(self, app, name, w, h):
         super().__init__(app, "w:" + name, w, h)
         self.timers = []
         self.zoom = app.settings["zoom"].get(self.key, 100) / 100.0
+        self.fit_kind()
         self.apply_size()
+
+    # ---- Small / Medium / Large
+    @property
+    def size_kind(self):
+        if not self.LAYOUTS:
+            return self.DEFAULT_SIZE
+        k = self.S.get("wsizes", {}).get(self.key, self.DEFAULT_SIZE)
+        return k if k in self.LAYOUTS else self.DEFAULT_SIZE
+
+    def fit_kind(self):
+        if self.LAYOUTS:
+            self.base_w, self.base_h = self.LAYOUTS[self.size_kind]
+
+    def set_size(self, kind):
+        S = self.S
+        if self.LAYOUTS:
+            S.setdefault("wsizes", {})[self.key] = kind
+            S["zoom"].pop(self.key, None)
+            self.zoom = 1.0
+            self.fit_kind()
+        else:
+            pct = {"small": 80, "medium": 100, "large": 130}[kind]
+            self.zoom = pct / 100.0
+            if pct == 100:
+                S["zoom"].pop(self.key, None)
+            else:
+                S["zoom"][self.key] = pct
+        S.save()
+        self.apply_size()
+        self.queue_draw()
+
+    def size_menu(self):
+        pct = self.S["zoom"].get(self.key, 100)
+        items = []
+        for kind, label in (("small", "Small"), ("medium", "Medium"), ("large", "Large")):
+            on = (self.size_kind == kind and pct == 100) if self.LAYOUTS else pct == {"small": 80, "medium": 100, "large": 130}[kind]
+            items.append((label, (lambda k=kind: self.set_size(k)), on))
+        return items
 
     # ---- size: its own size at its zoom, or the stack's size, plus the tab strip when stacked
     def tab_h(self):
@@ -108,7 +151,7 @@ class Widget(GlassWindow):
         self.timers.append(GLib.timeout_add_seconds(seconds, tick) if seconds >= 1 else GLib.timeout_add(int(seconds * 1000), tick))
 
     def menu_items(self):
-        items = self.extra_menu() + [None] + self.app.stack_menu(self)
+        items = self.extra_menu() + [None] + self.size_menu() + [None] + self.app.stack_menu(self)
         if self.zoom != 1.0:
             items.append(("Reset size", self.reset_zoom))
         items.append(("Expand" if self.rolled else "Roll up", lambda: self.roll(not self.rolled)))
@@ -138,10 +181,58 @@ class Widget(GlassWindow):
 # ================================================================ clock
 class ClockWidget(Widget):
     SETTING = "show_clock"
+    LAYOUTS = {"small": Widget.SMALL, "medium": (320, 140), "large": (330, 360)}
 
     def __init__(self, app):
         super().__init__(app, "clock", 320, 140)
         self._schedule()
+
+    def dial(self, cr, cx, cy, rad, now):
+        """A round clock face with numbers (the Small and Large clocks)."""
+        T = self.T
+        dark = T.dark
+        dial = (0.07, 0.07, 0.08, 1) if dark else (0.965, 0.965, 0.973, 1)
+        ink = (1, 1, 1, 1) if dark else (0.11, 0.11, 0.12, 1)
+        cr.arc(cx, cy, rad, 0, 2 * math.pi)
+        cr.set_source_rgba(*dial); cr.fill_preserve()
+        cr.set_source_rgba(*(ink[:3] + (0.15,))); cr.set_line_width(1); cr.stroke()
+        for i in range(1, 13):
+            a = math.pi * 2 * i / 12 - math.pi / 2
+            nx, ny = cx + math.cos(a) * rad * 0.76, cy + math.sin(a) * rad * 0.76
+            text(cr, str(i), nx - rad * 0.2, ny - rad * 0.16, rad * 0.4, size=max(5, rad * 0.12), bold=True, color=ink, align="center", h=rad * 0.32, valign="middle")
+        for i in range(60):
+            if i % 5 == 0:
+                continue
+            a = math.pi * 2 * i / 60
+            cr.arc(cx + math.cos(a) * rad * 0.93, cy + math.sin(a) * rad * 0.93, T.s(0.7), 0, 2 * math.pi)
+            cr.set_source_rgba(*(ink[:3] + (0.45,))); cr.fill()
+        sec = now.second
+        mn = now.minute + sec / 60.0
+        hr = now.hour % 12 + mn / 60.0
+        def hand(frac, ln, wd, col):
+            a = math.pi * 2 * frac - math.pi / 2
+            cr.set_line_width(wd); cr.set_line_cap(1); cr.set_source_rgba(*col)
+            cr.move_to(cx - math.cos(a) * rad * 0.1, cy - math.sin(a) * rad * 0.1)
+            cr.line_to(cx + math.cos(a) * rad * ln, cy + math.sin(a) * rad * ln); cr.stroke()
+        hand(hr / 12, 0.5, max(2, rad * 0.075), ink)
+        hand(mn / 60, 0.78, max(1.6, rad * 0.055), ink)
+        cr.arc(cx, cy, rad * 0.06, 0, 2 * math.pi); cr.set_source_rgba(*ink); cr.fill()
+
+    def paint_small(self, cr, now):
+        T = self.T
+        x, y, w, h = self.inner()
+        d = min(w, h - T.s(16))
+        self.dial(cr, x + w / 2, y + d / 2, d / 2, now)
+        text(cr, now.strftime("%a %d").upper(), x, y + h - T.s(14), w, size=T.s(8.5), bold=True, color=(1, 0.58, 0, 1), align="center")
+
+    def paint_large(self, cr, now):
+        T = self.T
+        x, y, w, h = self.inner()
+        text(cr, now.strftime("%A").upper(), x, y, w, size=T.s(9), bold=True, color=(1, 0.58, 0, 1))
+        text(cr, now.strftime("%d %B").lstrip("0"), x, y, w, size=T.s(9), color=T.sub, align="right")
+        d = min(w - T.s(30), h - T.s(92))
+        self.dial(cr, x + w / 2, y + T.s(26) + d / 2, d / 2, now)
+        text(cr, now.strftime("%H:%M"), x, y + h - T.s(48), w, size=T.s(27), color=T.text, align="center", weight=Pango.Weight.LIGHT)
 
     def rolled_hint(self):
         return self.app.now().strftime("%H:%M")
@@ -163,6 +254,10 @@ class ClockWidget(Widget):
         T = self.T
         x, y, w, h = self.inner()
         now = self.app.now()
+        if self.size_kind == "small":
+            return self.paint_small(cr, now)
+        if self.size_kind == "large":
+            return self.paint_large(cr, now)
         hr = now.hour
         style = self.S["clock_style"]
         px, py, pw, ph = self.panel_rect()
@@ -292,6 +387,9 @@ class SystemWidget(Widget):
 class CalendarWidget(Widget):
     SETTING = "show_calendar"
 
+    LAYOUTS = {"small": Widget.SMALL, "medium": Widget.MEDIUM, "large": (320, 252)}
+    DEFAULT_SIZE = "large"
+
     def __init__(self, app):
         super().__init__(app, "calendar", 320, 252)
         self.offset = 0
@@ -307,9 +405,51 @@ class CalendarWidget(Widget):
         s = self.T.s(22)
         return (x + w - 2 * s - 4, y - 2, s, s), (x + w - s, y - 2, s, s)
 
+    def paint_today(self, cr, x, y, w, h):
+        """Day name in red, the big date and the month (the iPhone's small Calendar widget)."""
+        T = self.T
+        now = self.app.now()
+        red = (1, 0.23, 0.19, 1)
+        text(cr, now.strftime("%A").upper(), x, y, w, size=T.s(9), bold=True, color=red)
+        text(cr, str(now.day), x - T.s(2), y + T.s(12), w, size=T.s(34), color=T.text, weight=Pango.Weight.LIGHT)
+        text(cr, now.strftime("%B %Y"), x, y + T.s(64), w, size=T.s(9.5), color=T.sub)
+        left = calendar.monthrange(now.year, now.month)[1] - now.day
+        text(cr, "%d days left this month" % left if left else "Last day of the month", x, y + T.s(80), w, size=T.s(8.5), color=T.sub, wrap=True, lines=2)
+
+    def paint_mini(self, cr, x, y, w, h):
+        """A small month grid without arrows."""
+        T = self.T
+        now = self.app.now()
+        red = (1, 0.23, 0.19, 1)
+        text(cr, now.strftime("%B").upper(), x, y, w, size=T.s(8.5), bold=True, color=red)
+        cw = w / 7
+        top = y + T.s(16)
+        for i, d in enumerate("MTWTFSS"):
+            text(cr, d, x + i * cw, top, cw, size=T.s(6.5), color=T.sub, align="center", bold=True)
+        weeks = calendar.Calendar(0).monthdatescalendar(now.year, now.month)
+        rh = (y + h - top - T.s(12)) / 6
+        today = now.date()
+        for r, wk in enumerate(weeks):
+            for c, d in enumerate(wk):
+                if d.month != now.month:
+                    continue
+                cx, cy = x + c * cw, top + T.s(12) + r * rh
+                col = T.text
+                if d == today:
+                    cr.arc(cx + cw / 2, cy + rh / 2, min(cw, rh) * 0.5, 0, 2 * math.pi)
+                    cr.set_source_rgba(*red); cr.fill()
+                    col = (1, 1, 1, 1)
+                text(cr, str(d.day), cx, cy, cw, size=T.s(7), color=col, align="center", h=rh, valign="middle", bold=d == today)
+
     def paint(self, cr):
         T = self.T
         x, y, w, h = self.inner()
+        if self.size_kind == "small":
+            return self.paint_today(cr, x, y, w, h)
+        if self.size_kind == "medium":
+            half = w * 0.42
+            self.paint_today(cr, x, y, half, h)
+            return self.paint_mini(cr, x + half + T.s(12), y, w - half - T.s(12), h)
         yr, mo = self.month()
         self.small(cr, "%s %d" % (calendar.month_name[mo], yr), x, y, w, 10.5, color=T.text, bold=True)
         for i, (ax, ay, aw, ah) in enumerate(self.arrows()):
@@ -335,9 +475,13 @@ class CalendarWidget(Widget):
                      bold=d == today)
 
     def is_drag_area(self, x, y):
+        if self.size_kind != "large":
+            return True
         return not any(ax <= x < ax + aw and ay <= y < ay + ah for ax, ay, aw, ah in self.arrows())
 
     def on_click(self, x, y, b, e):
+        if self.size_kind != "large":
+            return
         for i, (ax, ay, aw, ah) in enumerate(self.arrows()):
             if ax <= x < ax + aw and ay <= y < ay + ah:
                 self.offset += -1 if i == 0 else 1
@@ -474,6 +618,9 @@ WMO = {0: ("☀", "Clear"), 1: ("🌤", "Mostly clear"), 2: ("⛅", "Partly clou
 
 class WeatherWidget(Widget):
     SETTING = "show_weather"
+
+    LAYOUTS = {"small": Widget.SMALL, "medium": Widget.MEDIUM, "large": (330, 322)}
+    DEFAULT_SIZE = "large"
 
     def __init__(self, app):
         super().__init__(app, "weather", 330, 322)
@@ -665,6 +812,31 @@ class WeatherWidget(Widget):
             k = scene.kind(d["code"], d["day"])
             scene.draw_faded(cr, px + 1, py + 1 + t, pw - 2, ph - 2 - t, max(2, T.s(self.S["radius"]) - 1.5), "weather:" + k, scene.paint_weather(k))
         unit = "°F" if self.S["weather_units"] == "f" else "°C"
+        place = (d.get("place") or "Weather").split(",")[0]
+        if self.size_kind == "small":
+            text(cr, place, x, y - T.s(1), w, size=T.s(10), bold=True, color=ink)
+            text(cr, "%d°" % round(d["temp"]), x - T.s(2), y + T.s(12), w, size=T.s(31), color=ink, weight=Pango.Weight.LIGHT)
+            scene.weather_icon(cr, x, y + h - T.s(60), T.s(26), d["code"], d["day"])
+            text(cr, WMO.get(d["code"], ("", "—"))[1], x, y + h - T.s(33), w, size=T.s(9), bold=True, color=ink)
+            text(cr, "H %d°  L %d°" % (round(d["hi"]), round(d["lo"])), x, y + h - T.s(16), w, size=T.s(8.5), color=sub)
+            return
+        if self.size_kind == "medium":
+            text(cr, place, x, y - T.s(1), w * 0.6, size=T.s(10), bold=True, color=ink)
+            text(cr, "%d°" % round(d["temp"]), x - T.s(2), y + T.s(11), w * 0.5, size=T.s(27), color=ink, weight=Pango.Weight.LIGHT)
+            scene.weather_icon(cr, x + w - T.s(24), y - T.s(2), T.s(24), d["code"], d["day"])
+            text(cr, WMO.get(d["code"], ("", "—"))[1], x + w * 0.35, y + T.s(24), w * 0.65, size=T.s(9), bold=True, color=ink, align="right")
+            text(cr, "H %d°  L %d°" % (round(d["hi"]), round(d["lo"])), x + w * 0.35, y + T.s(40), w * 0.65, size=T.s(8.5), color=sub, align="right")
+            hours = (d.get("hours") or [])[:6]
+            if hours:
+                hy, colw = y + T.s(64), w / len(hours)
+                sr, ss = d.get("sunrise"), d.get("sunset")
+                for i, (tm, tv, wc) in enumerate(hours):
+                    hx = x + i * colw
+                    text(cr, "Now" if i == 0 else tm.strftime("%H"), hx, hy, colw, size=T.s(8.5), color=sub, align="center")
+                    day = not (sr and ss) or sr.time() < tm.time() < ss.time()
+                    scene.weather_icon(cr, hx + colw / 2 - T.s(11), hy + T.s(16), T.s(22), wc, day)
+                    text(cr, "%d°" % round(tv), hx, hy + T.s(40), colw, size=T.s(9), bold=True, color=ink, align="center")
+            return
         # header
         text(cr, (d.get("place") or "Weather").split(",")[0], x, y - T.s(1), w * 0.62, size=T.s(10.5), bold=True, color=ink)
         text(cr, "H %d°  L %d°" % (round(d["hi"]), round(d["lo"])), x, y, w, size=T.s(9), color=sub, align="right")
@@ -1220,9 +1392,12 @@ from .music import MusicWidget, DayWidget
 NAMES = {"show_clock": "Clock", "show_system": "System", "show_calendar": "Calendar", "show_notes": "Notes",
          "show_todo": "To-do", "show_weather": "Weather", "show_photos": "Photos", "show_countdown": "Countdown",
          "show_quote": "Quote", "show_github": "GitHub", "show_network": "Network", "show_focus": "Focus",
-         "show_music": "Music", "show_day": "Today", "show_clip": "Clipboard"}
+         "show_music": "Music", "show_day": "Today", "show_clip": "Clipboard",
+         "show_quick": "Quick settings", "show_game": "Game stats"}
 
 ALL = [ClockWidget, SystemWidget, CalendarWidget, NotesWidget, TodoWidget, WeatherWidget, PhotoWidget,
        CountdownWidget, QuoteWidget, GitHubWidget, NetworkWidget, FocusWidget, MusicWidget, DayWidget]
 from .clip import ClipWidget
 ALL.append(ClipWidget)
+from .quick import QuickWidget, GameWidget
+ALL += [QuickWidget, GameWidget]

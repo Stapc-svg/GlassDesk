@@ -988,6 +988,11 @@ namespace GlassDesk
                     }
                     g.DrawLines(pen, new[] { new PointF(cx - s * 0.4f, cy), new PointF(cx - s * 0.08f, cy + s * 0.32f), new PointF(cx + s * 0.45f, cy - s * 0.3f) });
                     break;
+                case "sizes":     // three squares: small, medium, large
+                    using (var p = Gfx.Round(new RectangleF(cx - s * 1.15f, cy + s * 0.25f, s * 0.7f, s * 0.7f), 2 * k)) g.DrawPath(pen, p);
+                    using (var p = Gfx.Round(new RectangleF(cx - s * 0.25f, cy - s * 1.0f, s * 1.4f, s * 0.7f), 2 * k)) g.DrawPath(pen, p);
+                    using (var p = Gfx.Round(new RectangleF(cx - s * 0.25f, cy - s * 0.05f, s * 1.4f, s * 1.0f), 2 * k)) g.DrawPath(pen, p);
+                    break;
                 case "vinyl":     // a record
                     g.DrawEllipse(pen, cx - s, cy - s, 2 * s, 2 * s); g.FillEllipse(b, cx - s * 0.3f, cy - s * 0.3f, s * 0.6f, s * 0.6f);
                     break;

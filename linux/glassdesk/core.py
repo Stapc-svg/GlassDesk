@@ -8,7 +8,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import GLib, Gio, Gtk, Gdk, GdkPixbuf
 
-VERSION = "2.1.0"
+VERSION = "2.2.1"
 REPO = "Stapc-svg/GlassDesk"
 APP_ID = "app.glassdesk.GlassDesk"
 
@@ -83,6 +83,15 @@ DEFAULTS = {
     "zoom": {},                     # widget key -> size in %
     "rolled": [],                   # widgets rolled up to a small bar
     "clock_photos": "",             # folder of your own clock photos (clock_style "mine")
+    # 2.2
+    "show_quick": True, "show_game": False,
+    "double_click_hide": True,      # double-click the desktop to hide everything (X11)
+    "peek_key": True,               # Ctrl + Alt + Space
+    "smart_cleanup": False,         # suggest tidying old files once a week (nothing moves without you)
+    "clean_shots": True, "clean_installers": True, "clean_desktop": True, "clean_big": True,
+    "clean_last_ask": "",
+    "wsizes": {},                   # widget key -> small / medium / large
+    "last_version": "",
 }
 
 
@@ -582,3 +591,23 @@ QUOTES = [
     ("Dream big and dare to fail.", "Norman Vaughan"), ("Order is the shape upon which beauty depends.", "Pearl S. Buck"),
     ("Done is better than perfect.", "Sheryl Sandberg"), ("Small deeds done are better than great deeds planned.", "Peter Marshall"),
 ]
+
+
+def run(cmd, timeout=4):
+    """Runs a small system tool and returns what it printed ("" when it isn't installed or fails)."""
+    import subprocess
+    try:
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout, text=True)
+        return r.stdout if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def has(tool):
+    return shutil.which(tool) is not None
+
+
+def xdg_dir(name, fallback):
+    """A folder from the user's xdg-user-dirs (DOWNLOAD, PICTURES...), or ~/fallback."""
+    out = run(["xdg-user-dir", name]).strip() if has("xdg-user-dir") else ""
+    return out if out and out != os.path.expanduser("~") else os.path.expanduser("~/" + fallback)

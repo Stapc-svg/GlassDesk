@@ -14,6 +14,10 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(2, 2, 1), new[]
+                {
+                    new WelcomeForm.Tip("sizes", Lang.L("Small, Medium and Large"), Lang.L("Right-click a widget or a fence and pick a size, like widgets on an iPhone.")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(2, 2, 0), new[]
                 {
                     new WelcomeForm.Tip("hide", Lang.L("Double-click to hide all"), Lang.L("Double-click an empty spot on the desktop for a clean wallpaper. Again to bring it back.")),

@@ -216,6 +216,10 @@ class Fence(GlassWindow):
         return self.collapsed
 
     def panel_size(self):
+        if core.PREVIEW:   # screenshots: GLASSDESK_PREVIEW_FENCES=apps:small,...
+            for part in (os.environ.get("GLASSDESK_PREVIEW_FENCES") or "").split(","):
+                if part.split(":")[0] == self.fid and ":" in part:
+                    return self.shape_size(part.split(":")[1])
         w, h = super().panel_size()
         saved = self.S["positions"].get(self.key)
         if not (saved and len(saved) == 4):
@@ -227,6 +231,35 @@ class Fence(GlassWindow):
         if self.collapsed:
             return w, int(self.T.s(self.TITLE + 8))
         return w, h
+
+    # ---- Small (2 x 2 icons), Medium (4 x 2) and Large (4 x 4), the same shapes as the widgets
+    def shape_size(self, kind):
+        cw, ch = self.cell()
+        cols, rows = (2 if kind == "small" else 4), (4 if kind == "large" else 2)
+        return int(cols * cw + 2 * self.T.s(10) + self.T.s(4)), int(self.T.s(self.TITLE + 18) + rows * ch)
+
+    def shape_now(self):
+        pw, ph = self.panel_size()
+        for k in ("small", "medium", "large"):
+            w, h = self.shape_size(k)
+            if abs(pw - w) <= self.T.s(6) and (self.collapsed or abs(ph - h) <= self.T.s(6)):
+                return k
+        return None
+
+    def set_shape(self, kind):
+        self.opt["collapsed"] = False
+        w, h = self.shape_size(kind)
+        x, y = self.panel_origin()
+        a = self.app.workarea()
+        if x + w > a.x + a.width:
+            x = max(a.x, a.x + a.width - w)
+        if y + h > a.y + a.height:
+            y = max(a.y, a.y + a.height - h)
+        self.S["positions"][self.key] = [x, y, w, h]
+        self.S.save()
+        self.apply_size()
+        self.place(x, y)
+        self.queue_draw()
 
     def icon_px(self):
         return int(self.T.s({"small": 32, "medium": 44, "large": 60}.get(self.opt.get("icon", "medium"), 44)))
@@ -482,7 +515,7 @@ class Fence(GlassWindow):
         if i is not None and getattr(self.tiles[i], "is_stack", False):
             self.toggle_stack(self.tiles[i])
         elif i is not None and self.S["single_click"]:
-            core.open_path(self.tiles[i].path)
+            (self.app.end_peek(), core.open_path(self.tiles[i].path))
 
     def on_double_click(self, x, y):
         if self.is_drag_area(x, y):
@@ -493,7 +526,7 @@ class Fence(GlassWindow):
             return
         i = self.item_at(x, y)
         if i is not None and not getattr(self.tiles[i], "is_stack", False):
-            core.open_path(self.tiles[i].path)
+            (self.app.end_peek(), core.open_path(self.tiles[i].path))
 
     def on_drag_start(self, x, y, event):
         i = self.item_at(x, y)
@@ -583,7 +616,11 @@ class Fence(GlassWindow):
             self.apply_size()
         colors = [("Default", None), ("Blue", "#4F8DFF"), ("Purple", "#A78BFA"), ("Pink", "#F472B6"), ("Red", "#F87171"),
                   ("Orange", "#FB923C"), ("Yellow", "#FACC15"), ("Green", "#4ADE80"), ("Teal", "#2DD4BF")]
-        items = [("Rename…", self.rename),
+        items = [("Small", lambda: self.set_shape("small"), self.shape_now() == "small"),
+                 ("Medium", lambda: self.set_shape("medium"), self.shape_now() == "medium"),
+                 ("Large", lambda: self.set_shape("large"), self.shape_now() == "large"),
+                 None,
+                 ("Rename…", self.rename),
                  ("Sort by", [(lbl, (lambda k=k: setopt("sort", k)), opt.get("sort", "name") == k)
                               for lbl, k in (("Name", "name"), ("Type", "type"), ("Date modified", "date"), ("Size", "size"))]),
                  ("Color", [(lbl, (lambda c=c: setopt("color", c)), opt.get("color") == c) for lbl, c in colors]),
