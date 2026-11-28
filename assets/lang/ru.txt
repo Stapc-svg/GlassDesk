@@ -524,3 +524,9 @@ And also	А ещё
 What's new	Что нового
 See what the last updates added	Что добавили последние обновления
 Show	Показать
+Small	Маленький
+Medium	Средний
+Large	Большой
+Custom size	Свой размер
+Now	Сейчас
+No more events today	Сегодня больше нет событий

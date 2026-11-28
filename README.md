@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/size-~0.8%20MB-B57BFF" alt="About 0.8 MB">
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=flat&color=FFD60A&logo=github" alt="GitHub stars"></a>
   <img src="https://img.shields.io/github/downloads/Stapc-svg/GlassDesk/total?color=5BD68A&label=downloads" alt="Total downloads">
-  <a href="https://www.virustotal.com/gui/file/ac345f6ae3abb6da50193f62c0e4d3b6e7fc721892111b60e7ac87ae73a26c3e"><img src="https://img.shields.io/badge/VirusTotal-scan%20results-394EFF?logo=virustotal&logoColor=white" alt="VirusTotal scan of GlassDesk-Setup-2.2.0.msi"></a>
+  <a href="https://www.virustotal.com/gui/file/ac345f6ae3abb6da50193f62c0e4d3b6e7fc721892111b60e7ac87ae73a26c3e"><img src="https://img.shields.io/badge/VirusTotal-0%2F62%20clean-2EA043?logo=virustotal&logoColor=white" alt="VirusTotal scan of GlassDesk-Setup-2.2.0.msi"></a>
 </p>
 
 <p align="center">
@@ -168,6 +168,7 @@ GlassDesk sorts the icons on your desktop into frosted-glass **fences**, such as
   <img src="docs/screenshots/widgets-2.2.jpg" width="100%" alt="The new Quick settings and Game stats widgets, in Glass and Liquid glass">
 </p>
 
+- **📐 Small, Medium and Large widgets:** like on an iPhone. Weather, Calendar and Clock change their layout for each size, and fences come in Small (2 × 2), Medium (4 × 2) and Large (4 × 4).
 - **🫥 Double-click to hide everything:** double-click an empty spot on the desktop for a clean wallpaper. Double-click again to bring it back.
 - **👀 Peek (Ctrl + Alt + Space):** your fences and widgets come up over your open apps. Esc puts them back.
 - **🎛️ Quick settings widget:** volume, brightness, Wi-Fi, Bluetooth, dark mode and mute.
@@ -175,6 +176,10 @@ GlassDesk sorts the icons on your desktop into frosted-glass **fences**, such as
 - **🆕 What's new after updates:** when GlassDesk updates, you see what changed since your version.
 - **🛡️ No false virus warnings:** the music widget no longer uses a hidden PowerShell script (fixed in 2.1.1).
 - **🧹 Smart cleanup:** finds old screenshots, installers and forgotten files. Nothing moves until you press **Tidy**, and **Undo** puts it all back.
+
+<p align="center">
+  <img src="docs/screenshots/sizes-2.2.jpg" width="100%" alt="Weather, Calendar and Clock in Small, Medium and Large">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/peek-2.2.jpg" width="49%" alt="Peek: fences and widgets over a dimmed app window">
