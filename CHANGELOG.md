@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2
+
+- **Fixed: the scrollbar in a fence couldn't be grabbed** ([#37](https://github.com/Stapc-svg/GlassDesk/issues/37), thanks @hoffulysse-lab). It was drawn on the fence's resize edge, so grabbing it resized the fence instead. It now sits just inside the edge, gets wider when the mouse is on it, can be dragged, and clicking the track jumps there. Windows and Linux.
+
 ## 2.2.1
 
 - **Small, Medium and Large widgets, like on an iPhone.** Right-click a widget and pick a size. Weather, Calendar and Clock get their own layout for each size: Small shows the basics, Medium adds the next hours or the month, Large shows everything. Other widgets get smaller or bigger. Fences get the same three sizes from their right-click menu: Small (2 × 2 icons), Medium (4 × 2) and Large (4 × 4).
