@@ -723,3 +723,10 @@ Pill	Капсула
 The black island in the middle of the menu bar; click it for Task Manager	Чёрный островок в центре строки меню; клик — Диспетчер задач
 In the notch:	В вырезе:
 Memory	Память
+How to use the dock	Как пользоваться доком
+Drag apps or files onto it	Перетащите на него приложения или файлы
+Point at an app: see its windows	Наведите на приложение — увидите окна
+Right-click for options	Правый клик — настройки
+Smart: hides for windows	Умно: прячется от окон
+Hidden until the edge	Скрыт до края экрана
+Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X всегда вернёт панель задач

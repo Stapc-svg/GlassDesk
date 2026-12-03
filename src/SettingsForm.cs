@@ -592,35 +592,75 @@ namespace GlassDesk
             Row(Lang.L("Reset fence layout"), "Put all fences back in a tidy column", Button(Lang.L("Reset"), false, delegate { app.ResetLayout(true); }));
         }
 
+        /// <summary>A row of pictures to choose from (inside its own card).</summary>
+        void Pics(string[] ids, string[] names, string current, int perRow, Action<string, Graphics, RectangleF> draw, Action<string> picked)
+        {
+            var opts = new List<PicChoice.Option>();
+            for (int i = 0; i < ids.Length; i++) { string id = ids[i]; opts.Add(new PicChoice.Option { Id = id, Label = Lang.L(names[i]), Draw = (g, r) => draw(id, g, r) }); }
+            var pc = new PicChoice(P, k, card.Width - (int)(32 * k), opts, current, perRow);
+            pc.Picked += id => picked(id);
+            Block(pc);
+        }
+
+        /// <summary>Three pictures at the top of the Dock page that show how to use it.</summary>
+        void HowTo()
+        {
+            Section(Lang.L("How to use the dock"));
+            var tips = new List<PicChoice.Option>
+            {
+                new PicChoice.Option { Id = "a", Label = Lang.L("Drag apps or files onto it"), Draw = (g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); Gfx.FillRound(g, Color.FromArgb(255, 255, 196, 60), new RectangleF(r.X + r.Width * 0.62f, r.Y + r.Height * 0.15f, r.Height * 0.22f, r.Height * 0.22f), 4); Sketch.Arrow(g, new PointF(r.X + r.Width * 0.66f, r.Y + r.Height * 0.4f), new PointF(r.X + r.Width * 0.58f, r.Bottom - r.Height * 0.22f), Color.White); } },
+                new PicChoice.Option { Id = "b", Label = Lang.L("Point at an app: see its windows"), Draw = (g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, "bottom", new[] { 1f, 1.5f, 1f, 1f }, null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); var pv = new RectangleF(r.X + r.Width * 0.22f, r.Y + r.Height * 0.1f, r.Width * 0.5f, r.Height * 0.42f); Gfx.FillRound(g, Color.FromArgb(200, 30, 32, 40), pv, 6); Sketch.Window(g, RectangleF.Inflate(pv, -6, -6)); } },
+                new PicChoice.Option { Id = "c", Label = Lang.L("Right-click for options"), Draw = (g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); var mr = new RectangleF(r.X + r.Width * 0.4f, r.Y + r.Height * 0.08f, r.Width * 0.38f, r.Height * 0.55f); Gfx.FillRound(g, Color.FromArgb(240, 250, 250, 252), mr, 5); for (int i = 0; i < 4; i++) using (var b = new SolidBrush(Color.FromArgb(160, 60, 60, 70))) g.FillRectangle(b, mr.X + 7, mr.Y + 8 + i * mr.Height * 0.22f, mr.Width * (i == 1 ? 0.5f : 0.7f), 3); } },
+                new PicChoice.Option { Id = "d", Label = Lang.L("Something wrong? Ctrl + Alt + X"), Draw = (g, r) => { using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(r, Color.FromArgb(255, 40, 44, 60), Color.FromArgb(255, 20, 22, 30), 90f)) g.FillRectangle(lg, r); var f = Gfx.F("Segoe UI", r.Height * 0.16f, FontStyle.Bold); string[] keys = { "Ctrl", "Alt", "X" }; float kw = r.Width * 0.24f, x = r.X + (r.Width - 3 * kw - 2 * 6) / 2; foreach (var key in keys) { var kr = new RectangleF(x, r.Y + r.Height * 0.3f, kw, r.Height * 0.4f); Gfx.FillRound(g, Color.FromArgb(255, 70, 76, 100), kr, 6); using (var b = new SolidBrush(Color.White)) g.DrawString(key, f, b, kr, Gfx.Center); x += kw + 6; } } },
+            };
+            var pc = new PicChoice(P, k, card.Width - (int)(32 * k), tips, "", 2) { Cursor = Cursors.Default };
+            Block(pc);
+        }
+
         void PageDock()
         {
             H1(Lang.L("Dock"), "Your apps, open windows, fences and widgets.");
             var dock = app.Dock != null && !app.Dock.IsDisposed ? app.Dock : null;
             Section(Lang.L("Dock"));
             Row(Lang.L("Show the dock"), "Turn it off any time. Fences in the dock go back to the desktop", Toggle(S.DockOn, v => { S.DockOn = v; S.DockAsked = true; app.ApplyDock(); }));
-            string[] edges = { "left", "bottom", "right" };
-            var pos = new Segmented(P, k, new[] { Lang.L("Left"), Lang.L("Bottom"), Lang.L("Right") }, Math.Max(0, Array.IndexOf(edges, S.DockEdge))) { Font = fSmall };
-            pos.SelectionChanged += delegate { S.DockEdge = edges[pos.SelectedIndex]; S.Save(); app.ApplySettings(); };
-            Row(Lang.L("Position on screen"), "Bottom is the usual place", pos);
-            string[] shows = { "always", "smart", "auto" };
-            var show = new Segmented(P, k, new[] { Lang.L("Always"), Lang.L("Smart"), Lang.L("Auto-hide") }, Math.Max(0, Array.IndexOf(shows, S.DockShow))) { Font = fSmall };
-            show.SelectionChanged += delegate { S.DockShow = shows[show.SelectedIndex]; S.Save(); app.ApplySettings(); Refresh(0); };
-            Row(Lang.L("When to show it"), S.DockShow == "smart" ? "Hides while a window needs its space" : S.DockShow == "auto" ? "Hidden until you point at the screen edge" : "Always on screen", show);
+            HowTo();
+            Section(Lang.L("Position on screen"));
+            Pics(new[] { "left", "bottom", "right" }, new[] { "Left", "Bottom", "Right" }, S.DockEdge, 3,
+                (id, g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, id, Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); },
+                id => { S.DockEdge = id; S.Save(); app.ApplySettings(); });
+            Section(Lang.L("When to show it"));
+            Pics(new[] { "always", "smart", "auto" }, new[] { "Always", "Smart: hides for windows", "Hidden until the edge" }, S.DockShow, 3,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    if (id != "auto") Sketch.Window(g, new RectangleF(r.X + r.Width * 0.12f, r.Y + r.Height * 0.1f, r.Width * 0.76f, id == "smart" ? r.Height * 0.86f : r.Height * 0.52f));
+                    if (id == "always") Sketch.Dock(g, r, "bottom", Sketch.Flat(5), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f);
+                    else Sketch.Dock(g, r, "bottom", Sketch.Flat(5), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 0.25f);
+                    if (id == "auto") Sketch.Arrow(g, new PointF(r.X + r.Width / 2, r.Y + r.Height * 0.35f), new PointF(r.X + r.Width / 2, r.Bottom - 6), Color.White);
+                },
+                id => { S.DockShow = id; S.Save(); app.ApplySettings(); Refresh(0); });
             if (S.DockShow == "always") Row(Lang.L("Keep its space free"), "Maximized windows stop above the dock instead of going under it", Toggle(S.DockReserve, v => S.DockReserve = v));
-            string[] tbs = { "autohide", "hide", "keep" };
-            var tb = new Segmented(P, k, new[] { Lang.L("Auto-hide"), Lang.L("Hide"), Lang.L("Keep") }, Math.Max(0, Array.IndexOf(tbs, S.DockTaskbar))) { Font = fSmall };
-            tb.SelectionChanged += delegate { S.DockTaskbar = tbs[tb.SelectedIndex]; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); };
-            Row(Lang.L("Windows taskbar"), "While the dock is on. Ctrl + Alt + X always brings it back", tb);
+            Section(Lang.L("Windows taskbar"));
+            Pics(new[] { "autohide", "hide", "keep" }, new[] { "Auto-hide", "Hide", "Keep" }, S.DockTaskbar, 3,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    var tbr = new RectangleF(r.X, r.Bottom - r.Height * 0.14f, r.Width, r.Height * 0.14f);
+                    if (id == "keep") { using (var b = new SolidBrush(Color.FromArgb(230, 30, 32, 40))) g.FillRectangle(b, tbr); Sketch.Dock(g, new RectangleF(r.X, r.Y, r.Width, r.Height - tbr.Height), "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
+                    else { if (id == "autohide") using (var b = new SolidBrush(Color.FromArgb(70, 30, 32, 40))) g.FillRectangle(b, tbr.X, r.Bottom - 3, tbr.Width, 3); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
+                },
+                id => { S.DockTaskbar = id; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); });
+            Row(Lang.L("Ctrl + Alt + X always brings the taskbar back"), "", null);
 
 
             Section(Lang.L("Menu bar and notch"));
             Row(Lang.L("Menu bar"), "A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); }));
             if (S.MenuBarOn)
             {
-                string[] isl = { "notch", "pill", "off" };
-                var ni = new Segmented(P, k, new[] { Lang.L("Notch"), Lang.L("Pill"), Lang.L("Off") }, Math.Max(0, Array.IndexOf(isl, S.MenuBarIsland))) { Font = fSmall };
-                ni.SelectionChanged += delegate { S.MenuBarIsland = isl[ni.SelectedIndex]; S.Save(); app.ApplySettings(); Refresh(0); };
-                Row(Lang.L("Notch"), "The black island in the middle of the menu bar; click it for Task Manager", ni);
+                Row(Lang.L("Notch"), "The black island in the middle of the menu bar; click it for Task Manager", null);
+                Pics(new[] { "notch", "pill", "off" }, new[] { "Notch", "Pill", "Off" }, S.MenuBarIsland, 3,
+                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, id); },
+                    id => { S.MenuBarIsland = id; S.Save(); app.ApplySettings(); Refresh(0); });
                 if (S.MenuBarIsland != "off")
                     foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" } })
                     {
@@ -657,22 +697,29 @@ namespace GlassDesk
             }
 
             Section(Lang.L("Look"));
-            string curLook = S.DockLook; foreach (var l in DockWindow.Looks) if (l[0] == S.DockLook) curLook = Lang.L(l[1]);
-            FlatBtn lookBtn = null;
-            lookBtn = Button(curLook + "  \u25BE", false, delegate
-            {
-                var m = app.NewMenu();
-                foreach (var l in DockWindow.Looks) { string id = l[0]; m.Items.Add(new ToolStripMenuItem(Lang.L(l[1]), null, delegate { S.DockLook = id; S.Save(); app.ApplySettings(); Refresh(0); }) { Checked = S.DockLook == id }); }
-                m.Show(lookBtn, new Point(0, lookBtn.Height));
-            });
-            Row(Lang.L("Look"), "7 looks, from clear glass to aurora", lookBtn);
+            var lookIds = new List<string>(); var lookNames = new List<string>();
+            foreach (var l in DockWindow.Looks) { lookIds.Add(l[0]); lookNames.Add(l[1]); }
+            Pics(lookIds.ToArray(), lookNames.ToArray(), S.DockLook, 4,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    Color bar = id == "dark" ? Color.FromArgb(220, 24, 26, 34) : id == "light" ? Color.FromArgb(230, 248, 248, 250) : id == "clear" ? Color.FromArgb(50, 255, 255, 255) : id == "midnight" ? Color.FromArgb(200, 14, 24, 56) : id == "aurora" ? Color.FromArgb(200, 140, 80, 220) : id == "glass" ? Color.FromArgb(120, 255, 255, 255) : (P.Dark ? Color.FromArgb(170, 24, 26, 34) : Color.FromArgb(170, 248, 248, 250));
+                    Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, bar, Color.FromArgb(160, 255, 255, 255), 1f);
+                },
+                id => { S.DockLook = id; S.Save(); app.ApplySettings(); Refresh(0); });
             SliderRow(Lang.L("Glass tint"), "{0}%  \u00B7  lower is clearer", 0, 100, 5, S.DockOpacity, v => S.DockOpacity = v);
             SliderRow(Lang.L("Corners"), "{0} px", 0, 40, 2, S.DockRadius, v => S.DockRadius = v);
             SliderRow(Lang.L("Icon size"), "{0} px", 32, 96, 4, S.DockIcon, v => S.DockIcon = v);
-            string[] effects = { "magnify", "grow", "bounce", "none" };
-            var eff = new Segmented(P, k, new[] { Lang.L("Magnify"), Lang.L("Grow"), Lang.L("Bounce"), Lang.L("None") }, Math.Max(0, Array.IndexOf(effects, S.DockEffect))) { Font = fSmall };
-            eff.SelectionChanged += delegate { S.DockEffect = effects[eff.SelectedIndex]; S.Save(); app.ApplySettings(); };
-            Row(Lang.L("Hover effect"), "Magnify: icons grow near the mouse", eff);
+            Row(Lang.L("Hover effect"), "Magnify: icons grow near the mouse", null);
+            Pics(new[] { "magnify", "grow", "bounce", "none" }, new[] { "Magnify", "Grow", "Bounce", "None" }, S.DockEffect, 4,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    float[] sc = id == "magnify" ? new[] { 1f, 1.3f, 1.7f, 1.3f, 1f } : id == "grow" ? new[] { 1f, 1f, 1.7f, 1f, 1f } : Sketch.Flat(5);
+                    float[] up = id == "bounce" ? new[] { 0f, 0f, 0.8f, 0f, 0f } : null;
+                    Sketch.Dock(g, r, "bottom", sc, up, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f);
+                },
+                id => { S.DockEffect = id; S.Save(); app.ApplySettings(); });
             SliderRow(Lang.L("Magnification"), "{0}%", 100, 250, 10, S.DockMag, v => S.DockMag = v);
             Row(Lang.L("Mac-style icons"), "Every app icon on the same rounded tile", Toggle(S.DockTiles, v => S.DockTiles = v));
             Row(Lang.L("Real blur"), "Windows blurs everything behind the dock, apps too (Windows 10 and 11)", Toggle(S.DockRealBlur, v => S.DockRealBlur = v));

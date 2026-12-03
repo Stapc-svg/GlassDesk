@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.3
+
+- **Settings › Dock is easier to understand:** every choice now shows a small picture of what it does: where the dock goes, when it shows, the Windows taskbar, the 7 looks, the hover effects and the notch. A "How to use the dock" strip at the top shows the 4 things to know.
+
 ## 2.4.2
 
 - Fixed: the menu bar showed only an empty blurred strip. Its glass window covered it; the bar now always stays on top of its glass (the dock too).

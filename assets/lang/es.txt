@@ -723,3 +723,10 @@ Pill	Píldora
 The black island in the middle of the menu bar; click it for Task Manager	La isla negra del centro de la barra; clic para el Administrador de tareas
 In the notch:	En el notch:
 Memory	Memoria
+How to use the dock	Cómo usar el dock
+Drag apps or files onto it	Arrastra apps o archivos encima
+Point at an app: see its windows	Señala una app: ve sus ventanas
+Right-click for options	Clic derecho para opciones
+Smart: hides for windows	Inteligente: se oculta ante ventanas
+Hidden until the edge	Oculto hasta el borde
+Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X siempre recupera la barra de tareas

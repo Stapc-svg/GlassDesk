@@ -723,3 +723,10 @@ Pill	胶囊
 The black island in the middle of the menu bar; click it for Task Manager	菜单栏中间的黑色岛；单击打开任务管理器
 In the notch:	刘海中显示：
 Memory	内存
+How to use the dock	如何使用程序坞
+Drag apps or files onto it	把应用或文件拖到上面
+Point at an app: see its windows	指向应用：查看它的窗口
+Right-click for options	右键单击查看选项
+Smart: hides for windows	智能：为窗口让位
+Hidden until the edge	指向边缘才显示
+Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X 随时恢复任务栏
