@@ -686,3 +686,12 @@ Windows taskbar	Панель задач Windows
 While the dock is on. Ctrl + Alt + X always brings it back	Пока включён док. Ctrl + Alt + X всегда вернёт её
 Taskbar apps	Приложения панели задач
 Put the apps pinned to your Windows taskbar in the dock	Поместить в док приложения, закреплённые на панели задач
+Real blur	Настоящее размытие
+Windows blurs everything behind the dock, apps too (Windows 10 and 11)	Windows размывает всё за доком, и приложения тоже (Windows 10 и 11)
+Icon pack	Набор значков
+A folder of PNG icons named like your apps (chrome.png, spotify.png…)	Папка PNG-значков с именами приложений (chrome.png, spotify.png…)
+A folder of PNG icons named like your apps	Папка PNG-значков с именами приложений
+Stop using the icon pack	Не использовать набор значков
+Change icon…	Сменить значок…
+Original icon	Исходный значок
+Pictures	Изображения

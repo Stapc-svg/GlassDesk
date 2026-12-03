@@ -14,6 +14,8 @@ namespace GlassDesk
         public DockKind Kind;
         public string Path = "";        // app: program or shortcut; folder: the folder; fence: fence id; widget: widget id
         public string Name = "";
+        public string CustomIcon = "";  // a picture you chose for it (PNG, ICO, JPG)
+        public static string IconFolder = "";   // an icon pack: pictures named like the apps
         public List<DockItem> Members;  // a group's apps
 
         // ---- while GlassDesk runs ----
@@ -58,6 +60,8 @@ namespace GlassDesk
                 iconTried = true;
                 try
                 {
+                    icon = LoadPicture(CustomIcon) ?? FromPack();
+                    if (icon != null) return icon;
                     if (Kind == DockKind.Trash) icon = Native.GetStockIcon(Native.RecycleBinFull() ? 32u : 31u);
                     else if ((Kind == DockKind.App || Kind == DockKind.Running || Kind == DockKind.Folder) && Path.Length > 0 && !Path.Contains("://") && !Path.EndsWith(":"))
                         icon = Native.GetShellIcon(Path);
@@ -65,6 +69,54 @@ namespace GlassDesk
                 catch { }
                 return icon;
             }
+        }
+        static Bitmap LoadPicture(string f)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(f) || !File.Exists(f)) return null;
+                if (f.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)) using (var ic = new System.Drawing.Icon(f, 256, 256)) return ic.ToBitmap();
+                using (var fs = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var img = Image.FromStream(fs))
+                {
+                    // keep it small: icons are drawn at most ~150 px
+                    int s = Math.Min(256, Math.Max(img.Width, img.Height));
+                    var b = new Bitmap(s, s, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                    using (var g = Graphics.FromImage(b))
+                    {
+                        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        float k = (float)s / Math.Max(img.Width, img.Height);
+                        g.DrawImage(img, (s - img.Width * k) / 2, (s - img.Height * k) / 2, img.Width * k, img.Height * k);
+                    }
+                    return b;
+                }
+            }
+            catch { return null; }
+        }
+        static string Squash(string s) { var sb = new System.Text.StringBuilder(); foreach (char c in (s ?? "").ToLowerInvariant()) if (char.IsLetterOrDigit(c)) sb.Append(c); return sb.ToString(); }
+        /// <summary>Looks in the icon pack for a picture named like this app ("Google Chrome.png", "chrome.png", "spotify.png"...).</summary>
+        Bitmap FromPack()
+        {
+            if (string.IsNullOrEmpty(IconFolder) || !Directory.Exists(IconFolder)) return null;
+            var want = new List<string>();
+            want.Add(Squash(Name));
+            if (Path.Length > 0) want.Add(Squash(System.IO.Path.GetFileNameWithoutExtension(Path)));
+            if (ExeKey.Length > 0) want.Add(Squash(System.IO.Path.GetFileNameWithoutExtension(ExeKey)));
+            if (Kind == DockKind.Trash) { want.Add("trash"); want.Add("recyclebin"); }
+            if (Kind == DockKind.Start) { want.Add("start"); want.Add("launchpad"); }
+            if (Kind == DockKind.Folder) want.Add("folder");
+            try
+            {
+                foreach (string f in Directory.GetFiles(IconFolder))
+                {
+                    string ext = System.IO.Path.GetExtension(f).ToLowerInvariant();
+                    if (ext != ".png" && ext != ".ico" && ext != ".jpg" && ext != ".jpeg") continue;
+                    string n = Squash(System.IO.Path.GetFileNameWithoutExtension(f));
+                    foreach (string w in want) if (w.Length > 1 && n == w) return LoadPicture(f);
+                }
+            }
+            catch { }
+            return null;
         }
         public void ResetIcon() { if (icon != null) icon.Dispose(); icon = null; iconTried = false; }
         public void SetIcon(Bitmap b) { icon = b; iconTried = true; }
@@ -82,7 +134,7 @@ namespace GlassDesk
                     foreach (var m in Members) parts.Add(Esc(m.Path) + "*" + Esc(m.Name));
                     return "group|" + Esc(Name) + "|" + string.Join("*", parts.ToArray());
                 default:
-                    return Kind.ToString().ToLowerInvariant() + "|" + Esc(Path) + "|" + Esc(Name);
+                    return Kind.ToString().ToLowerInvariant() + "|" + Esc(Path) + "|" + Esc(Name) + (string.IsNullOrEmpty(CustomIcon) ? "" : "|" + Esc(CustomIcon));
             }
         }
 
@@ -113,7 +165,7 @@ namespace GlassDesk
                     case "widget": k = DockKind.Widget; break;
                     default: return null;
                 }
-                return new DockItem { Kind = k, Path = Unesc(p[1]), Name = p.Length > 2 ? Unesc(p[2]) : "" };
+                return new DockItem { Kind = k, Path = Unesc(p[1]), Name = p.Length > 2 ? Unesc(p[2]) : "", CustomIcon = p.Length > 3 ? Unesc(p[3]) : "" };
             }
             catch { return null; }
         }

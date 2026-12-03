@@ -31,9 +31,17 @@ namespace GlassDesk
             using (var p = Gfx.Round(r, R(r)))
             {
                 using (var lg = new LinearGradientBrush(new PointF(r.X, r.Y - 1), new PointF(r.X, r.Bottom + 1), top, bottom)) g.FillPath(lg, p);
-                using (var lg = new LinearGradientBrush(new PointF(r.X, r.Y - 1), new PointF(r.X, r.Y + r.Height * 0.5f), Color.FromArgb(60, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
-                { var st = g.Save(); g.SetClip(p, CombineMode.Intersect); g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.5f); g.Restore(st); }
-                using (var pen = new Pen(Color.FromArgb(40, 0, 0, 0), 1f)) g.DrawPath(pen, p);
+                var st = g.Save(); g.SetClip(p, CombineMode.Intersect);
+                // a soft glow from the top-left, like light on a glossy icon
+                Gfx.Glow(g, new PointF(r.X + r.Width * 0.3f, r.Y + r.Height * 0.05f), r.Width * 0.75f, Color.FromArgb(46, 255, 255, 255));
+                using (var lg = new LinearGradientBrush(new PointF(r.X, r.Y - 1), new PointF(r.X, r.Y + r.Height * 0.45f), Color.FromArgb(70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                    g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.45f);
+                g.Restore(st);
+                var inner = RectangleF.Inflate(r, -0.8f, -0.8f);
+                using (var pi = Gfx.Round(inner, Math.Max(0, R(r) - 0.8f)))
+                using (var lg = new LinearGradientBrush(new PointF(r.X, r.Y - 1), new PointF(r.X, r.Bottom + 1), Color.FromArgb(110, 255, 255, 255), Color.FromArgb(18, 255, 255, 255)))
+                using (var pen = new Pen(lg, Math.Max(1f, r.Width * 0.018f))) g.DrawPath(pen, pi);
+                using (var pen = new Pen(Color.FromArgb(50, 0, 0, 0), 1f)) g.DrawPath(pen, p);
             }
         }
 
@@ -144,12 +152,24 @@ namespace GlassDesk
             var face = RectangleF.Inflate(r, -r.Width * 0.09f, -r.Height * 0.09f);
             using (var b = new SolidBrush(Color.FromArgb(255, 250, 250, 252))) g.FillEllipse(b, face);
             float cx = face.X + face.Width / 2, cy = face.Y + face.Height / 2, rad = face.Width / 2;
-            using (var pen = new Pen(Color.FromArgb(255, 40, 40, 48), Math.Max(1f, r.Width * 0.025f)))
-                for (int i = 0; i < 12; i++)
-                {
-                    double a = i * Math.PI / 6; float o = rad * 0.9f, n = rad * (i % 3 == 0 ? 0.72f : 0.8f);
-                    g.DrawLine(pen, cx + (float)Math.Sin(a) * n, cy - (float)Math.Cos(a) * n, cx + (float)Math.Sin(a) * o, cy - (float)Math.Cos(a) * o);
-                }
+            if (r.Width >= 40)
+            {
+                var fnum = Gfx.F("Segoe UI", rad * 0.27f, FontStyle.Bold);
+                using (var b = new SolidBrush(Color.FromArgb(255, 30, 30, 36)))
+                    for (int i = 1; i <= 12; i++)
+                    {
+                        double a = i * Math.PI / 6; float n = rad * 0.74f;
+                        var c = new PointF(cx + (float)Math.Sin(a) * n, cy - (float)Math.Cos(a) * n);
+                        g.DrawString(i.ToString(CultureInfo.InvariantCulture), fnum, b, new RectangleF(c.X - rad * 0.3f, c.Y - rad * 0.2f, rad * 0.6f, rad * 0.4f), Gfx.Center);
+                    }
+            }
+            else
+                using (var pen = new Pen(Color.FromArgb(255, 40, 40, 48), Math.Max(1f, r.Width * 0.025f)))
+                    for (int i = 0; i < 12; i++)
+                    {
+                        double a = i * Math.PI / 6; float o = rad * 0.9f, n = rad * (i % 3 == 0 ? 0.72f : 0.8f);
+                        g.DrawLine(pen, cx + (float)Math.Sin(a) * n, cy - (float)Math.Cos(a) * n, cx + (float)Math.Sin(a) * o, cy - (float)Math.Cos(a) * o);
+                    }
             Action<double, float, float, Color> hand = (ang, len, w, col) =>
             {
                 using (var pen = new Pen(col, w) { StartCap = LineCap.Round, EndCap = LineCap.Round })
@@ -158,8 +178,8 @@ namespace GlassDesk
             double h = (now.Hour % 12 + now.Minute / 60.0) * Math.PI / 6, m = (now.Minute + now.Second / 60.0) * Math.PI / 30, s = now.Second * Math.PI / 30;
             hand(h, rad * 0.5f, Math.Max(1.5f, r.Width * 0.06f), Color.FromArgb(255, 30, 30, 36));
             hand(m, rad * 0.75f, Math.Max(1.2f, r.Width * 0.045f), Color.FromArgb(255, 30, 30, 36));
-            hand(s, rad * 0.8f, Math.Max(1f, r.Width * 0.018f), Color.FromArgb(255, 255, 149, 0));
-            using (var b = new SolidBrush(Color.FromArgb(255, 255, 149, 0))) g.FillEllipse(b, cx - r.Width * 0.035f, cy - r.Width * 0.035f, r.Width * 0.07f, r.Width * 0.07f);
+            hand(s, rad * 0.8f, Math.Max(1f, r.Width * 0.018f), Color.FromArgb(255, 255, 59, 48));
+            using (var b = new SolidBrush(Color.FromArgb(255, 255, 59, 48))) g.FillEllipse(b, cx - r.Width * 0.035f, cy - r.Width * 0.035f, r.Width * 0.07f, r.Width * 0.07f);
         }
 
         static void Date(Graphics g, RectangleF r, DateTime now)
@@ -175,7 +195,14 @@ namespace GlassDesk
         {
             var w = app.WeatherW;
             bool day = w == null || w.NowDay;
-            Tile(g, r, day ? Color.FromArgb(255, 64, 140, 235) : Color.FromArgb(255, 30, 42, 90), day ? Color.FromArgb(255, 32, 92, 196) : Color.FromArgb(255, 14, 20, 48));
+            Tile(g, r, day ? Color.FromArgb(255, 92, 170, 250) : Color.FromArgb(255, 36, 48, 110), day ? Color.FromArgb(255, 30, 104, 214) : Color.FromArgb(255, 10, 16, 44));
+            using (var p = Gfx.Round(r, R(r)))
+            {
+                var st = g.Save(); g.SetClip(p, CombineMode.Intersect);
+                if (day) Gfx.Glow(g, new PointF(r.Right - r.Width * 0.1f, r.Y + r.Height * 0.1f), r.Width * 0.7f, Color.FromArgb(90, 255, 236, 170));
+                else for (int i = 0; i < 6; i++) using (var b = new SolidBrush(Color.FromArgb(160, 255, 255, 255))) g.FillEllipse(b, r.X + r.Width * (0.12f + 0.15f * i), r.Y + r.Height * (0.1f + 0.07f * (i % 3)), Math.Max(1f, r.Width * 0.025f), Math.Max(1f, r.Width * 0.025f));
+                g.Restore(st);
+            }
             if (w == null) return;
             if (!app.Preview) w.Wake();
             var ir = new RectangleF(r.X + r.Width * 0.28f, r.Y + r.Height * 0.12f, r.Width * 0.44f, r.Height * 0.44f);
@@ -190,7 +217,20 @@ namespace GlassDesk
             var st = app.Stats;
             float ram = st.RamTotal > 0 ? (float)st.RamUsed / st.RamTotal : 0f;
             bool wide = r.Width > r.Height * 1.4f;
-            var f = Gfx.F("Segoe UI", r.Height * (wide ? 0.21f : 0.17f), FontStyle.Bold);
+            if (!wide)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    float v = i == 0 ? st.Cpu : ram, w = Math.Max(2f, r.Width * 0.07f);
+                    var ring = RectangleF.Inflate(r, -r.Width * (0.13f + i * 0.13f), -r.Height * (0.13f + i * 0.13f));
+                    Color c = i == 0 ? Color.FromArgb(255, 94, 230, 160) : Color.FromArgb(255, 110, 170, 255);
+                    using (var pen = new Pen(Color.FromArgb(60, 255, 255, 255), w)) g.DrawEllipse(pen, ring);
+                    if (v > 0.005f) using (var pen = new Pen(c, w) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, ring, -90, 360 * Math.Min(1f, v));
+                }
+                using (var b = new SolidBrush(Color.White)) g.DrawString((int)Math.Round(st.Cpu * 100) + "%", Gfx.F("Segoe UI", r.Height * 0.15f, FontStyle.Bold), b, r, Gfx.Center);
+                return;
+            }
+            var f = Gfx.F("Segoe UI", r.Height * 0.21f, FontStyle.Bold);
             float px = r.Width * (wide ? 0.07f : 0.1f), bw = r.Width - 2 * px, bh = Math.Max(2f, r.Height * 0.07f);
             for (int i = 0; i < 2; i++)
             {
@@ -200,8 +240,9 @@ namespace GlassDesk
                 using (var b = new SolidBrush(Color.White)) g.DrawString(label, f, b, new RectangleF(r.X + px, y, bw, r.Height * 0.26f), Gfx.Left);
                 var track = new RectangleF(r.X + px, y + r.Height * 0.27f, bw, bh);
                 Gfx.FillRound(g, Color.FromArgb(70, 255, 255, 255), track, bh / 2);
-                Color c = v > 0.85f ? Color.FromArgb(255, 255, 99, 99) : v > 0.6f ? Color.FromArgb(255, 255, 190, 80) : Color.White;
-                Gfx.FillRound(g, c, new RectangleF(track.X, track.Y, Math.Max(bh, bw * Math.Min(1f, v)), bh), bh / 2);
+                Color c = v > 0.85f ? Color.FromArgb(255, 255, 99, 99) : v > 0.6f ? Color.FromArgb(255, 255, 190, 80) : (i == 0 ? Color.FromArgb(255, 94, 230, 160) : Color.FromArgb(255, 110, 170, 255));
+                var fill = new RectangleF(track.X, track.Y, Math.Max(bh, bw * Math.Min(1f, v)), bh);
+                using (var p = Gfx.Round(fill, bh / 2)) using (var lg = new LinearGradientBrush(new PointF(fill.X - 1, 0), new PointF(fill.Right + 1, 0), Color.FromArgb(255, Math.Min(255, c.R + 40), Math.Min(255, c.G + 20), Math.Min(255, c.B + 20)), c)) g.FillPath(lg, p);
             }
         }
 
@@ -248,9 +289,14 @@ namespace GlassDesk
             Color top = pct >= 0 && pct <= 15 && !chg ? Color.FromArgb(255, 255, 92, 92) : Color.FromArgb(255, 62, 214, 120);
             Tile(g, r, top, Darker(top, 0.22f));
             string t = pct < 0 ? "AC" : pct + "%";
-            using (var b = new SolidBrush(Color.White)) g.DrawString(t, Gfx.F("Segoe UI", r.Height * (t.Length > 3 ? 0.24f : 0.28f), FontStyle.Bold), b, new RectangleF(r.X, r.Y + r.Height * 0.14f, r.Width, r.Height * 0.46f), Gfx.Center);
+            var body = new RectangleF(r.X + r.Width * 0.22f, r.Y + r.Height * 0.16f, r.Width * 0.5f, r.Height * 0.24f);
+            using (var p = Gfx.Round(body, body.Height * 0.3f)) using (var pen = new Pen(Color.FromArgb(230, 255, 255, 255), Math.Max(1f, r.Width * 0.03f))) g.DrawPath(pen, p);
+            Gfx.FillRound(g, Color.FromArgb(230, 255, 255, 255), new RectangleF(body.Right + r.Width * 0.02f, body.Y + body.Height * 0.3f, r.Width * 0.05f, body.Height * 0.4f), r.Width * 0.02f);
+            float lvl = pct < 0 ? 1f : pct / 100f;
+            Gfx.FillRound(g, Color.White, new RectangleF(body.X + r.Width * 0.04f, body.Y + r.Width * 0.04f, Math.Max(1f, (body.Width - r.Width * 0.08f) * lvl), body.Height - r.Width * 0.08f), body.Height * 0.18f);
+            using (var b = new SolidBrush(Color.White)) g.DrawString(t, Gfx.F("Segoe UI", r.Height * (t.Length > 3 ? 0.2f : 0.23f), FontStyle.Bold), b, new RectangleF(r.X, r.Y + r.Height * 0.4f, r.Width, r.Height * 0.3f), Gfx.Center);
             string s = pct < 0 ? Lang.L("plugged in") : chg ? Lang.L("charging") : Lang.L("battery");
-            using (var b = new SolidBrush(Color.FromArgb(225, 255, 255, 255))) g.DrawString(s, Gfx.F("Segoe UI", r.Height * 0.13f, FontStyle.Bold), b, new RectangleF(r.X, r.Y + r.Height * 0.58f, r.Width, r.Height * 0.26f), Gfx.Center);
+            using (var b = new SolidBrush(Color.FromArgb(225, 255, 255, 255))) g.DrawString(s, Gfx.F("Segoe UI", r.Height * 0.13f, FontStyle.Bold), b, new RectangleF(r.X, r.Y + r.Height * 0.66f, r.Width, r.Height * 0.24f), Gfx.Center);
         }
 
         static void Timer(Graphics g, RectangleF r, App app)

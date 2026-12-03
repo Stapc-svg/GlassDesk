@@ -686,3 +686,12 @@ Windows taskbar	Windows 任务栏
 While the dock is on. Ctrl + Alt + X always brings it back	程序坞开启时。Ctrl + Alt + X 随时恢复
 Taskbar apps	任务栏应用
 Put the apps pinned to your Windows taskbar in the dock	把固定在 Windows 任务栏的应用放进程序坞
+Real blur	真实模糊
+Windows blurs everything behind the dock, apps too (Windows 10 and 11)	Windows 会模糊程序坞后面的一切，包括应用（Windows 10 和 11）
+Icon pack	图标包
+A folder of PNG icons named like your apps (chrome.png, spotify.png…)	一个以应用命名的 PNG 图标文件夹（chrome.png、spotify.png…）
+A folder of PNG icons named like your apps	一个以应用命名的 PNG 图标文件夹
+Stop using the icon pack	停用图标包
+Change icon…	更换图标…
+Original icon	原始图标
+Pictures	图片

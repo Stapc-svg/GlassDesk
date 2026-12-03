@@ -53,6 +53,7 @@ namespace GlassDesk
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
             Text = "GlassDesk Dock";
             AllowDrop = true; TopMost = true;
+            DockItem.IconFolder = app.Settings.DockIconFolder ?? "";
             LoadItems();
             tick = new Timer { Interval = 100 };
             tick.Tick += delegate { Tick(); };
@@ -395,7 +396,12 @@ namespace GlassDesk
         }
 
         /// <summary>The dock as a picture (screenshots and the preview in Settings).</summary>
+        bool rendering;
         public Bitmap RenderBitmap()
+        {
+            rendering = true; try { return RenderBitmap2(); } finally { rendering = false; }
+        }
+        Bitmap RenderBitmap2()
         {
             var b = new Bitmap(Math.Max(1, Width), Math.Max(1, Height), PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(b)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
@@ -445,8 +451,10 @@ namespace GlassDesk
             float start = (winMain - total) / 2f;
             barStart = start; barEnd = start + total;
 
-            // the bar
-            DrawBar(g, Map(start, margin, total, BarThick));
+            // the bar (and the real blurred glass under it)
+            var barR = Map(start, margin, total, BarThick);
+            if (!rendering) PlaceGlass(barR, Math.Min(barR.Height / 2f, Math.Min(barR.Width / 2f, S.DockRadius * app.DpiScale)));
+            DrawBar(g, barR);
 
             float x = start + pad; prev = null;
             DockItem label = null; RectangleF labelBox = RectangleF.Empty;
@@ -490,9 +498,22 @@ namespace GlassDesk
             if (label != null) DrawLabel(g, label, labelBox);
         }
 
+        // ---- real glass: a window behind the bar that Windows itself blurs (apps behind the dock get blurred too) ----
+        DockGlass glass;
+        bool RealBlur { get { return S.DockRealBlur && Native.IsWindows && !app.Preview && Native.WinBuild >= 10240 && S.DockLook != "dark" && S.DockLook != "light"; } }
+        void PlaceGlass(RectangleF bar, float rad)
+        {
+            bool want = RealBlur && Visible && hideT < 0.04f && !fullscreenHidden && alpha > 0 && bar.Width > 8;
+            if (!want) { if (glass != null && glass.Visible) glass.Hide(); return; }
+            if (glass == null || glass.IsDisposed) glass = new DockGlass();
+            var r = new Rectangle((int)Math.Round(Left + bar.X), (int)Math.Round(Top + bar.Y), (int)Math.Round(bar.Width), (int)Math.Round(bar.Height));
+            glass.Put(r, (int)Math.Round(rad), Handle);
+        }
+
         void DrawBar(Graphics g, RectangleF r)
         {
             if (r.Width < 4 || r.Height < 4) return;
+            bool real = RealBlur && glass != null && glass.Visible;
             float rad = Math.Min(r.Height / 2f, Math.Min(r.Width / 2f, S.DockRadius * app.DpiScale));
             bool dark = DarkBar;
             int op = Math.Max(0, Math.Min(100, S.DockOpacity));
@@ -504,7 +525,7 @@ namespace GlassDesk
                 var st = g.Save();
                 g.SetClip(path, CombineMode.Intersect);
                 // the blurred wallpaper behind it: real glass
-                if (S.DockLook != "dark" && S.DockLook != "light" || op < 100)
+                if (!real && (S.DockLook != "dark" && S.DockLook != "light" || op < 100))
                     try
                     {
                         Bitmap blur = Backdrop.For(screen, S.DockLook == "clear" ? 1 : 3);
@@ -517,7 +538,8 @@ namespace GlassDesk
                         }
                     }
                     catch { }
-                int a = (int)(255 * op / 100f);
+                int a = (int)(255 * op / 100f * (real ? 0.75f : 1f));
+                if (real && (S.DockLook == "clear")) a = a / 2;
                 Color tint;
                 switch (S.DockLook)
                 {
@@ -607,6 +629,11 @@ namespace GlassDesk
 
         void DrawItem(Graphics g, DockItem it, RectangleF r, float fade)
         {
+            if (S.DockShine && r.Width > 8)
+            {
+                var sh = new RectangleF(r.X + r.Width * 0.08f, r.Bottom - r.Height * 0.1f, r.Width * 0.84f, r.Height * 0.18f);
+                Gfx.Glow(g, new PointF(sh.X + sh.Width / 2, sh.Y + sh.Height / 2), r.Width * 0.45f, Color.FromArgb((int)(70 * fade), 0, 0, 0));
+            }
             var st = g.Save();
             if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
             switch (it.Kind)
@@ -1134,6 +1161,7 @@ namespace GlassDesk
                         }
                         if (it.Windows.Count > 0) m.Items.Add(new ToolStripSeparator());
                         m.Items.Add(it.Windows.Count > 0 ? Lang.L("New window") : Lang.L("Open"), null, delegate { Launch(it, null); });
+                        if (it.Kind == DockKind.App) IconItems(m, it);
                         if (it.Kind == DockKind.Running) m.Items.Add(Lang.L("Keep in the dock"), null, delegate { var pin = DockItem.App(it.Path); pin.Name = it.Name; running.Remove(it); AddItem(pin, null); });
                         else m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
                         if (it.Path.Length > 0 && !it.Path.Contains("://")) m.Items.Add(Lang.L("Show in File Explorer"), null, delegate { try { Process.Start("explorer.exe", "/select,\"" + it.Path + "\""); } catch { } });
@@ -1151,10 +1179,12 @@ namespace GlassDesk
                     m.Items.Add(Lang.L("Back to the desktop"), null, delegate { RemoveItem(it, false); });
                     break;
                 case DockKind.Folder:
+                    IconItems(m, it);
                     m.Items.Add(Lang.L("Open folder"), null, delegate { try { Process.Start("explorer.exe", "\"" + it.Path + "\""); } catch { } });
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
                     break;
                 case DockKind.Trash:
+                    IconItems(m, it);
                     m.Items.Add(Lang.L("Open"), null, delegate { try { Process.Start("explorer.exe", "shell:RecycleBinFolder"); } catch { } });
                     m.Items.Add(Lang.L("Empty Recycle Bin"), null, delegate { Native.EmptyRecycleBin(Handle); it.ResetIcon(); app.RescanSoon(); Kick(); });
                     break;
@@ -1169,6 +1199,26 @@ namespace GlassDesk
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
                     break;
             }
+        }
+
+        /// <summary>Use your own picture for an icon (for example a PNG you downloaded from an icon site).</summary>
+        void IconItems(ContextMenuStrip m, DockItem it)
+        {
+            m.Items.Add(Lang.L("Change icon…"), null, delegate
+            {
+                using (var d = new OpenFileDialog { Filter = Lang.L("Pictures") + "|*.png;*.ico;*.jpg;*.jpeg" })
+                    if (d.ShowDialog() == DialogResult.OK) { it.CustomIcon = d.FileName; it.ResetIcon(); SaveItems(); Kick(); }
+            });
+            if (!string.IsNullOrEmpty(it.CustomIcon)) m.Items.Add(Lang.L("Original icon"), null, delegate { it.CustomIcon = ""; it.ResetIcon(); SaveItems(); Kick(); });
+        }
+
+        /// <summary>The icon pack folder changed: every icon is looked up again.</summary>
+        public void ReloadIcons()
+        {
+            DockItem.IconFolder = S.DockIconFolder ?? "";
+            foreach (var it in Items) { it.ResetIcon(); if (it.Members != null) foreach (var mm in it.Members) mm.ResetIcon(); }
+            foreach (var it in running) it.ResetIcon();
+            Kick();
         }
 
         void DockMenu(ContextMenuStrip m)
@@ -1253,6 +1303,7 @@ namespace GlassDesk
             tick.Stop();
             ClosePopups();
             if (taskbarAway) { taskbarAway = false; DockNative.ShowTaskbar(true); }
+            if (glass != null) { glass.Close(); glass = null; }
             if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
             Hide();
         }
@@ -1294,5 +1345,45 @@ namespace GlassDesk
         public Rectangle ScreenBounds { get { return Bounds; } }
         public DockItem ItemAtMain(int main) { foreach (var it in shown) if ((Vertical ? it.Box.Y : it.Box.X) <= main && main <= (Vertical ? it.Box.Bottom : it.Box.Right)) return it; return null; }
         public List<DockItem> Shown { get { return shown; } }
+    }
+
+    /// <summary>A plain window that sits right under the dock's bar; Windows blurs everything behind it.</summary>
+    internal class DockGlass : Form
+    {
+        Rectangle at; int atRad = -1;
+        public DockGlass()
+        {
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+            BackColor = Color.Black; TopMost = true; Text = "GlassDesk Dock glass";
+        }
+        protected override CreateParams CreateParams
+        {
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x8 /*TOPMOST*/ | 0x20 /*TRANSPARENT*/; return cp; }
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.SetGlass(Handle, 3, 0); }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; }      // never take the focus
+            if (m.Msg == 0x84) { m.Result = new IntPtr(-1); return; }     // clicks go through to the dock
+            base.WndProc(ref m);
+        }
+        protected override void OnPaintBackground(PaintEventArgs e) { e.Graphics.Clear(Color.Black); }
+
+        /// <summary>Moves it under the bar, with the bar's rounded corners, just below the dock window.</summary>
+        public void Put(Rectangle r, int rad, IntPtr dock)
+        {
+            if (r != at || rad != atRad)
+            {
+                if (r.Size != at.Size || rad != atRad)
+                {
+                    IntPtr rgn = Native.CreateRoundRectRgn(0, 0, r.Width + 1, r.Height + 1, rad * 2, rad * 2);
+                    Native.SetWindowRgn(Handle, rgn, true);
+                }
+                at = r; atRad = rad;
+                Native.SetWindowPos(Handle, dock, r.X, r.Y, r.Width, r.Height, 0x0010 /*NOACTIVATE*/);
+            }
+            if (!Visible) { Show(); Native.SetWindowPos(Handle, dock, r.X, r.Y, r.Width, r.Height, 0x0010); }
+        }
     }
 }

@@ -630,6 +630,13 @@ namespace GlassDesk
             eff.SelectionChanged += delegate { S.DockEffect = effects[eff.SelectedIndex]; S.Save(); app.ApplySettings(); };
             Row(Lang.L("Hover effect"), "Magnify: icons grow near the mouse", eff);
             SliderRow(Lang.L("Magnification"), "{0}%", 100, 250, 10, S.DockMag, v => S.DockMag = v);
+            Row(Lang.L("Real blur"), "Windows blurs everything behind the dock, apps too (Windows 10 and 11)", Toggle(S.DockRealBlur, v => S.DockRealBlur = v));
+            Row(Lang.L("Icon pack"), string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("A folder of PNG icons named like your apps (chrome.png, spotify.png…)") : S.DockIconFolder, Button(string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("Choose…") : Lang.L("Change…"), false, delegate
+            {
+                using (var d = new FolderBrowserDialog { Description = Lang.L("A folder of PNG icons named like your apps") })
+                    if (d.ShowDialog() == DialogResult.OK) { S.DockIconFolder = d.SelectedPath; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }
+            }));
+            if (!string.IsNullOrEmpty(S.DockIconFolder)) Row(Lang.L("Stop using the icon pack"), "", Button(Lang.L("Remove"), false, delegate { S.DockIconFolder = ""; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }));
             Row(Lang.L("Glass edge"), "A thin bright line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
             Row(Lang.L("Shine"), "Light falling on the glass from above", Toggle(S.DockShine, v => S.DockShine = v));
 

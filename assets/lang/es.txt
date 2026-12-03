@@ -686,3 +686,12 @@ Windows taskbar	Barra de tareas
 While the dock is on. Ctrl + Alt + X always brings it back	Mientras el dock está activo. Ctrl + Alt + X siempre la recupera
 Taskbar apps	Apps de la barra de tareas
 Put the apps pinned to your Windows taskbar in the dock	Pon en el dock las apps ancladas a la barra de tareas
+Real blur	Desenfoque real
+Windows blurs everything behind the dock, apps too (Windows 10 and 11)	Windows desenfoca todo lo que hay detrás del dock, apps incluidas (Windows 10 y 11)
+Icon pack	Paquete de iconos
+A folder of PNG icons named like your apps (chrome.png, spotify.png…)	Una carpeta de iconos PNG con el nombre de tus apps (chrome.png, spotify.png…)
+A folder of PNG icons named like your apps	Una carpeta de iconos PNG con el nombre de tus apps
+Stop using the icon pack	Dejar de usar el paquete de iconos
+Change icon…	Cambiar icono…
+Original icon	Icono original
+Pictures	Imágenes

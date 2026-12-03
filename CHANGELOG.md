@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.2
+
+- **Real glass behind the dock.** Windows now blurs whatever is behind the dock, including open apps, not just a copy of the wallpaper (Settings › Dock › Real blur, on by default; Dark and Light looks stay solid).
+- **Nicer icons and widgets.** Every icon gets a soft shadow; widget tiles get a glossy finish. The clock has numbers and a red second hand, weather shows a sky with sun glow or stars, CPU and memory show as rings, battery as a battery.
+- **Your own icons.** Right-click an app, folder or the Recycle Bin › Change icon… to use any PNG, ICO or JPG. Or pick an icon pack folder in Settings › Dock › Icon pack: pictures named like your apps (chrome.png, spotify.png, trash.png…) are used automatically.
+
 ## 2.3.1
 
 - **The Windows taskbar hides by itself while the dock is on** (Settings › Dock › Windows taskbar: Auto-hide, Hide or Keep). It no longer slides up over the dock while you use the dock.
