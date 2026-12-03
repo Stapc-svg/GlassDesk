@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.3
+
+- **Fixed: the dock didn't start after updating to 2.3.1/2.3.2** (it crashed while adding your taskbar apps), so the glass and blur never showed. It starts again, and your taskbar apps are added.
+- **Stronger glass:** the dock uses Windows' acrylic, the frosted glass of the Start menu (plain blur on older Windows 10).
+- **Mac-style icons:** every app icon sits on the same glossy rounded tile tinted with its own color; square logos get rounded corners (Settings › Dock › Mac-style icons).
+- Fixed weather failing with "Block length does not match".
+
 ## 2.3.2
 
 - **Real glass behind the dock.** Windows now blurs whatever is behind the dock, including open apps, not just a copy of the wallpaper (Settings › Dock › Real blur, on by default; Dark and Light looks stay solid).

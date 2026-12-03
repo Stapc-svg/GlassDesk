@@ -695,3 +695,5 @@ Stop using the icon pack	停用图标包
 Change icon…	更换图标…
 Original icon	原始图标
 Pictures	图片
+Mac-style icons	Mac 风格图标
+Every app icon on the same rounded tile	每个应用图标都放在相同的圆角底板上

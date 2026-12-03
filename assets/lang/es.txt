@@ -695,3 +695,5 @@ Stop using the icon pack	Dejar de usar el paquete de iconos
 Change icon…	Cambiar icono…
 Original icon	Icono original
 Pictures	Imágenes
+Mac-style icons	Iconos estilo Mac
+Every app icon on the same rounded tile	Cada icono de app sobre la misma baldosa redondeada

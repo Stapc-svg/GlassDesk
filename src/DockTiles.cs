@@ -45,6 +45,56 @@ namespace GlassDesk
             }
         }
 
+        static readonly Dictionary<Bitmap, Color> tileColor = new Dictionary<Bitmap, Color>();
+        /// <summary>The icon's main color (so its tile matches it).</summary>
+        static Color MainColor(Bitmap b)
+        {
+            Color c;
+            if (tileColor.TryGetValue(b, out c)) return c;
+            long r = 0, gg = 0, bb = 0, n = 0;
+            try
+            {
+                int step = Math.Max(1, b.Width / 16);
+                for (int y = 0; y < b.Height; y += step) for (int x = 0; x < b.Width; x += step)
+                {
+                    var p = b.GetPixel(x, y); if (p.A < 200) continue;
+                    int mx = Math.Max(p.R, Math.Max(p.G, p.B)), mn = Math.Min(p.R, Math.Min(p.G, p.B));
+                    int w = 1 + (mx - mn) / 16;   // colorful pixels count more
+                    r += p.R * w; gg += p.G * w; bb += p.B * w; n += w;
+                }
+            }
+            catch { }
+            c = n == 0 ? Color.FromArgb(255, 120, 130, 150) : Color.FromArgb(255, (int)(r / n), (int)(gg / n), (int)(bb / n));
+            tileColor[b] = c;
+            return c;
+        }
+
+        /// <summary>A Mac-style icon: the app's icon centered on a glossy rounded tile tinted with its own color.
+        /// Icons that already fill their square (like a game's logo) are rounded off instead.</summary>
+        public static void AppTile(Graphics g, RectangleF r, Bitmap ic, bool dark)
+        {
+            bool fills = false;
+            // already a square or rounded-square icon (its edges are filled)? then it only gets rounded corners
+            try
+            {
+                int w = ic.Width, h = ic.Height, i = w / 14;
+                fills = ic.GetPixel(w / 2, i).A > 200 && ic.GetPixel(w / 2, h - 1 - i).A > 200 && ic.GetPixel(i, h / 2).A > 200 && ic.GetPixel(w - 1 - i, h / 2).A > 200;
+            }
+            catch { }
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            if (fills)
+            {
+                using (var p = Gfx.Round(r, R(r))) { var st = g.Save(); g.SetClip(p, CombineMode.Intersect); g.DrawImage(ic, r); g.Restore(st); }
+                Tile(g, r, Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 0, 0, 0));
+                return;
+            }
+            Color c = MainColor(ic);
+            Color top = Lighter(c, dark ? 0.72f : 0.86f), bottom = Lighter(c, dark ? 0.5f : 0.7f);
+            Tile(g, r, top, bottom);
+            float inset = r.Width * 0.16f;
+            g.DrawImage(ic, RectangleF.Inflate(r, -inset, -inset));
+        }
+
         public static void Letter(Graphics g, RectangleF r, string name, string kind)
         {
             if (kind == "folder")

@@ -695,3 +695,5 @@ Stop using the icon pack	Не использовать набор значков
 Change icon…	Сменить значок…
 Original icon	Исходный значок
 Pictures	Изображения
+Mac-style icons	Значки как на Mac
+Every app icon on the same rounded tile	Все значки приложений на одинаковой скруглённой плитке

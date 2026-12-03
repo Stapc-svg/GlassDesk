@@ -78,7 +78,7 @@ namespace GlassDesk
             else foreach (string line in S.DockItems) { var it = DockItem.Parse(line); if (it != null) Items.Add(it); }
             if (S.DockItems.Count == 0 && !app.Preview) SaveItems();
             if (!app.Preview) foreach (var it in Items) if (it.Kind == DockKind.Fence) S.DockFences.Add(it.Path);
-            if (!app.Preview && !S.DockPinsImported) ImportTaskbarPins();
+            if (!app.Preview && !S.DockPinsImported) ImportTaskbarPins(false);
         }
         public void SaveItems()
         {
@@ -208,6 +208,7 @@ namespace GlassDesk
         public void Kick()
         {
             needDraw = true;
+            if (tick == null) return;
             if (!animating) { animating = true; lastFrame = Environment.TickCount; tick.Interval = 15; }
         }
 
@@ -644,7 +645,9 @@ namespace GlassDesk
                 case DockKind.Widget: DockTiles.Widget(g, r, app, it, DarkBar); break;
                 default:
                     var ic = it.Icon;
-                    if (ic != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(ic, r); }
+                    if (ic != null && S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running))
+                        DockTiles.AppTile(g, r, ic, DarkBar);
+                    else if (ic != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(ic, r); }
                     else DockTiles.Letter(g, r, it.Kind == DockKind.Trash ? "🗑" : it.Kind == DockKind.Folder ? "" : LabelOf(it), it.Kind == DockKind.Folder ? "folder" : it.Kind == DockKind.Trash ? "trash" : null);
                     break;
             }
@@ -941,7 +944,8 @@ namespace GlassDesk
         }
 
         /// <summary>Copies the apps pinned to the Windows taskbar into the dock (skipping ones already there).</summary>
-        public void ImportTaskbarPins()
+        public void ImportTaskbarPins() { ImportTaskbarPins(true); }
+        void ImportTaskbarPins(bool refresh)
         {
             int at = Items.FindLastIndex(x => x.AppLike) + 1;
             foreach (string lnk in DockItem.TaskbarPins())
@@ -955,7 +959,8 @@ namespace GlassDesk
                 Items.Insert(Math.Min(at++, Items.Count), it);
             }
             S.DockPinsImported = true;
-            SaveItems(); BuildShown(); Relayout(); Kick();
+            SaveItems();
+            if (refresh) { BuildShown(); Relayout(); Kick(); }
         }
 
         public bool HasFence(string id) { return Items.Exists(x => x.Kind == DockKind.Fence && x.Path == id); }
@@ -1361,7 +1366,12 @@ namespace GlassDesk
             get { var cp = base.CreateParams; cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x8 /*TOPMOST*/ | 0x20 /*TRANSPARENT*/; return cp; }
         }
         protected override bool ShowWithoutActivation { get { return true; } }
-        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.SetGlass(Handle, 3, 0); }
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            // acrylic: the frosted glass of the Start menu (falls back to plain blur on old Windows 10)
+            Native.SetGlass(Handle, Native.AcrylicSupported ? 4 : 3, 0x10202020);
+        }
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; }      // never take the focus
