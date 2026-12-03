@@ -232,6 +232,21 @@ namespace GlassDesk
             }
             else RestoreTaskbar();
         }
+        /// <summary>Windows 11 brings its taskbar back by itself now and then (Start, notifications, a new monitor);
+        /// once a second this puts it away again while the dock replaces it.</summary>
+        public void KeepTaskbarHidden()
+        {
+            if (preview || !Native.IsWindows || !Settings.DockOn || Dock == null) return;
+            string mode = Settings.DockTaskbar;
+            if (mode == "keep") return;
+            if (!DockNative.TaskbarAutoHidden()) DockNative.TaskbarAutoHide(true);
+            if (mode == "hide")
+            {
+                IntPtr t = DockNative.Taskbar();
+                if (t != IntPtr.Zero && Native.IsWindowVisible(t)) DockNative.ShowTaskbar(false);
+            }
+        }
+
         /// <summary>Brings the taskbar back the way it was before GlassDesk hid it.</summary>
         public static void RestoreTaskbar()
         {

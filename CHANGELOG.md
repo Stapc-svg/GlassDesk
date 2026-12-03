@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.2
+
+- Fixed: the menu bar showed only an empty blurred strip. Its glass window covered it; the bar now always stays on top of its glass (the dock too).
+- Fixed: Windows 11 kept bringing the taskbar back. With "Hide" or "Auto-hide" chosen, GlassDesk checks once a second and puts it away again.
+
 ## 2.4.1
 
 - **Much lighter on the PC.** The dock's glass used Windows' acrylic, which made the whole system lag on some PCs; it now uses plain blur and moves the glass only a few times a second while icons animate. App tiles are drawn once and reused, and slow PCs get 30 frames a second instead of 60. Low power mode turns the real blur off.

@@ -223,7 +223,7 @@ namespace GlassDesk
             bool wasOver = over;
             over = MouseOverDock(c);
             if (now - winAt > (over ? 400 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
-            if (now - fsAt > 1000) { fsAt = now; bool fs = Native.FullScreenAppRunning() && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); } }
+            if (now - fsAt > 1000) { fsAt = now; app.KeepTaskbarHidden(); bool fs = Native.FullScreenAppRunning() && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); } }
             UpdateHideTarget(c);
             KeepTaskbarAway(c);
             if (over != wasOver) Kick();
@@ -1513,6 +1513,8 @@ namespace GlassDesk
                 Native.SetWindowPos(Handle, dock, r.X, r.Y, r.Width, r.Height, 0x0010 /*NOACTIVATE*/);
             }
             if (!Visible) { Show(); Native.SetWindowPos(Handle, dock, r.X, r.Y, r.Width, r.Height, 0x0010); }
+            // the bar itself must stay above its glass (a newly shown window would cover it)
+            Native.SetWindowPos(dock, new IntPtr(-1) /*TOPMOST*/, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /*NOSIZE NOMOVE NOACTIVATE*/);
         }
     }
 }
