@@ -32,6 +32,8 @@ namespace GlassDesk
         public CleanupWatch Cleanup;
         public WeatherWidget WeatherW { get { return weather; } }
         public DockWindow Dock;
+        public MenuBar Bar;
+        public void ShowTrayMenuAt(Point p) { if (tray != null && tray.ContextMenuStrip != null) tray.ContextMenuStrip.Show(p); }
         public PhotoWidget PhotosW { get { return photos; } }
         public TodoWidget TodoW { get { return todo; } }
         public CountdownWidget CountdownW { get { return countdown; } }
@@ -200,6 +202,11 @@ namespace GlassDesk
                 var d = Dock; Dock = null;
                 d.Shutdown(); d.Close(); d.Dispose();
             }
+            // the menu bar comes with the dock
+            bool bar = Settings.DockOn && Settings.MenuBarOn && Native.IsWindows;
+            if (bar && (Bar == null || Bar.IsDisposed)) { Bar = new MenuBar(this); Bar.Start(); }
+            else if (bar) Bar.Place();
+            else if (Bar != null) { var b = Bar; Bar = null; b.Shutdown(); b.Close(); b.Dispose(); }
             ApplyTaskbar();
             // fences that live in the dock leave the desktop (and come back when the dock is off)
             bool any = false;
@@ -1477,6 +1484,7 @@ namespace GlassDesk
                 if (iconsHiddenByUs) Native.SetDesktopIconsVisible(true);
                 if (Peeking) EndPeek();
                 if (Dock != null) { Dock.Shutdown(); Dock.Close(); Dock = null; }
+                if (Bar != null) { Bar.Shutdown(); Bar.Close(); Bar = null; }
                 RestoreTaskbar();
                 DockTiles.Music.Stop();
                 if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Destroy(); }

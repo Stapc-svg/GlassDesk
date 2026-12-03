@@ -1,0 +1,224 @@
+// GlassDesk 2.4 - the menu bar: a thin glass bar along the top of the screen with the app in front,
+// a middle "island" with CPU, memory and network, and battery, volume and the clock on the right.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Globalization;
+using System.Windows.Forms;
+
+namespace GlassDesk
+{
+    internal class MenuBar : Form
+    {
+        readonly App app;
+        Settings S { get { return app.Settings; } }
+        readonly Timer tick;
+        DockGlass glass;
+        bool appBar;
+        const int AppBarMsg = 0x0400 + 78;
+        readonly List<KeyValuePair<RectangleF, Action>> spots = new List<KeyValuePair<RectangleF, Action>>();
+        int hot = -1;
+        float k;
+        int H { get { return (int)(30 * k); } }
+
+        public MenuBar(App app)
+        {
+            this.app = app;
+            k = app.DpiScale;
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true;
+            Text = "GlassDesk Menu bar";
+            tick = new Timer { Interval = 1000 };
+            tick.Tick += delegate { Draw(); };
+        }
+        protected override CreateParams CreateParams
+        {
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x80 | 0x08000000 | 0x8; return cp; }
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        public void Start()
+        {
+            CreateHandle();
+            Place();
+            Show();
+            tick.Start();
+            Draw();
+        }
+
+        public void Place()
+        {
+            k = app.DpiScale;
+            Rectangle scr = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.Bounds;
+            Rectangle r = new Rectangle(scr.X, scr.Y, scr.Width, H);
+            if (!app.Preview && IsHandleCreated)
+            {
+                var got = DockNative.ReserveEdge(Handle, AppBarMsg, 1, scr, H, ref appBar);
+                if (!got.IsEmpty) r = new Rectangle(got.X, got.Y, got.Width, H);
+            }
+            Bounds = r;
+            Draw();
+        }
+
+        public void Shutdown()
+        {
+            tick.Stop();
+            if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
+            if (glass != null) { glass.Close(); glass = null; }
+            Hide();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; }
+            if (m.Msg == AppBarMsg && m.WParam.ToInt32() == 1) BeginInvoke(new Action(Place));
+            if (m.Msg == AppBarMsg && m.WParam.ToInt32() == 2) { bool fs = m.LParam != IntPtr.Zero; if (fs) { if (glass != null) glass.Hide(); Hide(); } else { Show(); Draw(); } }
+            base.WndProc(ref m);
+        }
+
+        // ---------------------------------------------------------------- drawing
+        void Draw()
+        {
+            if (!IsHandleCreated || Width <= 0 || (!Visible && !app.Preview)) return;
+            using (var b = Render())
+            {
+                if (!app.Preview) Push(b);
+            }
+            if (!app.Preview && S.DockRealBlur && Native.WinBuild >= 10240)
+            {
+                if (glass == null || glass.IsDisposed) glass = new DockGlass();
+                glass.Put(Bounds, 0, Handle);
+            }
+        }
+
+        public Bitmap Render()
+        {
+            var bmp = new Bitmap(Width, Height, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
+            return bmp;
+        }
+
+        void Push(Bitmap bmp)
+        {
+            IntPtr scr = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(scr), hb = IntPtr.Zero, old = IntPtr.Zero;
+            try
+            {
+                hb = bmp.GetHbitmap(Color.FromArgb(0)); old = Native.SelectObject(mem, hb);
+                var size = new Native.SIZE(bmp.Width, bmp.Height); var src = new Native.POINT(0, 0); var dst = new Native.POINT(Left, Top);
+                var blend = new Native.BLENDFUNCTION { BlendOp = Native.AC_SRC_OVER, SourceConstantAlpha = 255, AlphaFormat = Native.AC_SRC_ALPHA };
+                Native.UpdateLayeredWindow(Handle, scr, ref dst, ref size, mem, ref src, 0, ref blend, Native.ULW_ALPHA);
+            }
+            finally { Native.ReleaseDC(IntPtr.Zero, scr); if (hb != IntPtr.Zero) { Native.SelectObject(mem, old); Native.DeleteObject(hb); } Native.DeleteDC(mem); }
+        }
+
+        bool Dark { get { return S.DockLook == "light" ? false : S.DockLook == "auto" ? app.Theme.Dark : true; } }
+
+        void Paint(Graphics g)
+        {
+            spots.Clear();
+            bool dark = Dark;
+            Color ink = dark ? Color.White : Color.FromArgb(24, 24, 30), sub = dark ? Color.FromArgb(190, 255, 255, 255) : Color.FromArgb(150, 24, 24, 30);
+            var all = new RectangleF(0, 0, Width, Height);
+            // the glass: real blur under it (when on), a tint, a hairline at the bottom
+            bool real = !app.Preview && S.DockRealBlur && glass != null && glass.Visible;
+            if (!real)
+                try { var blur = Backdrop.For(Screen.PrimaryScreen.Bounds, 3); if (blur != null) g.DrawImage(blur, Rectangle.Round(all), new Rectangle(Left, Top, Width, Height), GraphicsUnit.Pixel); } catch { }
+            using (var b = new SolidBrush(dark ? Color.FromArgb(real ? 110 : 150, 16, 18, 26) : Color.FromArgb(real ? 120 : 170, 250, 250, 252))) g.FillRectangle(b, all);
+            using (var p = new Pen(dark ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(40, 0, 0, 0))) g.DrawLine(p, 0, Height - 1, Width, Height - 1);
+
+            var f = Gfx.F(app.Theme.FontName, 12.5f * k, FontStyle.Regular);
+            var fb = Gfx.F(app.Theme.FontName, 12.5f * k, FontStyle.Bold);
+            float pad = 12 * k, cy = Height / 2f;
+
+            // left: GlassDesk, then the app in front
+            var logo = new RectangleF(pad, cy - 8 * k, 16 * k, 16 * k);
+            DockTiles.Start(g, logo, app.Theme.Accent);
+            Spot(new RectangleF(0, 0, logo.Right + 8 * k, Height), delegate { app.ShowTrayMenuAt(Cursor.Position); });
+            string front = FrontApp();
+            float x = logo.Right + 12 * k;
+            using (var b = new SolidBrush(ink)) g.DrawString(front, fb, b, new PointF(x, cy - g.MeasureString(front, fb).Height / 2));
+
+            // right: clock, volume, battery
+            float rx = Width - pad;
+            string clock = app.Now.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "   " + app.Now.ToString(S.Clock24 ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture);
+            rx = Right(g, clock, f, ink, rx, delegate { Open("ms-clock:"); });
+            bool muted; float vol = app.Preview ? 0.6f : Sound.Get(out muted);
+            if (vol >= 0) rx = Right(g, Lang.L("Volume") + " " + (int)Math.Round(vol * 100) + "%", f, ink, rx - 14 * k, delegate { Open("ms-settings:sound"); });
+            int bat = app.Stats.Battery;
+            if (bat >= 0) rx = Right(g, (app.Stats.Charging ? Lang.L("Charging") : Lang.L("Battery")) + " " + bat + "%", f, ink, rx - 14 * k, delegate { Open("ms-settings:batterysaver"); });
+            if (!app.Preview) DockTiles.SampleNet();
+            rx = Right(g, "↓ " + DockTiles.Speed(DockTiles.Down) + "  ↑ " + DockTiles.Speed(DockTiles.Up), f, sub, rx - 14 * k, delegate { Open("ms-settings:network"); });
+
+            // middle: the island with CPU and memory, curved like a notch
+            if (S.MenuBarStats)
+            {
+                var st = app.Stats;
+                float ram = st.RamTotal > 0 ? (float)st.RamUsed / st.RamTotal : 0;
+                float iw = 230 * k, ih = Height + 6 * k;
+                var isl = new RectangleF(Width / 2f - iw / 2, -8 * k, iw, ih);
+                Gfx.FillRound(g, Color.FromArgb(235, 8, 9, 12), isl, 12 * k);
+                Ring(g, new PointF(isl.X + 26 * k, cy), st.Cpu, Color.FromArgb(255, 94, 230, 160), "CPU " + (int)Math.Round(st.Cpu * 100) + "%", f);
+                Ring(g, new PointF(isl.X + iw / 2 + 18 * k, cy), ram, Color.FromArgb(255, 110, 170, 255), "RAM " + (int)Math.Round(ram * 100) + "%", f);
+                Spot(isl, delegate { Open("taskmgr.exe"); });
+            }
+        }
+
+        void Ring(Graphics g, PointF c, float v, Color col, string text, Font f)
+        {
+            float r = 7 * k, w = 2.4f * k;
+            var rr = new RectangleF(c.X - r, c.Y - r, 2 * r, 2 * r);
+            using (var p = new Pen(Color.FromArgb(70, 255, 255, 255), w)) g.DrawEllipse(p, rr);
+            if (v > 0.005f) using (var p = new Pen(col, w) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, rr, -90, 360 * Math.Min(1f, v));
+            using (var b = new SolidBrush(Color.White)) g.DrawString(text, f, b, new PointF(c.X + r + 6 * k, c.Y - g.MeasureString(text, f).Height / 2));
+        }
+
+        float Right(Graphics g, string s, Font f, Color c, float right, Action click)
+        {
+            var sz = g.MeasureString(s, f);
+            float x = right - sz.Width;
+            var r = new RectangleF(x - 4 * k, 0, sz.Width + 8 * k, Height);
+            int i = spots.Count;
+            if (hot == i) Gfx.FillRound(g, Color.FromArgb(40, 255, 255, 255), RectangleF.Inflate(r, 0, -3 * k), 6 * k);
+            using (var b = new SolidBrush(c)) g.DrawString(s, f, b, new PointF(x, Height / 2f - sz.Height / 2));
+            Spot(r, click);
+            return x;
+        }
+        void Spot(RectangleF r, Action a) { spots.Add(new KeyValuePair<RectangleF, Action>(r, a)); }
+
+        string FrontApp()
+        {
+            if (app.Preview) return "Browser";
+            try
+            {
+                IntPtr fg = DockNative.GetForegroundWindow();
+                string cls = DockNative.ClassOf(fg);
+                if (fg == IntPtr.Zero || cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd") return Lang.L("Desktop");
+                string exe = DockNative.ExeOf(fg);
+                return exe.Length > 0 ? DockApps.FriendlyName(exe) : DockNative.Title(fg);
+            }
+            catch { return ""; }
+        }
+
+        static void Open(string what) { try { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true }); } catch { } }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            int h = spots.FindIndex(s => s.Key.Contains(e.Location));
+            if (h != hot) { hot = h; Draw(); }
+        }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = -1; Draw(); }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (e.Button == MouseButtons.Right) { app.ShowTrayMenuAt(Cursor.Position); return; }
+            var s = spots.FindIndex(x => x.Key.Contains(e.Location));
+            if (s >= 0) spots[s].Value();
+        }
+        protected override void OnPaint(PaintEventArgs e) { }
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+        protected override void Dispose(bool disposing) { if (disposing) tick.Dispose(); base.Dispose(disposing); }
+    }
+}

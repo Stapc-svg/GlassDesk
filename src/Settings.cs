@@ -99,7 +99,12 @@ namespace GlassDesk
         public string DockTaskbar = "autohide";                       // the Windows taskbar while the dock is on: autohide | hide | keep
         public bool DockPinsImported = false;
         public bool DockRealBlur = true;
-        public bool DockTiles = true;                                 // every app icon sits on the same rounded glass tile, like on a Mac                              // Windows blurs whatever is behind the dock (windows too), not just the wallpaper
+        public bool DockTiles = true;
+        // 2.4
+        public bool MenuBarOn = true;                                 // the bar at the top of the screen (with the dock)
+        public bool MenuBarStats = true;                              // CPU, memory and network in its middle
+        public string DockEnv = "Main";                               // which dock (environment) is showing
+        public Dictionary<string, List<string>> DockEnvs = new Dictionary<string, List<string>>();   // the other environments' items                                 // every app icon sits on the same rounded glass tile, like on a Mac                              // Windows blurs whatever is behind the dock (windows too), not just the wallpaper
         public string DockIconFolder = "";                            // a folder of PNG icons (an icon pack) matched to apps by name                         // the apps pinned to the taskbar were copied into the dock
         public List<string> DockItems = new List<string>();           // what is in the dock, in order
         public HashSet<string> DockFences = new HashSet<string>();    // fences that live in the dock
@@ -255,6 +260,8 @@ namespace GlassDesk
                 case "DockLocked": DockLocked = B(v); return; case "DockHideTaskbar": DockHideTaskbar = B(v); return;
                 case "DockTaskbar": { string e = v.Trim(); if (e == "autohide" || e == "hide" || e == "keep") DockTaskbar = e; dockTaskbarSeen = true; } return;
                 case "DockPinsImported": DockPinsImported = B(v); return;
+                case "MenuBarOn": MenuBarOn = B(v); return; case "MenuBarStats": MenuBarStats = B(v); return;
+                case "DockEnv": DockEnv = Unesc(v); return;
                 case "DockRealBlur": DockRealBlur = B(v); return; case "DockTiles": DockTiles = B(v); return; case "DockIconFolder": DockIconFolder = Unesc(v); return;
                 case "AutoUpdate": AutoUpdate = B(v); return;
                 case "UpdateRepo": UpdateRepo = v.Trim(); return;
@@ -292,6 +299,12 @@ namespace GlassDesk
             }
             else if (k.StartsWith("sort.")) Sort[k.Substring(5)] = v.Trim();
             else if (k.StartsWith("dock.")) { int n; if (int.TryParse(k.Substring(5), out n)) { while (DockItems.Count <= n) DockItems.Add(null); DockItems[n] = Unesc(v); } }
+            else if (k.StartsWith("dockenv."))
+            {
+                // dockenv.<n>.<name> = item line
+                string rest = k.Substring(8); int dot = rest.IndexOf('.');
+                if (dot > 0) { string name = Unesc(rest.Substring(dot + 1)); List<string> l; if (!DockEnvs.TryGetValue(name, out l)) DockEnvs[name] = l = new List<string>(); if (v.Length > 0) l.Add(Unesc(v)); }
+            }
             else if (k.StartsWith("dockfence.")) { if (B(v)) DockFences.Add(k.Substring(10)); }
             else if (k.StartsWith("fcolor.")) FenceColor[k.Substring(7)] = v.Trim();
             else if (k.StartsWith("ficon.")) FenceIcons[k.Substring(6)] = v.Trim();
@@ -350,7 +363,8 @@ namespace GlassDesk
                 w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook);
                 w("DockOpacity", DockOpacity.ToString(CultureInfo.InvariantCulture)); w("DockRadius", DockRadius.ToString(CultureInfo.InvariantCulture));
                 w("DockBorder", b(DockBorder)); w("DockShine", b(DockShine)); w("DockLabels", b(DockLabels)); w("DockDots", b(DockDots)); w("DockRunning", b(DockRunning)); w("DockPreviews", b(DockPreviews));
-                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported)); w("DockRealBlur", b(DockRealBlur)); w("DockTiles", b(DockTiles)); w("DockIconFolder", Esc(DockIconFolder ?? ""));
+                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported)); w("DockRealBlur", b(DockRealBlur)); w("MenuBarOn", b(MenuBarOn)); w("MenuBarStats", b(MenuBarStats)); w("DockEnv", Esc(DockEnv));
+                { int en = 0; foreach (var kv in DockEnvs) { if (kv.Value.Count == 0) w("dockenv." + (en++) + "." + Esc(kv.Key), ""); foreach (string d in kv.Value) w("dockenv." + (en++) + "." + Esc(kv.Key), Esc(d)); } } w("DockTiles", b(DockTiles)); w("DockIconFolder", Esc(DockIconFolder ?? ""));
                 { int dn = 0; foreach (string d in DockItems) if (d != null) w("dock." + (dn++), Esc(d)); }
                 foreach (string d in DockFences) w("dockfence." + d, "1");
                 w("AutoUpdate", b(AutoUpdate)); w("UpdateRepo", UpdateRepo); w("LastUpdateCheck", LastUpdateCheck.ToString(CultureInfo.InvariantCulture)); w("SkipVersion", SkipVersion);

@@ -697,3 +697,23 @@ Original icon	Исходный значок
 Pictures	Изображения
 Mac-style icons	Значки как на Mac
 Every app icon on the same rounded tile	Все значки приложений на одинаковой скруглённой плитке
+Menu bar	Строка меню
+A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock	Стеклянная полоса сверху: активное приложение, ЦП, память, сеть, батарея, громкость и часы
+CPU and memory island	Островок ЦП и памяти
+In the middle of the menu bar; click it for Task Manager	В центре строки меню; клик — Диспетчер задач
+Docks for each moment	Доки на каждый случай
+Work, Study, Games… each with its own apps. Scroll on the dock to switch	Работа, Учёба, Игры… у каждого свои приложения. Прокрутите колесо на доке для переключения
+Backup	Резервная копия
+Save your docks to a file, or load them on another PC	Сохраните доки в файл или загрузите на другом ПК
+Load a backup	Загрузить копию
+Docks	Доки
+New dock…	Новый док…
+Rename this dock…	Переименовать этот док…
+Delete this dock	Удалить этот док
+Export docks…	Экспорт доков…
+Import docks…	Импорт доков…
+Rename this dock	Переименовать этот док
+Name of the new dock (for example Work, Study or Games)	Название нового дока (например Работа, Учёба или Игры)
+That file isn't a GlassDesk dock.	Этот файл не является доком GlassDesk.
+Volume	Громкость
+Charging	Зарядка

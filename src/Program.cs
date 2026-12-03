@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("2.3.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.3.3.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.4.0.0")]
 
 namespace GlassDesk
 {
@@ -229,6 +229,12 @@ namespace GlassDesk
                 var af = new DockAskForm(app, delegate { });
                 using (var b = af.Render()) b.Save(Path.Combine(dir, "popup.png"), ImageFormat.Png);
                 sb.AppendLine("popup " + af.Left + " " + af.Top + " " + af.Width + " " + af.Height);
+            }
+            if (extra.Contains("bar"))
+            {
+                var mb = new MenuBar(app); mb.CreateControl(); mb.Bounds = new System.Drawing.Rectangle(0, 0, 1920, (int)(30 * app.DpiScale));
+                using (var b = mb.Render()) b.Save(Path.Combine(dir, "bar.png"), ImageFormat.Png);
+                sb.AppendLine("bar 0 0 1920 " + mb.Height);
             }
             File.WriteAllText(Path.Combine(dir, "layout.txt"), sb.ToString());
             return 0;

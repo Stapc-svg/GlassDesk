@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0
+
+- **Menu bar** at the top of the screen (with the dock): the app in front, a curved island with CPU and memory rings, network speed, battery, volume and the clock. Click parts of it to open Task Manager, sound, network, battery or the clock. Settings › Dock › Menu bar.
+- **A dock for each moment.** Make docks like Work, Study and Games, each with its own apps, fences and widgets. Scroll the mouse wheel on the dock to switch (its name shows for a moment), or right-click › Docks.
+- **Backup:** export your docks to a .glassdock file and import them on another PC.
+- Deleting a dock asks first; fences follow the dock they are in.
+
 ## 2.3.3
 
 - **Fixed: the dock didn't start after updating to 2.3.1/2.3.2** (it crashed while adding your taskbar apps), so the glass and blur never showed. It starts again, and your taskbar apps are added.

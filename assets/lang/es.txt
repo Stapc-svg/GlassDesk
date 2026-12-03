@@ -697,3 +697,23 @@ Original icon	Icono original
 Pictures	Imágenes
 Mac-style icons	Iconos estilo Mac
 Every app icon on the same rounded tile	Cada icono de app sobre la misma baldosa redondeada
+Menu bar	Barra de menú
+A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock	Una barra de cristal arriba: la app activa, CPU, memoria, red, batería, volumen y reloj
+CPU and memory island	Isla de CPU y memoria
+In the middle of the menu bar; click it for Task Manager	En el centro de la barra; clic para el Administrador de tareas
+Docks for each moment	Un dock para cada momento
+Work, Study, Games… each with its own apps. Scroll on the dock to switch	Trabajo, Estudio, Juegos… cada uno con sus apps. Desplaza la rueda sobre el dock para cambiar
+Backup	Copia de seguridad
+Save your docks to a file, or load them on another PC	Guarda tus docks en un archivo o cárgalos en otro PC
+Load a backup	Cargar una copia
+Docks	Docks
+New dock…	Nuevo dock…
+Rename this dock…	Renombrar este dock…
+Delete this dock	Eliminar este dock
+Export docks…	Exportar docks…
+Import docks…	Importar docks…
+Rename this dock	Renombrar este dock
+Name of the new dock (for example Work, Study or Games)	Nombre del nuevo dock (por ejemplo Trabajo, Estudio o Juegos)
+That file isn't a GlassDesk dock.	Ese archivo no es un dock de GlassDesk.
+Volume	Volumen
+Charging	Cargando

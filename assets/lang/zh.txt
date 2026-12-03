@@ -697,3 +697,23 @@ Original icon	原始图标
 Pictures	图片
 Mac-style icons	Mac 风格图标
 Every app icon on the same rounded tile	每个应用图标都放在相同的圆角底板上
+Menu bar	菜单栏
+A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock	顶部的玻璃栏：前台应用、CPU、内存、网络、电池、音量和时钟
+CPU and memory island	CPU 和内存岛
+In the middle of the menu bar; click it for Task Manager	位于菜单栏中间；单击打开任务管理器
+Docks for each moment	每个场景一个程序坞
+Work, Study, Games… each with its own apps. Scroll on the dock to switch	工作、学习、游戏……各有自己的应用。在程序坞上滚动即可切换
+Backup	备份
+Save your docks to a file, or load them on another PC	把程序坞保存为文件，或在另一台电脑上载入
+Load a backup	载入备份
+Docks	程序坞
+New dock…	新建程序坞…
+Rename this dock…	重命名此程序坞…
+Delete this dock	删除此程序坞
+Export docks…	导出程序坞…
+Import docks…	导入程序坞…
+Rename this dock	重命名此程序坞
+Name of the new dock (for example Work, Study or Games)	新程序坞的名称（例如 工作、学习 或 游戏）
+That file isn't a GlassDesk dock.	该文件不是 GlassDesk 程序坞。
+Volume	音量
+Charging	充电中

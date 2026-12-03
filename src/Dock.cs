@@ -248,7 +248,7 @@ namespace GlassDesk
 
         bool HasLiveTiles { get { foreach (var it in shown) if (it.Kind == DockKind.Widget) return true; return false; } }
         /// <summary>The CPU / memory or battery tile needs the PC's numbers.</summary>
-        public bool WantsStats { get { return Visible && Items.Exists(x => x.Kind == DockKind.Widget && (x.Path == "system" || x.Path == "battery")); } }
+        public bool WantsStats { get { return Visible && (app.Bar != null || Items.Exists(x => x.Kind == DockKind.Widget && (x.Path == "system" || x.Path == "battery"))); } }
         public void BinChanged() { foreach (var it in Items) if (it.Kind == DockKind.Trash) it.ResetIcon(); Kick(); }
 
         /// <summary>Moves every animated value a step toward where it wants to be. True while anything still moves.</summary>
@@ -286,6 +286,7 @@ namespace GlassDesk
             float endPre = dropAtEnd ? I + gap : 0f;
             if (Math.Abs(endGap - endPre) > 0.3f) { endGap += (endPre - endGap) * k; moving = true; } else endGap = endPre;
             if (dragItem != null || panelDrag != null || oleDrag) moving = true;
+            if (envLabel != null && Environment.TickCount < envLabelUntil + 50) moving = true;
             return moving;
         }
         float endGap;
@@ -497,6 +498,16 @@ namespace GlassDesk
             if (dragItem != null) DrawDragGhost(g);
             if (panelDrag != null) DrawPanelHint(g);
             if (label != null) DrawLabel(g, label, labelBox);
+            if (envLabel != null && Environment.TickCount < envLabelUntil)
+            {
+                var f = Gfx.F(T.FontName, 13 * app.DpiScale, FontStyle.Bold);
+                SizeF sz = g.MeasureString(envLabel, f);
+                float w = sz.Width + 30 * app.DpiScale, h = sz.Height + 12 * app.DpiScale;
+                var bar = Map(barStart, margin + BarThick + 8 * app.DpiScale, barEnd - barStart, h);
+                var r = Vertical ? new RectangleF(bar.X, bar.Y + bar.Height / 2 - h / 2, w, h) : new RectangleF(bar.X + bar.Width / 2 - w / 2, bar.Y, w, h);
+                Gfx.FillRound(g, Color.FromArgb(235, T.Accent), r, h / 2);
+                using (var b = new SolidBrush(Color.White)) g.DrawString(envLabel, f, b, r, Gfx.Center);
+            }
         }
 
         // ---- real glass: a window behind the bar that Windows itself blurs (apps behind the dock get blurred too) ----
@@ -734,7 +745,94 @@ namespace GlassDesk
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            if (preview != null && !preview.IsDisposed) preview.Wheel(e.Delta);
+            if (preview != null && !preview.IsDisposed) { preview.Wheel(e.Delta); return; }
+            // the wheel on the dock switches between your docks (environments)
+            if (Envs().Count > 1) SwitchEnv(e.Delta < 0 ? 1 : -1);
+        }
+
+        // ================================================================ environments: one dock per moment (Work, Study, Games…)
+        public List<string> Envs()
+        {
+            var l = new List<string> { S.DockEnv };
+            foreach (var k in S.DockEnvs.Keys) if (!l.Contains(k)) l.Add(k);
+            l.Sort(StringComparer.CurrentCultureIgnoreCase);
+            return l;
+        }
+        string envLabel; int envLabelUntil;
+        public void SwitchEnv(int step) { var l = Envs(); int i = l.IndexOf(S.DockEnv); ShowEnv(l[((i + step) % l.Count + l.Count) % l.Count]); }
+        public void ShowEnv(string name)
+        {
+            if (name == S.DockEnv) return;
+            ClosePopups();
+            // put this dock away, take the other one out
+            S.DockEnvs[S.DockEnv] = new List<string>(Items.ConvertAll(x => x.Save()));
+            foreach (var it in Items) if (it.Kind == DockKind.Fence) S.DockFences.Remove(it.Path);
+            List<string> next;
+            if (!S.DockEnvs.TryGetValue(name, out next)) next = new List<string>();
+            S.DockEnvs.Remove(name);
+            S.DockEnv = name;
+            S.DockItems = new List<string>(next);
+            Items.Clear();
+            if (next.Count == 0) Items.AddRange(DockItem.Defaults(app)); else foreach (var l in next) { var it = DockItem.Parse(l); if (it != null) Items.Add(it); }
+            foreach (var it in Items) { it.Appear = 0f; if (it.Kind == DockKind.Fence) S.DockFences.Add(it.Path); }
+            SaveItems(); app.Rebuild();
+            envLabel = name; envLabelUntil = Environment.TickCount + 1400;
+            BuildShown(); Relayout(); Kick();
+        }
+        public void NewEnv()
+        {
+            string n = InputBox.Ask(Lang.L("Name of the new dock (for example Work, Study or Games)"), "", T);
+            if (string.IsNullOrEmpty(n)) return;
+            n = n.Replace("=", "").Trim();
+            if (n.Length == 0 || Envs().Contains(n)) return;
+            S.DockEnvs[n] = new List<string>();
+            ShowEnv(n);
+        }
+        public void DeleteEnv()
+        {
+            var l = Envs(); if (l.Count < 2) return;
+            if (MessageBox.Show(string.Format(Lang.L("Delete the dock \"{0}\"?"), S.DockEnv), "GlassDesk", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            string gone = S.DockEnv; string to = l[(l.IndexOf(gone) + 1) % l.Count];
+            ShowEnv(to); S.DockEnvs.Remove(gone); S.Save();
+        }
+        public void RenameEnv()
+        {
+            string n = InputBox.Ask(Lang.L("Rename this dock"), S.DockEnv, T);
+            if (string.IsNullOrEmpty(n)) return; n = n.Replace("=", "").Trim();
+            if (n.Length == 0 || Envs().Contains(n)) return;
+            S.DockEnv = n; S.Save(); envLabel = n; envLabelUntil = Environment.TickCount + 1400; Kick();
+        }
+
+        // ================================================================ backup: take your docks to another PC
+        public void Export()
+        {
+            using (var d = new SaveFileDialog { Filter = "GlassDesk dock|*.glassdock", FileName = "My dock.glassdock" })
+            {
+                if (d.ShowDialog() != DialogResult.OK) return;
+                var lines = new List<string> { "glassdock 1", "env\t" + S.DockEnv };
+                foreach (var it in Items) lines.Add("item\t" + S.DockEnv + "\t" + it.Save());
+                foreach (var kv in S.DockEnvs) { lines.Add("env\t" + kv.Key); foreach (var l in kv.Value) lines.Add("item\t" + kv.Key + "\t" + l); }
+                File.WriteAllLines(d.FileName, lines.ToArray(), System.Text.Encoding.UTF8);
+            }
+        }
+        public void Import()
+        {
+            using (var d = new OpenFileDialog { Filter = "GlassDesk dock|*.glassdock" })
+            {
+                if (d.ShowDialog() != DialogResult.OK) return;
+                var envs = new Dictionary<string, List<string>>(); string first = null;
+                foreach (var line in File.ReadAllLines(d.FileName, System.Text.Encoding.UTF8))
+                {
+                    var p = line.Split(new[] { '\t' }, 3);
+                    if (p[0] == "env" && p.Length > 1) { if (first == null) first = p[1]; if (!envs.ContainsKey(p[1])) envs[p[1]] = new List<string>(); }
+                    else if (p[0] == "item" && p.Length > 2) { List<string> l; if (!envs.TryGetValue(p[1], out l)) envs[p[1]] = l = new List<string>(); l.Add(p[2]); }
+                }
+                if (first == null) { MessageBox.Show(Lang.L("That file isn't a GlassDesk dock."), "GlassDesk"); return; }
+                foreach (var kv in envs) if (kv.Key != first) S.DockEnvs[kv.Key] = kv.Value;
+                S.DockEnvs[first] = envs[first];
+                string keep = S.DockEnv; S.DockEnv = keep == first ? keep + " (old)" : keep;
+                ShowEnv(first);
+            }
         }
 
         void BeginDrag(DockItem it)
@@ -1270,6 +1368,16 @@ namespace GlassDesk
                 string v = o[0]; look.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.DockLook = v; S.Save(); Kick(); Draw(); }) { Checked = S.DockLook == v });
             }
             m.Items.Add(look);
+            var envs = new ToolStripMenuItem(Lang.L("Docks") + "  ·  " + S.DockEnv);
+            foreach (var n in Envs()) { string nn = n; envs.DropDownItems.Add(new ToolStripMenuItem(n, null, delegate { ShowEnv(nn); }) { Checked = n == S.DockEnv }); }
+            envs.DropDownItems.Add(new ToolStripSeparator());
+            envs.DropDownItems.Add(Lang.L("New dock…"), null, delegate { NewEnv(); });
+            envs.DropDownItems.Add(Lang.L("Rename this dock…"), null, delegate { RenameEnv(); });
+            if (Envs().Count > 1) envs.DropDownItems.Add(Lang.L("Delete this dock"), null, delegate { DeleteEnv(); });
+            envs.DropDownItems.Add(new ToolStripSeparator());
+            envs.DropDownItems.Add(Lang.L("Export docks…"), null, delegate { Export(); });
+            envs.DropDownItems.Add(Lang.L("Import docks…"), null, delegate { Import(); });
+            m.Items.Add(envs);
             m.Items.Add(new ToolStripMenuItem(Lang.L("Lock the dock"), null, delegate { S.DockLocked = !S.DockLocked; S.Save(); }) { Checked = S.DockLocked });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Dock settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });

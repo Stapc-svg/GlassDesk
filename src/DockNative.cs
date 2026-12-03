@@ -190,10 +190,12 @@ namespace GlassDesk
                 if (!registered) { SHAppBarMessage(0 /*ABM_NEW*/, ref d); registered = true; }
                 d.rc = new RECT { Left = screen.Left, Top = screen.Top, Right = screen.Right, Bottom = screen.Bottom };
                 if (edge == 0) d.rc.Right = screen.Left + thickness;
+                else if (edge == 1) d.rc.Bottom = screen.Top + thickness;
                 else if (edge == 2) d.rc.Left = screen.Right - thickness;
                 else d.rc.Top = screen.Bottom - thickness;
                 SHAppBarMessage(2 /*ABM_QUERYPOS*/, ref d);
                 if (edge == 0) d.rc.Right = d.rc.Left + thickness;
+                else if (edge == 1) d.rc.Bottom = d.rc.Top + thickness;
                 else if (edge == 2) d.rc.Left = d.rc.Right - thickness;
                 else d.rc.Top = d.rc.Bottom - thickness;
                 SHAppBarMessage(3 /*ABM_SETPOS*/, ref d);

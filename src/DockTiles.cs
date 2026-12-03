@@ -298,7 +298,7 @@ namespace GlassDesk
 
         // ---- network speed, measured by the dock itself (so the desktop widget can stay off) ----
         static long lastRx = -1, lastTx = -1; static DateTime lastNet; public static double Down, Up;
-        static void SampleNet()
+        public static void SampleNet()
         {
             if ((DateTime.Now - lastNet).TotalSeconds < 1.5) return;
             try

@@ -612,6 +612,27 @@ namespace GlassDesk
             tb.SelectionChanged += delegate { S.DockTaskbar = tbs[tb.SelectedIndex]; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); };
             Row(Lang.L("Windows taskbar"), "While the dock is on. Ctrl + Alt + X always brings it back", tb);
 
+            Row(Lang.L("Menu bar"), "A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); }));
+            if (S.MenuBarOn) Row(Lang.L("CPU and memory island"), "In the middle of the menu bar; click it for Task Manager", Toggle(S.MenuBarStats, v => S.MenuBarStats = v));
+            var dk = app.Dock != null && !app.Dock.IsDisposed ? app.Dock : null;
+            if (dk != null)
+            {
+                FlatBtn envBtn = null;
+                envBtn = Button(S.DockEnv + "  \u25BE", false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var n in dk.Envs()) { string nn = n; m.Items.Add(new ToolStripMenuItem(n, null, delegate { dk.ShowEnv(nn); Refresh(0); }) { Checked = n == S.DockEnv }); }
+                    m.Items.Add(new ToolStripSeparator());
+                    m.Items.Add(Lang.L("New dock…"), null, delegate { dk.NewEnv(); Refresh(0); });
+                    m.Items.Add(Lang.L("Rename this dock…"), null, delegate { dk.RenameEnv(); Refresh(0); });
+                    if (dk.Envs().Count > 1) m.Items.Add(Lang.L("Delete this dock"), null, delegate { dk.DeleteEnv(); Refresh(0); });
+                    m.Show(envBtn, new Point(0, envBtn.Height));
+                });
+                Row(Lang.L("Docks for each moment"), "Work, Study, Games… each with its own apps. Scroll on the dock to switch", envBtn);
+                Row(Lang.L("Backup"), "Save your docks to a file, or load them on another PC", Button(Lang.L("Export…"), false, delegate { dk.Export(); }));
+                Row(Lang.L("Load a backup"), "", Button(Lang.L("Import…"), false, delegate { dk.Import(); Refresh(0); }));
+            }
+
             Section(Lang.L("Look"));
             string curLook = S.DockLook; foreach (var l in DockWindow.Looks) if (l[0] == S.DockLook) curLook = Lang.L(l[1]);
             FlatBtn lookBtn = null;
