@@ -532,3 +532,152 @@ Now	Ahora
 No more events today	No hay más eventos hoy
 Small, Medium and Large	Pequeño, mediano y grande
 Right-click a widget or a fence and pick a size, like widgets on an iPhone.	Clic derecho en un widget o una cerca y elige un tamaño, como los widgets del iPhone.
+1 fence in the dock	1 cerca en el dock
+1 item	1 elemento
+7 looks, from clear glass to aurora	7 estilos, del cristal transparente a la aurora
+A fence	Una cerca
+A folder…	Una carpeta…
+A thin bright line around the dock	Una línea fina y brillante alrededor del dock
+A widget	Un widget
+Add a fence…	Añadir una cerca…
+Add a folder…	Añadir una carpeta…
+Add an app…	Añadir una app…
+Add to the dock	Añadir al dock
+Add “{0}” to the dock	Añadir «{0}» al dock
+All files	Todos los archivos
+Always	Siempre
+An app…	Una app…
+Apps and shortcuts	Apps y accesos directos
+Apps and windows	Apps y ventanas
+Apps that are open but not in the dock appear after yours	Las apps abiertas que no están en el dock aparecen después de las tuyas
+Apps, open windows, fences and widgets at the bottom. Right-click it for options.	Apps, ventanas abiertas, cercas y widgets abajo. Clic derecho para opciones.
+Aurora	Aurora
+Auto-hide	Ocultar solo
+Back to the desktop	Volver al escritorio
+Battery	Batería
+Bottom	Abajo
+Bottom is the usual place	Abajo es lo habitual
+Bounce	Rebotar
+CPU and memory	CPU y memoria
+Change it any time in Settings › Dock.	Cámbialo cuando quieras en Configuración › Dock.
+Choose a folder for the dock	Elige una carpeta para el dock
+Click a folder in the dock to see its newest files	Haz clic en una carpeta del dock para ver sus archivos más nuevos
+Close all {0} windows	Cerrar las {0} ventanas
+Close window	Cerrar ventana
+Corners	Esquinas
+Dark	Oscuro
+Date	Fecha
+Dock	Dock
+Dock settings…	Ajustes del dock…
+Dots under open apps	Puntos bajo las apps abiertas
+Downloads	Descargas
+Drag a fence by its title onto the dock. Click it there to open it.	Arrastra una cerca por su título al dock. Haz clic allí para abrirla.
+Drag a fence or widget onto it	Arrastra una cerca o un widget
+Empty — drop files here	Vacío: suelta archivos aquí
+Every fence is in the dock	Todas las cercas están en el dock
+Fences in the dock	Cercas en el dock
+Fences tidy your desktop	Las cercas ordenan tu escritorio
+Focus timer — click to pause	Temporizador: clic para pausar
+Focus timer — click to start	Temporizador: clic para empezar
+Follow Windows	Como Windows
+Frosted glass	Cristal esmerilado
+Glass edge	Borde de cristal
+GlassDesk settings	Configuración de GlassDesk
+GlassDesk: everything is back	GlassDesk: todo ha vuelto
+Grow	Crecer
+Hide until I point at the edge	Ocultar hasta que señale el borde
+Hide when a window needs the space	Ocultar cuando una ventana necesite el espacio
+Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back	Oculta la barra de tareas mientras el dock está activo. Ctrl + Alt + X siempre la recupera
+Hover effect	Efecto al señalar
+Icons are sorted by type. Drag a fence's title onto the dock to keep it there.	Los iconos se ordenan por tipo. Arrastra el título de una cerca al dock para dejarla allí.
+If something goes wrong	Si algo sale mal
+If something looks wrong, it turns the dock off and brings the taskbar and panels back.	Si algo se ve mal, apaga el dock y recupera la barra de tareas y los paneles.
+It lives in the dock and opens with a click.	Vive en el dock y se abre con un clic.
+Keep in the dock	Mantener en el dock
+Keep its space free	Reservar su espacio
+Left	Izquierda
+Left, bottom or right, 7 looks, auto-hide, groups.	Izquierda, abajo o derecha, 7 estilos, ocultar solo, grupos.
+Light	Claro
+Light falling on the glass from above	Luz que cae sobre el cristal desde arriba
+Live window previews	Vistas previas en vivo
+Lock the dock	Bloquear el dock
+Look	Estilo
+Magnification	Ampliación
+Magnify	Ampliar
+Magnify: icons grow near the mouse	Ampliar: los iconos crecen cerca del ratón
+Make it yours	Hazlo tuyo
+Maximized windows stop above the dock instead of going under it	Las ventanas maximizadas se detienen sobre el dock en vez de quedar debajo
+Meet the GlassDesk dock	Conoce el dock de GlassDesk
+Midnight	Medianoche
+Minimized	Minimizada
+Move {0} to the Recycle Bin?	¿Mover {0} a la papelera?
+Names	Nombres
+Network speed	Velocidad de red
+New in this update. Your apps, fences and widgets in one glass bar.	Nuevo en esta versión. Tus apps, cercas y widgets en una barra de cristal.
+New window	Nueva ventana
+None	Ninguno
+None yet	Ninguna todavía
+Nothing playing	No suena nada
+Now playing	Reproduciendo
+One dot per window; a colored bar for the app in front	Un punto por ventana; una barra de color para la app de delante
+Open and switch apps	Abre y cambia de app
+Open apps stay in the dock	Las apps abiertas se quedan en el dock
+Or drag a program or shortcut from File Explorer onto the dock	O arrastra un programa o acceso directo desde el Explorador al dock
+Point at an open app in the dock to see its windows. Click one to switch to it.	Señala una app abierta en el dock para ver sus ventanas. Haz clic en una para ir a ella.
+Point at an open app to see its windows live.	Señala una app abierta para ver sus ventanas en vivo.
+Point at an open app to see its windows; click one to switch, Esc to close	Señala una app abierta para ver sus ventanas; clic para cambiar, Esc para cerrar
+Position on screen	Posición en la pantalla
+Problem? Ctrl + Alt + X	¿Problemas? Ctrl + Alt + X
+Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin	Vuelve al primer dock: Inicio, tus apps, dos widgets, Descargas y la papelera
+Put in the dock	Poner en el dock
+Remove from the dock	Quitar del dock
+Rename group	Renombrar grupo
+Rename group…	Renombrar grupo…
+Replace the Windows taskbar	Reemplazar la barra de tareas
+Rescue key: Ctrl + Alt + X	Tecla de rescate: Ctrl + Alt + X
+Rescue now	Rescatar ahora
+Rescue: dock off, taskbar back    Ctrl+Alt+X	Rescate: dock apagado, barra de tareas de vuelta    Ctrl+Alt+X
+Reset dock	Restablecer dock
+Reset the dock to how it started? Fences in the dock go back to the desktop.	¿Restablecer el dock como al principio? Las cercas del dock vuelven al escritorio.
+Right	Derecha
+Shine	Brillo
+Show an app's name when you point at it	Mostrar el nombre de la app al señalarla
+Show open apps	Mostrar apps abiertas
+Show the dock	Mostrar el dock
+Smart	Inteligente
+Something wrong? Ctrl + Alt + X	¿Algo va mal? Ctrl + Alt + X
+Start	Inicio
+Start button	Botón Inicio
+Start over	Empezar de nuevo
+Stop icons from being moved or removed by accident	Evita mover o quitar iconos sin querer
+Take out of the group	Sacar del grupo
+The GlassDesk dock	El dock de GlassDesk
+The dock is off and the taskbar is back. Turn the dock on again in Settings › Dock.	El dock está apagado y la barra de tareas ha vuelto. Vuelve a activarlo en Configuración › Dock.
+Themes, liquid glass and a style for each widget. Right-click a widget → Style.	Temas, cristal líquido y un estilo para cada widget. Clic derecho en un widget → Estilo.
+This widget can't go in the dock yet	Este widget aún no puede ir en el dock
+To desktop	Al escritorio
+Turn it off any time. Fences in the dock go back to the desktop	Apágalo cuando quieras. Las cercas del dock vuelven al escritorio
+Turn off the dock	Apagar el dock
+Turn on the dock	Activar el dock
+Turn the dock on to choose what's in it	Activa el dock para elegir qué contiene
+Turns the dock off and brings everything back.	Apaga el dock y lo recupera todo.
+Turns the dock off and brings the taskbar and every panel back on screen.	Apaga el dock y recupera la barra de tareas y todos los paneles.
+Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen	Apaga el dock, recupera la barra de tareas y vuelve a poner cada cerca y widget en la pantalla
+Ungroup	Desagrupar
+What's in the dock	Qué hay en el dock
+When to show it	Cuándo mostrarlo
+Widget in the dock	Widget en el dock
+Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	Tus apps, ventanas, cercas y widgets en una barra de cristal. Configuración › Dock.
+Your apps, open windows, fences and widgets.	Tus apps, ventanas abiertas, cercas y widgets.
+Your dock is on	Tu dock está activado
+battery	batería
+charging	cargando
+click for Task Manager	clic para el Administrador de tareas
+or drag a fence by its title onto the dock	o arrastra una cerca por su título al dock
+plugged in	enchufado
+right-click to choose a city	clic derecho para elegir una ciudad
+{0} apps	{0} apps
+{0} fences in the dock	{0} cercas en el dock
+{0} items	{0} elementos
+{0} windows	{0} ventanas
+Could not open "{0}".	No se pudo abrir «{0}».

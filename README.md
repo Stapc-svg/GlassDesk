@@ -162,6 +162,29 @@ GlassDesk sorts the icons on your desktop into frosted-glass **fences**, such as
   <img src="docs/screenshots/windows-demo.gif" width="100%" alt="GlassDesk fences and widgets appearing on the desktop (animated)">
 </p>
 
+### ✨ New in 2.3: the dock
+
+<p align="center">
+  <img src="docs/screenshots/dock-2.3.jpg" width="100%" alt="The GlassDesk dock with magnified icons, widgets and live window previews">
+</p>
+
+- **🚢 A glass dock** at the bottom, left or right of the screen: your apps, open apps, fences, folders, widgets and the Recycle Bin. Icons grow under the mouse.
+- **👀 Live window previews:** point at an open app to see its windows, click one to switch. Music players get play / pause / next.
+- **🧱 Fences in the dock:** drag a fence by its title onto the dock. Click it there to open it, drag it off to put it back.
+- **🗂️ Groups, folders and drag and drop:** hold one app over another to group them; drop files on apps, folders or the Recycle Bin.
+- **⏱️ Widgets in the dock:** clock, date, weather, CPU and memory, network, battery, focus timer and now playing.
+- **🎨 7 looks**, auto-hide or smart hide, and it can replace the Windows taskbar.
+- **🛟 Rescue key Ctrl + Alt + X:** turns the dock off and brings the taskbar and every panel back.
+
+<p align="center">
+  <img src="docs/screenshots/dock-looks-2.3.jpg" width="100%" alt="The dock's looks: frosted glass, clear, dark, light, midnight and aurora">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dock-fence-2.3.jpg" width="62%" alt="A fence opened from the dock, with widgets in the dock">
+  <img src="docs/screenshots/dock-folder-2.3.jpg" width="36%" alt="The Downloads folder opened from the dock">
+</p>
+
 ### ✨ New in 2.2
 
 <p align="center">

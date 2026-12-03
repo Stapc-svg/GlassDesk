@@ -31,8 +31,10 @@ namespace GlassDesk
         static readonly string[][] Pages =
         {
             new[] { "", "General" }, new[] { "", "Appearance" }, new[] { "", "Widgets" },
-            new[] { "", "Organizer" }, new[] { "", "Performance" }, new[] { "", "About" },
+            new[] { "", "Organizer" }, new[] { "", "Dock" }, new[] { "", "Performance" }, new[] { "", "About" },
         };
+        /// <summary>The Dock page (2.3).</summary>
+        public const int DockPage = 4;
 
         Settings S { get { return app.Settings; } }
 
@@ -143,7 +145,8 @@ namespace GlassDesk
                 case 1: PageAppearance(); break;
                 case 2: PageWidgets(); break;
                 case 3: PageOrganizer(); break;
-                case 4: PagePerformance(); break;
+                case 4: PageDock(); break;
+                case 5: PagePerformance(); break;
                 default: PageAbout(); break;
             }
             EndCard();
@@ -587,6 +590,83 @@ namespace GlassDesk
             Section(Lang.L("Layout"));
             Row(Lang.L("Rescan desktop"), "GlassDesk watches for changes, but you can refresh now", Button(Lang.L("Rescan"), false, delegate { app.Rebuild(); }));
             Row(Lang.L("Reset fence layout"), "Put all fences back in a tidy column", Button(Lang.L("Reset"), false, delegate { app.ResetLayout(true); }));
+        }
+
+        void PageDock()
+        {
+            H1(Lang.L("Dock"), "Your apps, open windows, fences and widgets.");
+            var dock = app.Dock != null && !app.Dock.IsDisposed ? app.Dock : null;
+            Section(Lang.L("Dock"));
+            Row(Lang.L("Show the dock"), "Turn it off any time. Fences in the dock go back to the desktop", Toggle(S.DockOn, v => { S.DockOn = v; S.DockAsked = true; app.ApplyDock(); }));
+            string[] edges = { "left", "bottom", "right" };
+            var pos = new Segmented(P, k, new[] { Lang.L("Left"), Lang.L("Bottom"), Lang.L("Right") }, Math.Max(0, Array.IndexOf(edges, S.DockEdge))) { Font = fSmall };
+            pos.SelectionChanged += delegate { S.DockEdge = edges[pos.SelectedIndex]; S.Save(); app.ApplySettings(); };
+            Row(Lang.L("Position on screen"), "Bottom is the usual place", pos);
+            string[] shows = { "always", "smart", "auto" };
+            var show = new Segmented(P, k, new[] { Lang.L("Always"), Lang.L("Smart"), Lang.L("Auto-hide") }, Math.Max(0, Array.IndexOf(shows, S.DockShow))) { Font = fSmall };
+            show.SelectionChanged += delegate { S.DockShow = shows[show.SelectedIndex]; S.Save(); app.ApplySettings(); Refresh(0); };
+            Row(Lang.L("When to show it"), S.DockShow == "smart" ? "Hides while a window needs its space" : S.DockShow == "auto" ? "Hidden until you point at the screen edge" : "Always on screen", show);
+            if (S.DockShow == "always") Row(Lang.L("Keep its space free"), "Maximized windows stop above the dock instead of going under it", Toggle(S.DockReserve, v => S.DockReserve = v));
+            Row(Lang.L("Replace the Windows taskbar"), "Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back", Toggle(S.DockHideTaskbar, v => { S.DockHideTaskbar = v; app.ApplyTaskbar(); }));
+
+            Section(Lang.L("Look"));
+            string curLook = S.DockLook; foreach (var l in DockWindow.Looks) if (l[0] == S.DockLook) curLook = Lang.L(l[1]);
+            FlatBtn lookBtn = null;
+            lookBtn = Button(curLook + "  \u25BE", false, delegate
+            {
+                var m = app.NewMenu();
+                foreach (var l in DockWindow.Looks) { string id = l[0]; m.Items.Add(new ToolStripMenuItem(Lang.L(l[1]), null, delegate { S.DockLook = id; S.Save(); app.ApplySettings(); Refresh(0); }) { Checked = S.DockLook == id }); }
+                m.Show(lookBtn, new Point(0, lookBtn.Height));
+            });
+            Row(Lang.L("Look"), "7 looks, from clear glass to aurora", lookBtn);
+            SliderRow(Lang.L("Glass tint"), "{0}%  \u00B7  lower is clearer", 0, 100, 5, S.DockOpacity, v => S.DockOpacity = v);
+            SliderRow(Lang.L("Corners"), "{0} px", 0, 40, 2, S.DockRadius, v => S.DockRadius = v);
+            SliderRow(Lang.L("Icon size"), "{0} px", 32, 96, 4, S.DockIcon, v => S.DockIcon = v);
+            string[] effects = { "magnify", "grow", "bounce", "none" };
+            var eff = new Segmented(P, k, new[] { Lang.L("Magnify"), Lang.L("Grow"), Lang.L("Bounce"), Lang.L("None") }, Math.Max(0, Array.IndexOf(effects, S.DockEffect))) { Font = fSmall };
+            eff.SelectionChanged += delegate { S.DockEffect = effects[eff.SelectedIndex]; S.Save(); app.ApplySettings(); };
+            Row(Lang.L("Hover effect"), "Magnify: icons grow near the mouse", eff);
+            SliderRow(Lang.L("Magnification"), "{0}%", 100, 250, 10, S.DockMag, v => S.DockMag = v);
+            Row(Lang.L("Glass edge"), "A thin bright line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
+            Row(Lang.L("Shine"), "Light falling on the glass from above", Toggle(S.DockShine, v => S.DockShine = v));
+
+            Section(Lang.L("Apps and windows"));
+            Row(Lang.L("Show open apps"), "Apps that are open but not in the dock appear after yours", Toggle(S.DockRunning, v => S.DockRunning = v));
+            Row(Lang.L("Live window previews"), "Point at an open app to see its windows; click one to switch, Esc to close", Toggle(S.DockPreviews, v => S.DockPreviews = v));
+            Row(Lang.L("Names"), "Show an app's name when you point at it", Toggle(S.DockLabels, v => S.DockLabels = v));
+            Row(Lang.L("Dots under open apps"), "One dot per window; a colored bar for the app in front", Toggle(S.DockDots, v => S.DockDots = v));
+            Row(Lang.L("Lock the dock"), "Stop icons from being moved or removed by accident", Toggle(S.DockLocked, v => S.DockLocked = v));
+
+            Section(Lang.L("What's in the dock"));
+            if (dock == null) Row(Lang.L("Turn the dock on to choose what's in it"), "", null);
+            else
+            {
+                Row(Lang.L("Apps"), "Or drag a program or shortcut from File Explorer onto the dock", Button(Lang.L("Add an app\u2026"), false, delegate { dock.AddAppDialog(); Refresh(0); }));
+                Row(Lang.L("Folders"), "Click a folder in the dock to see its newest files", Button(Lang.L("Add a folder\u2026"), false, delegate { dock.AddFolderDialog(); Refresh(0); }));
+                int nf = S.DockFences.Count;
+                FlatBtn fenceBtn = null;
+                fenceBtn = Button(Lang.L("Add a fence\u2026"), false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var f in app.AllFences()) { if (dock.HasFence(f.Id)) continue; var ff = f; m.Items.Add(f.Caption, null, delegate { dock.AddFence(ff.Id, null); Refresh(0); }); }
+                    if (m.Items.Count == 0) m.Items.Add(new ToolStripMenuItem(Lang.L("Every fence is in the dock")) { Enabled = false });
+                    m.Show(fenceBtn, new Point(0, fenceBtn.Height));
+                });
+                Row(Lang.L("Fences"), (nf == 0 ? Lang.L("None yet") : nf == 1 ? Lang.L("1 fence in the dock") : string.Format(Lang.L("{0} fences in the dock"), nf)) + "  \u00B7  " + Lang.L("or drag a fence by its title onto the dock"), fenceBtn);
+                foreach (var w in DockItem.Widgets)
+                {
+                    string id = w[0];
+                    bool has = dock.Items.Exists(x => x.Kind == DockKind.Widget && x.Path == id);
+                    Row(Lang.L(w[1]), Lang.L("Widget in the dock"), Toggle(has, v => { if (v) dock.AddWidget(id, null); else { var it = dock.Items.Find(x => x.Kind == DockKind.Widget && x.Path == id); if (it != null) dock.RemoveItem(it, false); } }));
+                }
+                Row(Lang.L("Start over"), "Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin", Button(Lang.L("Reset dock"), false, delegate
+                {
+                    if (MessageBox.Show(Lang.L("Reset the dock to how it started? Fences in the dock go back to the desktop."), "GlassDesk", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) { dock.ResetItems(); Refresh(0); }
+                }));
+            }
+
+            Section(Lang.L("If something goes wrong"));
+            Row(Lang.L("Rescue key: Ctrl + Alt + X"), "Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen", Button(Lang.L("Rescue now"), false, delegate { app.Rescue(); Refresh(0); }));
         }
 
         void PagePerformance()

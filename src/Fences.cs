@@ -266,6 +266,20 @@ namespace GlassDesk
             }
         }
 
+        /// <summary>The fence's own color, for its icon in the dock.</summary>
+        public Color Tint { get { return PanelColor; } }
+
+        /// <summary>Files dropped on this fence's icon in the dock: the same as dropping them on the fence.</summary>
+        public void TakeFiles(string[] paths, bool copy)
+        {
+            if (paths == null || paths.Length == 0) return;
+            if (IsFolder) { Execute(DropAct.ToFolder, paths, Key, copy); return; }
+            bool allOnDesktop = true;
+            foreach (string s in paths) if (!Organizer.IsOnDesktop(s)) allOnDesktop = false;
+            if (allOnDesktop) Execute(DropAct.Pin, paths, null, copy);
+            else Execute(DropAct.ToDesktopAndPin, paths, Organizer.UserDesktop, copy);
+        }
+
         void Peek()
         {
             if (!Cfg.AutoHide.Contains(Id) || peek) return;
@@ -923,6 +937,7 @@ namespace GlassDesk
                 Cfg.Save(); App.Rebuild();
             });
             m.Items.Add(Lang.L("New fence…"), null, delegate { App.NewFence(); });
+            if (App.Dock != null && !App.Dock.IsDisposed) m.Items.Add(Lang.L("Put in the dock"), null, delegate { App.Dock.AddFence(Id, null); });
             string cur;
             if (!Cfg.Sort.TryGetValue(Id, out cur)) cur = "name";
             // look: color, icon size, auto-hide

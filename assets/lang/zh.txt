@@ -532,3 +532,152 @@ Now	现在
 No more events today	今天没有更多活动
 Small, Medium and Large	小、中、大
 Right-click a widget or a fence and pick a size, like widgets on an iPhone.	右键点击小组件或围栏并选择大小，就像 iPhone 小组件一样。
+1 fence in the dock	程序坞中有 1 个围栏
+1 item	1 个项目
+7 looks, from clear glass to aurora	7 种外观，从透明玻璃到极光
+A fence	围栏
+A folder…	文件夹…
+A thin bright line around the dock	程序坞周围的一条细亮线
+A widget	小组件
+Add a fence…	添加围栏…
+Add a folder…	添加文件夹…
+Add an app…	添加应用…
+Add to the dock	添加到程序坞
+Add “{0}” to the dock	将“{0}”添加到程序坞
+All files	所有文件
+Always	始终
+An app…	应用…
+Apps and shortcuts	应用和快捷方式
+Apps and windows	应用和窗口
+Apps that are open but not in the dock appear after yours	已打开但不在程序坞中的应用显示在你的应用之后
+Apps, open windows, fences and widgets at the bottom. Right-click it for options.	底部的应用、窗口、围栏和小组件。右键单击查看选项。
+Aurora	极光
+Auto-hide	自动隐藏
+Back to the desktop	放回桌面
+Battery	电池
+Bottom	底部
+Bottom is the usual place	通常放在底部
+Bounce	弹跳
+CPU and memory	CPU 和内存
+Change it any time in Settings › Dock.	随时可在 设置 › 程序坞 中更改。
+Choose a folder for the dock	为程序坞选择一个文件夹
+Click a folder in the dock to see its newest files	单击程序坞中的文件夹查看最新文件
+Close all {0} windows	关闭全部 {0} 个窗口
+Close window	关闭窗口
+Corners	圆角
+Dark	深色
+Date	日期
+Dock	程序坞
+Dock settings…	程序坞设置…
+Dots under open apps	已打开应用下方的圆点
+Downloads	下载
+Drag a fence by its title onto the dock. Click it there to open it.	按标题将围栏拖到程序坞。在那里单击即可打开。
+Drag a fence or widget onto it	把围栏或小组件拖上去
+Empty — drop files here	空 — 将文件拖到这里
+Every fence is in the dock	所有围栏都已在程序坞中
+Fences in the dock	程序坞中的围栏
+Fences tidy your desktop	围栏整理你的桌面
+Focus timer — click to pause	专注计时器 — 单击暂停
+Focus timer — click to start	专注计时器 — 单击开始
+Follow Windows	跟随 Windows
+Frosted glass	磨砂玻璃
+Glass edge	玻璃边缘
+GlassDesk settings	GlassDesk 设置
+GlassDesk: everything is back	GlassDesk：一切已恢复
+Grow	放大
+Hide until I point at the edge	在我指向边缘前隐藏
+Hide when a window needs the space	窗口需要空间时隐藏
+Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back	程序坞开启时隐藏任务栏。Ctrl + Alt + X 随时恢复
+Hover effect	悬停效果
+Icons are sorted by type. Drag a fence's title onto the dock to keep it there.	图标按类型排列。把围栏标题拖到程序坞即可放在那里。
+If something goes wrong	如果出现问题
+If something looks wrong, it turns the dock off and brings the taskbar and panels back.	如果显示不对，它会关闭程序坞并恢复任务栏和面板。
+It lives in the dock and opens with a click.	它会留在程序坞中，单击即可打开。
+Keep in the dock	保留在程序坞
+Keep its space free	保留其空间
+Left	左侧
+Left, bottom or right, 7 looks, auto-hide, groups.	左侧、底部或右侧，7 种外观，自动隐藏，分组。
+Light	浅色
+Light falling on the glass from above	从上方照在玻璃上的光
+Live window previews	实时窗口预览
+Lock the dock	锁定程序坞
+Look	外观
+Magnification	放大倍数
+Magnify	放大
+Magnify: icons grow near the mouse	放大：鼠标附近的图标会变大
+Make it yours	按你的喜好
+Maximized windows stop above the dock instead of going under it	最大化的窗口停在程序坞上方，而不是被它遮住
+Meet the GlassDesk dock	认识 GlassDesk 程序坞
+Midnight	午夜
+Minimized	已最小化
+Move {0} to the Recycle Bin?	将 {0} 移到回收站？
+Names	名称
+Network speed	网速
+New in this update. Your apps, fences and widgets in one glass bar.	本次更新新增。你的应用、围栏和小组件都在一条玻璃栏中。
+New window	新建窗口
+None	无
+None yet	暂无
+Nothing playing	没有播放内容
+Now playing	正在播放
+One dot per window; a colored bar for the app in front	每个窗口一个圆点；前台应用显示彩色条
+Open and switch apps	打开和切换应用
+Open apps stay in the dock	已打开的应用会留在程序坞
+Or drag a program or shortcut from File Explorer onto the dock	也可以从文件资源管理器把程序或快捷方式拖到程序坞
+Point at an open app in the dock to see its windows. Click one to switch to it.	指向程序坞中已打开的应用即可看到它的窗口。单击即可切换。
+Point at an open app to see its windows live.	指向已打开的应用即可实时查看其窗口。
+Point at an open app to see its windows; click one to switch, Esc to close	指向已打开的应用查看窗口；单击切换，Esc 关闭
+Position on screen	屏幕位置
+Problem? Ctrl + Alt + X	有问题？Ctrl + Alt + X
+Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin	恢复初始程序坞：开始、你的应用、两个小组件、下载和回收站
+Put in the dock	放入程序坞
+Remove from the dock	从程序坞移除
+Rename group	重命名分组
+Rename group…	重命名分组…
+Replace the Windows taskbar	替代 Windows 任务栏
+Rescue key: Ctrl + Alt + X	救援快捷键：Ctrl + Alt + X
+Rescue now	立即恢复
+Rescue: dock off, taskbar back    Ctrl+Alt+X	救援：关闭程序坞，恢复任务栏    Ctrl+Alt+X
+Reset dock	重置程序坞
+Reset the dock to how it started? Fences in the dock go back to the desktop.	将程序坞重置为初始状态？程序坞中的围栏会回到桌面。
+Right	右侧
+Shine	光泽
+Show an app's name when you point at it	指向应用时显示名称
+Show open apps	显示已打开的应用
+Show the dock	显示程序坞
+Smart	智能
+Something wrong? Ctrl + Alt + X	出问题了？Ctrl + Alt + X
+Start	开始
+Start button	开始按钮
+Start over	重新开始
+Stop icons from being moved or removed by accident	防止意外移动或移除图标
+Take out of the group	移出分组
+The GlassDesk dock	GlassDesk 程序坞
+The dock is off and the taskbar is back. Turn the dock on again in Settings › Dock.	程序坞已关闭，任务栏已恢复。可在 设置 › 程序坞 中重新开启。
+Themes, liquid glass and a style for each widget. Right-click a widget → Style.	主题、液态玻璃，每个小组件都有自己的风格。右键单击小组件 → 风格。
+This widget can't go in the dock yet	此小组件暂时不能放入程序坞
+To desktop	放回桌面
+Turn it off any time. Fences in the dock go back to the desktop	随时可以关闭。程序坞中的围栏会回到桌面
+Turn off the dock	关闭程序坞
+Turn on the dock	开启程序坞
+Turn the dock on to choose what's in it	开启程序坞后即可选择其中的内容
+Turns the dock off and brings everything back.	关闭程序坞并恢复一切。
+Turns the dock off and brings the taskbar and every panel back on screen.	关闭程序坞，并把任务栏和所有面板恢复到屏幕上。
+Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen	关闭程序坞，恢复 Windows 任务栏，并把每个围栏和小组件放回屏幕上
+Ungroup	取消分组
+What's in the dock	程序坞中的内容
+When to show it	何时显示
+Widget in the dock	程序坞中的小组件
+Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	你的应用、窗口、围栏和小组件都在一条玻璃栏中。设置 › 程序坞。
+Your apps, open windows, fences and widgets.	你的应用、打开的窗口、围栏和小组件。
+Your dock is on	你的程序坞已开启
+battery	电池
+charging	正在充电
+click for Task Manager	单击打开任务管理器
+or drag a fence by its title onto the dock	或按标题把围栏拖到程序坞
+plugged in	已接通电源
+right-click to choose a city	右键单击选择城市
+{0} apps	{0} 个应用
+{0} fences in the dock	程序坞中有 {0} 个围栏
+{0} items	{0} 个项目
+{0} windows	{0} 个窗口
+Could not open "{0}".	无法打开“{0}”。

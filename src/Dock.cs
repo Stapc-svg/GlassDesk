@@ -1,0 +1,1263 @@
+// GlassDesk 2.3 - the dock: a glass bar at the bottom (or left / right) of the screen with your apps,
+// the apps that are open, groups, fences, folders, widgets and the Recycle Bin.
+// It is one layered window drawn as a single picture, like the desktop panels. It only animates while
+// you use it; when nothing moves it checks the mouse a few times a second and uses no CPU otherwise.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+namespace GlassDesk
+{
+    internal partial class DockWindow : Form
+    {
+        readonly App app;
+        Settings S { get { return app.Settings; } }
+        Theme T { get { return app.Theme; } }
+
+        public List<DockItem> Items = new List<DockItem>();          // what you put in the dock (saved)
+        List<DockItem> running = new List<DockItem>();               // open apps that aren't pinned
+        List<DockItem> shown = new List<DockItem>();                 // what is drawn, in order
+
+        // ---------------------------------------------------------------- geometry
+        string edge = "bottom";
+        Rectangle screen;          // the whole monitor
+        Rectangle area;            // where the dock sits (the work area, or the strip kept free for it)
+        float I;                   // icon size
+        float pad, gap, margin;
+        float BarThick { get { return I + 2 * pad; } }
+        float MagMax { get { return S.DockEffect == "magnify" || S.DockEffect == "grow" ? Math.Max(1f, S.DockMag / 100f) : 1f; } }
+        int winMain, winCross;
+        bool Vertical { get { return edge != "bottom"; } }
+
+        // ---------------------------------------------------------------- state
+        float hideT = 0f, hideTarget = 0f;     // 0 = showing, 1 = tucked away
+        bool over;                             // the mouse is over the dock
+        Point cursor;                          // mouse in window coordinates
+        DockItem hoverItem;
+        int hoverSince;
+        readonly Timer tick;
+        bool animating;
+        int lastFrame = Environment.TickCount;
+        byte alpha = 255;
+        bool fullscreenHidden;
+
+        public DockWindow(App app)
+        {
+            this.app = app;
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+            Text = "GlassDesk Dock";
+            AllowDrop = true; TopMost = true;
+            LoadItems();
+            tick = new Timer { Interval = 100 };
+            tick.Tick += delegate { Tick(); };
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ExStyle |= 0x80000 /*LAYERED*/ | 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x8 /*TOPMOST*/;
+                return cp;
+            }
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        // ================================================================ items
+        void LoadItems()
+        {
+            Items.Clear();
+            if (S.DockItems.Count == 0) Items.AddRange(DockItem.Defaults(app));
+            else foreach (string line in S.DockItems) { var it = DockItem.Parse(line); if (it != null) Items.Add(it); }
+            if (S.DockItems.Count == 0 && !app.Preview) SaveItems();
+            if (!app.Preview) foreach (var it in Items) if (it.Kind == DockKind.Fence) S.DockFences.Add(it.Path);
+        }
+        public void SaveItems()
+        {
+            S.DockItems.Clear();
+            foreach (var it in Items) if (it.Kind != DockKind.Running) S.DockItems.Add(it.Save());
+            S.Save();
+        }
+        public void ResetItems()
+        {
+            foreach (var it in Items) if (it.Kind == DockKind.Fence) S.DockFences.Remove(it.Path);
+            S.DockItems.Clear();
+            LoadItems(); SaveItems();
+            app.Rebuild();
+            Relayout(); Kick();
+        }
+
+        void BuildShown()
+        {
+            var l = new List<DockItem>();
+            int lastApp = -1;
+            foreach (var it in Items)
+            {
+                if (it.Kind == DockKind.Fence && app.FenceById(it.Path) == null) continue;   // a fence that is gone (category turned off)
+                l.Add(it);
+                if (it.AppLike) lastApp = l.Count - 1;
+            }
+            if (S.DockRunning && running.Count > 0) l.InsertRange(lastApp + 1, running);
+            shown = l;
+        }
+
+        /// <summary>Gives every app its open windows (a few times a second).</summary>
+        void RefreshWindows()
+        {
+            if (app.Preview) return;
+            running = DockApps.Update(Items, running);
+            foreach (var it in Items)
+                if (it.Kind == DockKind.Group)
+                {
+                    foreach (var m in it.Members) { it.Windows.AddRange(m.Windows); if (m.Active) it.Active = true; }
+                }
+            // apps that just opened stop bouncing
+            foreach (var it in Items) if (it.Running && it.BounceUntil > 0) it.BounceUntil = Math.Min(it.BounceUntil, Environment.TickCount + 250);
+            BuildShown();
+        }
+
+        // ================================================================ placing the dock
+        bool appBar;
+        const int AppBarMsg = 0x0400 + 77;
+        Rectangle reserved;
+
+        public void Relayout()
+        {
+            edge = S.DockEdge == "left" || S.DockEdge == "right" ? S.DockEdge : "bottom";
+            float k = app.DpiScale;
+            screen = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.Bounds;
+            Rectangle wa = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.WorkingArea;
+            I = Math.Max(24, Math.Min(96, S.DockIcon)) * k;
+            pad = I * 0.16f; gap = I * 0.18f; margin = 8 * k;
+            BuildShown();
+            // too many items for the screen: smaller icons, like a Mac
+            float len = Vertical ? wa.Height : wa.Width;
+            float need = BaseLength(I) + 2.6f * I * (MagMax - 1f);
+            if (need > len * 0.96f) { float f = len * 0.96f / need; I *= f; pad *= f; gap *= f; }
+            // keep the strip for the dock free of windows ("Always" with the space kept)
+            if (!app.Preview && S.DockShow == "always" && S.DockReserve && IsHandleCreated)
+            {
+                int thick = (int)Math.Ceiling(margin + BarThick + 2 * k);
+                reserved = DockNative.ReserveEdge(Handle, AppBarMsg, edge == "left" ? 0 : edge == "right" ? 2 : 3, screen, thick, ref appBar);
+            }
+            else if (appBar && IsHandleCreated) { DockNative.ReleaseEdge(Handle, ref appBar); reserved = Rectangle.Empty; }
+            if (appBar && !reserved.IsEmpty)
+            {
+                if (edge == "bottom") area = Rectangle.FromLTRB(wa.Left, wa.Top, wa.Right, reserved.Bottom);
+                else if (edge == "left") area = Rectangle.FromLTRB(reserved.Left, wa.Top, wa.Right, wa.Bottom);
+                else area = Rectangle.FromLTRB(wa.Left, wa.Top, reserved.Right, wa.Bottom);
+            }
+            else area = wa;
+            float mainLen = Vertical ? area.Height : area.Width;
+            winMain = (int)Math.Min(mainLen, BaseLength(I) + 2 * I * (MagMax - 1f) * 1.7f + 4 * I);
+            float label = Vertical ? 230 * k : 46 * k;
+            winCross = (int)(margin + pad + I * MagMax + I * 0.55f + label);
+            Rectangle r;
+            if (edge == "bottom") r = new Rectangle(area.Left + (area.Width - winMain) / 2, area.Bottom - winCross, winMain, winCross);
+            else if (edge == "left") r = new Rectangle(area.Left, area.Top + (area.Height - winMain) / 2, winCross, winMain);
+            else r = new Rectangle(area.Right - winCross, area.Top + (area.Height - winMain) / 2, winCross, winMain);
+            Bounds = r;
+            if (buffer != null && buffer.Size != r.Size) { buffer.Dispose(); buffer = null; }
+            Draw();
+        }
+
+        float SlotOf(DockItem it) { return it.Wide && !Vertical ? (it.Path == "media" ? 2.6f : 2.15f) : 1f; }
+        float BaseLength(float icon)
+        {
+            float n = 0; DockItem prev = null;
+            foreach (var it in shown) { n += icon * SlotOf(it) + icon * 0.18f; if (prev != null && Separated(prev, it)) n += icon * 0.32f; prev = it; }
+            return n + 2 * icon * 0.16f;
+        }
+        static bool Separated(DockItem a, DockItem b)
+        {
+            if (a.AppLike != b.AppLike) return true;
+            return a.Kind != DockKind.Running && b.Kind == DockKind.Running || a.Kind == DockKind.Running && b.Kind != DockKind.Running;
+        }
+
+        // ---- dock space: "main" runs along the dock, "cross" goes from the screen edge inward ----
+        RectangleF Map(float main, float cross, float wMain, float hCross)
+        {
+            cross -= hideT * (margin + BarThick + I * 0.4f);
+            if (edge == "bottom") return new RectangleF(main, winCross - cross - hCross, wMain, hCross);
+            if (edge == "left") return new RectangleF(cross, main, hCross, wMain);
+            return new RectangleF(winCross - cross - hCross, main, hCross, wMain);
+        }
+        float MainOf(Point p) { return Vertical ? p.Y : p.X; }
+        float CrossOf(Point p) { return edge == "bottom" ? winCross - p.Y : edge == "left" ? p.X : winCross - p.X; }
+
+        // ================================================================ the loop
+        public void Start()
+        {
+            if (!IsHandleCreated) CreateHandle();
+            Relayout();
+            if (!app.Preview) { Show(); RefreshWindows(); Relayout(); }
+            tick.Start();
+            Kick();
+        }
+
+        /// <summary>Starts the smooth (60 fps) animation until everything settles again.</summary>
+        Point drawnCursor; bool needDraw;
+        public void Kick()
+        {
+            needDraw = true;
+            if (!animating) { animating = true; lastFrame = Environment.TickCount; tick.Interval = 15; }
+        }
+
+        int slowAt, winAt, fsAt;
+        void Tick()
+        {
+            if (IsDisposed || app.Preview) return;
+            int now = Environment.TickCount;
+            float dt = Math.Min(0.06f, Math.Max(0.001f, (now - lastFrame) / 1000f)); lastFrame = now;
+            Point c = Cursor.Position;
+            cursor = new Point(c.X - Left, c.Y - Top);
+            bool wasOver = over;
+            over = MouseOverDock(c);
+            if (now - winAt > (over ? 400 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
+            if (now - fsAt > 1000) { fsAt = now; bool fs = Native.FullScreenAppRunning() && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); } }
+            UpdateHideTarget(c);
+            if (over != wasOver) Kick();
+            if (over) UpdateHover();
+            else if (hoverItem != null && !PopupHasMouse(c)) { hoverItem = null; Kick(); }
+            ManagePopups(c);
+            if (!animating)
+            {
+                if (hideT != hideTarget || over) Kick();
+                else
+                {
+                    // tucked away: look for the mouse at the edge a little more often, draw nothing
+                    tick.Interval = hideT > 0.99f ? 40 : 100;
+                    if (hideT < 0.99f && now - slowAt > 1000) { slowAt = now; if (HasLiveTiles) Draw(); }
+                    return;
+                }
+            }
+            bool moving = Step(dt);
+            if (moving || cursor != drawnCursor || needDraw) { needDraw = false; drawnCursor = cursor; Draw(); }
+            if (!moving && !over && dragItem == null && panelDrag == null && oleDrag == false) { animating = false; tick.Interval = 100; }
+        }
+
+        bool HasLiveTiles { get { foreach (var it in shown) if (it.Kind == DockKind.Widget) return true; return false; } }
+        /// <summary>The CPU / memory or battery tile needs the PC's numbers.</summary>
+        public bool WantsStats { get { return Visible && Items.Exists(x => x.Kind == DockKind.Widget && (x.Path == "system" || x.Path == "battery")); } }
+        public void BinChanged() { foreach (var it in Items) if (it.Kind == DockKind.Trash) it.ResetIcon(); Kick(); }
+
+        /// <summary>Moves every animated value a step toward where it wants to be. True while anything still moves.</summary>
+        bool Step(float dt)
+        {
+            bool moving = false;
+            float k = 1f - (float)Math.Pow(0.0008, dt);   // smooth spring-like follow, the same speed at any frame rate
+            float ht = hideTarget;
+            if (Math.Abs(hideT - ht) > 0.002f) { hideT += (ht - hideT) * Math.Min(1f, k * 1.1f); moving = true; } else hideT = ht;
+            byte want = (byte)(fullscreenHidden || hideT > 0.98f ? 0 : 255);
+            if (alpha != want) { alpha = want; }
+            float mag = MagMax;
+            float mx = MainOf(cursor);
+            float R = I * 2.8f;
+            // centers along the dock without magnification
+            float x = (winMain - BaseLength(I)) / 2f + pad; DockItem prev = null;
+            foreach (var it in shown)
+            {
+                if (prev != null && Separated(prev, it)) x += I * 0.32f;
+                float w = I * SlotOf(it);
+                float c = x + w / 2f;
+                float target = 1f;
+                if ((over || dragItem != null || oleDrag || panelDrag != null) && it != dragItem && hideT < 0.5f)
+                {
+                    if (S.DockEffect == "magnify" && !it.Wide) { float d = Math.Abs(mx - c); if (d < R) target = 1f + (mag - 1f) * (float)(Math.Cos(Math.PI * d / R) + 1) / 2f; }
+                    else if (S.DockEffect == "grow" && it == hoverItem && !it.Wide) target = mag;
+                }
+                if (Math.Abs(it.Scale - target) > 0.002f) { it.Scale += (target - it.Scale) * k; moving = true; } else it.Scale = target;
+                if (it.Appear < 1f) { it.Appear = Math.Min(1f, it.Appear + dt * 4f); moving = true; }
+                float pre = it == dropBefore ? I + gap : 0f;
+                if (Math.Abs(it.Pre - pre) > 0.3f) { it.Pre += (pre - it.Pre) * k; moving = true; } else it.Pre = pre;
+                if (it.BounceUntil > Environment.TickCount) moving = true;
+                x += w + gap; prev = it;
+            }
+            float endPre = dropAtEnd ? I + gap : 0f;
+            if (Math.Abs(endGap - endPre) > 0.3f) { endGap += (endPre - endGap) * k; moving = true; } else endGap = endPre;
+            if (dragItem != null || panelDrag != null || oleDrag) moving = true;
+            return moving;
+        }
+        float endGap;
+
+        bool MouseOverDock(Point c)
+        {
+            if (hideT > 0.9f && !EdgeTouched(c)) return false;
+            if (!Bounds.Contains(c)) return false;
+            float cr = CrossOf(new Point(c.X - Left, c.Y - Top)), mn = MainOf(new Point(c.X - Left, c.Y - Top));
+            float reach = margin + BarThick + (over ? I * (MagMax - 1f) + I * 0.2f : 0);
+            return cr >= -2 && cr <= reach && mn >= barStart - pad && mn <= barEnd + pad;
+        }
+
+        bool EdgeTouched(Point c)
+        {
+            // the last few pixels before the taskbar (or the screen's edge when there is no taskbar there)
+            int t = (int)Math.Max(3, 6 * app.DpiScale);
+            Rectangle a = area;
+            if (edge == "bottom") return (c.Y >= a.Bottom - t && c.Y <= a.Bottom || c.Y >= screen.Bottom - 2) && c.X >= a.Left && c.X <= a.Right;
+            if (edge == "left") return (c.X <= a.Left + t && c.X >= a.Left || c.X <= screen.Left + 1) && c.Y >= a.Top && c.Y <= a.Bottom;
+            return (c.X >= a.Right - t && c.X <= a.Right || c.X >= screen.Right - 2) && c.Y >= a.Top && c.Y <= a.Bottom;
+        }
+
+        int smartAt; bool smartCovered;
+        void UpdateHideTarget(Point c)
+        {
+            float t = 0f;
+            bool busy = over || dragItem != null || panelDrag != null || oleDrag || PopupOpen || menuOpen;
+            if (S.DockShow == "auto")
+            {
+                if (!busy && !EdgeTouched(c)) t = 1f;
+            }
+            else if (S.DockShow == "smart")
+            {
+                if (Environment.TickCount - smartAt > 300) { smartAt = Environment.TickCount; smartCovered = ForegroundCoversDock(); }
+                if (smartCovered && !busy && !EdgeTouched(c)) t = 1f;
+            }
+            if (fullscreenHidden) t = 1f;
+            if (t != hideTarget) { hideTarget = t; Kick(); }
+        }
+
+        /// <summary>"Smart": is the window in front reaching into the dock's space?</summary>
+        bool ForegroundCoversDock()
+        {
+            try
+            {
+                IntPtr fg = DockNative.GetForegroundWindow();
+                if (fg == IntPtr.Zero || fg == Handle) return false;
+                if (DockNative.IsIconic(fg)) return false;
+                string cls = DockNative.ClassOf(fg);
+                if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd") return false;
+                if (DockNative.ProcessId(fg) == (uint)Process.GetCurrentProcess().Id) return false;
+                Rectangle wr = DockNative.Bounds(fg);
+                var bar = BarScreenRect(0f);
+                return wr.IntersectsWith(bar);
+            }
+            catch { return false; }
+        }
+
+        /// <summary>The bar's rectangle on screen as it is when showing.</summary>
+        Rectangle BarScreenRect(float extra)
+        {
+            float len = BaseLength(I);
+            float st = (winMain - len) / 2f;
+            float save = hideT; hideT = 0;
+            var r = Map(st, margin, len, BarThick + extra);
+            hideT = save;
+            return new Rectangle((int)(Left + r.X), (int)(Top + r.Y), (int)r.Width, (int)r.Height);
+        }
+
+        void UpdateHover()
+        {
+            DockItem h = HitItem(cursor);
+            if (h != hoverItem) { hoverItem = h; hoverSince = Environment.TickCount; Kick(); }
+        }
+
+        DockItem HitItem(Point p)
+        {
+            foreach (var it in shown) if (it != dragItem && it.Hit.Contains(p)) return it;
+            return null;
+        }
+
+        // ================================================================ drawing
+        Bitmap buffer;
+        float barStart, barEnd;
+
+        void Draw()
+        {
+            if (!IsHandleCreated || Width <= 0 || Height <= 0) return;
+            if (!Visible && !app.Preview) return;
+            try
+            {
+                if (buffer == null || buffer.Width != Width || buffer.Height != Height) { if (buffer != null) buffer.Dispose(); buffer = new Bitmap(Width, Height, PixelFormat.Format32bppArgb); }
+                using (var g = Graphics.FromImage(buffer)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
+                Push(buffer);
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+
+        /// <summary>The dock as a picture (screenshots and the preview in Settings).</summary>
+        public Bitmap RenderBitmap()
+        {
+            var b = new Bitmap(Math.Max(1, Width), Math.Max(1, Height), PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(b)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
+            return b;
+        }
+
+        void Push(Bitmap bmp)
+        {
+            IntPtr scr = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(scr), hb = IntPtr.Zero, old = IntPtr.Zero;
+            try
+            {
+                hb = bmp.GetHbitmap(Color.FromArgb(0));
+                old = Native.SelectObject(mem, hb);
+                var size = new Native.SIZE(bmp.Width, bmp.Height); var src = new Native.POINT(0, 0); var dst = new Native.POINT(Left, Top);
+                var blend = new Native.BLENDFUNCTION { BlendOp = Native.AC_SRC_OVER, SourceConstantAlpha = alpha, AlphaFormat = Native.AC_SRC_ALPHA };
+                Native.UpdateLayeredWindow(Handle, scr, ref dst, ref size, mem, ref src, 0, ref blend, Native.ULW_ALPHA);
+            }
+            finally
+            {
+                Native.ReleaseDC(IntPtr.Zero, scr);
+                if (hb != IntPtr.Zero) { Native.SelectObject(mem, old); Native.DeleteObject(hb); }
+                Native.DeleteDC(mem);
+            }
+        }
+
+        bool DarkBar
+        {
+            get
+            {
+                switch (S.DockLook) { case "dark": case "aurora": case "midnight": return true; case "light": return false; default: return T.Dark; }
+            }
+        }
+
+        void Paint(Graphics g)
+        {
+            // lay the items out along the dock, magnified
+            float total = 0; DockItem prev = null;
+            foreach (var it in shown)
+            {
+                if (prev != null && Separated(prev, it)) total += I * 0.32f;
+                prev = it;
+                total += it.Pre;
+                if (it == dragItem) continue;
+                total += (I * SlotOf(it) * it.Scale + gap) * it.Appear;
+            }
+            total += endGap - gap + 2 * pad;
+            float start = (winMain - total) / 2f;
+            barStart = start; barEnd = start + total;
+
+            // the bar
+            DrawBar(g, Map(start, margin, total, BarThick));
+
+            float x = start + pad; prev = null;
+            DockItem label = null; RectangleF labelBox = RectangleF.Empty;
+            foreach (var it in shown)
+            {
+                if (prev != null && Separated(prev, it))
+                {
+                    var sr = Map(x + I * 0.16f - 0.5f, margin + pad * 0.9f, Math.Max(1f, app.DpiScale), I - pad * 0.2f);
+                    using (var b = new SolidBrush(DarkBar ? Color.FromArgb(70, 255, 255, 255) : Color.FromArgb(60, 0, 0, 0))) g.FillRectangle(b, sr);
+                    x += I * 0.32f;
+                }
+                prev = it;
+                x += it.Pre;
+                if (it == dragItem) { it.Hit = RectangleF.Empty; continue; }
+                float s = it.Scale * it.Appear;
+                float w = I * SlotOf(it) * s, h = I * s;
+                float lift = 0f;
+                if (it.BounceUntil > Environment.TickCount)
+                {
+                    float t = (it.BounceUntil - Environment.TickCount) / 1000f;
+                    lift = (float)Math.Abs(Math.Sin(t * Math.PI * 2.4)) * I * 0.45f * Math.Min(1f, t * 1.5f);
+                }
+                if (S.DockEffect == "bounce" && it == hoverItem && over) lift += I * 0.18f;
+                var box = Map(x, margin + pad + lift, w, h);
+                it.Box = box;
+                it.Hit = Map(x - gap / 2f, margin - 2, w + gap, h + pad + 4 + lift);
+                if (w > 1)
+                {
+                    float fade = it.Appear;
+                    if (groupTarget == it) { using (var p = Gfx.Round(RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f)) using (var pen = new Pen(T.Accent, 2.5f * app.DpiScale)) g.DrawPath(pen, p); }
+                    if (oleTarget == it || panelTarget == it) Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 90), RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f);
+                    DrawItem(g, it, box, fade);
+                    if (it.Running && S.DockDots) DrawDots(g, it, x + w / 2f, lift);
+                    if (it == hoverItem && over && dragItem == null && S.DockLabels && !PopupFor(it)) { label = it; labelBox = box; }
+                }
+                x += w + gap * it.Appear;
+            }
+            // dragging: the icon under the mouse
+            if (dragItem != null) DrawDragGhost(g);
+            if (panelDrag != null) DrawPanelHint(g);
+            if (label != null) DrawLabel(g, label, labelBox);
+        }
+
+        void DrawBar(Graphics g, RectangleF r)
+        {
+            if (r.Width < 4 || r.Height < 4) return;
+            float rad = Math.Min(r.Height / 2f, Math.Min(r.Width / 2f, S.DockRadius * app.DpiScale));
+            bool dark = DarkBar;
+            int op = Math.Max(0, Math.Min(100, S.DockOpacity));
+            using (var path = Gfx.Round(r, rad))
+            {
+                // soft shadow
+                for (int i = 6; i >= 1; i--)
+                    using (var pp = Gfx.Round(RectangleF.Inflate(r, i, i), rad + i)) using (var pen = new Pen(Color.FromArgb((int)(10 * (7 - i) / 6f * (dark ? 1.4f : 1f)), 0, 0, 0), 1.3f)) g.DrawPath(pen, pp);
+                var st = g.Save();
+                g.SetClip(path, CombineMode.Intersect);
+                // the blurred wallpaper behind it: real glass
+                if (S.DockLook != "dark" && S.DockLook != "light" || op < 100)
+                    try
+                    {
+                        Bitmap blur = Backdrop.For(screen, S.DockLook == "clear" ? 1 : 3);
+                        if (blur != null)
+                        {
+                            var src = new Rectangle((int)(Left + r.X - screen.X), (int)(Top + r.Y - screen.Y), (int)r.Width, (int)r.Height);
+                            g.InterpolationMode = InterpolationMode.Bilinear;
+                            g.DrawImage(blur, Rectangle.Round(r), src, GraphicsUnit.Pixel);
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        }
+                    }
+                    catch { }
+                int a = (int)(255 * op / 100f);
+                Color tint;
+                switch (S.DockLook)
+                {
+                    case "clear": tint = Color.FromArgb(a / 4, dark ? 10 : 255, dark ? 12 : 255, dark ? 18 : 255); break;
+                    case "light": tint = Color.FromArgb(Math.Max(a, 140), 246, 247, 250); break;
+                    case "dark": tint = Color.FromArgb(Math.Max(a, 150), 22, 24, 32); break;
+                    case "midnight": tint = Color.FromArgb(Math.Max(a, 120), 14, 24, 48); break;
+                    default: tint = dark ? Color.FromArgb(a, 20, 22, 30) : Color.FromArgb(a, 250, 251, 254); break;
+                }
+                using (var b = new SolidBrush(tint)) g.FillPath(b, path);
+                if (S.DockLook == "aurora")
+                {
+                    var cb = new ColorBlend(4);
+                    cb.Colors = new[] { Color.FromArgb(120, T.Accent), Color.FromArgb(105, 168, 85, 247), Color.FromArgb(100, 236, 72, 153), Color.FromArgb(110, 20, 184, 166) };
+                    cb.Positions = new[] { 0f, 0.35f, 0.7f, 1f };
+                    using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.Black, Color.Black) { InterpolationColors = cb }) g.FillPath(lg, path);
+                }
+                if (S.DockLook == "midnight") Gfx.Glow(g, new PointF(r.X + r.Width * 0.8f, r.Y), Math.Max(r.Width, r.Height) * 0.5f, Color.FromArgb(70, T.Accent));
+                // light from above
+                if (S.DockShine)
+                    using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f), Color.FromArgb(dark ? 34 : 90, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                        g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
+                g.Restore(st);
+                if (S.DockBorder)
+                {
+                    var br = RectangleF.Inflate(r, -0.6f, -0.6f);
+                    using (var p2 = Gfx.Round(br, Math.Max(0, rad - 0.6f)))
+                    using (var lg = new LinearGradientBrush(new PointF(br.X, br.Y - 1), new PointF(br.X, br.Bottom + 1), Color.FromArgb(dark ? 90 : 180, 255, 255, 255), Color.FromArgb(dark ? 26 : 60, 255, 255, 255)))
+                    using (var pen = new Pen(lg, 1.1f * app.DpiScale)) g.DrawPath(pen, p2);
+                    if (!dark) using (var p3 = Gfx.Round(RectangleF.Inflate(r, 0.4f, 0.4f), rad + 0.4f)) using (var pen = new Pen(Color.FromArgb(28, 0, 0, 0), 1f)) g.DrawPath(pen, p3);
+                }
+            }
+        }
+
+        void DrawDots(Graphics g, DockItem it, float centerMain, float lift)
+        {
+            float d = Math.Max(3f, I * 0.085f);
+            int n = Math.Min(3, it.Windows.Count);
+            Color c = it.Active ? (DarkBar ? Color.White : Color.FromArgb(40, 40, 48)) : (DarkBar ? Color.FromArgb(170, 255, 255, 255) : Color.FromArgb(150, 40, 40, 48));
+            float cross = margin + pad * 0.28f;
+            if (it.Active)
+            {
+                var r = Map(centerMain - d * 1.6f, cross, d * 3.2f, d);
+                Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 255), r, d / 2f);
+                return;
+            }
+            float span = n * d + (n - 1) * d * 0.7f;
+            for (int i = 0; i < n; i++)
+            {
+                var r = Map(centerMain - span / 2f + i * d * 1.7f, cross, d, d);
+                using (var b = new SolidBrush(c)) g.FillEllipse(b, r);
+            }
+        }
+
+        void DrawLabel(Graphics g, DockItem it, RectangleF box)
+        {
+            string text = LabelOf(it);
+            if (string.IsNullOrEmpty(text)) return;
+            var f = Gfx.F(T.FontName, 12.5f * app.DpiScale, FontStyle.Bold);
+            SizeF sz = g.MeasureString(text, f);
+            float w = Math.Min(sz.Width + 22 * app.DpiScale, 320 * app.DpiScale), h = sz.Height + 10 * app.DpiScale;
+            float gapL = 8 * app.DpiScale;
+            RectangleF r;
+            if (edge == "bottom") r = new RectangleF(box.X + box.Width / 2 - w / 2, box.Y - gapL - h, w, h);
+            else if (edge == "left") r = new RectangleF(box.Right + gapL, box.Y + box.Height / 2 - h / 2, w, h);
+            else r = new RectangleF(box.X - gapL - w, box.Y + box.Height / 2 - h / 2, w, h);
+            r.X = Math.Max(2, Math.Min(Width - w - 2, r.X)); r.Y = Math.Max(2, r.Y);
+            bool dark = DarkBar;
+            Gfx.FillRound(g, dark ? Color.FromArgb(225, 28, 30, 40) : Color.FromArgb(235, 250, 250, 252), r, h / 2);
+            using (var p = Gfx.Round(r, h / 2)) using (var pen = new Pen(dark ? Color.FromArgb(50, 255, 255, 255) : Color.FromArgb(30, 0, 0, 0))) g.DrawPath(pen, p);
+            using (var b = new SolidBrush(dark ? Color.White : Color.FromArgb(24, 24, 30)))
+                g.DrawString(text, f, b, r, new StringFormat(Gfx.Center) { Trimming = StringTrimming.EllipsisCharacter });
+        }
+
+        string LabelOf(DockItem it)
+        {
+            switch (it.Kind)
+            {
+                case DockKind.Start: return Lang.L("Start");
+                case DockKind.Trash: return Lang.L("Recycle Bin");
+                case DockKind.Fence: { var f = app.FenceById(it.Path); return f == null ? it.Name : f.Caption + "  ·  " + f.Items.Count; }
+                case DockKind.Widget: return DockTiles.Tooltip(app, it);
+                case DockKind.Group: return it.Name + "  ·  " + it.Members.Count;
+                default: return string.IsNullOrEmpty(it.Name) ? Path.GetFileNameWithoutExtension(it.Path) : it.Name;
+            }
+        }
+
+        void DrawItem(Graphics g, DockItem it, RectangleF r, float fade)
+        {
+            var st = g.Save();
+            if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
+            switch (it.Kind)
+            {
+                case DockKind.Start: DockTiles.Start(g, r, T.Accent); break;
+                case DockKind.Group: DockTiles.Group(g, r, it, DarkBar); break;
+                case DockKind.Fence: DockTiles.Fence(g, r, app.FenceById(it.Path), T.Accent, DarkBar); break;
+                case DockKind.Widget: DockTiles.Widget(g, r, app, it, DarkBar); break;
+                default:
+                    var ic = it.Icon;
+                    if (ic != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(ic, r); }
+                    else DockTiles.Letter(g, r, it.Kind == DockKind.Trash ? "🗑" : it.Kind == DockKind.Folder ? "" : LabelOf(it), it.Kind == DockKind.Folder ? "folder" : it.Kind == DockKind.Trash ? "trash" : null);
+                    break;
+            }
+            g.Restore(st);
+        }
+
+        void DrawDragGhost(Graphics g)
+        {
+            float s = 1.1f, w = I * SlotOf(dragItem) * s, h = I * s;
+            var r = new RectangleF(cursor.X - w / 2, cursor.Y - h / 2, w, h);
+            bool removing = dragRemove;
+            using (var ia = new ImageAttributes())
+            {
+                var layer = new Bitmap((int)Math.Ceiling(w) + 2, (int)Math.Ceiling(h) + 2, PixelFormat.Format32bppArgb);
+                using (var lg = Graphics.FromImage(layer)) { Gfx.Setup(lg); DrawItem(lg, dragItem, new RectangleF(1, 1, w, h), 1f); }
+                ia.SetColorMatrix(new ColorMatrix { Matrix33 = removing ? 0.45f : 0.92f });
+                g.DrawImage(layer, new Rectangle((int)r.X - 1, (int)r.Y - 1, layer.Width, layer.Height), 0, 0, layer.Width, layer.Height, GraphicsUnit.Pixel, ia);
+                layer.Dispose();
+            }
+            if (removing)
+            {
+                string t = dragItem.Kind == DockKind.Fence ? Lang.L("Back to the desktop") : dragItem.Kind == DockKind.Widget ? Lang.L("Back to the desktop") : dragItem.Kind == DockKind.Running ? Lang.L("Open apps stay in the dock") : Lang.L("Remove");
+                var f = Gfx.F(T.FontName, 12 * app.DpiScale, FontStyle.Bold);
+                SizeF sz = g.MeasureString(t, f);
+                var lr = new RectangleF(r.X + r.Width / 2 - sz.Width / 2 - 10 * app.DpiScale, r.Y - sz.Height - 14 * app.DpiScale, sz.Width + 20 * app.DpiScale, sz.Height + 8 * app.DpiScale);
+                Gfx.FillRound(g, Color.FromArgb(230, dragItem.Kind == DockKind.Running ? Color.FromArgb(90, 90, 100) : Color.FromArgb(220, 60, 70)), lr, lr.Height / 2);
+                using (var b = new SolidBrush(Color.White)) g.DrawString(t, f, b, lr, Gfx.Center);
+            }
+        }
+
+        void DrawPanelHint(Graphics g)
+        {
+            if (!panelOver) return;
+            string t = string.Format(Lang.L("Add “{0}” to the dock"), app.PanelName(panelDrag));
+            if (panelDrag is Widget && DockItem.WidgetFor(panelDrag.Id) == null) t = Lang.L("This widget can't go in the dock yet");
+            var f = Gfx.F(T.FontName, 12.5f * app.DpiScale, FontStyle.Bold);
+            SizeF sz = g.MeasureString(t, f);
+            float w = sz.Width + 26 * app.DpiScale, h = sz.Height + 12 * app.DpiScale;
+            var bar = Map(barStart, margin + BarThick + 10 * app.DpiScale, barEnd - barStart, h);
+            RectangleF r = edge == "bottom" ? new RectangleF(bar.X + bar.Width / 2 - w / 2, bar.Y, w, h) : edge == "left" ? new RectangleF(bar.X, bar.Y + bar.Height / 2 - h / 2, w, h) : new RectangleF(bar.Right - w, bar.Y + bar.Height / 2 - h / 2, w, h);
+            Gfx.FillRound(g, Color.FromArgb(235, T.Accent), r, h / 2);
+            using (var b = new SolidBrush(Color.White)) g.DrawString(t, f, b, r, Gfx.Center);
+        }
+
+        // ================================================================ mouse
+        DockItem pressItem; Point pressPt; bool pressed;
+        DockItem dragItem; bool dragRemove;
+        DockItem dropBefore; bool dropAtEnd;
+        DockItem groupTarget, groupCandidate; int groupSince;
+        bool menuOpen;
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button != MouseButtons.Left) return;
+            pressItem = HitItem(e.Location); pressPt = e.Location; pressed = true;
+            Capture = true;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            cursor = e.Location;
+            if (pressed && dragItem == null && pressItem != null && !S.DockLocked && pressItem.Kind != DockKind.Start)
+            {
+                Size ds = SystemInformation.DragSize;
+                if (Math.Abs(e.X - pressPt.X) > ds.Width * 2 || Math.Abs(e.Y - pressPt.Y) > ds.Height * 2) BeginDrag(pressItem);
+            }
+            if (dragItem != null) UpdateDrag();
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            Capture = false;
+            if (dragItem != null) { EndDrag(); pressed = false; return; }
+            var it = pressed ? pressItem : null;
+            pressed = false; pressItem = null;
+            if (e.Button == MouseButtons.Right) { var h = HitItem(e.Location); ShowMenu(h); return; }
+            if (e.Button == MouseButtons.Middle) { var h = HitItem(e.Location); if (h != null && (h.Kind == DockKind.App || h.Kind == DockKind.Running)) Launch(h, null); return; }
+            if (it != null && it == HitItem(e.Location)) Click(it, e.Location);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (preview != null && !preview.IsDisposed) preview.Wheel(e.Delta);
+        }
+
+        void BeginDrag(DockItem it)
+        {
+            ClosePopups();
+            dragItem = it; dragRemove = false;
+            Kick();
+        }
+
+        void UpdateDrag()
+        {
+            float cr = CrossOf(cursor);
+            dragRemove = cr > margin + BarThick + I * 1.3f || cr < -I || MainOf(cursor) < barStart - I * 1.5f || MainOf(cursor) > barEnd + I * 1.5f;
+            DockItem before = null; bool atEnd = false;
+            groupCandidate = null;
+            if (!dragRemove)
+            {
+                float m = MainOf(cursor);
+                foreach (var it in shown)
+                {
+                    if (it == dragItem) continue;
+                    float c = Vertical ? it.Box.Y + it.Box.Height / 2 : it.Box.X + it.Box.Width / 2;
+                    float half = (Vertical ? it.Box.Height : it.Box.Width) / 2;
+                    // hold an app over another app to make a group
+                    if ((dragItem.Kind == DockKind.App || dragItem.Kind == DockKind.Running) && (it.Kind == DockKind.App || it.Kind == DockKind.Group) && Math.Abs(m - c) < half * 0.45f)
+                        groupCandidate = it;
+                    if (m < c && before == null) before = it;
+                }
+                if (before == null) atEnd = true;
+            }
+            if (groupCandidate != groupTarget)
+            {
+                if (groupCandidate == null) { groupTarget = null; }
+                else if (groupSince == 0 || groupCandidateWas != groupCandidate) { groupSince = Environment.TickCount; groupCandidateWas = groupCandidate; }
+                else if (Environment.TickCount - groupSince > 450) groupTarget = groupCandidate;
+            }
+            if (groupCandidate == null) { groupSince = 0; groupCandidateWas = null; }
+            if (groupTarget != null) { before = null; atEnd = false; }
+            dropBefore = before; dropAtEnd = atEnd;
+            Kick();
+        }
+        DockItem groupCandidateWas;
+
+        void EndDrag()
+        {
+            var it = dragItem; dragItem = null;
+            var target = groupTarget; groupTarget = null; groupSince = 0;
+            var before = dropBefore; dropBefore = null; dropAtEnd = false;
+            if (dragRemove)
+            {
+                dragRemove = false;
+                if (it.Kind != DockKind.Running) RemoveItem(it, true);
+                Kick(); return;
+            }
+            if (target != null && target != it)
+            {
+                MakeGroup(target, it);
+                Kick(); return;
+            }
+            // reorder: rebuild the pinned list in the new order (an open app you drag in gets pinned)
+            var order = new List<DockItem>(shown);
+            order.Remove(it);
+            int idx = before != null ? order.IndexOf(before) : order.Count;
+            if (idx < 0) idx = order.Count;
+            if (it.Kind == DockKind.Running) { var pin = DockItem.App(it.Path); pin.Name = it.Name; running.Remove(it); it = pin; }
+            order.Insert(idx, it);
+            Items = order.FindAll(x => x.Kind != DockKind.Running);
+            SaveItems();
+            BuildShown(); Relayout(); Kick();
+        }
+
+        void MakeGroup(DockItem target, DockItem dragged)
+        {
+            DockItem member = dragged.Kind == DockKind.Running ? DockItem.App(dragged.Path) : dragged;
+            if (dragged.Kind == DockKind.Running) member.Name = dragged.Name;
+            Items.Remove(dragged);
+            if (target.Kind == DockKind.Group) target.Members.Add(member);
+            else
+            {
+                var g = new DockItem { Kind = DockKind.Group, Name = Lang.L("Apps"), Members = new List<DockItem> { target, member } };
+                int i = Items.IndexOf(target);
+                if (i >= 0) Items[i] = g; else Items.Add(g);
+            }
+            SaveItems(); BuildShown(); Relayout();
+        }
+
+        public void RemoveItem(DockItem it, bool toCursor)
+        {
+            Items.Remove(it);
+            if (it.Kind == DockKind.Fence)
+            {
+                S.DockFences.Remove(it.Path);
+                if (toCursor)
+                {
+                    var f = app.FenceById(it.Path);
+                    Rectangle old; Size sz = S.Positions.TryGetValue(it.Path, out old) ? old.Size : (f != null ? f.PreferredPanelSize(Size.Empty) : new Size(372, 220));
+                    Point c = Cursor.Position;
+                    S.Positions[it.Path] = new Rectangle(c.X - sz.Width / 2, c.Y - (int)(20 * app.DpiScale), sz.Width, sz.Height);
+                }
+                SaveItems(); app.Rebuild();
+            }
+            else if (it.Kind == DockKind.Widget && toCursor)
+            {
+                string desk = DesktopWidgetFor(it.Path);
+                var w = app.Windows.Find(x => x.Id == desk);
+                if (w != null && !app.WantsShown(w))
+                {
+                    Rectangle old; Size sz = S.Positions.TryGetValue(desk, out old) ? old.Size : Size.Empty;
+                    Point c = Cursor.Position;
+                    S.Positions[desk] = new Rectangle(c.X - (int)(60 * app.DpiScale), c.Y - (int)(30 * app.DpiScale), sz.Width, sz.Height);
+                    SaveItems(); app.SetWidgetShown(w, true);
+                }
+                else SaveItems();
+            }
+            else SaveItems();
+            BuildShown(); Relayout();
+        }
+
+        static string DesktopWidgetFor(string dockId)
+        {
+            switch (dockId) { case "date": return "calendar"; case "timer": return "focus"; case "media": return "music"; case "battery": return "system"; default: return dockId; }
+        }
+
+        // ================================================================ clicks
+        void Click(DockItem it, Point p)
+        {
+            switch (it.Kind)
+            {
+                case DockKind.Start:
+                    // the same message the Windows key sends: opens Start
+                    Native.SendMessage(Handle, 0x0112 /*WM_SYSCOMMAND*/, new IntPtr(0xF130 /*SC_TASKLIST*/), IntPtr.Zero);
+                    break;
+                case DockKind.App:
+                case DockKind.Running:
+                    if (it.Windows.Count == 0) { Launch(it, null); break; }
+                    IntPtr fg = DockNative.GetForegroundWindow();
+                    if (it.Windows.Contains(fg) && it.Windows.Count == 1) { DockNative.Minimize(fg); break; }   // the app in front: minimize it, like the taskbar
+                    if (it.Windows.Contains(fg))
+                    {
+                        // several windows: the next one comes to the front
+                        int i = it.Windows.IndexOf(fg);
+                        DockNative.Activate(it.Windows[(i + it.Windows.Count - 1) % it.Windows.Count]);
+                    }
+                    else DockNative.Activate(it.Windows[0]);
+                    ClosePopups();
+                    break;
+                case DockKind.Group:
+                case DockKind.Fence:
+                case DockKind.Folder:
+                    if (stack != null && !stack.IsDisposed && stack.Item == it) { ClosePopups(); break; }
+                    OpenStack(it);
+                    break;
+                case DockKind.Trash:
+                    try { Process.Start("explorer.exe", "shell:RecycleBinFolder"); } catch { }
+                    break;
+                case DockKind.Widget:
+                    DockTiles.Click(app, this, it, PointInBox(it, p));
+                    Kick();
+                    break;
+            }
+        }
+
+        /// <summary>Where in an item (0..1 across, 0..1 down) a point is.</summary>
+        static PointF PointInBox(DockItem it, Point p)
+        {
+            var b = it.Box; if (b.Width < 1 || b.Height < 1) return new PointF(0.5f, 0.5f);
+            return new PointF((p.X - b.X) / b.Width, (p.Y - b.Y) / b.Height);
+        }
+
+        public void Launch(DockItem it, string[] files)
+        {
+            try
+            {
+                if (App.Peeking) app.EndPeek();
+                string path = it.Path;
+                var psi = new ProcessStartInfo(path) { UseShellExecute = true };
+                if (path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && files != null && it.ExeKey.Length > 0) psi = new ProcessStartInfo(it.ExeKey) { UseShellExecute = true };
+                if (files != null && files.Length > 0)
+                {
+                    var sb = new System.Text.StringBuilder();
+                    foreach (var f in files) sb.Append('"').Append(f).Append("\" ");
+                    psi.Arguments = sb.ToString().Trim();
+                }
+                Process.Start(psi);
+                it.BounceUntil = Environment.TickCount + 2500;
+                Kick();
+            }
+            catch (Exception ex) { MessageBox.Show(string.Format(Lang.L("Could not open \"{0}\"."), it.Name) + "\n\n" + ex.Message, "GlassDesk", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+
+        // ================================================================ adding things
+        public void AddItem(DockItem it, DockItem before)
+        {
+            it.Appear = 0f;
+            int i = before != null ? Items.IndexOf(before) : -1;
+            if (i < 0)
+            {
+                // apps go after the other apps; everything else before the Recycle Bin
+                if (it.AppLike) { i = Items.FindLastIndex(x => x.AppLike) + 1; }
+                else { i = Items.FindIndex(x => x.Kind == DockKind.Trash); if (i < 0) i = Items.Count; }
+            }
+            Items.Insert(Math.Max(0, Math.Min(Items.Count, i)), it);
+            SaveItems(); BuildShown(); Relayout(); Kick();
+        }
+
+        public bool HasFence(string id) { return Items.Exists(x => x.Kind == DockKind.Fence && x.Path == id); }
+
+        /// <summary>Moves a fence from the desktop into the dock.</summary>
+        public void AddFence(string id, DockItem before)
+        {
+            if (HasFence(id)) return;
+            S.DockFences.Add(id);
+            var f = app.FenceById(id);
+            AddItem(new DockItem { Kind = DockKind.Fence, Path = id, Name = f != null ? f.Caption : "Fence" }, before);
+            app.Rebuild();
+        }
+
+        public void AddWidget(string id, DockItem before)
+        {
+            if (Items.Exists(x => x.Kind == DockKind.Widget && x.Path == id)) return;
+            AddItem(new DockItem { Kind = DockKind.Widget, Path = id, Name = DockItem.WidgetName(id) }, before);
+        }
+
+        public void AddFolderDialog()
+        {
+            using (var d = new FolderBrowserDialog { Description = Lang.L("Choose a folder for the dock") })
+                if (d.ShowDialog() == DialogResult.OK) AddItem(new DockItem { Kind = DockKind.Folder, Path = d.SelectedPath, Name = Path.GetFileName(d.SelectedPath.TrimEnd('\\')) }, null);
+        }
+
+        public void AddAppDialog()
+        {
+            using (var d = new OpenFileDialog { Filter = Lang.L("Apps and shortcuts") + "|*.exe;*.lnk;*.url|" + Lang.L("All files") + "|*.*", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms) })
+                if (d.ShowDialog() == DialogResult.OK) AddItem(DockItem.App(d.FileName), null);
+        }
+
+        // ---- a fence or widget dragged from the desktop ----
+        GlassWindow panelDrag; bool panelOver; DockItem panelTarget;
+        public void PanelDragOver(GlassWindow w)
+        {
+            if (!Visible) return;
+            panelDrag = w;
+            Point c = Cursor.Position;
+            var bar = BarScreenRect(I * 0.8f);
+            bar.Inflate((int)I, (int)(I * 0.5f));
+            bool on = bar.Contains(c);
+            if (on && hideTarget > 0) { hideTarget = 0; }
+            if (on != panelOver) { panelOver = on; }
+            cursor = new Point(c.X - Left, c.Y - Top);
+            DockItem before = null; bool atEnd = false;
+            if (on && Acceptable(w))
+            {
+                float m = MainOf(cursor);
+                foreach (var it in shown) { float cc = Vertical ? it.Box.Y + it.Box.Height / 2 : it.Box.X + it.Box.Width / 2; if (m < cc) { before = it; break; } }
+                atEnd = before == null;
+            }
+            dropBefore = before; dropAtEnd = atEnd;
+            Kick();
+        }
+        bool Acceptable(GlassWindow w) { return w is FenceWindow ? !HasFence(w.Id) : DockItem.WidgetFor(w.Id) != null; }
+
+        /// <summary>True when the panel was dropped on the dock (and went into it).</summary>
+        public bool PanelDropped(GlassWindow w)
+        {
+            bool on = panelOver && panelDrag == w;
+            var before = dropBefore;
+            panelDrag = null; panelOver = false; dropBefore = null; dropAtEnd = false; panelTarget = null;
+            Kick();
+            if (!on) return false;
+            // the panel goes back to where it was picked up; it lives in the dock now
+            app.SavePosition(w.Id, w.DragStartBounds);
+            if (w is FenceWindow) { if (!HasFence(w.Id)) AddFence(w.Id, before); return true; }
+            string wid = DockItem.WidgetFor(w.Id);
+            if (wid == null) { app.PlaceAll(); return true; }
+            AddWidget(wid, before);
+            app.SetWidgetShown(w, false);
+            return true;
+        }
+
+        // ================================================================ files dropped from File Explorer
+        bool oleDrag; DockItem oleTarget;
+        protected override void OnDragEnter(DragEventArgs e) { base.OnDragEnter(e); oleDrag = true; Kick(); OleOver(e); }
+        protected override void OnDragOver(DragEventArgs e) { base.OnDragOver(e); OleOver(e); }
+        protected override void OnDragLeave(EventArgs e) { base.OnDragLeave(e); oleDrag = false; oleTarget = null; dropBefore = null; dropAtEnd = false; Kick(); }
+
+        static string[] Files(IDataObject d)
+        {
+            try { if (d != null && d.GetDataPresent(DataFormats.FileDrop)) return d.GetData(DataFormats.FileDrop) as string[]; } catch { }
+            return null;
+        }
+
+        void OleOver(DragEventArgs e)
+        {
+            var files = Files(e.Data);
+            Point p = PointToClient(new Point(e.X, e.Y)); cursor = p;
+            oleTarget = null; dropBefore = null; dropAtEnd = false;
+            if (files == null || files.Length == 0) { e.Effect = DragDropEffects.None; return; }
+            var it = HitItem(p);
+            bool ctrl = (e.KeyState & 8) != 0;
+            DragDropEffects eff = DragDropEffects.None;
+            if (it != null)
+            {
+                switch (it.Kind)
+                {
+                    case DockKind.App: case DockKind.Running: eff = DragDropEffects.Copy; break;              // open the files with it
+                    case DockKind.Folder: eff = ctrl ? DragDropEffects.Copy : DragDropEffects.Move; break;   // move them in
+                    case DockKind.Trash: eff = DragDropEffects.Move; break;
+                    case DockKind.Fence: eff = DragDropEffects.Move; break;
+                }
+                if (eff != DragDropEffects.None) oleTarget = it;
+            }
+            if (eff == DragDropEffects.None)
+            {
+                // a gap: pin programs, shortcuts and folders to the dock
+                bool pinnable = Array.TrueForAll(files, f => Directory.Exists(f) || f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".url", StringComparison.OrdinalIgnoreCase));
+                if (pinnable)
+                {
+                    eff = DragDropEffects.Link;
+                    float m = MainOf(p);
+                    foreach (var x in shown) { float c = Vertical ? x.Box.Y + x.Box.Height / 2 : x.Box.X + x.Box.Width / 2; if (m < c) { dropBefore = x; break; } }
+                    dropAtEnd = dropBefore == null;
+                }
+            }
+            foreach (var f in new[] { eff, DragDropEffects.Copy, DragDropEffects.Link, DragDropEffects.Move })
+                if (eff != DragDropEffects.None && (e.AllowedEffect & f) != 0) { e.Effect = f; Kick(); return; }
+            e.Effect = DragDropEffects.None;
+            Kick();
+        }
+
+        protected override void OnDragDrop(DragEventArgs e)
+        {
+            base.OnDragDrop(e);
+            var files = Files(e.Data);
+            var target = oleTarget; var before = dropBefore; bool atEnd = dropAtEnd;
+            bool copy = (e.KeyState & 8) != 0;
+            oleDrag = false; oleTarget = null; dropBefore = null; dropAtEnd = false;
+            Kick();
+            if (files == null || files.Length == 0) return;
+            e.Effect = DragDropEffects.Copy;   // we do the file work ourselves; the source must never delete anything
+            string[] list = (string[])files.Clone();
+            BeginInvoke(new Action(delegate { DropFiles(target, before, atEnd, list, copy); }));
+        }
+
+        public void DropFiles(DockItem target, DockItem before, bool atEnd, string[] files, bool copy)
+        {
+            try
+            {
+                if (target == null)
+                {
+                    foreach (var f in files)
+                    {
+                        if (Items.Exists(x => string.Equals(x.Path, f, StringComparison.OrdinalIgnoreCase))) continue;
+                        var it = Directory.Exists(f) ? new DockItem { Kind = DockKind.Folder, Path = f, Name = Path.GetFileName(f.TrimEnd('\\')) } : DockItem.App(f);
+                        it.Appear = 0f;
+                        int i = before != null ? Items.IndexOf(before) : -1;
+                        if (i < 0) i = atEnd ? (Items.Count > 0 && Items[Items.Count - 1].Kind == DockKind.Trash ? Items.Count - 1 : Items.Count) : Items.FindLastIndex(x => x.AppLike) + 1;
+                        Items.Insert(i, it);
+                    }
+                    SaveItems(); BuildShown(); Relayout(); Kick();
+                    return;
+                }
+                switch (target.Kind)
+                {
+                    case DockKind.App: case DockKind.Running: Launch(target, files); break;
+                    case DockKind.Folder: if (Native.ShellTransfer(Handle, files, target.Path, copy)) app.RescanSoon(); break;
+                    case DockKind.Trash: RecycleWithConfirm(files); break;
+                    case DockKind.Fence: { var f = app.FenceById(target.Path); if (f != null) f.TakeFiles(files, copy); } break;
+                }
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+
+        public void RecycleWithConfirm(string[] paths)
+        {
+            string what = paths.Length == 1 ? "\"" + Path.GetFileName(paths[0].TrimEnd('\\')) + "\"" : string.Format(Lang.L("{0} items"), paths.Length);
+            if (MessageBox.Show(string.Format(Lang.L("Move {0} to the Recycle Bin?"), what), "GlassDesk", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            foreach (string s in paths) Native.RecycleFile(s);
+            foreach (var it in Items) if (it.Kind == DockKind.Trash) it.ResetIcon();
+            app.RescanSoon(); Kick();
+        }
+
+        // ================================================================ menus
+        void ShowMenu(DockItem it)
+        {
+            ClosePopups();
+            var m = app.NewMenu();
+            menuOpen = true;
+            m.Closed += delegate { menuOpen = false; Kick(); };
+            if (it != null) ItemMenu(m, it);
+            if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
+            DockMenu(m);
+            m.Show(Cursor.Position);
+        }
+
+        void ItemMenu(ContextMenuStrip m, DockItem it)
+        {
+            switch (it.Kind)
+            {
+                case DockKind.App:
+                case DockKind.Running:
+                    {
+                        foreach (var h in it.Windows)
+                        {
+                            IntPtr hw = h; string t = DockNative.Title(hw);
+                            if (t.Length > 60) t = t.Substring(0, 57) + "…";
+                            m.Items.Add(t, null, delegate { DockNative.Activate(hw); });
+                        }
+                        if (it.Windows.Count > 0) m.Items.Add(new ToolStripSeparator());
+                        m.Items.Add(it.Windows.Count > 0 ? Lang.L("New window") : Lang.L("Open"), null, delegate { Launch(it, null); });
+                        if (it.Kind == DockKind.Running) m.Items.Add(Lang.L("Keep in the dock"), null, delegate { var pin = DockItem.App(it.Path); pin.Name = it.Name; running.Remove(it); AddItem(pin, null); });
+                        else m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
+                        if (it.Path.Length > 0 && !it.Path.Contains("://")) m.Items.Add(Lang.L("Show in File Explorer"), null, delegate { try { Process.Start("explorer.exe", "/select,\"" + it.Path + "\""); } catch { } });
+                        if (it.Windows.Count > 0)
+                            m.Items.Add(it.Windows.Count == 1 ? Lang.L("Close window") : string.Format(Lang.L("Close all {0} windows"), it.Windows.Count), null, delegate { foreach (var h in it.Windows.ToArray()) DockNative.CloseWindow(h); });
+                    }
+                    break;
+                case DockKind.Group:
+                    m.Items.Add(Lang.L("Rename group…"), null, delegate { string n = InputBox.Ask(Lang.L("Rename group"), it.Name, T); if (!string.IsNullOrEmpty(n)) { it.Name = n.Trim(); SaveItems(); } });
+                    m.Items.Add(Lang.L("Ungroup"), null, delegate { int i = Items.IndexOf(it); Items.Remove(it); Items.InsertRange(Math.Max(0, i), it.Members); SaveItems(); BuildShown(); Relayout(); });
+                    m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
+                    break;
+                case DockKind.Fence:
+                    m.Items.Add(Lang.L("Open"), null, delegate { OpenStack(it); });
+                    m.Items.Add(Lang.L("Back to the desktop"), null, delegate { RemoveItem(it, false); });
+                    break;
+                case DockKind.Folder:
+                    m.Items.Add(Lang.L("Open folder"), null, delegate { try { Process.Start("explorer.exe", "\"" + it.Path + "\""); } catch { } });
+                    m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
+                    break;
+                case DockKind.Trash:
+                    m.Items.Add(Lang.L("Open"), null, delegate { try { Process.Start("explorer.exe", "shell:RecycleBinFolder"); } catch { } });
+                    m.Items.Add(Lang.L("Empty Recycle Bin"), null, delegate { Native.EmptyRecycleBin(Handle); it.ResetIcon(); app.RescanSoon(); Kick(); });
+                    break;
+                case DockKind.Widget:
+                    DockTiles.Menu(app, m, it);
+                    m.Items.Add(Lang.L("Back to the desktop"), null, delegate { RemoveItem(it, false); var w = app.Windows.Find(x => x.Id == DesktopWidgetFor(it.Path)); if (w != null) app.SetWidgetShown(w, true); });
+                    m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
+                    break;
+                case DockKind.Start:
+                    m.Items.Add(Lang.L("GlassDesk settings"), null, delegate { app.ShowSettings(); });
+                    m.Items.Add(Lang.L("Find on desktop…    Ctrl+Alt+F"), null, delegate { app.ShowSearch(); });
+                    m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
+                    break;
+            }
+        }
+
+        void DockMenu(ContextMenuStrip m)
+        {
+            var add = new ToolStripMenuItem(Lang.L("Add to the dock"));
+            add.DropDownItems.Add(Lang.L("An app…"), null, delegate { AddAppDialog(); });
+            add.DropDownItems.Add(Lang.L("A folder…"), null, delegate { AddFolderDialog(); });
+            var fences = new ToolStripMenuItem(Lang.L("A fence"));
+            foreach (var f in app.AllFences())
+            {
+                if (HasFence(f.Id)) continue;
+                var ff = f; fences.DropDownItems.Add(f.Caption, null, delegate { AddFence(ff.Id, null); });
+            }
+            if (fences.DropDownItems.Count == 0) fences.DropDownItems.Add(new ToolStripMenuItem(Lang.L("Every fence is in the dock")) { Enabled = false });
+            add.DropDownItems.Add(fences);
+            var widgets = new ToolStripMenuItem(Lang.L("A widget"));
+            foreach (var w in DockItem.Widgets)
+            {
+                string id = w[0];
+                bool has = Items.Exists(x => x.Kind == DockKind.Widget && x.Path == id);
+                widgets.DropDownItems.Add(new ToolStripMenuItem(Lang.L(w[1]), null, delegate { if (has) RemoveItem(Items.Find(x => x.Kind == DockKind.Widget && x.Path == id), false); else AddWidget(id, null); }) { Checked = has });
+            }
+            add.DropDownItems.Add(widgets);
+            if (!Items.Exists(x => x.Kind == DockKind.Trash)) add.DropDownItems.Add(Lang.L("Recycle Bin"), null, delegate { AddItem(new DockItem { Kind = DockKind.Trash, Name = "Recycle Bin" }, null); });
+            if (!Items.Exists(x => x.Kind == DockKind.Start)) add.DropDownItems.Add(Lang.L("Start button"), null, delegate { Items.Insert(0, new DockItem { Kind = DockKind.Start, Name = "Start", Appear = 0 }); SaveItems(); BuildShown(); Relayout(); Kick(); });
+            if (DockItem.DownloadsFolder() != null && !Items.Exists(x => x.Kind == DockKind.Folder && string.Equals(x.Path, DockItem.DownloadsFolder(), StringComparison.OrdinalIgnoreCase)))
+                add.DropDownItems.Add(Lang.L("Downloads"), null, delegate { AddItem(new DockItem { Kind = DockKind.Folder, Path = DockItem.DownloadsFolder(), Name = "Downloads" }, null); });
+            m.Items.Add(add);
+            var pos = new ToolStripMenuItem(Lang.L("Position on screen"));
+            foreach (var o in new[] { new[] { "left", "Left" }, new[] { "bottom", "Bottom" }, new[] { "right", "Right" } })
+            {
+                string v = o[0]; pos.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.DockEdge = v; S.Save(); Relayout(); Kick(); }) { Checked = S.DockEdge == v });
+            }
+            m.Items.Add(pos);
+            var vis = new ToolStripMenuItem(Lang.L("Show the dock"));
+            foreach (var o in new[] { new[] { "always", "Always" }, new[] { "smart", "Hide when a window needs the space" }, new[] { "auto", "Hide until I point at the edge" } })
+            {
+                string v = o[0]; vis.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.DockShow = v; S.Save(); Relayout(); Kick(); }) { Checked = S.DockShow == v });
+            }
+            m.Items.Add(vis);
+            var look = new ToolStripMenuItem(Lang.L("Look"));
+            foreach (var o in Looks)
+            {
+                string v = o[0]; look.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.DockLook = v; S.Save(); Kick(); Draw(); }) { Checked = S.DockLook == v });
+            }
+            m.Items.Add(look);
+            m.Items.Add(new ToolStripMenuItem(Lang.L("Lock the dock"), null, delegate { S.DockLocked = !S.DockLocked; S.Save(); }) { Checked = S.DockLocked });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Dock settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
+            m.Items.Add(Lang.L("Turn off the dock"), null, delegate { S.DockOn = false; S.Save(); app.ApplyDock(); });
+        }
+
+        public static readonly string[][] Looks =
+        {
+            new[] { "auto", "Follow Windows" }, new[] { "glass", "Frosted glass" }, new[] { "clear", "Clear" }, new[] { "dark", "Dark" },
+            new[] { "light", "Light" }, new[] { "midnight", "Midnight" }, new[] { "aurora", "Aurora" },
+        };
+
+        // ================================================================ messages
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x21 /*WM_MOUSEACTIVATE*/) { m.Result = new IntPtr(3); return; }
+            if (m.Msg == AppBarMsg)
+            {
+                int code = m.WParam.ToInt32();
+                if (code == 1 /*ABN_POSCHANGED*/) BeginInvoke(new Action(Relayout));
+                if (code == 2 /*ABN_FULLSCREENAPP*/) { fullscreenHidden = m.LParam != IntPtr.Zero; Kick(); }
+            }
+            if (taskbarCreated != 0 && m.Msg == taskbarCreated) BeginInvoke(new Action(delegate { app.ApplyTaskbar(); Relayout(); }));
+            base.WndProc(ref m);
+        }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessage(string s);
+        int taskbarCreated;
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            if (Native.IsWindows) try { taskbarCreated = RegisterWindowMessage("TaskbarCreated"); } catch { }
+        }
+
+        public void Shutdown()
+        {
+            tick.Stop();
+            ClosePopups();
+            if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
+            Hide();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { tick.Dispose(); if (buffer != null) buffer.Dispose(); }
+            base.Dispose(disposing);
+        }
+        protected override void OnPaint(PaintEventArgs e) { }
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+
+        // ================================================================ preview (screenshots)
+        /// <summary>Fills the dock with sample apps and open windows so it can be drawn without Windows.</summary>
+        public void Sample(int hoverX)
+        {
+            app.Settings.DockShow = "always";
+            int n = 0;
+            foreach (var it in Items)
+            {
+                it.Windows.Clear(); it.Active = false;
+                if (it.Kind == DockKind.App) { if (n % 3 != 2) it.Windows.Add(new IntPtr(1 + n)); if (n == 1) { it.Windows.Add(new IntPtr(99)); it.Active = true; } n++; }
+                if (it.Kind == DockKind.App) it.SetIcon(DockTiles.SampleIcon(it.Name, n));
+                if (it.Kind == DockKind.Group) foreach (var m in it.Members) m.SetIcon(DockTiles.SampleIcon(m.Name, n++));
+            }
+            CreateHandle();
+            Relayout();
+            if (hoverX >= 0)
+            {
+                over = true;
+                int cr = (int)(margin + I * 0.6f);
+                cursor = edge == "left" ? new Point(cr, hoverX) : edge == "right" ? new Point(winCross - cr, hoverX) : new Point(hoverX, winCross - cr);
+                for (int i = 0; i < 80; i++) Step(0.016f);
+                // a few passes so the hit boxes match the layout
+                using (var b = RenderBitmap()) { }
+                hoverItem = HitItem(new Point(cursor.X, cursor.Y));
+            }
+        }
+        public Rectangle ScreenBounds { get { return Bounds; } }
+        public DockItem ItemAtMain(int main) { foreach (var it in shown) if ((Vertical ? it.Box.Y : it.Box.X) <= main && main <= (Vertical ? it.Box.Bottom : it.Box.Right)) return it; return null; }
+        public List<DockItem> Shown { get { return shown; } }
+    }
+}

@@ -123,7 +123,7 @@ namespace GlassDesk
 
         // ---------------- buttons ----------------
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
-        static void Key(byte vk) { if (!Native.IsWindows) return; try { keybd_event(vk, 0, 1, UIntPtr.Zero); keybd_event(vk, 0, 3, UIntPtr.Zero); } catch { } }
+        internal static void Key(byte vk) { if (!Native.IsWindows) return; try { keybd_event(vk, 0, 1, UIntPtr.Zero); keybd_event(vk, 0, 3, UIntPtr.Zero); } catch { } }
         public void PlayPause() { Key(0xB3); if (status == "Playing") status = "Paused"; else if (status != "") { status = "Playing"; posAt = DateTime.Now; } Redraw(); }
         public void Next() { Key(0xB0); }
         public void Previous() { Key(0xB1); }

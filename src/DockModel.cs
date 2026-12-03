@@ -1,0 +1,288 @@
+// GlassDesk 2.3 - what is in the dock: your apps, groups of apps, fences, folders, widgets and the
+// Recycle Bin, plus the apps that are open right now. Saved in settings.ini as dock.N lines.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+
+namespace GlassDesk
+{
+    internal enum DockKind { Start, App, Group, Running, Fence, Folder, Trash, Widget }
+
+    internal class DockItem
+    {
+        public DockKind Kind;
+        public string Path = "";        // app: program or shortcut; folder: the folder; fence: fence id; widget: widget id
+        public string Name = "";
+        public List<DockItem> Members;  // a group's apps
+
+        // ---- while GlassDesk runs ----
+        public readonly List<IntPtr> Windows = new List<IntPtr>();
+        public bool Active;             // one of its windows is in front
+        public float Scale = 1f;        // magnification, animated
+        public float Appear = 1f;       // 0 → 1 when the item is added
+        public float Pre;               // room opening up in front of it while you drag something in
+        public int BounceUntil;         // tick count: bounces while the app starts
+        public RectangleF Box;          // where it was last drawn (window coordinates, without magnification offset)
+        public RectangleF Hit;          // where it can be clicked
+        Bitmap icon; bool iconTried; string exeKey;
+
+        public bool AppLike { get { return Kind == DockKind.Start || Kind == DockKind.App || Kind == DockKind.Group || Kind == DockKind.Running; } }
+        public bool Running { get { return Windows.Count > 0; } }
+
+        /// <summary>The program this item stands for (lower case), used to find its open windows.</summary>
+        public string ExeKey
+        {
+            get
+            {
+                if (exeKey != null) return exeKey;
+                string p = Path ?? "";
+                if (Kind == DockKind.Running) exeKey = p.ToLowerInvariant();
+                else if (Kind == DockKind.App)
+                {
+                    string ext = System.IO.Path.GetExtension(p).ToLowerInvariant();
+                    if (ext == ".lnk") { string t = DockNative.LinkTarget(p); exeKey = t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? t.ToLowerInvariant() : ""; }
+                    else if (ext == ".exe") exeKey = p.ToLowerInvariant();
+                    else exeKey = "";
+                }
+                else exeKey = "";
+                return exeKey;
+            }
+        }
+
+        public Bitmap Icon
+        {
+            get
+            {
+                if (iconTried) return icon;
+                iconTried = true;
+                try
+                {
+                    if (Kind == DockKind.Trash) icon = Native.GetStockIcon(Native.RecycleBinFull() ? 32u : 31u);
+                    else if ((Kind == DockKind.App || Kind == DockKind.Running || Kind == DockKind.Folder) && Path.Length > 0 && !Path.Contains("://") && !Path.EndsWith(":"))
+                        icon = Native.GetShellIcon(Path);
+                }
+                catch { }
+                return icon;
+            }
+        }
+        public void ResetIcon() { if (icon != null) icon.Dispose(); icon = null; iconTried = false; }
+        public void SetIcon(Bitmap b) { icon = b; iconTried = true; }
+
+        // ---- saving ----
+        static string Esc(string s) { return (s ?? "").Replace("|", "%7C").Replace("*", "%2A").Replace("\n", " "); }
+        static string Unesc(string s) { return (s ?? "").Replace("%2A", "*").Replace("%7C", "|"); }
+
+        public string Save()
+        {
+            switch (Kind)
+            {
+                case DockKind.Group:
+                    var parts = new List<string>();
+                    foreach (var m in Members) parts.Add(Esc(m.Path) + "*" + Esc(m.Name));
+                    return "group|" + Esc(Name) + "|" + string.Join("*", parts.ToArray());
+                default:
+                    return Kind.ToString().ToLowerInvariant() + "|" + Esc(Path) + "|" + Esc(Name);
+            }
+        }
+
+        public static DockItem Parse(string line)
+        {
+            try
+            {
+                string[] p = line.Split('|');
+                if (p.Length < 2) return null;
+                if (p[0] == "group")
+                {
+                    var g = new DockItem { Kind = DockKind.Group, Name = Unesc(p[1]), Members = new List<DockItem>() };
+                    if (p.Length > 2)
+                    {
+                        string[] m = p[2].Split('*');
+                        for (int i = 0; i + 1 < m.Length; i += 2) g.Members.Add(new DockItem { Kind = DockKind.App, Path = Unesc(m[i]), Name = Unesc(m[i + 1]) });
+                    }
+                    return g.Members.Count == 0 ? null : g;
+                }
+                DockKind k;
+                switch (p[0])
+                {
+                    case "start": k = DockKind.Start; break;
+                    case "app": k = DockKind.App; break;
+                    case "fence": k = DockKind.Fence; break;
+                    case "folder": k = DockKind.Folder; break;
+                    case "trash": k = DockKind.Trash; break;
+                    case "widget": k = DockKind.Widget; break;
+                    default: return null;
+                }
+                return new DockItem { Kind = k, Path = Unesc(p[1]), Name = p.Length > 2 ? Unesc(p[2]) : "" };
+            }
+            catch { return null; }
+        }
+
+        public static DockItem App(string path)
+        {
+            string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            string name = ext == ".lnk" || ext == ".exe" || ext == ".url" ? System.IO.Path.GetFileNameWithoutExtension(path) : System.IO.Path.GetFileName(path.TrimEnd('\\'));
+            if (path.ToLowerInvariant().EndsWith("\\explorer.exe")) name = "File Explorer";
+            return new DockItem { Kind = DockKind.App, Path = path, Name = name };
+        }
+
+        /// <summary>Widgets that fit in the dock, with their names. Wide ones take two spots.</summary>
+        public static readonly string[][] Widgets =
+        {
+            new[] { "clock", "Clock" }, new[] { "date", "Date" }, new[] { "weather", "Weather" }, new[] { "system", "CPU and memory" },
+            new[] { "network", "Network speed" }, new[] { "battery", "Battery" }, new[] { "timer", "Focus timer" }, new[] { "media", "Now playing" },
+        };
+        public bool Wide { get { return Kind == DockKind.Widget && (Path == "system" || Path == "network" || Path == "media"); } }
+        public static string WidgetName(string id) { foreach (var w in Widgets) if (w[0] == id) return w[1]; return id; }
+        /// <summary>The dock widget that matches a desktop widget you drag onto the dock.</summary>
+        public static string WidgetFor(string desktopId)
+        {
+            switch (desktopId)
+            {
+                case "clock": return "clock"; case "calendar": case "day": return "date"; case "weather": return "weather";
+                case "system": case "game": return "system"; case "network": return "network"; case "focus": return "timer"; case "music": return "media";
+                default: return null;
+            }
+        }
+
+        // ---- the first dock: Start, File Explorer, a browser, the apps on your desktop, two widgets, Downloads and the bin ----
+        public static List<DockItem> Defaults(GlassDesk.App app)
+        {
+            var l = new List<DockItem>();
+            l.Add(new DockItem { Kind = DockKind.Start, Name = "Start" });
+            if (app.Preview)
+            {
+                foreach (var n in new[] { "File Explorer", "Browser", "Music", "Mail", "Photos", "Code", "Games", "Chat" })
+                    l.Add(new DockItem { Kind = DockKind.App, Path = n + ".lnk", Name = n });
+            }
+            else
+            {
+                string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                l.Add(App(System.IO.Path.Combine(win, "explorer.exe")));
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                string browser = FindStartShortcut(new[] { "Google Chrome", "Microsoft Edge", "Firefox", "Brave", "Opera", "Opera GX Browser", "Vivaldi" });
+                if (browser != null) { l.Add(App(browser)); seen.Add(System.IO.Path.GetFileNameWithoutExtension(browser)); }
+                // the app shortcuts on your desktop are the apps you use
+                try
+                {
+                    int added = 0;
+                    foreach (string folder in Organizer.DesktopFolders())
+                        foreach (string f in Directory.GetFiles(folder, "*.lnk"))
+                        {
+                            if (added >= 6) break;
+                            string n = System.IO.Path.GetFileNameWithoutExtension(f);
+                            if (seen.Contains(n) || n.IndexOf("uninstall", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                            string t = DockNative.LinkTarget(f);
+                            if (!t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                            seen.Add(n); l.Add(App(f)); added++;
+                        }
+                }
+                catch { }
+            }
+            l.Add(new DockItem { Kind = DockKind.Widget, Path = "clock", Name = "Clock" });
+            l.Add(new DockItem { Kind = DockKind.Widget, Path = "weather", Name = "Weather" });
+            string dl = DownloadsFolder();
+            if (dl != null) l.Add(new DockItem { Kind = DockKind.Folder, Path = dl, Name = "Downloads" });
+            l.Add(new DockItem { Kind = DockKind.Trash, Name = "Recycle Bin" });
+            return l;
+        }
+
+        public static string DownloadsFolder()
+        {
+            try
+            {
+                string d = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                return Directory.Exists(d) || GlassDesk.App.Current.Preview ? d : null;
+            }
+            catch { return null; }
+        }
+
+        static string FindStartShortcut(string[] names)
+        {
+            var roots = new List<string>();
+            try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms)); } catch { }
+            try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.Programs)); } catch { }
+            foreach (string n in names)
+                foreach (string r in roots)
+                {
+                    try
+                    {
+                        if (string.IsNullOrEmpty(r) || !Directory.Exists(r)) continue;
+                        string direct = System.IO.Path.Combine(r, n + ".lnk");
+                        if (File.Exists(direct)) return direct;
+                        foreach (string f in Directory.GetFiles(r, n + ".lnk", SearchOption.AllDirectories)) return f;
+                    }
+                    catch { }
+                }
+            return null;
+        }
+    }
+
+    /// <summary>Keeps the dock's items in step with the windows that are open.</summary>
+    internal static class DockApps
+    {
+        /// <summary>Gives each item its open windows; open apps that aren't pinned come back as Running items.</summary>
+        public static List<DockItem> Update(List<DockItem> pinned, List<DockItem> oldRunning)
+        {
+            foreach (var it in pinned) { it.Windows.Clear(); it.Active = false; if (it.Members != null) foreach (var m in it.Members) { m.Windows.Clear(); m.Active = false; } }
+            var running = new List<DockItem>();
+            if (!Native.IsWindows) return running;
+            IntPtr fg = DockNative.GetForegroundWindow();
+            var byExe = new Dictionary<string, DockItem>();
+            foreach (var it in pinned)
+            {
+                if (it.Kind == DockKind.App && it.ExeKey.Length > 0 && !byExe.ContainsKey(it.ExeKey)) byExe[it.ExeKey] = it;
+                if (it.Kind == DockKind.Group) foreach (var m in it.Members) if (m.ExeKey.Length > 0 && !byExe.ContainsKey(m.ExeKey)) byExe[m.ExeKey] = m;
+            }
+            var oldByKey = new Dictionary<string, DockItem>();
+            foreach (var r in oldRunning) oldByKey[r.Path.ToLowerInvariant() + "|" + r.Name] = r;
+            uint me = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+            foreach (IntPtr h in DockNative.AppWindows())
+            {
+                if (DockNative.ProcessId(h) == me) continue;
+                string exe = DockNative.ExeOf(h);
+                string key = exe.ToLowerInvariant();
+                bool frame = key.EndsWith("\\applicationframehost.exe");   // Store apps: one per window title
+                DockItem owner;
+                if (!frame && key.Length > 0 && byExe.TryGetValue(key, out owner)) { }
+                else
+                {
+                    string name = frame ? DockNative.Title(h) : (exe.Length > 0 ? FriendlyName(exe) : DockNative.Title(h));
+                    string rk = (exe.Length > 0 ? key : "?") + "|" + (frame ? name : "");
+                    owner = running.Find(x => (x.Path.ToLowerInvariant() + "|" + (x.Path.ToLowerInvariant().EndsWith("\\applicationframehost.exe") ? x.Name : "")) == rk);
+                    if (owner == null)
+                    {
+                        DockItem old;
+                        if (!oldByKey.TryGetValue(exe.ToLowerInvariant() + "|" + name, out old)) old = null;
+                        owner = old ?? new DockItem { Kind = DockKind.Running, Path = exe, Name = name, Appear = 0f };
+                        owner.Windows.Clear(); owner.Active = false;
+                        if (frame && old == null) owner.SetIcon(null);
+                        running.Add(owner);
+                    }
+                }
+                owner.Windows.Add(h);
+                if (h == fg) owner.Active = true;
+            }
+            return running;
+        }
+
+        static readonly Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>The name a program calls itself ("Google Chrome" rather than chrome.exe).</summary>
+        public static string FriendlyName(string exe)
+        {
+            string n;
+            if (names.TryGetValue(exe, out n)) return n;
+            n = System.IO.Path.GetFileNameWithoutExtension(exe);
+            try
+            {
+                var v = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe);
+                if (!string.IsNullOrEmpty(v.FileDescription) && v.FileDescription.Length < 40) n = v.FileDescription.Trim();
+                else if (!string.IsNullOrEmpty(v.ProductName) && v.ProductName.Length < 40) n = v.ProductName.Trim();
+            }
+            catch { }
+            if (exe.EndsWith("\\explorer.exe", StringComparison.OrdinalIgnoreCase)) n = "File Explorer";
+            names[exe] = n;
+            return n;
+        }
+    }
+}

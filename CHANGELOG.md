@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.3.0
+
+- **The GlassDesk dock (Windows).** A glass bar at the bottom, left or right of the screen with your apps, the apps that are open, fences, folders, widgets and the Recycle Bin. Icons grow under the mouse like on a Mac (or grow, bounce, or stay still). Settings › Dock, or right-click the dock.
+- **Open apps and live previews.** Open apps get dots under their icon; apps you didn't pin show up after yours. Point at an open app to see live pictures of its windows with their titles; click one to switch to it, or close / minimize it from there. Scroll for more windows, Esc to close. A player that is playing music gets play / pause / next buttons in its preview. Clicking the app that's in front minimizes it, like the taskbar.
+- **Fences in the dock.** Drag a fence by its title onto the dock (or right-click it › Put in the dock). Click it in the dock to open it; drop files on it to put them in; drag it off the dock to put it back on the desktop.
+- **Groups, folders and drag and drop.** Hold one app over another to group them. Click a folder (Downloads is there from the start) to see its newest files. Drop files on an app to open them with it, on a folder to move them, on the Recycle Bin to delete them, or between icons to pin programs and folders.
+- **Widgets in the dock:** clock, date, weather, CPU and memory, network speed, battery, focus timer and now playing. Drag a desktop widget onto the dock to move it there.
+- **7 looks** (follow Windows, frosted glass, clear, dark, light, midnight, aurora), with tint, corners, icon size, magnification, edge and shine.
+- **When it shows:** always (maximized windows stop above it), smart (hides while a window needs the space) or auto-hide. It also hides during full-screen games and videos. It can replace the Windows taskbar if you want.
+- **Rescue key: Ctrl + Alt + X.** If anything looks wrong, it turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen. The taskbar also comes back if GlassDesk closes or crashes.
+- New installs start with the dock on. People who update get asked once whether they want it.
+- Spanish, Russian and Chinese for everything new.
+- Also includes the 2.2.2 fence scrollbar fix.
+
 ## 2.2.2
 
 - **Fixed: the scrollbar in a fence couldn't be grabbed** ([#37](https://github.com/Stapc-svg/GlassDesk/issues/37), thanks @hoffulysse-lab). It was drawn on the fence's resize edge, so grabbing it resized the fence instead. It now sits just inside the edge, gets wider when the mouse is on it, can be dragged, and clicking the track jumps there. Windows and Linux.

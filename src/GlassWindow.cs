@@ -279,6 +279,8 @@ namespace GlassDesk
         /// <summary>The theme a macOS-style panel draws with (widgets give it their own color).</summary>
         protected virtual Theme MacBase() { return App.MacTheme; }
         public bool DropHint;   // another panel is being dragged onto this one
+        /// <summary>Where the panel was when you started dragging it (the dock puts it back there).</summary>
+        public Rectangle DragStartBounds;
 
         // ---- stacks: a tab for every panel in the stack; click a tab to switch ----
         protected readonly List<KeyValuePair<RectangleF, string>> tabRects = new List<KeyValuePair<RectangleF, string>>();
@@ -820,7 +822,7 @@ namespace GlassDesk
         {
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left || Cfg.LockPositions) return;
-            downScreen = Cursor.Position; downBounds = PanelBounds; downZoom = Zoom;
+            downScreen = Cursor.Position; downBounds = PanelBounds; downZoom = Zoom; DragStartBounds = PanelBounds;
             StartPress();
             zone = ResizeZone(e.Location);
             if (zone != 0) { resizing = true; Capture = true; if (IsHandleCreated) SetGlass(true); }

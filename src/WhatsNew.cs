@@ -14,6 +14,13 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(2, 3, 0), new[]
+                {
+                    new WelcomeForm.Tip("dock", Lang.L("The GlassDesk dock"), Lang.L("Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.")),
+                    new WelcomeForm.Tip("peek", Lang.L("Live window previews"), Lang.L("Point at an open app in the dock to see its windows. Click one to switch to it.")),
+                    new WelcomeForm.Tip("fences", Lang.L("Fences in the dock"), Lang.L("Drag a fence by its title onto the dock. Click it there to open it.")),
+                    new WelcomeForm.Tip("shield", Lang.L("Rescue key: Ctrl + Alt + X"), Lang.L("If something looks wrong, it turns the dock off and brings the taskbar and panels back.")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(2, 2, 1), new[]
                 {
                     new WelcomeForm.Tip("sizes", Lang.L("Small, Medium and Large"), Lang.L("Right-click a widget or a fence and pick a size, like widgets on an iPhone.")),

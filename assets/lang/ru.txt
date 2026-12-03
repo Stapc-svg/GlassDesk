@@ -532,3 +532,152 @@ Now	Сейчас
 No more events today	Сегодня больше нет событий
 Small, Medium and Large	Маленький, средний и большой
 Right-click a widget or a fence and pick a size, like widgets on an iPhone.	Правый щелчок по виджету или панели — выберите размер, как у виджетов iPhone.
+1 fence in the dock	1 ограждение в доке
+1 item	1 элемент
+7 looks, from clear glass to aurora	7 стилей: от прозрачного стекла до сияния
+A fence	Ограждение
+A folder…	Папку…
+A thin bright line around the dock	Тонкая светлая линия вокруг дока
+A widget	Виджет
+Add a fence…	Добавить ограждение…
+Add a folder…	Добавить папку…
+Add an app…	Добавить приложение…
+Add to the dock	Добавить в док
+Add “{0}” to the dock	Добавить «{0}» в док
+All files	Все файлы
+Always	Всегда
+An app…	Приложение…
+Apps and shortcuts	Приложения и ярлыки
+Apps and windows	Приложения и окна
+Apps that are open but not in the dock appear after yours	Открытые приложения, которых нет в доке, появляются после ваших
+Apps, open windows, fences and widgets at the bottom. Right-click it for options.	Приложения, окна, ограждения и виджеты внизу. Правый клик — настройки.
+Aurora	Сияние
+Auto-hide	Автоскрытие
+Back to the desktop	Вернуть на рабочий стол
+Battery	Батарея
+Bottom	Снизу
+Bottom is the usual place	Обычно снизу
+Bounce	Прыжок
+CPU and memory	ЦП и память
+Change it any time in Settings › Dock.	Изменить можно в Настройки › Док.
+Choose a folder for the dock	Выберите папку для дока
+Click a folder in the dock to see its newest files	Нажмите на папку в доке, чтобы увидеть новые файлы
+Close all {0} windows	Закрыть все окна ({0})
+Close window	Закрыть окно
+Corners	Углы
+Dark	Тёмный
+Date	Дата
+Dock	Док
+Dock settings…	Настройки дока…
+Dots under open apps	Точки под открытыми приложениями
+Downloads	Загрузки
+Drag a fence by its title onto the dock. Click it there to open it.	Перетащите ограждение за заголовок в док. Нажмите на него, чтобы открыть.
+Drag a fence or widget onto it	Перетащите ограждение или виджет
+Empty — drop files here	Пусто — перетащите файлы сюда
+Every fence is in the dock	Все ограждения уже в доке
+Fences in the dock	Ограждения в доке
+Fences tidy your desktop	Ограждения наводят порядок
+Focus timer — click to pause	Таймер — нажмите для паузы
+Focus timer — click to start	Таймер — нажмите для запуска
+Follow Windows	Как в Windows
+Frosted glass	Матовое стекло
+Glass edge	Край стекла
+GlassDesk settings	Настройки GlassDesk
+GlassDesk: everything is back	GlassDesk: всё вернулось
+Grow	Рост
+Hide until I point at the edge	Скрывать, пока не наведу на край
+Hide when a window needs the space	Скрывать, когда окну нужно место
+Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back	Скрывает панель задач, пока включён док. Ctrl + Alt + X всегда вернёт её
+Hover effect	Эффект наведения
+Icons are sorted by type. Drag a fence's title onto the dock to keep it there.	Значки сортируются по типу. Перетащите заголовок ограждения в док, чтобы оставить его там.
+If something goes wrong	Если что-то пошло не так
+If something looks wrong, it turns the dock off and brings the taskbar and panels back.	Если что-то не так, выключает док и возвращает панель задач и панели.
+It lives in the dock and opens with a click.	Живёт в доке и открывается кликом.
+Keep in the dock	Оставить в доке
+Keep its space free	Оставлять место свободным
+Left	Слева
+Left, bottom or right, 7 looks, auto-hide, groups.	Слева, снизу или справа, 7 стилей, автоскрытие, группы.
+Light	Светлый
+Light falling on the glass from above	Свет, падающий на стекло сверху
+Live window previews	Живой просмотр окон
+Lock the dock	Закрепить док
+Look	Вид
+Magnification	Увеличение
+Magnify	Увеличение
+Magnify: icons grow near the mouse	Увеличение: значки растут у курсора
+Make it yours	Настройте под себя
+Maximized windows stop above the dock instead of going under it	Развёрнутые окна останавливаются над доком, а не уходят под него
+Meet the GlassDesk dock	Знакомьтесь: док GlassDesk
+Midnight	Полночь
+Minimized	Свёрнуто
+Move {0} to the Recycle Bin?	Переместить {0} в корзину?
+Names	Названия
+Network speed	Скорость сети
+New in this update. Your apps, fences and widgets in one glass bar.	Новое в этом обновлении. Приложения, ограждения и виджеты в одной стеклянной панели.
+New window	Новое окно
+None	Нет
+None yet	Пока нет
+Nothing playing	Ничего не играет
+Now playing	Сейчас играет
+One dot per window; a colored bar for the app in front	Одна точка на окно; цветная полоса у активного приложения
+Open and switch apps	Открывайте и переключайте приложения
+Open apps stay in the dock	Открытые приложения остаются в доке
+Or drag a program or shortcut from File Explorer onto the dock	Или перетащите программу или ярлык из Проводника в док
+Point at an open app in the dock to see its windows. Click one to switch to it.	Наведите на открытое приложение в доке, чтобы увидеть его окна. Нажмите на окно, чтобы перейти к нему.
+Point at an open app to see its windows live.	Наведите на открытое приложение — окна видны вживую.
+Point at an open app to see its windows; click one to switch, Esc to close	Наведите на приложение, чтобы увидеть окна; клик — переключиться, Esc — закрыть
+Position on screen	Положение на экране
+Problem? Ctrl + Alt + X	Проблема? Ctrl + Alt + X
+Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin	Вернуть первый док: Пуск, ваши приложения, два виджета, Загрузки и корзина
+Put in the dock	Поместить в док
+Remove from the dock	Убрать из дока
+Rename group	Переименовать группу
+Rename group…	Переименовать группу…
+Replace the Windows taskbar	Заменить панель задач Windows
+Rescue key: Ctrl + Alt + X	Клавиша спасения: Ctrl + Alt + X
+Rescue now	Спасти сейчас
+Rescue: dock off, taskbar back    Ctrl+Alt+X	Спасение: док выкл., панель задач вернуть    Ctrl+Alt+X
+Reset dock	Сбросить док
+Reset the dock to how it started? Fences in the dock go back to the desktop.	Сбросить док к исходному виду? Ограждения из дока вернутся на рабочий стол.
+Right	Справа
+Shine	Блик
+Show an app's name when you point at it	Показывать название приложения при наведении
+Show open apps	Показывать открытые приложения
+Show the dock	Показывать док
+Smart	Умно
+Something wrong? Ctrl + Alt + X	Что-то не так? Ctrl + Alt + X
+Start	Пуск
+Start button	Кнопка «Пуск»
+Start over	Начать заново
+Stop icons from being moved or removed by accident	Не даёт случайно двигать или убирать значки
+Take out of the group	Убрать из группы
+The GlassDesk dock	Док GlassDesk
+The dock is off and the taskbar is back. Turn the dock on again in Settings › Dock.	Док выключен, панель задач вернулась. Включить док снова: Настройки › Док.
+Themes, liquid glass and a style for each widget. Right-click a widget → Style.	Темы, жидкое стекло и стиль для каждого виджета. Правый клик по виджету → Стиль.
+This widget can't go in the dock yet	Этот виджет пока нельзя поместить в док
+To desktop	На рабочий стол
+Turn it off any time. Fences in the dock go back to the desktop	Выключайте в любой момент. Ограждения из дока вернутся на рабочий стол
+Turn off the dock	Выключить док
+Turn on the dock	Включить док
+Turn the dock on to choose what's in it	Включите док, чтобы выбрать его содержимое
+Turns the dock off and brings everything back.	Выключает док и всё возвращает.
+Turns the dock off and brings the taskbar and every panel back on screen.	Выключает док и возвращает на экран панель задач и все панели.
+Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen	Выключает док, возвращает панель задач и все ограждения и виджеты на экран
+Ungroup	Разгруппировать
+What's in the dock	Что в доке
+When to show it	Когда показывать
+Widget in the dock	Виджет в доке
+Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	Приложения, окна, ограждения и виджеты в стеклянной панели. Настройки › Док.
+Your apps, open windows, fences and widgets.	Ваши приложения, окна, ограждения и виджеты.
+Your dock is on	Ваш док включён
+battery	батарея
+charging	заряжается
+click for Task Manager	клик — Диспетчер задач
+or drag a fence by its title onto the dock	или перетащите ограждение за заголовок в док
+plugged in	от сети
+right-click to choose a city	правый клик — выбрать город
+{0} apps	Приложений: {0}
+{0} fences in the dock	Ограждений в доке: {0}
+{0} items	Элементов: {0}
+{0} windows	Окон: {0}
+Could not open "{0}".	Не удалось открыть «{0}».
