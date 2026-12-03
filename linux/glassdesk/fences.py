@@ -189,6 +189,8 @@ class Fence(GlassWindow):
         self.tiles = []
         self.open_stacks = set()
         self.scroll = 0
+        self.sb_grab = None     # while dragging the scrollbar: where on the thumb it was grabbed
+        self.sb_hover = False
         self.hover_title = False
         self.drop_hot = False
         self.peeking = False
@@ -357,6 +359,62 @@ class Fence(GlassWindow):
         i = r * cols + c
         return i if 0 <= i < len(self.tiles) else None
 
+    # ---- the scrollbar: a real one you can grab. It sits just inside the resize edge
+    # (it used to be drawn on top of that edge, so grabbing it resized the fence instead)
+    def sb_track(self):
+        px, py, pw, ph = self.panel_rect()
+        gx, gy, gw, gh = self.grid_rect()
+        e, w = self.app.theme.s(7), self.T.s(16)
+        top = gy + self.T.s(2)
+        return px + pw - e - w, top, w, max(self.T.s(30), py + ph - self.app.theme.s(20) - self.T.s(4) - top)
+
+    def sb_thumb(self):
+        tx, ty, tw, th = self.sb_track()
+        gh = self.grid_rect()[3]
+        ms = max(1, self.max_scroll())
+        h = min(th, max(self.T.s(28), th * gh / (gh + self.max_scroll())))
+        return tx, ty + (th - h) * self.scroll / ms, tw, h
+
+    def in_sb(self, x, y):
+        if self.collapsed or self.max_scroll() <= 0:
+            return False
+        tx, ty, tw, th = self.sb_track()
+        return tx <= x < tx + tw and ty <= y < ty + th
+
+    def scroll_to_thumb(self, top):
+        tx, ty, tw, th = self.sb_track()
+        h = self.sb_thumb()[3]
+        old = self.scroll
+        self.scroll = int(round(max(0, min(1, (top - ty) / max(1, th - h))) * self.max_scroll()))
+        if self.scroll != old:
+            self.queue_draw()
+
+    def _on_press(self, w, e):
+        if e.button == 1 and self.in_sb(e.x, e.y):
+            tx, ty, tw, th = self.sb_thumb()
+            if ty <= e.y < ty + th:
+                self.sb_grab = e.y - ty
+            else:
+                self.sb_grab = th / 2
+                self.scroll_to_thumb(e.y - self.sb_grab)
+            self.queue_draw()
+            return True
+        return super()._on_press(w, e)
+
+    def _on_motion(self, w, e):
+        if self.sb_grab is not None:
+            self.scroll_to_thumb(e.y - self.sb_grab)
+            return True
+        return super()._on_motion(w, e)
+
+    def _on_release(self, w, e):
+        if self.sb_grab is not None:
+            self.sb_grab = None
+            self.sb_hover = self.in_sb(e.x, e.y)
+            self.queue_draw()
+            return True
+        return super()._on_release(w, e)
+
     def max_scroll(self):
         gx, gy, gw, gh = self.grid_rect()
         cw, ch = self.cell()
@@ -435,12 +493,16 @@ class Fence(GlassWindow):
             text(cr, it.name, cx0 + T.s(4), cy0 + T.s(8) + ip, cw - T.s(8), size=T.s(8.4), color=T.text,
                  align="center", wrap=True, lines=2, shadow=T.style == "transparent")
         cr.restore()
-        ms = self.max_scroll()
-        if ms > 0:
-            frac = gh / (gh + ms)
-            bh = max(T.s(24), gh * frac)
-            by = gy + (gh - bh) * (self.scroll / ms)
-            fill_round(cr, x + w - T.s(6), by, T.s(3), bh, T.s(1.5), with_alpha(T.text[:3], 0.3))
+        if self.max_scroll() > 0 and not self.collapsed:
+            # thin when idle, wider with a track behind it when the mouse is on it, like macOS
+            tx, ty, tw, th = self.sb_track()
+            _, by, _, bh = self.sb_thumb()
+            big = self.sb_hover or self.sb_grab is not None
+            bw = T.s(8) if big else T.s(4)
+            bx = tx + tw - T.s(3) - bw
+            if big:
+                fill_round(cr, bx - 1, ty, bw + 2, th, (bw + 2) / 2, with_alpha(T.text[:3], 0.1))
+            fill_round(cr, bx, by, bw, bh, bw / 2, with_alpha(T.text[:3], 0.66 if self.sb_grab is not None else 0.55 if big else 0.35))
         if self.drop_hot:
             rounded(cr, x + 2, y + 2, w - 4, h - 4, T.s(T.radius) - 2)
             cr.set_source_rgba(T.accent[0], T.accent[1], T.accent[2], 0.9)
@@ -484,15 +546,22 @@ class Fence(GlassWindow):
         return ty <= y < ty + th
 
     def on_motion(self, x, y):
+        sb = self.in_sb(x, y)
+        if sb != self.sb_hover:
+            self.sb_hover = sb
+            self.queue_draw()
         tx, ty, tw, th = self.title_rect()
         ht = ty <= y < ty + th
-        hv = self.item_at(x, y)
+        hv = None if sb else self.item_at(x, y)
         if ht != self.hover_title or hv != self.hover:
             self.hover_title, self.hover = ht, hv
             self.queue_draw()
 
     def on_leave(self):
         self.hover_title = False
+        if self.sb_hover and self.sb_grab is None:
+            self.sb_hover = False
+            self.queue_draw()
         if self.opt.get("peek") and self.peeking:
             self.peeking = False
             self.apply_size()
@@ -518,6 +587,8 @@ class Fence(GlassWindow):
             (self.app.end_peek(), core.open_path(self.tiles[i].path))
 
     def on_double_click(self, x, y):
+        if self.in_sb(x, y):
+            return
         if self.is_drag_area(x, y):
             if not self.opt.get("peek"):
                 self.opt["collapsed"] = not self.opt.get("collapsed")

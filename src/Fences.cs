@@ -233,6 +233,8 @@ namespace GlassDesk
 
         // drag & drop state
         DesktopItem pressItem; Point pressPt; bool suppressClick;
+        float sbGrab = -1;      // while dragging the scrollbar: where on the thumb it was grabbed
+        bool sbHover;
         int dropTile = -1; bool dropFence;
 
         public FenceWindow(App app, string id, string key, string caption, FenceKind kind) : base(app, id)
@@ -367,6 +369,41 @@ namespace GlassDesk
         int Cols { get { return Math.Max(1, Content.Width / TileW); } }
         int ContentHeight { get { int rows = (Tiles.Count + Cols - 1) / Cols; return rows * TileH; } }
 
+        // ---- the scrollbar: a real one you can grab. It sits just inside the resize edge
+        // (it used to be drawn on top of that edge, so grabbing it resized the fence instead)
+        bool CanScroll { get { return !Collapsed && ContentHeight > Content.Height; } }
+        /// <summary>The strip the mouse can use (wider than what's drawn, so it's easy to hit).</summary>
+        RectangleF ScrollTrack
+        {
+            get
+            {
+                float edge = T.S(7), w = T.Sf(16);
+                var c = Content;
+                return new RectangleF(Panel.Right - edge - w, c.Y + T.Sf(2), w, Math.Max(T.Sf(30), Panel.Bottom - T.S(20) - T.Sf(4) - (c.Y + T.Sf(2))));
+            }
+        }
+        RectangleF ScrollThumb
+        {
+            get
+            {
+                var tr = ScrollTrack; int total = ContentHeight, view = Content.Height;
+                float h = Math.Max(T.Sf(28), tr.Height * view / (float)Math.Max(1, total));
+                h = Math.Min(h, tr.Height);
+                int max = Math.Max(1, total - view);
+                return new RectangleF(tr.X, tr.Y + (tr.Height - h) * scroll / max, tr.Width, h);
+            }
+        }
+        void ScrollToThumb(float thumbTop)
+        {
+            var tr = ScrollTrack; var th = ScrollThumb;
+            float room = Math.Max(1, tr.Height - th.Height);
+            int max = Math.Max(0, ContentHeight - Content.Height);
+            int old = scroll;
+            scroll = (int)Math.Round((thumbTop - tr.Y) / room * max);
+            ClampScroll();
+            if (old != scroll) Redraw();
+        }
+
         void ClampScroll()
         {
             int max = Math.Max(0, ContentHeight - Content.Height);
@@ -458,12 +495,14 @@ namespace GlassDesk
             }
             g.Restore(state);
 
-            int total = ContentHeight;
-            if (total > c.Height)
+            if (CanScroll)
             {
-                float h = Math.Max(T.Sf(24), c.Height * (float)c.Height / total);
-                float y = c.Y + (c.Height - h) * scroll / (float)(total - c.Height);
-                Gfx.FillRound(g, Gfx.WithAlpha(T.Text, 70), new RectangleF(Panel.Right - T.Sf(6), y, T.Sf(3), h), T.Sf(1.5f));
+                // thin when idle, wider with a track behind it when the mouse is on it, like macOS
+                var th = ScrollThumb; var tr = ScrollTrack;
+                bool big = sbHover || sbGrab >= 0;
+                float w = big ? T.Sf(8) : T.Sf(4), x = tr.Right - T.Sf(3) - w;
+                if (big) Gfx.FillRound(g, Gfx.WithAlpha(T.Text, 26), new RectangleF(x - T.Sf(1), tr.Y, w + T.Sf(2), tr.Height), (w + T.Sf(2)) / 2);
+                Gfx.FillRound(g, Gfx.WithAlpha(T.Text, sbGrab >= 0 ? 170 : big ? 140 : 90), new RectangleF(x, th.Y, w, th.Height), w / 2);
             }
             using (var b = new SolidBrush(Gfx.WithAlpha(T.Text, 60)))
                 for (int i = 0; i < 3; i++)
@@ -543,7 +582,9 @@ namespace GlassDesk
         protected override void OnHover(Point p)
         {
             if (p.X >= 0) Peek();
-            int h = HitItem(p);
+            bool sb = CanScroll && p.X >= 0 && ScrollTrack.Contains(p);
+            if (sb != sbHover) { sbHover = sb; Redraw(); }
+            int h = sb ? -1 : HitItem(p);
             bool ht = p.Y >= 0 && p.Y < Panel.Y + TitleH && Panel.Contains(p);
             if (h != hover || ht != hoverTitle) { hover = h; hoverTitle = ht; Redraw(); }
         }
@@ -561,6 +602,15 @@ namespace GlassDesk
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
+            // the scrollbar: grab the thumb, or click the track to jump there
+            if (e.Button == MouseButtons.Left && CanScroll && ScrollTrack.Contains(e.Location))
+            {
+                var th = ScrollThumb;
+                if (th.Contains(e.Location)) sbGrab = e.Y - th.Y;
+                else { sbGrab = th.Height / 2; ScrollToThumb(e.Y - sbGrab); }
+                Capture = true; Redraw();
+                return;
+            }
             base.OnMouseDown(e);
             pressItem = null;
             if (e.Button == MouseButtons.Left && e.Y >= Panel.Y + TitleH && !InGrip(e.Location))
@@ -572,6 +622,7 @@ namespace GlassDesk
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
+            if (sbGrab >= 0) { ScrollToThumb(e.Y - sbGrab); return; }
             if (pressItem != null && (e.Button & MouseButtons.Left) != 0)
             {
                 Size ds = SystemInformation.DragSize;
@@ -587,6 +638,7 @@ namespace GlassDesk
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
+            if (sbGrab >= 0) { sbGrab = -1; Capture = false; sbHover = ScrollTrack.Contains(e.Location); Redraw(); return; }
             pressItem = null;
             base.OnMouseUp(e);
         }
@@ -627,6 +679,7 @@ namespace GlassDesk
 
         protected override void OnDoubleClickAt(Point p)
         {
+            if (CanScroll && ScrollTrack.Contains(p)) return;
             if (p.Y < Panel.Y + TitleH) { ToggleCollapsed(); return; }
             int i = HitItem(p);
             if (i >= 0 && !Cfg.SingleClickOpen && !(Tiles[i] is StackItem)) Open(Tiles[i]);
