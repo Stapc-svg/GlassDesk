@@ -681,3 +681,8 @@ right-click to choose a city	правый клик — выбрать город
 {0} items	Элементов: {0}
 {0} windows	Окон: {0}
 Could not open "{0}".	Не удалось открыть «{0}».
+Keep	Оставить
+Windows taskbar	Панель задач Windows
+While the dock is on. Ctrl + Alt + X always brings it back	Пока включён док. Ctrl + Alt + X всегда вернёт её
+Taskbar apps	Приложения панели задач
+Put the apps pinned to your Windows taskbar in the dock	Поместить в док приложения, закреплённые на панели задач

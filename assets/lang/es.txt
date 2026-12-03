@@ -681,3 +681,8 @@ right-click to choose a city	clic derecho para elegir una ciudad
 {0} items	{0} elementos
 {0} windows	{0} ventanas
 Could not open "{0}".	No se pudo abrir «{0}».
+Keep	Mantener
+Windows taskbar	Barra de tareas
+While the dock is on. Ctrl + Alt + X always brings it back	Mientras el dock está activo. Ctrl + Alt + X siempre la recupera
+Taskbar apps	Apps de la barra de tareas
+Put the apps pinned to your Windows taskbar in the dock	Pon en el dock las apps ancladas a la barra de tareas

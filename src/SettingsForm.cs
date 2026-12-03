@@ -607,7 +607,10 @@ namespace GlassDesk
             show.SelectionChanged += delegate { S.DockShow = shows[show.SelectedIndex]; S.Save(); app.ApplySettings(); Refresh(0); };
             Row(Lang.L("When to show it"), S.DockShow == "smart" ? "Hides while a window needs its space" : S.DockShow == "auto" ? "Hidden until you point at the screen edge" : "Always on screen", show);
             if (S.DockShow == "always") Row(Lang.L("Keep its space free"), "Maximized windows stop above the dock instead of going under it", Toggle(S.DockReserve, v => S.DockReserve = v));
-            Row(Lang.L("Replace the Windows taskbar"), "Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back", Toggle(S.DockHideTaskbar, v => { S.DockHideTaskbar = v; app.ApplyTaskbar(); }));
+            string[] tbs = { "autohide", "hide", "keep" };
+            var tb = new Segmented(P, k, new[] { Lang.L("Auto-hide"), Lang.L("Hide"), Lang.L("Keep") }, Math.Max(0, Array.IndexOf(tbs, S.DockTaskbar))) { Font = fSmall };
+            tb.SelectionChanged += delegate { S.DockTaskbar = tbs[tb.SelectedIndex]; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); };
+            Row(Lang.L("Windows taskbar"), "While the dock is on. Ctrl + Alt + X always brings it back", tb);
 
             Section(Lang.L("Look"));
             string curLook = S.DockLook; foreach (var l in DockWindow.Looks) if (l[0] == S.DockLook) curLook = Lang.L(l[1]);
@@ -641,6 +644,7 @@ namespace GlassDesk
             if (dock == null) Row(Lang.L("Turn the dock on to choose what's in it"), "", null);
             else
             {
+                Row(Lang.L("Taskbar apps"), "Put the apps pinned to your Windows taskbar in the dock", Button(Lang.L("Add them"), false, delegate { dock.ImportTaskbarPins(); Refresh(0); }));
                 Row(Lang.L("Apps"), "Or drag a program or shortcut from File Explorer onto the dock", Button(Lang.L("Add an app\u2026"), false, delegate { dock.AddAppDialog(); Refresh(0); }));
                 Row(Lang.L("Folders"), "Click a folder in the dock to see its newest files", Button(Lang.L("Add a folder\u2026"), false, delegate { dock.AddFolderDialog(); Refresh(0); }));
                 int nf = S.DockFences.Count;

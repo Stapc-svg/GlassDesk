@@ -212,16 +212,16 @@ namespace GlassDesk
         public void ApplyTaskbar()
         {
             if (preview || !Native.IsWindows) return;
-            bool want = Settings.DockOn && Settings.DockHideTaskbar && Dock != null;
-            if (want)
+            string mode = Settings.DockOn && Dock != null ? Settings.DockTaskbar : "keep";
+            if (mode != "keep")
             {
                 if (!File.Exists(TaskbarMark))
                 {
                     // remember how the taskbar was, so it can always be put back exactly
                     try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(TaskbarMark, DockNative.TaskbarAutoHidden() ? "auto" : "normal"); } catch { }
-                    DockNative.TaskbarAutoHide(true);
                 }
-                DockNative.ShowTaskbar(false);
+                DockNative.TaskbarAutoHide(true);     // windows get the whole screen; the dock takes the taskbar's place
+                DockNative.ShowTaskbar(mode != "hide");
             }
             else RestoreTaskbar();
         }
@@ -249,7 +249,7 @@ namespace GlassDesk
                 if (Peeking) EndPeek();
                 if (Dock != null) Dock.ClosePopups();
                 Settings.DockOn = false;
-                Settings.DockHideTaskbar = false;
+                Settings.DockHideTaskbar = false; Settings.DockTaskbar = "keep";
                 Settings.Save();
                 ApplyDock();
                 RestoreTaskbar();

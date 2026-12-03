@@ -95,7 +95,9 @@ namespace GlassDesk
         public int DockOpacity = 45;                                  // tint of the glass, 0..100
         public int DockRadius = 22;                                   // corners
         public bool DockBorder = true, DockShine = true, DockLabels = true, DockDots = true, DockRunning = true, DockPreviews = true, DockLocked = false;
-        public bool DockHideTaskbar = false;                          // the dock replaces the Windows taskbar
+        public bool DockHideTaskbar = false;                          // (2.3.0) kept for old settings files; DockTaskbar decides
+        public string DockTaskbar = "autohide";                       // the Windows taskbar while the dock is on: autohide | hide | keep
+        public bool DockPinsImported = false;                         // the apps pinned to the taskbar were copied into the dock
         public List<string> DockItems = new List<string>();           // what is in the dock, in order
         public HashSet<string> DockFences = new HashSet<string>();    // fences that live in the dock
 
@@ -121,7 +123,7 @@ namespace GlassDesk
         }
         static string FilePath { get { return Path.Combine(Folder, "settings.ini"); } }
 
-        bool startupV2, iconsV2, glassV2, lookSeen, anyKey, dockOnSeen, dockAskedSeen;
+        bool startupV2, iconsV2, glassV2, lookSeen, anyKey, dockOnSeen, dockAskedSeen, dockTaskbarSeen;
 
         public bool CategoryOn(string key) { bool v; return !Categories.TryGetValue(key, out v) || v; }
 
@@ -152,6 +154,7 @@ namespace GlassDesk
             if (s.anyKey && !s.lookSeen) s.Look = "classic";   // 1.8: people updating keep the look they had
             if (Themes.Find(s.Look) == null) s.Look = "glassdesk";
             s.DockItems.RemoveAll(x => string.IsNullOrEmpty(x));
+            if (!s.dockTaskbarSeen && s.DockHideTaskbar) s.DockTaskbar = "hide";
             // 2.3: people who update keep their desktop as it was and are asked about the dock once
             if (s.anyKey && !s.dockAskedSeen) { s.DockAsked = false; if (!s.dockOnSeen) s.DockOn = false; }
             return s;
@@ -247,6 +250,8 @@ namespace GlassDesk
                 case "DockBorder": DockBorder = B(v); return; case "DockShine": DockShine = B(v); return; case "DockLabels": DockLabels = B(v); return;
                 case "DockDots": DockDots = B(v); return; case "DockRunning": DockRunning = B(v); return; case "DockPreviews": DockPreviews = B(v); return;
                 case "DockLocked": DockLocked = B(v); return; case "DockHideTaskbar": DockHideTaskbar = B(v); return;
+                case "DockTaskbar": { string e = v.Trim(); if (e == "autohide" || e == "hide" || e == "keep") DockTaskbar = e; dockTaskbarSeen = true; } return;
+                case "DockPinsImported": DockPinsImported = B(v); return;
                 case "AutoUpdate": AutoUpdate = B(v); return;
                 case "UpdateRepo": UpdateRepo = v.Trim(); return;
                 case "LastUpdateCheck": LastUpdateCheck = long.Parse(v.Trim(), CultureInfo.InvariantCulture); return;
@@ -341,7 +346,7 @@ namespace GlassDesk
                 w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook);
                 w("DockOpacity", DockOpacity.ToString(CultureInfo.InvariantCulture)); w("DockRadius", DockRadius.ToString(CultureInfo.InvariantCulture));
                 w("DockBorder", b(DockBorder)); w("DockShine", b(DockShine)); w("DockLabels", b(DockLabels)); w("DockDots", b(DockDots)); w("DockRunning", b(DockRunning)); w("DockPreviews", b(DockPreviews));
-                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar));
+                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported));
                 { int dn = 0; foreach (string d in DockItems) if (d != null) w("dock." + (dn++), Esc(d)); }
                 foreach (string d in DockFences) w("dockfence." + d, "1");
                 w("AutoUpdate", b(AutoUpdate)); w("UpdateRepo", UpdateRepo); w("LastUpdateCheck", LastUpdateCheck.ToString(CultureInfo.InvariantCulture)); w("SkipVersion", SkipVersion);

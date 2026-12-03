@@ -77,6 +77,7 @@ namespace GlassDesk
             else foreach (string line in S.DockItems) { var it = DockItem.Parse(line); if (it != null) Items.Add(it); }
             if (S.DockItems.Count == 0 && !app.Preview) SaveItems();
             if (!app.Preview) foreach (var it in Items) if (it.Kind == DockKind.Fence) S.DockFences.Add(it.Path);
+            if (!app.Preview && !S.DockPinsImported) ImportTaskbarPins();
         }
         public void SaveItems()
         {
@@ -222,6 +223,7 @@ namespace GlassDesk
             if (now - winAt > (over ? 400 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
             if (now - fsAt > 1000) { fsAt = now; bool fs = Native.FullScreenAppRunning() && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); } }
             UpdateHideTarget(c);
+            KeepTaskbarAway(c);
             if (over != wasOver) Kick();
             if (over) UpdateHover();
             else if (hoverItem != null && !PopupHasMouse(c)) { hoverItem = null; Kick(); }
@@ -303,6 +305,17 @@ namespace GlassDesk
             if (edge == "bottom") return (c.Y >= a.Bottom - t && c.Y <= a.Bottom || c.Y >= screen.Bottom - 2) && c.X >= a.Left && c.X <= a.Right;
             if (edge == "left") return (c.X <= a.Left + t && c.X >= a.Left || c.X <= screen.Left + 1) && c.Y >= a.Top && c.Y <= a.Bottom;
             return (c.X >= a.Right - t && c.X <= a.Right || c.X >= screen.Right - 2) && c.Y >= a.Top && c.Y <= a.Bottom;
+        }
+
+        // An auto-hidden taskbar slides up whenever the mouse reaches the bottom of the screen, which is
+        // exactly where the dock is. While you use the dock, the taskbar is kept out of the way.
+        bool taskbarAway;
+        void KeepTaskbarAway(Point c)
+        {
+            bool want = S.DockTaskbar == "autohide" && edge == "bottom" && (over || EdgeTouched(c) || PopupOpen || dragItem != null || menuOpen);
+            if (want == taskbarAway) return;
+            taskbarAway = want;
+            DockNative.ShowTaskbar(!want);
         }
 
         int smartAt; bool smartCovered;
@@ -838,9 +851,12 @@ namespace GlassDesk
                     else DockNative.Activate(it.Windows[0]);
                     ClosePopups();
                     break;
+                case DockKind.Folder:
+                    try { Process.Start("explorer.exe", "\"" + it.Path + "\""); } catch { }
+                    ClosePopups();
+                    break;
                 case DockKind.Group:
                 case DockKind.Fence:
-                case DockKind.Folder:
                     if (stack != null && !stack.IsDisposed && stack.Item == it) { ClosePopups(); break; }
                     OpenStack(it);
                     break;
@@ -894,6 +910,24 @@ namespace GlassDesk
                 else { i = Items.FindIndex(x => x.Kind == DockKind.Trash); if (i < 0) i = Items.Count; }
             }
             Items.Insert(Math.Max(0, Math.Min(Items.Count, i)), it);
+            SaveItems(); BuildShown(); Relayout(); Kick();
+        }
+
+        /// <summary>Copies the apps pinned to the Windows taskbar into the dock (skipping ones already there).</summary>
+        public void ImportTaskbarPins()
+        {
+            int at = Items.FindLastIndex(x => x.AppLike) + 1;
+            foreach (string lnk in DockItem.TaskbarPins())
+            {
+                var it = DockItem.App(lnk);
+                string key = it.ExeKey;
+                bool have = Items.Exists(x => string.Equals(x.Path, lnk, StringComparison.OrdinalIgnoreCase) || (key.Length > 0 && x.ExeKey == key)
+                    || (x.Members != null && x.Members.Exists(m => key.Length > 0 && m.ExeKey == key)));
+                if (have) continue;
+                it.Appear = 0f;
+                Items.Insert(Math.Min(at++, Items.Count), it);
+            }
+            S.DockPinsImported = true;
             SaveItems(); BuildShown(); Relayout(); Kick();
         }
 
@@ -1218,6 +1252,7 @@ namespace GlassDesk
         {
             tick.Stop();
             ClosePopups();
+            if (taskbarAway) { taskbarAway = false; DockNative.ShowTaskbar(true); }
             if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
             Hide();
         }

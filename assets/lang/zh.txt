@@ -681,3 +681,8 @@ right-click to choose a city	右键单击选择城市
 {0} items	{0} 个项目
 {0} windows	{0} 个窗口
 Could not open "{0}".	无法打开“{0}”。
+Keep	保留
+Windows taskbar	Windows 任务栏
+While the dock is on. Ctrl + Alt + X always brings it back	程序坞开启时。Ctrl + Alt + X 随时恢复
+Taskbar apps	任务栏应用
+Put the apps pinned to your Windows taskbar in the dock	把固定在 Windows 任务栏的应用放进程序坞

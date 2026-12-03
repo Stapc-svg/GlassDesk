@@ -187,6 +187,22 @@ namespace GlassDesk
             return l;
         }
 
+        /// <summary>The shortcuts of the apps pinned to the Windows taskbar, in their order.</summary>
+        public static List<string> TaskbarPins()
+        {
+            var l = new List<string>();
+            try
+            {
+                string dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+                if (!Directory.Exists(dir)) return l;
+                var files = new List<FileInfo>(new DirectoryInfo(dir).GetFiles("*.lnk"));
+                files.Sort((a, b) => a.CreationTime.CompareTo(b.CreationTime));
+                foreach (var f in files) l.Add(f.FullName);
+            }
+            catch { }
+            return l;
+        }
+
         public static string DownloadsFolder()
         {
             try
@@ -236,10 +252,8 @@ namespace GlassDesk
             }
             var oldByKey = new Dictionary<string, DockItem>();
             foreach (var r in oldRunning) oldByKey[r.Path.ToLowerInvariant() + "|" + r.Name] = r;
-            uint me = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
             foreach (IntPtr h in DockNative.AppWindows())
             {
-                if (DockNative.ProcessId(h) == me) continue;
                 string exe = DockNative.ExeOf(h);
                 string key = exe.ToLowerInvariant();
                 bool frame = key.EndsWith("\\applicationframehost.exe");   // Store apps: one per window title

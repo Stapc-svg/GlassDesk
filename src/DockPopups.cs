@@ -38,13 +38,20 @@ namespace GlassDesk
         void ManagePopups(Point c)
         {
             int now = Environment.TickCount;
+            var hov = over ? hoverItem : null;
+            bool stackable = hov != null && (hov.Kind == DockKind.Folder || hov.Kind == DockKind.Fence || hov.Kind == DockKind.Group);
             if (Open(stack))
             {
-                // a click anywhere else closes the stack, like on a Mac
                 bool down = (Control.MouseButtons & (MouseButtons.Left | MouseButtons.Right)) != 0;
-                if (down && !Rectangle.Inflate(stack.Bounds, 4, 4).Contains(c) && !(over && HitItem(cursor) == stack.Item)) { var s = stack; stack = null; s.Close(); app.SetEscape(null); }
+                bool inside = Rectangle.Inflate(stack.Bounds, 10, 10).Contains(c) || (over && hov == stack.Item);
+                if (stackable && hov != stack.Item) { OpenStack(hov); return; }   // slide along the dock: the next one opens
+                if (inside || menuOpen || DragBusy) { leaveAt = 0; return; }
+                // the mouse left (or you clicked somewhere else): close it
+                if (down) { CloseStack(); return; }
+                if (leaveAt == 0) leaveAt = now; else if (now - leaveAt > 380) CloseStack();
                 return;
             }
+            if (stackable && dragItem == null && !menuOpen && now - hoverSince > 300 && hideT < 0.5f) { if (Open(preview)) ClosePreview(); OpenStack(hov); return; }
             if (!S.DockPreviews || dragItem != null || menuOpen || oleDrag || panelDrag != null || hideT > 0.5f) { if (Open(preview)) ClosePreview(); return; }
             var it = over ? hoverItem : null;
             bool wants = it != null && it.Windows.Count > 0 && (it.Kind == DockKind.App || it.Kind == DockKind.Running || it.Kind == DockKind.Group);
@@ -57,6 +64,16 @@ namespace GlassDesk
                 else if (now - leaveAt > 320) ClosePreview();
             }
             else if (wants && now - hoverSince > 420) OpenPreview(it);
+        }
+
+        bool DragBusy { get { return (Control.MouseButtons & MouseButtons.Left) != 0 && Open(stack) && stack.Bounds.Contains(Cursor.Position); } }
+        void CloseStack()
+        {
+            if (stack == null) return;
+            var s = stack; stack = null; leaveAt = 0;
+            if (!s.IsDisposed) s.Close();
+            if (!Open(preview)) app.SetEscape(null);
+            Kick();
         }
 
         void ClosePreview()
@@ -84,7 +101,9 @@ namespace GlassDesk
 
         void OpenStack(DockItem it)
         {
-            ClosePopups();
+            if (preview != null) ClosePreview();
+            if (stack != null) { var old = stack; stack = null; if (!old.IsDisposed) old.Close(); }
+            leaveAt = 0;
             try
             {
                 stack = new DockStackForm(app, this, it);
@@ -127,6 +146,27 @@ namespace GlassDesk
             get { var cp = base.CreateParams; cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x8 /*TOPMOST*/; return cp; }
         }
         protected override bool ShowWithoutActivation { get { return true; } }
+
+        // ---- it rises out of the dock and fades in ----
+        Timer popIn; int popStart; Point home; string from = "bottom";
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (app.Preview || app.Settings.LowPower) return;
+            home = Location; popStart = Environment.TickCount; Opacity = 0;
+            popIn = new Timer { Interval = 12 };
+            popIn.Tick += delegate
+            {
+                float t = Math.Min(1f, (Environment.TickCount - popStart) / 200f);
+                float e2 = 1f - (float)Math.Pow(1 - t, 3);
+                int d = (int)((1 - e2) * 18 * k);
+                Location = from == "left" ? new Point(home.X - d, home.Y) : from == "right" ? new Point(home.X + d, home.Y) : new Point(home.X, home.Y + d);
+                Opacity = Math.Max(0.01, e2);
+                if (t >= 1f) { popIn.Stop(); Location = home; Opacity = 1; }
+            };
+            popIn.Start();
+        }
+        protected override void OnFormClosed(FormClosedEventArgs e) { if (popIn != null) popIn.Dispose(); base.OnFormClosed(e); }
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x21 /*WM_MOUSEACTIVATE*/) { m.Result = new IntPtr(3); return; }
@@ -142,6 +182,7 @@ namespace GlassDesk
             if (edge == "left") { x = icon.Right + gap; y = icon.Y + icon.Height / 2 - Height / 2; }
             else if (edge == "right") { x = icon.X - gap - Width; y = icon.Y + icon.Height / 2 - Height / 2; }
             else { x = icon.X + icon.Width / 2 - Width / 2; y = icon.Y - gap - Height; }
+            from = edge;
             x = Math.Max(wa.Left + 8, Math.Min(wa.Right - Width - 8, x));
             y = Math.Max(wa.Top + 8, Math.Min(wa.Bottom - Height - 8, y));
             Location = new Point(x, y);

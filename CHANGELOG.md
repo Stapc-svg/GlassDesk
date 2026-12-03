@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1
+
+- **The Windows taskbar hides by itself while the dock is on** (Settings › Dock › Windows taskbar: Auto-hide, Hide or Keep). It no longer slides up over the dock while you use the dock.
+- **Your taskbar apps are in the dock.** The apps pinned to the Windows taskbar are added to the dock once (and Settings › Dock › Taskbar apps adds them again). GlassDesk's own windows, like Settings, now show in the dock too.
+- **Point at a folder, fence or group to open it**, no click needed. It rises out of the dock with a short animation and closes when the mouse leaves. Clicking a folder opens it in File Explorer.
+
 ## 2.3.0
 
 - **The GlassDesk dock (Windows).** A glass bar at the bottom, left or right of the screen with your apps, the apps that are open, fences, folders, widgets and the Recycle Bin. Icons grow under the mouse like on a Mac (or grow, bounce, or stay still). Settings › Dock, or right-click the dock.
