@@ -612,8 +612,31 @@ namespace GlassDesk
             tb.SelectionChanged += delegate { S.DockTaskbar = tbs[tb.SelectedIndex]; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); };
             Row(Lang.L("Windows taskbar"), "While the dock is on. Ctrl + Alt + X always brings it back", tb);
 
+
+            Section(Lang.L("Menu bar and notch"));
             Row(Lang.L("Menu bar"), "A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); }));
-            if (S.MenuBarOn) Row(Lang.L("CPU and memory island"), "In the middle of the menu bar; click it for Task Manager", Toggle(S.MenuBarStats, v => S.MenuBarStats = v));
+            if (S.MenuBarOn)
+            {
+                string[] isl = { "notch", "pill", "off" };
+                var ni = new Segmented(P, k, new[] { Lang.L("Notch"), Lang.L("Pill"), Lang.L("Off") }, Math.Max(0, Array.IndexOf(isl, S.MenuBarIsland))) { Font = fSmall };
+                ni.SelectionChanged += delegate { S.MenuBarIsland = isl[ni.SelectedIndex]; S.Save(); app.ApplySettings(); Refresh(0); };
+                Row(Lang.L("Notch"), "The black island in the middle of the menu bar; click it for Task Manager", ni);
+                if (S.MenuBarIsland != "off")
+                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" } })
+                    {
+                        string id = o[0];
+                        var have = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                        Row(Lang.L("In the notch:") + " " + Lang.L(o[1]), "", Toggle(have.Contains(id), v =>
+                        {
+                            var l = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                            l.Remove(id); if (v) l.Add(id);
+                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music" };
+                            l.Sort((a, b) => order.IndexOf(a).CompareTo(order.IndexOf(b)));
+                            S.MenuBarIslandShows = string.Join(",", l.ToArray());
+                        }));
+                    }
+            }
+            Section(Lang.L("Docks"));
             var dk = app.Dock != null && !app.Dock.IsDisposed ? app.Dock : null;
             if (dk != null)
             {

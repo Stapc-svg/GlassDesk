@@ -888,6 +888,7 @@ namespace GlassDesk
             if (Wallpaper != null) Wallpaper.Apply();
             ApplySystemSettings();
             if (Dock != null && !Dock.IsDisposed) { Dock.Relayout(); Dock.Kick(); }
+            if (Bar != null && !Bar.IsDisposed) Bar.Place();
             if (wasDark != Theme.Dark || oldAccent.ToArgb() != Theme.Accent.ToArgb())
             {
                 BuildTrayMenu();

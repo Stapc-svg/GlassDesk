@@ -717,3 +717,9 @@ Name of the new dock (for example Work, Study or Games)	Nombre del nuevo dock (p
 That file isn't a GlassDesk dock.	Ese archivo no es un dock de GlassDesk.
 Volume	Volumen
 Charging	Cargando
+Menu bar and notch	Barra de menú y notch
+Notch	Notch
+Pill	Píldora
+The black island in the middle of the menu bar; click it for Task Manager	La isla negra del centro de la barra; clic para el Administrador de tareas
+In the notch:	En el notch:
+Memory	Memoria

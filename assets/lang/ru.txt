@@ -717,3 +717,9 @@ Name of the new dock (for example Work, Study or Games)	Название нов�
 That file isn't a GlassDesk dock.	Этот файл не является доком GlassDesk.
 Volume	Громкость
 Charging	Зарядка
+Menu bar and notch	Строка меню и вырез
+Notch	Вырез
+Pill	Капсула
+The black island in the middle of the menu bar; click it for Task Manager	Чёрный островок в центре строки меню; клик — Диспетчер задач
+In the notch:	В вырезе:
+Memory	Память

@@ -717,3 +717,9 @@ Name of the new dock (for example Work, Study or Games)	新程序坞的名称（
 That file isn't a GlassDesk dock.	该文件不是 GlassDesk 程序坞。
 Volume	音量
 Charging	充电中
+Menu bar and notch	菜单栏和刘海
+Notch	刘海
+Pill	胶囊
+The black island in the middle of the menu bar; click it for Task Manager	菜单栏中间的黑色岛；单击打开任务管理器
+In the notch:	刘海中显示：
+Memory	内存

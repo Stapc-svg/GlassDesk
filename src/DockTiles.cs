@@ -95,6 +95,30 @@ namespace GlassDesk
             g.DrawImage(ic, RectangleF.Inflate(r, -inset, -inset));
         }
 
+        // drawing a glossy tile is slow; each app's tile is drawn once (with its shadow) and reused every frame
+        static readonly Dictionary<string, Bitmap> tileCache = new Dictionary<string, Bitmap>();
+        public static void AppTileCached(Graphics g, RectangleF r, Bitmap ic, bool dark, bool shadow)
+        {
+            string key = ic.GetHashCode() + (dark ? "d" : "l") + (shadow ? "s" : "");
+            Bitmap t;
+            if (!tileCache.TryGetValue(key, out t))
+            {
+                if (tileCache.Count > 200) { foreach (var b in tileCache.Values) b.Dispose(); tileCache.Clear(); }
+                t = new Bitmap(160, 160, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                using (var tg = Graphics.FromImage(t))
+                {
+                    Gfx.Setup(tg);
+                    var tr = new RectangleF(16, 12, 128, 128);
+                    if (shadow) Gfx.Glow(tg, new PointF(80, 136), 62, Color.FromArgb(80, 0, 0, 0));
+                    AppTile(tg, tr, ic, dark);
+                }
+                tileCache[key] = t;
+            }
+            float s = r.Width / 128f;
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            g.DrawImage(t, new RectangleF(r.X - 16 * s, r.Y - 12 * s, 160 * s, 160 * s));
+        }
+
         public static void Letter(Graphics g, RectangleF r, string name, string kind)
         {
             if (kind == "folder")

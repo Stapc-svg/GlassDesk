@@ -102,7 +102,9 @@ namespace GlassDesk
         public bool DockTiles = true;
         // 2.4
         public bool MenuBarOn = true;                                 // the bar at the top of the screen (with the dock)
-        public bool MenuBarStats = true;                              // CPU, memory and network in its middle
+        public bool MenuBarStats = true;                              // (2.4.0) replaced by MenuBarIsland
+        public string MenuBarIsland = "notch";                        // notch | pill | off
+        public string MenuBarIslandShows = "cpu,ram";                 // what the island shows: cpu, ram, net, music
         public string DockEnv = "Main";                               // which dock (environment) is showing
         public Dictionary<string, List<string>> DockEnvs = new Dictionary<string, List<string>>();   // the other environments' items                                 // every app icon sits on the same rounded glass tile, like on a Mac                              // Windows blurs whatever is behind the dock (windows too), not just the wallpaper
         public string DockIconFolder = "";                            // a folder of PNG icons (an icon pack) matched to apps by name                         // the apps pinned to the taskbar were copied into the dock
@@ -260,7 +262,8 @@ namespace GlassDesk
                 case "DockLocked": DockLocked = B(v); return; case "DockHideTaskbar": DockHideTaskbar = B(v); return;
                 case "DockTaskbar": { string e = v.Trim(); if (e == "autohide" || e == "hide" || e == "keep") DockTaskbar = e; dockTaskbarSeen = true; } return;
                 case "DockPinsImported": DockPinsImported = B(v); return;
-                case "MenuBarOn": MenuBarOn = B(v); return; case "MenuBarStats": MenuBarStats = B(v); return;
+                case "MenuBarOn": MenuBarOn = B(v); return; case "MenuBarStats": MenuBarStats = B(v); if (!MenuBarStats) MenuBarIsland = "off"; return;
+                case "MenuBarIsland": MenuBarIsland = v.Trim(); return; case "MenuBarIslandShows": MenuBarIslandShows = v.Trim(); return;
                 case "DockEnv": DockEnv = Unesc(v); return;
                 case "DockRealBlur": DockRealBlur = B(v); return; case "DockTiles": DockTiles = B(v); return; case "DockIconFolder": DockIconFolder = Unesc(v); return;
                 case "AutoUpdate": AutoUpdate = B(v); return;
@@ -363,7 +366,7 @@ namespace GlassDesk
                 w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook);
                 w("DockOpacity", DockOpacity.ToString(CultureInfo.InvariantCulture)); w("DockRadius", DockRadius.ToString(CultureInfo.InvariantCulture));
                 w("DockBorder", b(DockBorder)); w("DockShine", b(DockShine)); w("DockLabels", b(DockLabels)); w("DockDots", b(DockDots)); w("DockRunning", b(DockRunning)); w("DockPreviews", b(DockPreviews));
-                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported)); w("DockRealBlur", b(DockRealBlur)); w("MenuBarOn", b(MenuBarOn)); w("MenuBarStats", b(MenuBarStats)); w("DockEnv", Esc(DockEnv));
+                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported)); w("DockRealBlur", b(DockRealBlur)); w("MenuBarOn", b(MenuBarOn)); w("MenuBarStats", b(MenuBarStats)); w("MenuBarIsland", MenuBarIsland); w("MenuBarIslandShows", MenuBarIslandShows); w("DockEnv", Esc(DockEnv));
                 { int en = 0; foreach (var kv in DockEnvs) { if (kv.Value.Count == 0) w("dockenv." + (en++) + "." + Esc(kv.Key), ""); foreach (string d in kv.Value) w("dockenv." + (en++) + "." + Esc(kv.Key), Esc(d)); } } w("DockTiles", b(DockTiles)); w("DockIconFolder", Esc(DockIconFolder ?? ""));
                 { int dn = 0; foreach (string d in DockItems) if (d != null) w("dock." + (dn++), Esc(d)); }
                 foreach (string d in DockFences) w("dockfence." + d, "1");

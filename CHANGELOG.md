@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1
+
+- **Much lighter on the PC.** The dock's glass used Windows' acrylic, which made the whole system lag on some PCs; it now uses plain blur and moves the glass only a few times a second while icons animate. App tiles are drawn once and reused, and slow PCs get 30 frames a second instead of 60. Low power mode turns the real blur off.
+- **A menu bar like a Mac:** the GlassDesk mark, the app in front in bold with its window title, and small icons on the right (battery, Wi-Fi, volume, quick settings) next to the date and time.
+- **Notch settings** (Settings › Dock › Menu bar and notch): a notch hanging from the top, a floating pill, or none, and choose what it shows: CPU, memory, network speed and now playing.
+
 ## 2.4.0
 
 - **Menu bar** at the top of the screen (with the dock): the app in front, a curved island with CPU and memory rings, network speed, battery, volume and the clock. Click parts of it to open Task Manager, sound, network, battery or the clock. Settings › Dock › Menu bar.

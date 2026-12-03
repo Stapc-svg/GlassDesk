@@ -204,7 +204,7 @@ namespace GlassDesk
         }
 
         /// <summary>Starts the smooth (60 fps) animation until everything settles again.</summary>
-        Point drawnCursor; bool needDraw;
+        Point drawnCursor; bool needDraw; float frameMs;
         public void Kick()
         {
             needDraw = true;
@@ -242,7 +242,14 @@ namespace GlassDesk
                 }
             }
             bool moving = Step(dt);
-            if (moving || cursor != drawnCursor || needDraw) { needDraw = false; drawnCursor = cursor; Draw(); }
+            if (moving || cursor != drawnCursor || needDraw)
+            {
+                needDraw = false; drawnCursor = cursor;
+                var sw = Stopwatch.StartNew(); Draw(); sw.Stop();
+                // a slow PC gets 30 frames a second instead of 60, so the rest of Windows stays smooth
+                frameMs = frameMs * 0.8f + (float)sw.Elapsed.TotalMilliseconds * 0.2f;
+                tick.Interval = frameMs > 7f || S.LowPower ? 33 : 16;
+            }
             if (!moving && !over && dragItem == null && panelDrag == null && oleDrag == false) { animating = false; tick.Interval = 100; }
         }
 
@@ -511,13 +518,17 @@ namespace GlassDesk
         }
 
         // ---- real glass: a window behind the bar that Windows itself blurs (apps behind the dock get blurred too) ----
-        DockGlass glass;
-        bool RealBlur { get { return S.DockRealBlur && Native.IsWindows && !app.Preview && Native.WinBuild >= 10240 && S.DockLook != "dark" && S.DockLook != "light"; } }
+        DockGlass glass; int glassAt;
+        bool RealBlur { get { return S.DockRealBlur && !S.LowPower && Native.IsWindows && !app.Preview && Native.WinBuild >= 10240 && S.DockLook != "dark" && S.DockLook != "light"; } }
         void PlaceGlass(RectangleF bar, float rad)
         {
             bool want = RealBlur && Visible && hideT < 0.04f && !fullscreenHidden && alpha > 0 && bar.Width > 8;
             if (!want) { if (glass != null && glass.Visible) glass.Hide(); return; }
             if (glass == null || glass.IsDisposed) glass = new DockGlass();
+            // moving a blurred window every frame is expensive for Windows: while icons animate, follow
+            // the bar a few times a second; the exact size is set when the animation settles
+            if (glass.Visible && animating && Environment.TickCount - glassAt < 120) return;
+            glassAt = Environment.TickCount;
             var r = new Rectangle((int)Math.Round(Left + bar.X), (int)Math.Round(Top + bar.Y), (int)Math.Round(bar.Width), (int)Math.Round(bar.Height));
             glass.Put(r, (int)Math.Round(rad), Handle);
         }
@@ -641,7 +652,8 @@ namespace GlassDesk
 
         void DrawItem(Graphics g, DockItem it, RectangleF r, float fade)
         {
-            if (S.DockShine && r.Width > 8)
+            bool cachedTile = S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running) && it.Icon != null;
+            if (S.DockShine && r.Width > 8 && !cachedTile)
             {
                 var sh = new RectangleF(r.X + r.Width * 0.08f, r.Bottom - r.Height * 0.1f, r.Width * 0.84f, r.Height * 0.18f);
                 Gfx.Glow(g, new PointF(sh.X + sh.Width / 2, sh.Y + sh.Height / 2), r.Width * 0.45f, Color.FromArgb((int)(70 * fade), 0, 0, 0));
@@ -656,8 +668,7 @@ namespace GlassDesk
                 case DockKind.Widget: DockTiles.Widget(g, r, app, it, DarkBar); break;
                 default:
                     var ic = it.Icon;
-                    if (ic != null && S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running))
-                        DockTiles.AppTile(g, r, ic, DarkBar);
+                    if (cachedTile) DockTiles.AppTileCached(g, r, ic, DarkBar, S.DockShine);
                     else if (ic != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(ic, r); }
                     else DockTiles.Letter(g, r, it.Kind == DockKind.Trash ? "🗑" : it.Kind == DockKind.Folder ? "" : LabelOf(it), it.Kind == DockKind.Folder ? "folder" : it.Kind == DockKind.Trash ? "trash" : null);
                     break;
@@ -1478,7 +1489,7 @@ namespace GlassDesk
         {
             base.OnHandleCreated(e);
             // acrylic: the frosted glass of the Start menu (falls back to plain blur on old Windows 10)
-            Native.SetGlass(Handle, Native.AcrylicSupported ? 4 : 3, 0x10202020);
+            Native.SetGlass(Handle, 3, 0);   // plain blur: acrylic made the whole PC lag on some machines
         }
         protected override void WndProc(ref Message m)
         {
