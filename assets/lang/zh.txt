@@ -804,3 +804,24 @@ End {0}? Anything not saved in it will be lost.	结束 {0}？其中未保存的�
 Not available	不可用
 Light mode for games and full screen	游戏和全屏时的轻量模式
 When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	当前台是游戏或全屏视频时：没有玻璃、模糊和动画，让游戏独享电脑性能。全屏时顶栏会隐藏
+Good to know	小贴士
+Good to know…	小贴士…
+Keys and tricks for the dock, the top bar and Spotlight	程序坞、顶栏和聚焦搜索的快捷键与技巧
+Something wrong? Turns the dock off and brings the Windows taskbar and your panels back.	出问题了？关闭程序坞，恢复 Windows 任务栏和你的面板。
+Spotlight: find apps, files, settings, do math or search the web.	聚焦搜索：查找应用、文件、设置，计算或搜索网页。
+Peek at the desktop: your panels come to the front. Esc puts them back.	查看桌面：面板会到最前面。按 Esc 恢复。
+Hide or show all panels.	隐藏或显示所有面板。
+Drag	拖动
+Point	指向
+Scroll	滚动
+Drag apps, files, fences or widgets onto the dock. Drag them off to remove them.	把应用、文件、围栏或小组件拖到程序坞上。拖出即可移除。
+Point at an app to see its windows, at a fence, folder or widget to open it.	指向应用可查看其窗口，指向围栏、文件夹或小组件即可打开。
+Right-click the dock or the top bar to change them: look, icon colors, what they show.	右键单击程序坞或顶栏即可更改：外观、图标颜色、显示内容。
+Scroll on the dock to switch between your docks (Work, Games…).	在程序坞上滚动可切换不同的程序坞（工作、游戏…）。
+Games, full screen, or a busy PC: no glass, no blur and no animations until it calms down.	游戏、全屏或电脑繁忙时：在负载降下来之前不显示玻璃、模糊和动画。
+Light mode when the PC is busy	电脑繁忙时使用轻量模式
+When the CPU is at {0}% or more and memory at {1}% or more for a few seconds	当 CPU 达到 {0}% 以上且内存达到 {1}% 以上并持续几秒时
+Busy: CPU	繁忙：CPU
+Busy: memory	繁忙：内存
+Liquid glass bulge	液态玻璃凸起
+The glass swells like a lens under the icon you point at	玻璃会在你指向的图标下像透镜一样鼓起

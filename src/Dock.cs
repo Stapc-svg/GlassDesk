@@ -49,6 +49,29 @@ namespace GlassDesk
         bool lite;                 // light mode (full screen or a game in front)
         public bool Lite { get { return lite; } set { lite = value; } }
 
+        // ---- the PC is busy: CPU and memory both high for a few seconds -> light mode, until it calms down ----
+        bool busy; int busyFrom, calmFrom;
+        public bool Busy { get { return busy; } }
+        bool CheckBusy(int now)
+        {
+            if (!S.DockLiteBusy || app.Preview) { busy = false; return false; }
+            var st = app.Stats;
+            float cpu = st.Cpu, ram = st.RamTotal > 0 ? (float)st.RamUsed / st.RamTotal : 0f;
+            bool high = cpu * 100f >= S.DockLiteCpu && ram * 100f >= S.DockLiteRam;
+            bool low = cpu * 100f < S.DockLiteCpu * 0.75f || ram * 100f < S.DockLiteRam - 5;
+            if (!busy)
+            {
+                if (high) { if (busyFrom == 0) busyFrom = now; if (now - busyFrom >= 3000) { busy = true; calmFrom = 0; } }
+                else busyFrom = 0;
+            }
+            else
+            {
+                if (low) { if (calmFrom == 0) calmFrom = now; if (now - calmFrom >= 8000) { busy = false; busyFrom = 0; } }
+                else calmFrom = 0;
+            }
+            return busy;
+        }
+
         public DockWindow(App app)
         {
             this.app = app;
@@ -264,7 +287,7 @@ namespace GlassDesk
                 bool full = Native.FullScreenAppRunning() || DockNative.FullscreenInFront();
                 bool fs = full && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); }
                 // light mode: a full screen video or a game in front gets every bit of the PC; the dock has no glass and no animations
-                bool l = S.DockLiteGames && (full || DockNative.GameInFront());
+                bool l = (S.DockLiteGames && (full || DockNative.GameInFront())) || CheckBusy(now);
                 if (l != lite) { lite = l; if (l) { ClosePopups(); if (glass != null && glass.Visible) glass.Hide(); } needDraw = true; Kick(); }
             }
             UpdateHideTarget(c);
@@ -299,7 +322,7 @@ namespace GlassDesk
 
         bool HasLiveTiles { get { foreach (var it in shown) if (it.Kind == DockKind.Widget) return true; return false; } }
         /// <summary>The CPU / memory or battery tile needs the PC's numbers.</summary>
-        public bool WantsStats { get { return Visible && (app.Bar != null || Items.Exists(x => x.Kind == DockKind.Widget && (x.Path == "system" || x.Path == "battery"))); } }
+        public bool WantsStats { get { return (Visible && S.DockLiteBusy) || Visible && (app.Bar != null || Items.Exists(x => x.Kind == DockKind.Widget && (x.Path == "system" || x.Path == "battery"))); } }
         public void BinChanged() { foreach (var it in Items) if (it.Kind == DockKind.Trash) it.ResetIcon(); Kick(); }
 
         /// <summary>Moves every animated value a step toward where it wants to be. True while anything still moves.</summary>
@@ -615,6 +638,33 @@ namespace GlassDesk
         public void CleanCapture(Bitmap back, Rectangle at) { try { if (!app.Preview && Visible) canvas.Clean(back, at, screen); } catch (Exception ex) { Program.Log(ex); } }
         float BarRadius(float h, float w) { return Math.Min(h / 2f, Math.Min(w / 2f, S.DockRadius * app.DpiScale)); }
 
+        /// <summary>Liquid glass bulge: under the icon you point at, the glass swells like a lens. What is behind it
+        /// shows a little bigger, with its own bright rim.</summary>
+        void Bulge(Graphics g, RectangleF r, float lr, bool darkL, int fa)
+        {
+            var h = hoverItem;
+            if (!over || h == null || dragItem != null || menuOpen || h.Box.Width < 4) return;
+            float k = app.DpiScale, m = 4 * k;
+            RectangleF lens;
+            if (Vertical) { float cy = h.Box.Y + h.Box.Height / 2, lh = h.Box.Height + I * 0.45f; lens = new RectangleF(r.X + m, cy - lh / 2, r.Width - 2 * m, lh); }
+            else { float cx = h.Box.X + h.Box.Width / 2, lw = h.Box.Width + I * 0.45f; lens = new RectangleF(cx - lw / 2, r.Y + m, lw, r.Height - 2 * m); }
+            lens.Intersect(RectangleF.Inflate(r, -m, -m));
+            if (lens.Width < 8 || lens.Height < 8) return;
+            float rad = Math.Min(lens.Width, lens.Height) / 2f;
+            float lcx = lens.X + lens.Width / 2, lcy = lens.Y + lens.Height / 2, s = 1.35f;
+            var big = new RectangleF(lcx - (lcx - r.X) * s, lcy - (lcy - r.Y) * s, r.Width * s, r.Height * s);
+            using (var clip = Gfx.Round(lens, rad))
+            {
+                var st = g.Save(); g.SetClip(clip, CombineMode.Intersect);
+                liquid.Draw(g, big, lr * s);
+                using (var b = new SolidBrush(Color.FromArgb(Math.Min(160, fa / 2), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillRectangle(b, lens);
+                // light gathers in the middle of the lens
+                Gfx.Glow(g, new PointF(lcx, lcy - lens.Height * 0.15f), Math.Max(lens.Width, lens.Height) * 0.55f, Color.FromArgb(darkL ? 34 : 50, 255, 255, 255));
+                g.Restore(st);
+            }
+            LiquidSurface.Rim(g, lens, rad, darkL, k * 0.8f);
+        }
+
         void DrawBar(Graphics g, RectangleF r)
         {
             if (r.Width < 4 || r.Height < 4) return;
@@ -638,6 +688,7 @@ namespace GlassDesk
                 if (S.DockLook == "aurora") using (var p = Gfx.Round(r, lr)) using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(70, T.Accent), Color.FromArgb(70, 20, 184, 166))) g.FillPath(lg, p);
                 if (S.DockLook == "midnight") using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(90, 14, 24, 56))) g.FillPath(b, p);
                 if (S.DockBorder || S.DockShine) LiquidSurface.Rim(g, r, lr, darkL, app.DpiScale);
+                if (S.DockBulge) Bulge(g, r, lr, darkL, fa);
                 return;
             }
             bool real = RealBlur && glass != null && glass.Visible;
@@ -1575,6 +1626,7 @@ namespace GlassDesk
             m.Items.Add(new ToolStripMenuItem(Lang.L("Lock the dock"), null, delegate { S.DockLocked = !S.DockLocked; S.Save(); }) { Checked = S.DockLocked });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Dock settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
+            m.Items.Add(Lang.L("Good to know…"), null, delegate { GoodToKnowForm.Show(app); });
             m.Items.Add(Lang.L("Turn off the dock"), null, delegate { S.DockOn = false; S.Save(); app.ApplyDock(); });
         }
 

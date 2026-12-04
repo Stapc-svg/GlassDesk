@@ -804,3 +804,24 @@ End {0}? Anything not saved in it will be lost.	Завершить {0}? Всё �
 Not available	Недоступно
 Light mode for games and full screen	Лёгкий режим для игр и полноэкранного режима
 When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	Когда впереди игра или видео во весь экран: без стекла, размытия и анимаций, чтобы игре достался весь ПК. Верхняя панель скрывается в полноэкранном режиме
+Good to know	Полезно знать
+Good to know…	Полезно знать…
+Keys and tricks for the dock, the top bar and Spotlight	Клавиши и приёмы для дока, верхней панели и Spotlight
+Something wrong? Turns the dock off and brings the Windows taskbar and your panels back.	Что-то не так? Выключает док и возвращает панель задач Windows и ваши панели.
+Spotlight: find apps, files, settings, do math or search the web.	Spotlight: ищите приложения, файлы, настройки, считайте или ищите в интернете.
+Peek at the desktop: your panels come to the front. Esc puts them back.	Взгляд на рабочий стол: панели выходят вперёд. Esc возвращает их.
+Hide or show all panels.	Скрыть или показать все панели.
+Drag	Перетащить
+Point	Навести
+Scroll	Прокрутка
+Drag apps, files, fences or widgets onto the dock. Drag them off to remove them.	Перетащите приложения, файлы, ограждения или виджеты на док. Вытащите, чтобы убрать.
+Point at an app to see its windows, at a fence, folder or widget to open it.	Наведите на приложение, чтобы увидеть окна, или на ограждение, папку или виджет, чтобы открыть их.
+Right-click the dock or the top bar to change them: look, icon colors, what they show.	Щёлкните правой кнопкой док или верхнюю панель, чтобы изменить вид, цвета значков и содержимое.
+Scroll on the dock to switch between your docks (Work, Games…).	Прокрутите колесо над доком, чтобы переключаться между доками (Работа, Игры…).
+Games, full screen, or a busy PC: no glass, no blur and no animations until it calms down.	Игры, полный экран или загруженный ПК: без стекла, размытия и анимаций, пока нагрузка не спадёт.
+Light mode when the PC is busy	Лёгкий режим при загруженном ПК
+When the CPU is at {0}% or more and memory at {1}% or more for a few seconds	Когда ЦП загружен на {0}% и больше, а память — на {1}% и больше несколько секунд
+Busy: CPU	Нагрузка: ЦП
+Busy: memory	Нагрузка: память
+Liquid glass bulge	Линза жидкого стекла
+The glass swells like a lens under the icon you point at	Стекло выгибается линзой под значком, на который вы наводите

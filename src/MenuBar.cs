@@ -99,7 +99,7 @@ namespace GlassDesk
             bool full = Native.FullScreenAppRunning() || DockNative.FullscreenInFront();
             if (full && !fsHidden) { fsHidden = true; if (glass != null) glass.Hide(); Hide(); hot = -1; }
             else if (!full && fsHidden) { fsHidden = false; Show(); Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE); }
-            lite = S.DockLiteGames && (full || DockNative.GameInFront());
+            lite = (S.DockLiteGames && (full || DockNative.GameInFront())) || (app.Dock != null && !app.Dock.IsDisposed && app.Dock.Busy);
         }
 
         // ---------------------------------------------------------------- drawing
@@ -375,6 +375,7 @@ namespace GlassDesk
             m.Items.Add(size);
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Top bar settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
+            m.Items.Add(Lang.L("Good to know…"), null, delegate { GoodToKnowForm.Show(app); });
             m.Items.Add(Lang.L("GlassDesk menu"), null, delegate { app.ShowTrayMenuAt(Cursor.Position); });
             m.Items.Add(Lang.L("Turn off the top bar"), null, delegate { S.MenuBarOn = false; S.Save(); app.ApplyDock(); });
             m.Show(new Point(Cursor.Position.X, Bottom + (int)(4 * k)));

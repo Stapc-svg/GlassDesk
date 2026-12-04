@@ -804,3 +804,24 @@ End {0}? Anything not saved in it will be lost.	¿Finalizar {0}? Se perderá lo 
 Not available	No disponible
 Light mode for games and full screen	Modo ligero para juegos y pantalla completa
 When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	Cuando hay un juego o un vídeo a pantalla completa delante: sin cristal, sin desenfoque y sin animaciones, para que el juego tenga todo el PC. La barra superior se oculta en pantalla completa
+Good to know	Bueno saberlo
+Good to know…	Bueno saberlo…
+Keys and tricks for the dock, the top bar and Spotlight	Teclas y trucos para el dock, la barra superior y Spotlight
+Something wrong? Turns the dock off and brings the Windows taskbar and your panels back.	¿Algo va mal? Apaga el dock y recupera la barra de tareas de Windows y tus paneles.
+Spotlight: find apps, files, settings, do math or search the web.	Spotlight: busca apps, archivos, ajustes, haz cálculos o busca en la web.
+Peek at the desktop: your panels come to the front. Esc puts them back.	Ver el escritorio: tus paneles pasan al frente. Esc los devuelve.
+Hide or show all panels.	Ocultar o mostrar todos los paneles.
+Drag	Arrastrar
+Point	Señalar
+Scroll	Desplazar
+Drag apps, files, fences or widgets onto the dock. Drag them off to remove them.	Arrastra apps, archivos, cercas o widgets al dock. Sácalos arrastrando para quitarlos.
+Point at an app to see its windows, at a fence, folder or widget to open it.	Señala una app para ver sus ventanas, o una cerca, carpeta o widget para abrirlo.
+Right-click the dock or the top bar to change them: look, icon colors, what they show.	Haz clic derecho en el dock o la barra superior para cambiarlos: aspecto, colores de iconos, qué muestran.
+Scroll on the dock to switch between your docks (Work, Games…).	Desplázate sobre el dock para cambiar entre tus docks (Trabajo, Juegos…).
+Games, full screen, or a busy PC: no glass, no blur and no animations until it calms down.	Juegos, pantalla completa o un PC ocupado: sin cristal, sin desenfoque y sin animaciones hasta que se calme.
+Light mode when the PC is busy	Modo ligero cuando el PC está ocupado
+When the CPU is at {0}% or more and memory at {1}% or more for a few seconds	Cuando la CPU está al {0}% o más y la memoria al {1}% o más durante unos segundos
+Busy: CPU	Ocupado: CPU
+Busy: memory	Ocupado: memoria
+Liquid glass bulge	Bulto de cristal líquido
+The glass swells like a lens under the icon you point at	El cristal se abomba como una lente bajo el icono que señalas

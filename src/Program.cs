@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("2.5.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.5.6.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.7.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.5.7.0")]
 
 namespace GlassDesk
 {
@@ -232,6 +232,12 @@ namespace GlassDesk
                 var af = new DockAskForm(app, delegate { });
                 using (var b = af.Render()) b.Save(Path.Combine(dir, "popup.png"), ImageFormat.Png);
                 sb.AppendLine("popup " + af.Left + " " + af.Top + " " + af.Width + " " + af.Height);
+            }
+            if (extra.Contains("good"))
+            {
+                var gf = new GoodToKnowForm(app); gf.Location = new System.Drawing.Point((1920 - gf.Width) / 2, 120); gf.CreateControl();
+                using (var b = gf.Render()) b.Save(Path.Combine(dir, "good.png"), ImageFormat.Png);
+                sb.AppendLine("good " + gf.Left + " " + gf.Top + " " + gf.Width + " " + gf.Height);
             }
             if (extra.Contains("spot"))
             {

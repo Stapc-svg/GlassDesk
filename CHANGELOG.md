@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.7
+
+- **Light mode when the PC is busy** (on by default): when the CPU is at 30% or more and memory at 50% or more for 3 seconds, the dock and the top bar switch to light mode (no glass, no blur, no animations). They go back once it stays calmer for 8 seconds, so it doesn't flicker. Both numbers can be changed in Settings › Dock.
+- **Liquid glass bulge**: under the icon you point at, the dock's glass swells like a lens; what's behind it shows bigger, with its own bright rim.
+- **Good to know**: one page with the keys and tricks (rescue key, Spotlight, peek, drag, point, right-click, scroll, light mode). Right-click the dock or the top bar › Good to know, or Settings › Dock.
+
 ## 2.5.6
 
 - **The top bar steps aside in full screen**: a browser or video in full screen (F11, YouTube…) and full screen games now hide it, and it comes back when you leave full screen. Before, it only listened for Windows' own full screen message, which browsers often don't send.
