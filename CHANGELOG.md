@@ -1,48 +1,63 @@
 # Changelog
 
-## 2.5.9
+## 3.0.0
+
+GlassDesk 3.0 brings everything built in the 2.3 – 2.5.9 test builds together in one release:
+
+- **The GlassDesk dock**: apps, open windows with live previews, fences, folders, groups and widgets in a glass bar. Drag and drop everything, magnify, docks for each moment (Work, Games…), backup and restore. Rescue key Ctrl + Alt + X.
+- **Live liquid glass** on the dock, the top bar, Spotlight and the dock's popups, with a lens bulge under the icon you point at.
+- **Top bar** like a Mac: the app in front, your background apps, Task Manager, battery, Wi-Fi, volume, clock and a notch. Right-click it to change it.
+- **Spotlight (Win + Space)**: apps, files, settings, actions, math, clipboard and web search.
+- **Icon packs and icon colors**: Default, Dark, Clear, Tinted, Color glass, Mono, Vivid and Pastel, for apps and widgets.
+- **Widgets in the dock** that pop up their full version, live and clickable.
+- **Light mode** for games, full screen and a busy PC: no glass, no blur, no animations.
+- **A smooth 60 fps dock**, the Windows taskbar hidden for you, and a "Good to know" page.
+
+The test builds, in detail:
+
+### Test build 2.5.9
 
 - **Smooth 60 fps dock**: every icon, widget, fence and group is now drawn once into a ready picture about as big as it shows (with its shadow and icon color), and each frame only copies them with a fast filter. Drawing a frame went from about 18 ms to about 2–3 ms on the test machine (60 fps needs under 16 ms). While the dock moves, it also asks Windows for exact 1 ms timing, so frames come evenly instead of every 15 or 31 ms.
 - **More icon colors**: Color glass (see-through, in the icon's own colors), Mono, Vivid and Pastel, next to Default, Dark, Clear and Tinted.
 - **Icon packs to choose from**: every folder in GlassDesk's icons folder is a pack (right-click the dock › Icon pack, or Settings › Dock). Packs can have sub-folders. Better matching for macOS 26 icon names (Apps, System Settings, System Information, Console, Screen Sharing, iPhone Mirroring, Passwords, Archive Utility…).
 
-## 2.5.8
+### Test build 2.5.8
 
 - **No white outline on the dock**: the bright white edge, the glint and the white sheen on top are gone. "Glass edge" now draws only a faint line (turn it off in Settings › Dock for none at all).
 - **Sizes for apps, the Start button and widgets**: "Icon size" is now "Dock size", and under it apps, the Start button and widgets each have their own size (40–100% of the dock size). Smaller ones sit in the middle of the dock.
 
-## 2.5.7
+### Test build 2.5.7
 
 - **Light mode when the PC is busy** (on by default): when the CPU is at 30% or more and memory at 50% or more for 3 seconds, the dock and the top bar switch to light mode (no glass, no blur, no animations). They go back once it stays calmer for 8 seconds, so it doesn't flicker. Both numbers can be changed in Settings › Dock.
 - **Liquid glass bulge**: under the icon you point at, the dock's glass swells like a lens; what's behind it shows bigger, with its own bright rim.
 - **Good to know**: one page with the keys and tricks (rescue key, Spotlight, peek, drag, point, right-click, scroll, light mode). Right-click the dock or the top bar › Good to know, or Settings › Dock.
 
-## 2.5.6
+### Test build 2.5.6
 
 - **The top bar steps aside in full screen**: a browser or video in full screen (F11, YouTube…) and full screen games now hide it, and it comes back when you leave full screen. Before, it only listened for Windows' own full screen message, which browsers often don't send.
 - **Light mode for games and full screen** (on by default, Settings › Dock): when a game (from Steam, Epic, Xbox, Riot, Roblox, a Games folder…) or anything full screen is in front, the dock and the top bar copy and blur nothing, have no glass and no animations (no magnify, no pop-ins), and window previews don't take a picture of the screen. Everything goes back to normal when you switch away.
 
-## 2.5.5
+### Test build 2.5.5
 
 - **Widgets in the dock pop up like fences**: point at a widget in the dock and its full desktop version opens above it, live: the weather with the hourly forecast, the big clock, CPU, memory, disks and battery, the music player… Its buttons work there too (play, pause, next, the focus timer). "To desktop" puts the widget back on the desktop.
 
-## 2.5.4
+### Test build 2.5.4
 
 - **Fence popups from the dock have no black corners**: Windows 11 rounds the window's corners less than GlassDesk did, so the corners showed dark. The glass now fills the whole popup and its bright edge follows Windows' corner. Same for window previews.
 - **Spotlight shows apps like the dock**: your icon pack, the Mac-style tiles and your icon colors (Dark, Clear, Tinted). With tinted icons the selected row and the buttons take your tint color too.
 
-## 2.5.3
+### Test build 2.5.3
 
 - **Widgets take the icon colors too**: with Dark, Clear or Tinted icons, the clock, date, weather, CPU, network, battery, timer and music widgets (and fences and groups) get the same look. They still update live.
 - **Stacked fences go into the dock whole**: dragging a stack of fences (tabs) onto the dock puts every fence of the stack in it, side by side. A stack that came in with only one fence before is completed when GlassDesk starts.
 
-## 2.5.2
+### Test build 2.5.2
 
 - **Task Manager in the top bar**: click the little activity icon for CPU and memory, the apps using the most memory (switch to one or end it), Task Manager and startup apps. Right-click it to open Task Manager straight away.
 - **Background apps show once each**: Windows keeps an entry for every version an app ever had (WhatsApp, Roblox…), so they showed many times. Now one per app, with a proper name ("WhatsApp", not "WhatsApp.Root").
 - **Window previews**: the glass no longer pulls a band of what's outside into the left and right edges; big panels only get a hint of bending.
 
-## 2.5.1
+### Test build 2.5.1
 
 - **Right-click on the dock** opens the menu above the dock, never under it, and the app's name bubble hides while the menu is open.
 - **No more duplicate apps**: File Explorer pinned to the taskbar no longer shows up twice (its shortcut has no program in it, so it is now matched by name). Doubles already in your dock are removed once.
@@ -52,7 +67,7 @@
 - **Background apps in the top bar**: the apps by the Windows clock (Discord, Steam, OneDrive…) that are running now. Click one to open it, right-click to hide it. Extra ones go in a "more" list.
 - **Change the top bar**: right-click it (or Settings › Dock › Top bar) for its look (like the dock, dark, light, clear or black), what it shows, the notch and its height.
 
-## 2.5.0
+### Test build 2.5.0
 
 - **Live liquid glass.** The dock, the menu bar and Spotlight are now real liquid glass: they show what is behind them right now (apps too), blurred, with richer colors (about 1.4x, Apple's recipe), and bent near the rounded edge like a thick lens, with a faint rainbow and a bright hairline rim. It updates a few times a second and only redraws when something behind changed.
 - **Smoother dock.** It draws straight into the window's memory (no extra copy per frame), so magnification and sliding are smoother and lighter.
@@ -60,48 +75,48 @@
 - **Spotlight (Win + Space):** a glass search pill with four round buttons (Apps, Files, Actions, Clipboard). Find apps, desktop and recent files, Windows settings and GlassDesk commands, do quick math, or search the web. If Windows keeps Win + Space for itself, Spotlight uses Ctrl + Shift + Space (Settings › Dock shows which). Also in the menu bar (magnifier) and the tray menu.
 - **Icon packs work with Windows apps:** pictures named like Mac apps are matched to their Windows counterparts (Finder → File Explorer, Launchpad → Start, Terminal, Activity Monitor → Task Manager, App Store → Microsoft Store, Mail → Outlook, Safari → your browser…). A folder named "icons" in GlassDesk's settings folder is used automatically, and those icons are shown as they are, without an extra tile.
 
-## 2.4.3
+### Test build 2.4.3
 
 - **Settings › Dock is easier to understand:** every choice now shows a small picture of what it does: where the dock goes, when it shows, the Windows taskbar, the 7 looks, the hover effects and the notch. A "How to use the dock" strip at the top shows the 4 things to know.
 
-## 2.4.2
+### Test build 2.4.2
 
 - Fixed: the menu bar showed only an empty blurred strip. Its glass window covered it; the bar now always stays on top of its glass (the dock too).
 - Fixed: Windows 11 kept bringing the taskbar back. With "Hide" or "Auto-hide" chosen, GlassDesk checks once a second and puts it away again.
 
-## 2.4.1
+### Test build 2.4.1
 
 - **Much lighter on the PC.** The dock's glass used Windows' acrylic, which made the whole system lag on some PCs; it now uses plain blur and moves the glass only a few times a second while icons animate. App tiles are drawn once and reused, and slow PCs get 30 frames a second instead of 60. Low power mode turns the real blur off.
 - **A menu bar like a Mac:** the GlassDesk mark, the app in front in bold with its window title, and small icons on the right (battery, Wi-Fi, volume, quick settings) next to the date and time.
 - **Notch settings** (Settings › Dock › Menu bar and notch): a notch hanging from the top, a floating pill, or none, and choose what it shows: CPU, memory, network speed and now playing.
 
-## 2.4.0
+### Test build 2.4.0
 
 - **Menu bar** at the top of the screen (with the dock): the app in front, a curved island with CPU and memory rings, network speed, battery, volume and the clock. Click parts of it to open Task Manager, sound, network, battery or the clock. Settings › Dock › Menu bar.
 - **A dock for each moment.** Make docks like Work, Study and Games, each with its own apps, fences and widgets. Scroll the mouse wheel on the dock to switch (its name shows for a moment), or right-click › Docks.
 - **Backup:** export your docks to a .glassdock file and import them on another PC.
 - Deleting a dock asks first; fences follow the dock they are in.
 
-## 2.3.3
+### Test build 2.3.3
 
 - **Fixed: the dock didn't start after updating to 2.3.1/2.3.2** (it crashed while adding your taskbar apps), so the glass and blur never showed. It starts again, and your taskbar apps are added.
 - **Stronger glass:** the dock uses Windows' acrylic, the frosted glass of the Start menu (plain blur on older Windows 10).
 - **Mac-style icons:** every app icon sits on the same glossy rounded tile tinted with its own color; square logos get rounded corners (Settings › Dock › Mac-style icons).
 - Fixed weather failing with "Block length does not match".
 
-## 2.3.2
+### Test build 2.3.2
 
 - **Real glass behind the dock.** Windows now blurs whatever is behind the dock, including open apps, not just a copy of the wallpaper (Settings › Dock › Real blur, on by default; Dark and Light looks stay solid).
 - **Nicer icons and widgets.** Every icon gets a soft shadow; widget tiles get a glossy finish. The clock has numbers and a red second hand, weather shows a sky with sun glow or stars, CPU and memory show as rings, battery as a battery.
 - **Your own icons.** Right-click an app, folder or the Recycle Bin › Change icon… to use any PNG, ICO or JPG. Or pick an icon pack folder in Settings › Dock › Icon pack: pictures named like your apps (chrome.png, spotify.png, trash.png…) are used automatically.
 
-## 2.3.1
+### Test build 2.3.1
 
 - **The Windows taskbar hides by itself while the dock is on** (Settings › Dock › Windows taskbar: Auto-hide, Hide or Keep). It no longer slides up over the dock while you use the dock.
 - **Your taskbar apps are in the dock.** The apps pinned to the Windows taskbar are added to the dock once (and Settings › Dock › Taskbar apps adds them again). GlassDesk's own windows, like Settings, now show in the dock too.
 - **Point at a folder, fence or group to open it**, no click needed. It rises out of the dock with a short animation and closes when the mouse leaves. Clicking a folder opens it in File Explorer.
 
-## 2.3.0
+### Test build 2.3.0
 
 - **The GlassDesk dock (Windows).** A glass bar at the bottom, left or right of the screen with your apps, the apps that are open, fences, folders, widgets and the Recycle Bin. Icons grow under the mouse like on a Mac (or grow, bounce, or stay still). Settings › Dock, or right-click the dock.
 - **Open apps and live previews.** Open apps get dots under their icon; apps you didn't pin show up after yours. Point at an open app to see live pictures of its windows with their titles; click one to switch to it, or close / minimize it from there. Scroll for more windows, Esc to close. A player that is playing music gets play / pause / next buttons in its preview. Clicking the app that's in front minimizes it, like the taskbar.

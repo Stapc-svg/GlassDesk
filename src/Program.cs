@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("2.5.9.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.5.9.0")]
+[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
 
 namespace GlassDesk
 {
@@ -200,10 +200,17 @@ namespace GlassDesk
             }
             if (extra.Contains("lite")) dock.Lite = true;
             if (extra.Contains("sizes")) { S.DockStartSize = 70; S.DockWidgetSize = 75; S.DockAppSize = 100; dock.Relayout(); }
-            int hover = -1; int.TryParse(o.Length > 2 ? o[2] : "-1", out hover);
+            float hoverF = -1; float.TryParse(o.Length > 2 ? o[2] : "-1", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out hoverF);
+            int hover = hoverF < 0 ? -1 : (int)Math.Floor(hoverF);
             dock.Sample(-1);
             int mainAt = -1;
-            if (hover >= 0 && hover < dock.Shown.Count) { var it = dock.Shown[hover]; mainAt = (int)(o[1] == "bottom" ? it.Box.X + it.Box.Width / 2 : it.Box.Y + it.Box.Height / 2); }
+            if (hover >= 0 && hover < dock.Shown.Count)
+            {
+                // a position between two icons (for smooth pictures of the mouse gliding along the dock)
+                Func<int, float> center = i => { var b = dock.Shown[Math.Min(dock.Shown.Count - 1, i)].Box; return o[1] == "bottom" ? b.X + b.Width / 2 : b.Y + b.Height / 2; };
+                float fr = hoverF - hover;
+                mainAt = (int)(center(hover) + (center(hover + 1) - center(hover)) * fr);
+            }
             dock.Sample(mainAt);
             using (var bmp = dock.RenderBitmap()) bmp.Save(Path.Combine(dir, "dock.png"), ImageFormat.Png);
             var sb = new StringBuilder();
@@ -243,7 +250,7 @@ namespace GlassDesk
             if (extra.Contains("spot"))
             {
                 app.Dock = dock; var sp = new SpotlightForm(app); sp.CreateControl();
-                sp.Open(); sp.SampleQuery("s", "");
+                sp.Open(); sp.SampleQuery(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY") ?? "s", "");
                 using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot.png"), ImageFormat.Png);
                 sb.AppendLine("spot " + sp.Left + " " + sp.Top + " " + sp.Width + " " + sp.Height);
             }
