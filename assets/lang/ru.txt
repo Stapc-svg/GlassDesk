@@ -802,3 +802,5 @@ Open Task Manager	Открыть диспетчер задач
 Startup apps	Автозагрузка
 End {0}? Anything not saved in it will be lost.	Завершить {0}? Всё несохранённое будет потеряно.
 Not available	Недоступно
+Light mode for games and full screen	Лёгкий режим для игр и полноэкранного режима
+When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	Когда впереди игра или видео во весь экран: без стекла, размытия и анимаций, чтобы игре достался весь ПК. Верхняя панель скрывается в полноэкранном режиме

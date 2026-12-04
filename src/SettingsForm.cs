@@ -786,6 +786,7 @@ namespace GlassDesk
                         if (d.ShowDialog() == DialogResult.OK) { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle("tinted", IconLook.Hex(d.Color)); else { S.DockIconTint = IconLook.Hex(d.Color); S.Save(); } Refresh(0); }
                 }));
             }
+            Row(Lang.L("Light mode for games and full screen"), "When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen", Toggle(S.DockLiteGames, v => S.DockLiteGames = v));
             Row(Lang.L("Real blur"), "Windows blurs everything behind the dock, apps too (Windows 10 and 11)", Toggle(S.DockRealBlur, v => S.DockRealBlur = v));
             Row(Lang.L("Icon pack"), string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("A folder of PNG icons named like your apps (chrome.png, spotify.png…)") : S.DockIconFolder, Button(string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("Choose…") : Lang.L("Change…"), false, delegate
             {

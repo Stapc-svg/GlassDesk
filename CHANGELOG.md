@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.6
+
+- **The top bar steps aside in full screen**: a browser or video in full screen (F11, YouTube…) and full screen games now hide it, and it comes back when you leave full screen. Before, it only listened for Windows' own full screen message, which browsers often don't send.
+- **Light mode for games and full screen** (on by default, Settings › Dock): when a game (from Steam, Epic, Xbox, Riot, Roblox, a Games folder…) or anything full screen is in front, the dock and the top bar copy and blur nothing, have no glass and no animations (no magnify, no pop-ins), and window previews don't take a picture of the screen. Everything goes back to normal when you switch away.
+
 ## 2.5.5
 
 - **Widgets in the dock pop up like fences**: point at a widget in the dock and its full desktop version opens above it, live: the weather with the hourly forecast, the big clock, CPU, memory, disks and battery, the music player… Its buttons work there too (play, pause, next, the focus timer). "To desktop" puts the widget back on the desktop.

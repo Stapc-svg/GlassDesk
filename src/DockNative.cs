@@ -88,6 +88,41 @@ namespace GlassDesk
         static readonly Dictionary<uint, string> exeCache = new Dictionary<uint, string>();
         static int exeCacheAt;
         /// <summary>The program file a window belongs to (for example C:\Program Files\...\chrome.exe), or "".</summary>
+        /// <summary>Is the window in front covering its whole screen (a video, a browser in full screen, a game)?</summary>
+        public static bool FullscreenInFront()
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                if (fg == IntPtr.Zero) return false;
+                string cls = ClassOf(fg);
+                if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd") return false;
+                if (ProcessId(fg) == (uint)System.Diagnostics.Process.GetCurrentProcess().Id) return false;
+                var r = Bounds(fg);
+                var scr = System.Windows.Forms.Screen.FromHandle(fg).Bounds;
+                return r.Left <= scr.Left && r.Top <= scr.Top && r.Right >= scr.Right && r.Bottom >= scr.Bottom;
+            }
+            catch { return false; }
+        }
+
+        static readonly string[] GameFolders = { "\\steamapps\\", "\\epic games\\", "\\riot games\\", "\\xboxgames\\", "\\gog galaxy\\games\\", "\\ubisoft game launcher\\games\\", "\\ea games\\", "\\battle.net\\", "\\roblox\\versions\\", "\\minecraft", "\\games\\" };
+        static IntPtr gameWin; static bool gameIs;
+        /// <summary>Is a game in front? (It runs from a game library folder: Steam, Epic, Xbox, Riot, Roblox…)</summary>
+        public static bool GameInFront()
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                if (fg == gameWin) return gameIs;
+                gameWin = fg;
+                string exe = ExeOf(fg).ToLowerInvariant();
+                gameIs = false;
+                foreach (var f in GameFolders) if (exe.Contains(f)) { gameIs = true; break; }
+                return gameIs;
+            }
+            catch { return false; }
+        }
+
         public static string ExeOf(IntPtr h)
         {
             uint pid = ProcessId(h);

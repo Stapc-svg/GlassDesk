@@ -152,7 +152,7 @@ namespace GlassDesk
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            if (app.Preview || app.Settings.LowPower) return;
+            if (app.Preview || app.Settings.LowPower || dock.Lite) return;
             home = Location; popStart = Environment.TickCount; Opacity = 0;
             popIn = new Timer { Interval = 12 };
             popIn.Tick += delegate
@@ -187,7 +187,7 @@ namespace GlassDesk
             y = Math.Max(wa.Top + 8, Math.Min(wa.Bottom - Height - 8, y));
             Location = new Point(x, y);
             // the same live glass as Spotlight: what is really behind (apps too), copied before it shows
-            CaptureBehind(dock.CleanCapture);
+            if (!dock.Lite) CaptureBehind(dock.CleanCapture);
         }
     }
 

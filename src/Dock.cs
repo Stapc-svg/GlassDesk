@@ -31,7 +31,7 @@ namespace GlassDesk
         float I;                   // icon size
         float pad, gap, margin;
         float BarThick { get { return I + 2 * pad; } }
-        float MagMax { get { return S.DockEffect == "magnify" || S.DockEffect == "grow" ? Math.Max(1f, S.DockMag / 100f) : 1f; } }
+        float MagMax { get { return lite ? 1f : S.DockEffect == "magnify" || S.DockEffect == "grow" ? Math.Max(1f, S.DockMag / 100f) : 1f; } }
         int winMain, winCross;
         bool Vertical { get { return edge != "bottom"; } }
 
@@ -46,6 +46,8 @@ namespace GlassDesk
         int lastFrame = Environment.TickCount;
         byte alpha = 255;
         bool fullscreenHidden;
+        bool lite;                 // light mode (full screen or a game in front)
+        public bool Lite { get { return lite; } set { lite = value; } }
 
         public DockWindow(App app)
         {
@@ -256,7 +258,15 @@ namespace GlassDesk
             bool wasOver = over;
             over = MouseOverDock(c);
             if (now - winAt > (over ? 400 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
-            if (now - fsAt > 1000) { fsAt = now; app.KeepTaskbarHidden(); bool fs = Native.FullScreenAppRunning() && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); } }
+            if (now - fsAt > 1000)
+            {
+                fsAt = now; app.KeepTaskbarHidden();
+                bool full = Native.FullScreenAppRunning() || DockNative.FullscreenInFront();
+                bool fs = full && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); }
+                // light mode: a full screen video or a game in front gets every bit of the PC; the dock has no glass and no animations
+                bool l = S.DockLiteGames && (full || DockNative.GameInFront());
+                if (l != lite) { lite = l; if (l) { ClosePopups(); if (glass != null && glass.Visible) glass.Hide(); } needDraw = true; Kick(); }
+            }
             UpdateHideTarget(c);
             KeepTaskbarAway(c);
             if (Live) { UpdateLiquid(false); if (!animating && needDraw) { needDraw = false; Draw(); } }
@@ -298,6 +308,7 @@ namespace GlassDesk
             bool moving = false;
             float k = 1f - (float)Math.Pow(0.0008, dt);   // smooth spring-like follow, the same speed at any frame rate
             float ht = hideTarget;
+            if (lite) k = 1f;   // light mode: everything jumps straight to where it goes
             if (Math.Abs(hideT - ht) > 0.002f) { hideT += (ht - hideT) * Math.Min(1f, k * 1.1f); moving = true; } else hideT = ht;
             byte want = (byte)(fullscreenHidden || hideT > 0.98f ? 0 : 255);
             if (alpha != want) { alpha = want; }
@@ -318,7 +329,7 @@ namespace GlassDesk
                     else if (S.DockEffect == "grow" && it == hoverItem && !it.Wide) target = mag;
                 }
                 if (Math.Abs(it.Scale - target) > 0.002f) { it.Scale += (target - it.Scale) * k; moving = true; } else it.Scale = target;
-                if (it.Appear < 1f) { it.Appear = Math.Min(1f, it.Appear + dt * 4f); moving = true; }
+                if (it.Appear < 1f) { it.Appear = lite ? 1f : Math.Min(1f, it.Appear + dt * 4f); moving = true; }
                 float pre = it == dropBefore ? I + gap : 0f;
                 if (Math.Abs(it.Pre - pre) > 0.3f) { it.Pre += (pre - it.Pre) * k; moving = true; } else it.Pre = pre;
                 if (it.BounceUntil > Environment.TickCount) moving = true;
@@ -553,7 +564,7 @@ namespace GlassDesk
 
         // ---- real glass: a window behind the bar that Windows itself blurs (apps behind the dock get blurred too) ----
         DockGlass glass; int glassAt;
-        bool RealBlur { get { return S.DockRealBlur && !S.LowPower && Native.IsWindows && !app.Preview && Native.WinBuild >= 10240 && S.DockLook != "dark" && S.DockLook != "light"; } }
+        bool RealBlur { get { return !lite && S.DockRealBlur && !S.LowPower && Native.IsWindows && !app.Preview && Native.WinBuild >= 10240 && S.DockLook != "dark" && S.DockLook != "light"; } }
         void PlaceGlass(RectangleF bar, float rad)
         {
             bool want = RealBlur && !Live && Visible && hideT < 0.04f && !fullscreenHidden && alpha > 0 && bar.Width > 8;
@@ -570,7 +581,7 @@ namespace GlassDesk
         // ---- live liquid glass (2.5) ----
         readonly LiquidSurface liquid = new LiquidSurface();
         int liquidAt; Rectangle liquidFor;
-        bool Live { get { return S.DockRealBlur && S.DockLook != "dark" && S.DockLook != "light" && (Native.IsWindows || app.Preview); } }
+        bool Live { get { return !lite && S.DockRealBlur && S.DockLook != "dark" && S.DockLook != "light" && (Native.IsWindows || app.Preview); } }
 
         /// <summary>Copies what's behind the bar (at its resting size) and turns it into glass.</summary>
         void UpdateLiquid(bool force)
@@ -607,6 +618,14 @@ namespace GlassDesk
         void DrawBar(Graphics g, RectangleF r)
         {
             if (r.Width < 4 || r.Height < 4) return;
+            if (lite)
+            {
+                // light mode: a plain solid bar, nothing behind it is copied or blurred
+                float lr = BarRadius(r.Height, r.Width);
+                Gfx.FillRound(g, DarkBar ? Color.FromArgb(240, 26, 28, 36) : Color.FromArgb(240, 240, 240, 244), r, lr);
+                using (var p = Gfx.Round(r, lr)) using (var pen = new Pen(DarkBar ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(40, 0, 0, 0), 1f)) g.DrawPath(pen, p);
+                return;
+            }
             if (Live && liquid.Image != null)
             {
                 float lr = BarRadius(r.Height, r.Width);

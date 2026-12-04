@@ -802,3 +802,5 @@ Open Task Manager	Abrir el Administrador de tareas
 Startup apps	Apps de inicio
 End {0}? Anything not saved in it will be lost.	¿Finalizar {0}? Se perderá lo que no esté guardado.
 Not available	No disponible
+Light mode for games and full screen	Modo ligero para juegos y pantalla completa
+When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	Cuando hay un juego o un vídeo a pantalla completa delante: sin cristal, sin desenfoque y sin animaciones, para que el juego tenga todo el PC. La barra superior se oculta en pantalla completa

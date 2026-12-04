@@ -43,7 +43,7 @@ namespace GlassDesk
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true;
             Text = "GlassDesk Menu bar";
             tick = new Timer { Interval = 1000 };
-            tick.Tick += delegate { Draw(); };
+            tick.Tick += delegate { CheckFullscreen(); Draw(); };
         }
         protected override CreateParams CreateParams
         {
@@ -87,8 +87,19 @@ namespace GlassDesk
         {
             if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; }
             if (m.Msg == AppBarMsg && m.WParam.ToInt32() == 1) BeginInvoke(new Action(Place));
-            if (m.Msg == AppBarMsg && m.WParam.ToInt32() == 2) { bool fs = m.LParam != IntPtr.Zero; if (fs) { if (glass != null) glass.Hide(); Hide(); } else { Show(); Draw(); } }
+            if (m.Msg == AppBarMsg && m.WParam.ToInt32() == 2) { bool fs = m.LParam != IntPtr.Zero; if (fs) { fsHidden = true; if (glass != null) glass.Hide(); Hide(); } else { BeginInvoke(new Action(delegate { CheckFullscreen(); if (!fsHidden) { Show(); Draw(); } })); } }
             base.WndProc(ref m);
+        }
+
+        // ---- full screen: the bar steps aside; a game in front: no glass ----
+        bool fsHidden, lite;
+        void CheckFullscreen()
+        {
+            if (app.Preview) return;
+            bool full = Native.FullScreenAppRunning() || DockNative.FullscreenInFront();
+            if (full && !fsHidden) { fsHidden = true; if (glass != null) glass.Hide(); Hide(); hot = -1; }
+            else if (!full && fsHidden) { fsHidden = false; Show(); Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE); }
+            lite = S.DockLiteGames && (full || DockNative.GameInFront());
         }
 
         // ---------------------------------------------------------------- drawing
@@ -99,7 +110,7 @@ namespace GlassDesk
         {
             if (!IsHandleCreated || Width <= 0 || (!Visible && !app.Preview)) return;
             if (!app.Preview && Height != H) { Place(); return; }
-            if (S.DockRealBlur && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500) && (app.Preview || Environment.TickCount - canvas.PushedAt > 70 || liquid.Image == null)) UpdateLiquid();
+            if (S.DockRealBlur && !lite && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500) && (app.Preview || Environment.TickCount - canvas.PushedAt > 70 || liquid.Image == null)) UpdateLiquid();
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             canvas.Push(Handle, Left, Top, 255);
@@ -146,7 +157,7 @@ namespace GlassDesk
         }
 
         string Look { get { return S.MenuBarLook == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : S.DockLook == "auto" && !app.Theme.Dark ? "light" : "dark") : S.MenuBarLook; } }
-        bool Dark { get { string l = Look; return l == "light" ? false : l == "clear" ? liquid.Image == null || liquid.Brightness < 0.62f : true; } }
+        bool Dark { get { if (lite) return true; string l = Look; return l == "light" ? false : l == "clear" ? liquid.Image == null || liquid.Brightness < 0.62f : true; } }
 
         void Paint(Graphics g)
         {
@@ -156,8 +167,8 @@ namespace GlassDesk
             var all = new RectangleF(0, 0, Width, Height);
             // the glass: Windows blurs what's behind it; a light tint on top, like macOS
             string look = Look;
-            bool real = S.DockRealBlur && liquid.Image != null;
-            if (look == "black") using (var b = new SolidBrush(Color.Black)) g.FillRectangle(b, all);
+            bool real = S.DockRealBlur && liquid.Image != null && !lite;
+            if (look == "black" || lite) using (var b = new SolidBrush(Color.Black)) g.FillRectangle(b, all);
             else
             {
                 if (real) liquid.Draw(g, all, 0);
