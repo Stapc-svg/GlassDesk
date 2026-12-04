@@ -1192,6 +1192,8 @@ namespace GlassDesk
         };
         public static string WidgetName(string id) { string n; return widgetNames.TryGetValue(id, out n) ? n : id; }
 
+        /// <summary>The fences stacked with this one (as tabs), or null.</summary>
+        public List<string> StackOf(string id) { var g = GroupOf(id); return g == null ? null : new List<string>(g); }
         List<string> GroupOf(string id) { foreach (var g in Settings.Groups) if (g.Contains(id)) return g; return null; }
         readonly HashSet<string> groupHidden = new HashSet<string>();   // panels hidden only because another one of their stack shows
         readonly Dictionary<string, List<string>> liveGroups = new Dictionary<string, List<string>>();   // id -> wanted members of its group

@@ -87,25 +87,30 @@ namespace GlassDesk
 
         // ---- one finished picture per icon and look ----
         static readonly Dictionary<string, Bitmap> cache = new Dictionary<string, Bitmap>();
-        public static Bitmap Get(string key, Action<Graphics, RectangleF> draw, string style, Color tint, bool darkBar)
+        static readonly Dictionary<string, long> stamps = new Dictionary<string, long>();
+        /// <summary>The icon drawn once in the look and kept. Live tiles (widgets) pass a stamp that changes when
+        /// what they show changes (every second for a clock); then the picture is made again in the same place.
+        /// aspect: width / height (wide widgets are 2 wide).</summary>
+        public static Bitmap Get(string key, Action<Graphics, RectangleF> draw, string style, Color tint, bool darkBar, float aspect = 1f, long stamp = 0)
         {
-            Bitmap b;
-            if (cache.TryGetValue(key, out b)) return b;
-            if (cache.Count > 300) Clear();
-            b = new Bitmap(160, 160, PixelFormat.Format32bppArgb);
-            using (var g = Graphics.FromImage(b)) { Gfx.Setup(g); draw(g, new RectangleF(16, 12, 128, 128)); }
+            Bitmap b; long old;
+            if (cache.TryGetValue(key, out b) && stamps.TryGetValue(key, out old) && old == stamp) return b;
+            if (b == null && cache.Count > 300) Clear();
+            int w = 32 + (int)Math.Round(128 * aspect);
+            if (b == null || b.Width != w) { if (b != null) b.Dispose(); b = new Bitmap(w, 160, PixelFormat.Format32bppArgb); }
+            using (var g = Graphics.FromImage(b)) { Gfx.Setup(g); g.Clear(Color.Transparent); draw(g, new RectangleF(16, 12, 128 * aspect, 128)); }
             Apply(b, style, tint, darkBar);
             if (style == "clear")
                 using (var g = Graphics.FromImage(b))
                 {
                     // the bright edge of a glass tile
                     Gfx.Setup(g);
-                    var r = new RectangleF(16.5f, 12.5f, 127, 127);
+                    var r = new RectangleF(16.5f, 12.5f, 128 * aspect - 1, 127);
                     using (var p = Gfx.Round(r, 128 * 0.225f)) using (var pen = new Pen(Color.FromArgb(110, 255, 255, 255), 2.2f)) g.DrawPath(pen, p);
                 }
-            cache[key] = b;
+            cache[key] = b; stamps[key] = stamp;
             return b;
         }
-        public static void Clear() { foreach (var v in cache.Values) v.Dispose(); cache.Clear(); }
+        public static void Clear() { foreach (var v in cache.Values) v.Dispose(); cache.Clear(); stamps.Clear(); }
     }
 }

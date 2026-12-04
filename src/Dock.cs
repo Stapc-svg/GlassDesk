@@ -79,7 +79,26 @@ namespace GlassDesk
             if (S.DockItems.Count == 0 && !app.Preview) SaveItems();
             if (!app.Preview) foreach (var it in Items) if (it.Kind == DockKind.Fence) S.DockFences.Add(it.Path);
             if (!app.Preview && !S.DockPinsImported) ImportTaskbarPins(false);
-            if (RemoveDuplicates() && !app.Preview) SaveItems();
+            bool changed = RemoveDuplicates();
+            // a fence of a stack that came in alone (before 2.5.3): bring the rest of its stack next to it
+            if (!app.Preview)
+                for (int i = 0; i < Items.Count; i++)
+                {
+                    if (Items[i].Kind != DockKind.Fence) continue;
+                    var stack = app.StackOf(Items[i].Path);
+                    if (stack == null) continue;
+                    int at = i + 1;
+                    foreach (string fid in stack)
+                    {
+                        if (HasFence(fid)) continue;
+                        var f = app.FenceById(fid);
+                        if (f == null) continue;
+                        S.DockFences.Add(fid);
+                        Items.Insert(at++, new DockItem { Kind = DockKind.Fence, Path = fid, Name = f.Caption });
+                        changed = true;
+                    }
+                }
+            if (changed && !app.Preview) SaveItems();
         }
 
         /// <summary>Keeps one of each app (the first one), so nothing shows twice in the dock.</summary>
@@ -719,7 +738,7 @@ namespace GlassDesk
         bool plainIcons;   // drawing an icon to recolor it: no shadow under it
         void DrawItem(Graphics g, DockItem it, RectangleF r, float fade)
         {
-            bool styleable = it.Kind == DockKind.App || it.Kind == DockKind.Running || it.Kind == DockKind.Start || it.Kind == DockKind.Trash || it.Kind == DockKind.Folder;
+            bool styleable = true;   // apps, folders, fences, groups and widgets all take the icon colors
             if (!plainIcons && styleable && S.DockIconStyle != "default" && r.Width > 4) { DrawStyled(g, it, r, fade); return; }
             bool cachedTile = S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running) && it.Icon != null && !it.PackIcon;
             bool shine = S.DockShine && !plainIcons;
@@ -750,15 +769,19 @@ namespace GlassDesk
         void DrawStyled(Graphics g, DockItem it, RectangleF r, float fade)
         {
             var ic = it.Icon;
-            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + S.DockIconStyle + "|" + S.DockIconTint + "|" + DarkBar + S.DockTiles + it.CustomIcon;
-            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, S.DockIconStyle, IconLook.Parse(S.DockIconTint), DarkBar);
+            bool live = it.Kind == DockKind.Widget || it.Kind == DockKind.Group || it.Kind == DockKind.Fence;
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null || live ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + S.DockIconStyle + "|" + S.DockIconTint + "|" + DarkBar + S.DockTiles + it.CustomIcon;
+            // widgets change while you look (the clock every second); groups and fences when what's in them changes
+            long stamp = it.Kind == DockKind.Widget ? Environment.TickCount / 1000 : live ? LabelOf(it).GetHashCode() : 0;
+            float aspect = Math.Max(0.5f, r.Width / Math.Max(1f, r.Height));
+            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, S.DockIconStyle, IconLook.Parse(S.DockIconTint), DarkBar, aspect, stamp);
             if (S.DockShine && r.Width > 8)
                 Gfx.Glow(g, new PointF(r.X + r.Width / 2, r.Bottom - r.Height * 0.01f), r.Width * 0.45f, Color.FromArgb((int)(60 * fade), 0, 0, 0));
             var st = g.Save();
             if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
-            float sc = r.Width / 128f;
+            float sc = r.Height / 128f;
             g.InterpolationMode = InterpolationMode.HighQualityBilinear;
-            g.DrawImage(pic, new RectangleF(r.X - 16 * sc, r.Y - 12 * sc, 160 * sc, 160 * sc));
+            g.DrawImage(pic, new RectangleF(r.X - 16 * sc, r.Y - 12 * sc, pic.Width * sc, 160 * sc));
             g.Restore(st);
         }
 
@@ -1170,11 +1193,21 @@ namespace GlassDesk
         /// <summary>Moves a fence from the desktop into the dock.</summary>
         public void AddFence(string id, DockItem before)
         {
-            if (HasFence(id)) return;
-            S.DockFences.Add(id);
-            var f = app.FenceById(id);
-            AddItem(new DockItem { Kind = DockKind.Fence, Path = id, Name = f != null ? f.Caption : "Fence" }, before);
-            app.Rebuild();
+            // a stack of fences (tabs) comes in whole: every fence of the stack, side by side
+            var ids = new List<string> { id };
+            var stack = app.StackOf(id);
+            if (stack != null) foreach (string x in stack) if (!ids.Contains(x)) ids.Add(x);
+            bool added = false;
+            foreach (string fid in ids)
+            {
+                if (HasFence(fid)) continue;
+                var f = app.FenceById(fid);
+                if (f == null && fid != id) continue;
+                S.DockFences.Add(fid);
+                AddItem(new DockItem { Kind = DockKind.Fence, Path = fid, Name = f != null ? f.Caption : "Fence" }, before);
+                added = true;
+            }
+            if (added) app.Rebuild();
         }
 
         public void AddWidget(string id, DockItem before)

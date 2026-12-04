@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.3
+
+- **Widgets take the icon colors too**: with Dark, Clear or Tinted icons, the clock, date, weather, CPU, network, battery, timer and music widgets (and fences and groups) get the same look. They still update live.
+- **Stacked fences go into the dock whole**: dragging a stack of fences (tabs) onto the dock puts every fence of the stack in it, side by side. A stack that came in with only one fence before is completed when GlassDesk starts.
+
 ## 2.5.2
 
 - **Task Manager in the top bar**: click the little activity icon for CPU and memory, the apps using the most memory (switch to one or end it), Task Manager and startup apps. Right-click it to open Task Manager straight away.
