@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("2.5.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.5.3.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.5.4.0")]
 
 namespace GlassDesk
 {
@@ -233,7 +233,7 @@ namespace GlassDesk
             }
             if (extra.Contains("spot"))
             {
-                var sp = new SpotlightForm(app); sp.CreateControl();
+                app.Dock = dock; var sp = new SpotlightForm(app); sp.CreateControl();
                 sp.Open(); sp.SampleQuery("s", "");
                 using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot.png"), ImageFormat.Png);
                 sb.AppendLine("spot " + sp.Left + " " + sp.Top + " " + sp.Width + " " + sp.Height);

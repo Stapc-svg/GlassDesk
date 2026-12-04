@@ -14,7 +14,7 @@ namespace GlassDesk
 {
     internal class SpotlightForm : Form
     {
-        class Hit { public string Title, Sub, Kind; public Bitmap Icon; public string Glyph; public Action Run; public float Score; }
+        class Hit { public string Title, Sub, Kind, Path; public Bitmap Icon; public string Glyph; public Action Run; public float Score; }
 
         readonly App app;
         float k;
@@ -115,12 +115,12 @@ namespace GlassDesk
             if (filter == "" || filter == "apps")
             {
                 if (apps == null) apps = app.InstalledApps();
-                foreach (var a in apps) { float s = Score(a.Name, ql); if (s > 0) { var a2 = a; hits.Add(new Hit { Title = a.Name, Sub = Lang.L("App"), Icon = a.Icon, Kind = "app", Score = s + 3, Run = delegate { Start(a2.Path); } }); } }
+                foreach (var a in apps) { float s = Score(a.Name, ql); if (s > 0) { var a2 = a; hits.Add(new Hit { Title = a.Name, Sub = Lang.L("App"), Icon = a.Icon, Path = a.Path, Kind = "app", Score = s + 3, Run = delegate { Start(a2.Path); } }); } }
             }
             if (filter == "" || filter == "files")
             {
                 if (files == null) files = Files();
-                foreach (var f in files) { float s = Score(f.Name, ql); if (s > 0) { var f2 = f; hits.Add(new Hit { Title = f.Name, Sub = ShortDir(f.Path), Icon = f.Icon, Kind = "file", Score = s + 1, Run = delegate { Start(f2.Path); } }); } }
+                foreach (var f in files) { float s = Score(f.Name, ql); if (s > 0) { var f2 = f; hits.Add(new Hit { Title = f.Name, Sub = ShortDir(f.Path), Icon = f.Icon, Path = f.Path, Kind = f.IsDir ? "folder" : "file", Score = s + 1, Run = delegate { Start(f2.Path); } }); } }
             }
             if (filter == "" || filter == "actions")
                 foreach (var a in Actions()) { float s = Score(a.Title, ql); if (s > 0 || (filter == "actions" && ql.Length == 0)) { a.Score = s + 2; hits.Add(a); } }
@@ -278,6 +278,14 @@ namespace GlassDesk
         }
         public Bitmap Render() { Draw(); return (Bitmap)canvas.Bmp.Clone(); }
 
+        /// <summary>The highlight: your tint color when the dock's icons are tinted, otherwise soft blue.</summary>
+        Color Accent { get { return app.Settings.DockIconStyle == "tinted" ? IconLook.Parse(app.Settings.DockIconTint) : Color.FromArgb(255, 124, 156, 255); } }
+        Bitmap DockLook(string path, bool folder)
+        {
+            var d = app.Dock;
+            if (d == null || d.IsDisposed) return null;
+            return d.LookOf(path, folder);
+        }
         Color Ink { get { return dark ? Color.White : Color.FromArgb(255, 40, 36, 34); } }
         Color Sub { get { return dark ? Color.FromArgb(185, 255, 255, 255) : Color.FromArgb(160, 40, 36, 34); } }
 
@@ -301,7 +309,7 @@ namespace GlassDesk
             var f = Gfx.F("Segoe UI", 22 * k, FontStyle.Regular);
             float tx = pr.X + 54 * k;
             string label = filter == "" ? "" : Lang.L(filter == "apps" ? "Apps" : filter == "files" ? "Files" : filter == "actions" ? "Actions" : "Clipboard") + "  ›  ";
-            if (label.Length > 0) using (var b = new SolidBrush(Color.FromArgb(255, 124, 156, 255))) { g.DrawString(label, Gfx.F("Segoe UI", 18 * k, FontStyle.Bold), b, new PointF(tx, my - 15 * k)); tx += g.MeasureString(label, Gfx.F("Segoe UI", 18 * k, FontStyle.Bold)).Width; }
+            if (label.Length > 0) using (var b = new SolidBrush(Accent)) { g.DrawString(label, Gfx.F("Segoe UI", 18 * k, FontStyle.Bold), b, new PointF(tx, my - 15 * k)); tx += g.MeasureString(label, Gfx.F("Segoe UI", 18 * k, FontStyle.Bold)).Width; }
             var textR = new RectangleF(tx, pr.Y, pr.Right - tx - 24 * k, pr.Height);
             if (query.Length == 0) using (var b = new SolidBrush(Sub)) g.DrawString(Lang.L("Spotlight Search"), f, b, textR, new StringFormat(Gfx.Left) { FormatFlags = StringFormatFlags.NoWrap });
             else using (var b = new SolidBrush(Ink)) g.DrawString(query, f, b, textR, new StringFormat(Gfx.Left) { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter });
@@ -316,7 +324,7 @@ namespace GlassDesk
                 var br = BtnRect(i);
                 bool on = filter == Buttons[i];
                 Glass(g, circles[i], br, br.Width / 2, on || hotBtn == i);
-                if (on) using (var pen = new Pen(Color.FromArgb(255, 124, 156, 255), 2.2f * k)) g.DrawEllipse(pen, RectangleF.Inflate(br, -1.5f * k, -1.5f * k));
+                if (on) using (var pen = new Pen(Accent, 2.2f * k)) g.DrawEllipse(pen, RectangleF.Inflate(br, -1.5f * k, -1.5f * k));
                 ButtonGlyph(g, i, br, Sub);
             }
             // results
@@ -328,11 +336,13 @@ namespace GlassDesk
             {
                 int idx = scroll + i; if (idx >= hits.Count) break;
                 var h = hits[idx]; var r = RowRect(i);
-                if (idx == sel) Gfx.FillRound(g, Color.FromArgb(255, 124, 156, 255), RectangleF.Inflate(r, 0, -3 * k), 12 * k);
+                if (idx == sel) Gfx.FillRound(g, Accent, RectangleF.Inflate(r, 0, -3 * k), 12 * k);
                 else if (idx == hot) Gfx.FillRound(g, Color.FromArgb(dark ? 40 : 60, dark ? 255 : 255, 255, 255), RectangleF.Inflate(r, 0, -3 * k), 12 * k);
                 Color ink = idx == sel ? Color.White : Ink, sub = idx == sel ? Color.FromArgb(220, 255, 255, 255) : Sub;
                 var ir = new RectangleF(r.X + 10 * k, r.Y + r.Height / 2 - 15 * k, 30 * k, 30 * k);
-                if (h.Icon != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(h.Icon, ir); }
+                Bitmap look = h.Path != null && (h.Kind == "app" || h.Kind == "folder") && !h.Path.StartsWith("::") ? DockLook(h.Path, h.Kind == "folder") : null;
+                if (look != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; float s2 = ir.Width / 64f; g.DrawImage(look, new RectangleF(ir.X - 4 * s2, ir.Y - 3 * s2, 72 * s2, 72 * s2)); }
+                else if (h.Icon != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(h.Icon, ir); }
                 else { Gfx.FillRound(g, Color.FromArgb(idx == sel ? 60 : 30, dark || idx == sel ? 255 : 0, dark || idx == sel ? 255 : 0, dark || idx == sel ? 255 : 0), ir, 8 * k); using (var b = new SolidBrush(ink)) g.DrawString(h.Glyph ?? "•", Gfx.F("Segoe UI Symbol", 14 * k, FontStyle.Bold), b, ir, Gfx.Center); }
                 float x = ir.Right + 12 * k;
                 using (var b = new SolidBrush(ink)) g.DrawString(h.Title, ft, b, new RectangleF(x, r.Y + 5 * k, r.Right - x - 150 * k, 22 * k), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });

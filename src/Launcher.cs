@@ -108,14 +108,16 @@ namespace GlassDesk
             if (behind == null || behind.Width != Width + 2 * behindM || behind.Height != Height + 2 * behindM) return false;
             var r = new RectangleF(0, 0, Width, Height);
             live.Bend = 0.18f;   // a big panel: only a hint of bending at the edge, no band of outside content
-            live.Update(behind, behindM, Width, Height, Radius, 0.1f);
+            live.Update(behind, behindM, Width, Height, Native.IsWindows && Native.WinBuild >= 22000 ? 8 * k : Radius, 0.1f);
             if (live.Image == null) return false;
-            using (var bb = new SolidBrush(P.Bg)) g.FillRectangle(bb, r);
-            using (var clip = Gfx.Round(r, Radius)) { var st = g.Save(); g.SetClip(clip, CombineMode.Intersect); live.Draw(g, r, Radius); g.Restore(st); }
+            // Windows 11 rounds the window's corners itself (8 px), smaller than our radius: the glass must fill the
+            // whole window (no dark corners) and the rim must follow Windows' corner
+            float rr = Native.IsWindows && Native.WinBuild >= 22000 ? 8 * k : Radius;
+            live.Draw(g, r, rr);
             // Apple's regular glass: a soft fill so the text stays easy to read (more on bright backgrounds)
             int la = (T.Dark ? 92 : 104) + (int)(Math.Max(0, T.Dark ? live.Brightness - 0.4f : 0.6f - live.Brightness) * 150);
             using (var b = new SolidBrush(Color.FromArgb(Math.Min(165, la), T.Dark ? Color.FromArgb(16, 18, 26) : Color.FromArgb(250, 250, 252)))) g.FillRectangle(b, r);
-            LiquidSurface.Rim(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Radius, T.Dark, k);
+            LiquidSurface.Rim(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), rr, T.Dark, k);
             return true;
         }
 

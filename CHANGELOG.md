@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.4
+
+- **Fence popups from the dock have no black corners**: Windows 11 rounds the window's corners less than GlassDesk did, so the corners showed dark. The glass now fills the whole popup and its bright edge follows Windows' corner. Same for window previews.
+- **Spotlight shows apps like the dock**: your icon pack, the Mac-style tiles and your icon colors (Dark, Clear, Tinted). With tinted icons the selected row and the buttons take your tint color too.
+
 ## 2.5.3
 
 - **Widgets take the icon colors too**: with Dark, Clear or Tinted icons, the clock, date, weather, CPU, network, battery, timer and music widgets (and fences and groups) get the same look. They still update live.

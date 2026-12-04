@@ -788,7 +788,30 @@ namespace GlassDesk
         public void SetIconStyle(string style, string tint)
         {
             S.DockIconStyle = style; if (tint != null) S.DockIconTint = tint;
-            S.Save(); IconLook.Clear(); Kick();
+            S.Save(); IconLook.Clear(); ClearLooks(); Kick();
+        }
+
+        // ---- icons for Spotlight: the same as in the dock (your icon pack, Mac tiles, icon colors) ----
+        readonly Dictionary<string, Bitmap> looks = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+        void ClearLooks() { foreach (var b in looks.Values) if (b != null) b.Dispose(); looks.Clear(); }
+        public Bitmap LookOf(string path, bool folder)
+        {
+            Bitmap b;
+            if (string.IsNullOrEmpty(path) || looks.TryGetValue(path, out b)) return looks.ContainsKey(path ?? "") ? looks[path] : null;
+            if (looks.Count > 400) ClearLooks();
+            b = null;
+            try
+            {
+                var it = folder ? new DockItem { Kind = DockKind.Folder, Path = path, Name = Path.GetFileName(path.TrimEnd('\\')) } : DockItem.App(path);
+                if (it.Icon != null || folder)
+                {
+                    b = new Bitmap(72, 72, PixelFormat.Format32bppPArgb);
+                    using (var g = Graphics.FromImage(b)) { Gfx.Setup(g); DrawItem(g, it, new RectangleF(4, 3, 64, 64), 1f); }
+                }
+            }
+            catch (Exception ex) { Program.Log(ex); b = null; }
+            looks[path] = b;
+            return b;
         }
 
         void DrawDragGhost(Graphics g)
@@ -1464,6 +1487,7 @@ namespace GlassDesk
             DockItem.IconFolder = PackFolder();
             foreach (var it in Items) { it.ResetIcon(); if (it.Members != null) foreach (var mm in it.Members) mm.ResetIcon(); }
             foreach (var it in running) it.ResetIcon();
+            IconLook.Clear(); ClearLooks();
             Kick();
         }
 
