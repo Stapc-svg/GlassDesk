@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.2
+
+- **Task Manager in the top bar**: click the little activity icon for CPU and memory, the apps using the most memory (switch to one or end it), Task Manager and startup apps. Right-click it to open Task Manager straight away.
+- **Background apps show once each**: Windows keeps an entry for every version an app ever had (WhatsApp, Roblox…), so they showed many times. Now one per app, with a proper name ("WhatsApp", not "WhatsApp.Root").
+- **Window previews**: the glass no longer pulls a band of what's outside into the left and right edges; big panels only get a hint of bending.
+
 ## 2.5.1
 
 - **Right-click on the dock** opens the menu above the dock, never under it, and the app's name bubble hides while the menu is open.

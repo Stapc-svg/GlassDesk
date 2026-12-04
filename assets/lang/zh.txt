@@ -794,3 +794,10 @@ Background apps in the top bar	顶栏中的后台应用
 Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it	Discord、Steam、OneDrive… Windows 时钟旁的应用。右键单击顶栏即可更改
 Live liquid glass	实时液态玻璃
 The dock, the top bar and Spotlight show what is really behind them	程序坞、顶栏和聚焦搜索会显示其后方的真实内容
+Task Manager	任务管理器
+Using the most memory	占用内存最多
+Switch to it	切换到它
+End task	结束任务
+Open Task Manager	打开任务管理器
+Startup apps	启动应用
+End {0}? Anything not saved in it will be lost.	结束 {0}？其中未保存的内容将会丢失。

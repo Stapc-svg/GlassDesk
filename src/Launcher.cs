@@ -107,6 +107,7 @@ namespace GlassDesk
         {
             if (behind == null || behind.Width != Width + 2 * behindM || behind.Height != Height + 2 * behindM) return false;
             var r = new RectangleF(0, 0, Width, Height);
+            live.Bend = 0.18f;   // a big panel: only a hint of bending at the edge, no band of outside content
             live.Update(behind, behindM, Width, Height, Radius, 0.1f);
             if (live.Image == null) return false;
             using (var bb = new SolidBrush(P.Bg)) g.FillRectangle(bb, r);

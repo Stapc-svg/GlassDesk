@@ -687,7 +687,7 @@ namespace GlassDesk
                 {
                     string id = o[0];
                     Row(Lang.L("Show:") + " " + Lang.L(o[1]), id == "tray" ? "The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it" : "",
-                        Toggle(("," + S.MenuBarShows + ",").Contains("," + id + ","), v => { MenuBar.TogglePart(S, id, v); if (app.Bar != null) app.Bar.Refresh(); }));
+                        Toggle(MenuBar.Shows(S, id), v => { MenuBar.TogglePart(S, id, v); if (app.Bar != null) app.Bar.Refresh(); }));
                 }
                 if (S.MenuBarTrayHidden.Length > 0)
                     Row(Lang.L("Hidden background apps"), S.MenuBarTrayHidden.Replace(",", ", "), Button(Lang.L("Show them again"), false, delegate { S.MenuBarTrayHidden = ""; S.Save(); TrayApps.Forget(); if (app.Bar != null) app.Bar.Refresh(); Refresh(0); }));

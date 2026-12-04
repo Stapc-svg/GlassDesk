@@ -38,18 +38,31 @@ namespace GlassDesk
             var hidden = new HashSet<string>(app.Settings.MenuBarTrayHidden.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
             string self = Path.GetFileNameWithoutExtension(System.Windows.Forms.Application.ExecutablePath);
             var found = new List<Entry>();
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var byName = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
             Action<string, byte[], string, bool> add = (exe, png, tip, promoted) =>
             {
                 exe = Resolve(exe);
                 if (exe.Length == 0 || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return;
                 string name = Path.GetFileNameWithoutExtension(exe);
                 if (!running.Contains(name) || hidden.Contains(name) || string.Equals(name, self, StringComparison.OrdinalIgnoreCase) || string.Equals(name, "explorer", StringComparison.OrdinalIgnoreCase)) return;
-                if (!seen.Add(exe)) return;
-                var e = new Entry { Exe = exe, Key = name, Promoted = promoted };
-                e.Name = DockApps.FriendlyName(File.Exists(exe) ? exe : name + ".exe");
-                if (string.IsNullOrEmpty(e.Name)) e.Name = !string.IsNullOrEmpty(tip) ? tip : name;
+                // Windows keeps an entry for every version an app ever had (Store apps move to a new folder on
+                // each update): one per app, the newest one that is still there
+                Entry e;
+                if (byName.TryGetValue(name, out e))
+                {
+                    e.Promoted |= promoted;
+                    if (!File.Exists(e.Exe) && File.Exists(exe)) { e.Exe = exe; e.Icon = IconFor(exe, png) ?? e.Icon; }
+                    return;
+                }
+                e = new Entry { Exe = exe, Key = name, Promoted = promoted };
+                string friendly = DockApps.FriendlyName(File.Exists(exe) ? exe : name + ".exe");
+                string t = (tip ?? "").Split('\n')[0].Trim();
+                // names like "WhatsApp.Root" are file names, not app names: the app's own tooltip reads better
+                bool poor = string.IsNullOrEmpty(friendly) || friendly.Contains(".") || string.Equals(friendly, name, StringComparison.OrdinalIgnoreCase);
+                e.Name = poor && t.Length > 0 && t.Length < 40 ? t : string.IsNullOrEmpty(friendly) ? name : friendly;
+                if (e.Name.EndsWith(".Root")) e.Name = e.Name.Substring(0, e.Name.Length - 5);
                 e.Icon = IconFor(exe, png);
+                byName[name] = e;
                 found.Add(e);
             };
             // Windows 11

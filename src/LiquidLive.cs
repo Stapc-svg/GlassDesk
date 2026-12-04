@@ -16,6 +16,8 @@ namespace GlassDesk
     {
         public Bitmap Image;                 // the finished glass (shape size, half resolution)
         public float Brightness = 0.5f;      // how bright it is behind (for picking text color)
+        public float Bend = 1f;              // how strongly the rim bends what's outside into the glass (big panels: less)
+        float bend2 = 1f;
         int w, h; float radius;              // the map was made for this size
         float[] mapX, mapY, mapR, mapB;      // where each pixel looks (middle, red and blue for the rim rainbow)
         byte[] mapA;                         // inside the shape (anti-aliased edge)
@@ -55,7 +57,7 @@ namespace GlassDesk
             int W = Math.Max(2, sw / 2), H = Math.Max(2, sh / 2), M = margin / 2;
             float R = rad / 2f;
             bool fresh = false;
-            if (W != w || H != h || Math.Abs(R - radius) > 0.5f || M != margin2 || Math.Abs(clear - clear2) > 0.01f) { BuildMap(W, H, R, M); fresh = true; margin2 = M; clear2 = clear; }
+            if (W != w || H != h || Math.Abs(R - radius) > 0.5f || M != margin2 || Math.Abs(clear - clear2) > 0.01f || bend2 != Bend) { BuildMap(W, H, R, M); fresh = true; margin2 = M; clear2 = clear; bend2 = Bend; }
             int BW = W + 2 * M, BH = H + 2 * M;
             using (var small = new Bitmap(BW, BH, PixelFormat.Format32bppRgb))
             {
@@ -177,7 +179,7 @@ namespace GlassDesk
                     float a = Math.Max(0f, Math.Min(1f, d + 0.5f));
                     mapA[i] = (byte)(a * 255);
                     float tt = Math.Max(0f, 1f - d / band);          // 0 in the middle, 1 at the edge
-                    float off = band * 0.95f * tt * tt * tt;          // how far outward it looks
+                    float off = band * 0.95f * tt * tt * tt * Bend;   // how far outward it looks
                     mapX[i] = px + nx * off; mapY[i] = py + ny * off;
                     mapR[i * 2] = px + nx * off * 1.12f; mapR[i * 2 + 1] = py + ny * off * 1.12f;
                     mapB[i * 2] = px + nx * off * 0.86f; mapB[i * 2 + 1] = py + ny * off * 0.86f;

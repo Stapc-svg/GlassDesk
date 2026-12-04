@@ -24,7 +24,14 @@ namespace GlassDesk
         float k;
         int H { get { return (int)(S.MenuBarHeight * k); } }
         float hs { get { return Math.Max(0.85f, Math.Min(1.4f, S.MenuBarHeight / 28f)); } }   // text and icons grow with the bar
-        bool Has(string what) { return ("," + S.MenuBarShows + ",").Contains("," + what + ","); }
+        bool Has(string what) { return Shows(S, what); }
+        /// <summary>Is this part of the top bar turned on? Parts added in later versions are on unless turned off ("-part").</summary>
+        public static bool Shows(Settings S, string what)
+        {
+            string all = "," + S.MenuBarShows + ",";
+            if (what == "taskmgr") return !all.Contains(",-taskmgr,");
+            return all.Contains("," + what + ",");
+        }
         readonly Dictionary<int, Action> rights = new Dictionary<int, Action>();
         readonly Dictionary<int, string> tips = new Dictionary<int, string>();
         readonly ToolTip tip = new ToolTip { InitialDelay = 400, ShowAlways = true };
@@ -188,6 +195,7 @@ namespace GlassDesk
             rx -= 2 * k;
             if (Has("control")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Toggles(gg, r, ink), delegate { Open("ms-actioncenter:controlcenter/&showFooter=true"); });
             if (Has("search")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Search(gg, r, ink), delegate { app.ShowSpotlight(); });
+            if (Has("taskmgr")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Activity(gg, r, ink, app.Stats.Cpu), delegate { TaskMenu(); }, 20, Lang.L("Task Manager"), delegate { Open("taskmgr.exe"); });
             bool muted; float vol = app.Preview ? 0.6f : Sound.Get(out muted);
             if (vol >= 0 && Has("volume")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Speaker(gg, r, ink, vol), delegate { Open("ms-settings:sound"); });
             if (Has("wifi")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Wifi(gg, r, ink, app.Preview || System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()), delegate { Open("ms-availablenetworks:"); });
@@ -256,17 +264,82 @@ namespace GlassDesk
             m.Show(Cursor.Position);
         }
 
+        // ---- Task Manager: CPU and memory, the apps using the most memory, End task ----
+        static readonly HashSet<string> SystemParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Idle", "System", "Registry", "Memory Compression", "dwm", "csrss", "winlogon", "fontdrvhost", "sihost", "ctfmon", "svchost", "RuntimeBroker",
+            "taskhostw", "conhost", "dllhost", "SearchHost", "StartMenuExperienceHost", "TextInputHost", "ShellExperienceHost", "smartscreen", "SecurityHealthSystray",
+            "LockApp", "SearchIndexer", "WidgetService", "Widgets", "ShellHost", "ApplicationFrameHost", "SystemSettingsBroker", "UserOOBEBroker", "audiodg", "smss", "lsass", "services", "wininit",
+        };
+        void TaskMenu()
+        {
+            var m = app.NewMenu();
+            m.ShowImageMargin = true;
+            var st = app.Stats;
+            float ram = st.RamTotal > 0 ? (float)st.RamUsed / st.RamTotal : 0;
+            m.Items.Add(new ToolStripMenuItem(Lang.L("CPU") + "  " + (int)Math.Round(st.Cpu * 100) + "%     " + Lang.L("Memory") + "  " + (int)Math.Round(ram * 100) + "%" +
+                (st.RamTotal > 0 ? "  (" + Gb((long)st.RamUsed) + " / " + Gb((long)st.RamTotal) + ")" : "")) { Enabled = false });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(new ToolStripMenuItem(Lang.L("Using the most memory")) { Enabled = false });
+            var apps = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            int session = -1;
+            try { using (var me = Process.GetCurrentProcess()) session = me.SessionId; } catch { }
+            if (app.Preview) { apps["chrome"] = 2100L << 20; apps["Discord"] = 640L << 20; apps["Code"] = 820L << 20; apps["Spotify"] = 310L << 20; }
+            else
+                foreach (var p in Process.GetProcesses())
+                    try
+                    {
+                        if (p.SessionId != session || SystemParts.Contains(p.ProcessName)) continue;
+                        long ws = p.WorkingSet64; long have;
+                        apps[p.ProcessName] = apps.TryGetValue(p.ProcessName, out have) ? have + ws : ws;
+                        if (!paths.ContainsKey(p.ProcessName)) try { paths[p.ProcessName] = p.MainModule.FileName; } catch { paths[p.ProcessName] = ""; }
+                    }
+                    catch { }
+                    finally { p.Dispose(); }
+            var list = new List<KeyValuePair<string, long>>(apps);
+            list.Sort((a, b) => b.Value.CompareTo(a.Value));
+            for (int i = 0; i < Math.Min(9, list.Count); i++)
+            {
+                string pn = list[i].Key, path; paths.TryGetValue(pn, out path);
+                string name = !string.IsNullOrEmpty(path) ? DockApps.FriendlyName(path) : pn;
+                if (name.EndsWith(".Root")) name = name.Substring(0, name.Length - 5);
+                Bitmap icon = null;
+                if (!string.IsNullOrEmpty(path)) try { using (var ic = System.Drawing.Icon.ExtractAssociatedIcon(path)) icon = new Bitmap(ic.ToBitmap(), new Size((int)(16 * k), (int)(16 * k))); } catch { }
+                var item = new ToolStripMenuItem(name + "     " + Gb(list[i].Value), icon);
+                string pp = path, nn = name;
+                item.DropDownItems.Add(Lang.L("Switch to it"), null, delegate
+                {
+                    foreach (var h in DockNative.AppWindows()) if (string.Equals(System.IO.Path.GetFileNameWithoutExtension(DockNative.ExeOf(h)), pn, StringComparison.OrdinalIgnoreCase)) { DockNative.Activate(h); return; }
+                    if (!string.IsNullOrEmpty(pp)) Open(pp);
+                });
+                item.DropDownItems.Add(Lang.L("End task"), null, delegate { EndTask(pn, nn); });
+                m.Items.Add(item);
+            }
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Open Task Manager"), null, delegate { Open("taskmgr.exe"); });
+            m.Items.Add(Lang.L("Startup apps"), null, delegate { Open("ms-settings:startupapps"); });
+            m.Show(new Point(Cursor.Position.X, Bottom + (int)(4 * k)));
+        }
+        static string Gb(long bytes) { double g = bytes / 1073741824.0; return g >= 1 ? g.ToString("0.0", CultureInfo.CurrentCulture) + " GB" : (bytes >> 20) + " MB"; }
+        void EndTask(string process, string name)
+        {
+            if (MessageBox.Show(string.Format(Lang.L("End {0}? Anything not saved in it will be lost."), name), "GlassDesk", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            foreach (var p in Process.GetProcessesByName(process)) try { p.Kill(); } catch { } finally { p.Dispose(); }
+        }
+
         // ---- right-click on the bar: change it right here ----
         public static readonly string[][] Looks = { new[] { "auto", "Like the dock" }, new[] { "dark", "Dark glass" }, new[] { "light", "Light glass" }, new[] { "clear", "Clear glass" }, new[] { "black", "Black" } };
         public static readonly string[][] Parts =
         {
             new[] { "app", "App in front" }, new[] { "title", "Window title" }, new[] { "tray", "Background apps" }, new[] { "battery", "Battery" }, new[] { "wifi", "Wi-Fi" },
-            new[] { "volume", "Volume" }, new[] { "search", "Spotlight button" }, new[] { "control", "Quick settings" }, new[] { "date", "Date" },
+            new[] { "volume", "Volume" }, new[] { "taskmgr", "Task Manager" }, new[] { "search", "Spotlight button" }, new[] { "control", "Quick settings" }, new[] { "date", "Date" },
         };
         public static void TogglePart(Settings S, string id, bool on)
         {
             var l = new List<string>(S.MenuBarShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
-            l.Remove(id); if (on) l.Add(id);
+            l.Remove(id); l.Remove("-" + id);
+            if (id == "taskmgr") { if (!on) l.Add("-taskmgr"); } else if (on) l.Add(id);
             S.MenuBarShows = string.Join(",", l.ToArray()); S.Save();
         }
         void BarMenu()
@@ -458,6 +531,16 @@ namespace GlassDesk
             float s = r.Height;
             using (var p = new Pen(c, Math.Max(1.4f, s * 0.11f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             { g.DrawEllipse(p, r.X + s * 0.12f, r.Y + s * 0.08f, s * 0.6f, s * 0.6f); g.DrawLine(p, r.X + s * 0.62f, r.Y + s * 0.6f, r.X + s * 0.88f, r.Y + s * 0.88f); }
+        }
+        /// <summary>Task Manager: a little window with a heartbeat line, a bar inside fills with the CPU use.</summary>
+        public static void Activity(Graphics g, RectangleF r, Color c, float cpu)
+        {
+            var box = new RectangleF(r.X + r.Width * 0.04f, r.Y + r.Height * 0.08f, r.Width * 0.92f, r.Height * 0.84f);
+            float w = Math.Max(1.2f, r.Height * 0.09f);
+            using (var p = Gfx.Round(box, box.Height * 0.22f)) using (var pen = new Pen(c, w)) g.DrawPath(pen, p);
+            float y = box.Y + box.Height * 0.55f, x = box.X + box.Width * 0.12f, bw = box.Width * 0.76f;
+            using (var pen = new Pen(c, w) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                g.DrawLines(pen, new[] { new PointF(x, y), new PointF(x + bw * 0.28f, y), new PointF(x + bw * 0.4f, box.Y + box.Height * 0.25f), new PointF(x + bw * 0.55f, box.Bottom - box.Height * 0.22f), new PointF(x + bw * 0.68f, y), new PointF(x + bw, y) });
         }
         public static void Toggles(Graphics g, RectangleF r, Color c)
         {
