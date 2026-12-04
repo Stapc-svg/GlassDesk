@@ -117,6 +117,7 @@ namespace GlassDesk
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string name);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] public static extern bool ReleaseCapture();
         [DllImport("user32.dll")] public static extern bool RedrawWindow(IntPtr h, IntPtr rect, IntPtr rgn, uint flags);
         /// <summary>Changes a scrolled panel's position with drawing switched off, then repaints it all at once.
         /// Windows otherwise copies the old pixels up and down while scrolling, which leaves smeared, doubled rows.</summary>

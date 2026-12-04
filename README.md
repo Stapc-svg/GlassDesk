@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.2.1-7C9CFF" alt="Version 2.2.1">
+  <img src="https://img.shields.io/badge/version-3.0.0-7C9CFF" alt="Version 3.0.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
@@ -28,7 +28,7 @@
   <a href="#help"><b>Info &amp; help</b></a>
 </p>
 
-<h3 align="center">Your messy desktop, sorted in one click and wrapped in real liquid glass.<br>Free. No account. No ads. Under 1 MB.</h3>
+<h3 align="center">Your messy desktop, sorted in one click and wrapped in real liquid glass.<br>Now with a Mac-style dock, a top bar and Spotlight. Free. No account. No ads. Under 1 MB.</h3>
 
 <p align="center">
   <img src="docs/screenshots/hero-liquid.jpg" width="100%" alt="GlassDesk in liquid glass on a city wallpaper at night: fences on the left and widgets on the right, with the city bending at the glass edges">
@@ -72,6 +72,15 @@
 <p align="center"><sub>Press <b>Ctrl + Alt + F</b> to find anything · your own photos on the clock · the real album cover · roll widgets up into small bars</sub></p>
 
 ## 🎬 See it in action
+
+<p align="center">
+  <a href="docs/media/GlassDesk-3.0-promo.mp4"><img src="docs/screenshots/promo-3.0.jpg" width="100%" alt="GlassDesk 3.0 video: click to watch (68 seconds, with sound)"></a>
+</p>
+<p align="center"><sub><b><a href="docs/media/GlassDesk-3.0-promo.mp4">▶ Watch the GlassDesk 3.0 video</a></b> (68 s, with sound): the dock, liquid glass, fences in the dock, the top bar, Spotlight, pop-up widgets, icon styles, gaming mode and more</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/dock-3.0.gif" width="100%" alt="The GlassDesk dock: icons grow under the mouse (animated)">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/styles.gif" width="100%" alt="The same desktop switching between Frosted glass, Liquid glass Clear and Liquid glass Regular (animated)">
@@ -160,6 +169,70 @@ GlassDesk sorts the icons on your desktop into frosted-glass **fences**, such as
 
 <p align="center">
   <img src="docs/screenshots/windows-demo.gif" width="100%" alt="GlassDesk fences and widgets appearing on the desktop (animated)">
+</p>
+
+### ✨ New in 3.0: the dock, the top bar and Spotlight
+
+<p align="center">
+  <img src="docs/screenshots/dock-3.0.jpg" width="100%" alt="GlassDesk 3.0: the dock with apps and widgets at the bottom and the top bar at the top">
+</p>
+
+**🚢 The dock**
+- **A glass dock** at the bottom, left or right: your apps, open apps, fences, folders, groups, widgets and the Recycle Bin. Icons grow under the mouse, at a smooth 60 fps.
+- **The Windows taskbar steps aside:** turn the dock on and the taskbar hides first, then the dock appears at the bottom of the screen. Your pinned taskbar apps come along.
+- **👀 Live window previews:** point at an open app to see its windows, click one to switch.
+- **🧱 Fences in the dock:** drag a fence (or a whole stack of fences) onto the dock. Point at it to open it, "To desktop" puts it back.
+- **⏱️ Widgets in the dock that pop up:** point at the weather, clock, CPU, music or timer and the full widget opens above it, live and clickable.
+- **🗂️ Groups and drag and drop:** hold one app over another to group them; drop files on apps, folders or the Recycle Bin.
+- **🗃️ Docks for every moment** (Work, Games…), with backup and restore.
+- **📏 Sizes:** the dock, apps, the Start button and widgets each have their own size.
+- **🛟 Rescue key Ctrl + Alt + X:** turns the dock off and brings the taskbar and every panel back.
+
+<p align="center">
+  <img src="docs/screenshots/dock-preview-3.0.jpg" width="32%" alt="Live window previews from the dock">
+  <img src="docs/screenshots/dock-fence-3.0.jpg" width="32%" alt="A fence opened from the dock">
+  <img src="docs/screenshots/dock-widget-popup-3.0.jpg" width="32%" alt="The weather widget popping up from the dock">
+</p>
+
+**💧 Live liquid glass**
+- The dock, the top bar, Spotlight and the dock's popups show what is really behind them (your apps too), blurred, with richer colors and bent at the rounded edge.
+- **Liquid glass bulge:** under the icon you point at, the glass swells like a lens.
+
+**🍎 A Mac-style top bar**
+- The app in front and its window title, your **background apps** (the ones by the Windows clock), **Task Manager** (CPU, memory, the apps using the most, End task), battery, Wi-Fi, volume, the clock and a **notch** with CPU, memory, network or music.
+- **Make it yours:** right-click it for its look (like the dock, dark, light, clear or black), what it shows, the notch and its height.
+- It steps aside in full screen.
+
+<p align="center">
+  <img src="docs/screenshots/topbar-looks-3.0.jpg" width="100%" alt="The top bar in dark glass, light glass, clear glass, black, and with the notch as a pill">
+</p>
+
+**🔎 Spotlight (Win + Space)**
+- A glass search pill with Apps, Files, Actions and Clipboard: find apps, files, Windows settings and GlassDesk commands, do math, or search the web. Apps show in your dock's icon style and colors.
+
+<p align="center">
+  <img src="docs/screenshots/spotlight-3.0.jpg" width="70%" alt="Spotlight search in liquid glass">
+</p>
+
+**🎨 Icon styles and icon packs**
+- **8 icon styles** like macOS: Default, Dark, Clear, Tinted (8 colors or your own), Color glass, Mono, Vivid and Pastel, for apps and widgets.
+- **Icon packs:** every folder in GlassDesk's icons folder is a pack; pick one with right-click on the dock › Icon pack. GlassDesk doesn't ship Apple's icons, use your own.
+
+<p align="center">
+  <img src="docs/screenshots/icon-styles-3.0.jpg" width="100%" alt="The same dock in the 8 icon styles">
+</p>
+
+**🎮 Gaming mode**
+- When a game or anything full screen is in front, or the PC is busy (CPU 30%+ and memory 50%+), the dock and top bar switch to a light mode: no glass, no blur, no animations.
+
+<p align="center">
+  <img src="docs/screenshots/dock-lite-3.0.jpg" width="100%" alt="The dock in light mode: solid, no glass, no animations">
+</p>
+
+**💡 Good to know:** every key and trick on one page (right-click the dock or the top bar › Good to know).
+
+<p align="center">
+  <img src="docs/screenshots/good-to-know-3.0.jpg" width="60%" alt="The Good to know page">
 </p>
 
 ### ✨ New in 2.2

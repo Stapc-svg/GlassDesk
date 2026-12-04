@@ -16,7 +16,7 @@ namespace GlassDesk
     internal sealed class MediaNow
     {
         readonly string coverFile;
-        readonly Action<string> onLine;     // same lines as the old helper: N, or S<tab>status<tab>title<tab>artist<tab>pos<tab>dur<tab>art
+        readonly Action<string> onLine;     // same lines as the old helper: N, or S<tab>status<tab>title<tab>artist<tab>pos<tab>dur<tab>art<tab>app that plays it
         volatile bool running;
         Thread thread;
 
@@ -132,7 +132,8 @@ namespace GlassDesk
                             }
                             catch { }
                         }
-                        line = "S\t" + status + "\t" + title + "\t" + artist + "\t" + (int)Math.Max(0, pos) + "\t" + (int)Math.Max(0, dur) + "\t" + art;
+                        string source = ""; try { source = Clean(Get(s, tSes, "SourceAppUserModelId")); } catch { }
+                        line = "S\t" + status + "\t" + title + "\t" + artist + "\t" + (int)Math.Max(0, pos) + "\t" + (int)Math.Max(0, dur) + "\t" + art + "\t" + source;
                     }
                     fails = 0;
                 }

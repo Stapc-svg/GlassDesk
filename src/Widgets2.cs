@@ -26,6 +26,14 @@ namespace GlassDesk
         System.Windows.Forms.Timer refresh;
 
         public WeatherWidget(App app) : base(app, "weather") { }
+        /// <summary>For the dock: the temperature now (NaN when unknown) and its weather code.</summary>
+        public double NowTemp { get { return temp; } }
+        public int NowCode { get { return code; } }
+        public bool NowDay { get { return isDay; } }
+        public string Place { get { return string.IsNullOrEmpty(Cfg.WeatherPlace) ? Cfg.WeatherCity : Cfg.WeatherPlace; } }
+        public void DrawIcon(Graphics g, RectangleF r) { if (code >= 0) WeatherIcon(g, r, code, isDay); }
+        /// <summary>Starts fetching even while the widget isn't on the desktop (the dock shows it).</summary>
+        public void Wake() { if (!IsHandleCreated) { var h = Handle; } }
         public override bool HasLayouts { get { return true; } }
         protected override string DefaultSize { get { return "large"; } }
         protected override Size BaseSize { get { return IsSmall ? SmallSize : IsMedium ? MediumSize : new Size(330, 322); } }

@@ -58,6 +58,7 @@ namespace GlassDesk
         {
             if (glassCache != null) { glassCache.Dispose(); glassCache = null; }
             winGlass.Dispose(); foreach (var v in chipGlass.Values) v.Dispose(); chipGlass.Clear();
+            live.Dispose(); if (behind != null) { behind.Dispose(); behind = null; }
             base.OnFormClosed(e);
         }
         // ---- liquid glass for the search window (and its tiles) when you use liquid glass on the desktop ----
@@ -76,9 +77,54 @@ namespace GlassDesk
         /// <summary>While the list glides, tiles use the plain look; liquid tiles are worked out once they stop.</summary>
         protected virtual bool Moving { get { return false; } }
 
+        // ---- live glass: a copy of what is really behind the window (apps too), taken just before it shows ----
+        Bitmap behind; int behindM;
+        readonly LiquidSurface live = new LiquidSurface();
+        /// <summary>Call when the window's place and size are set and it is about to show.</summary>
+        public void CaptureBehind(Action<Bitmap, Rectangle> clean)
+        {
+            if (T.Solid) return;
+            try
+            {
+                behindM = (int)(Math.Min(Width, Height) * 0.2f + 12 * k);
+                var at = new Rectangle(Left - behindM, Top - behindM, Width + 2 * behindM, Height + 2 * behindM);
+                if (behind != null) behind.Dispose();
+                if (app.Preview)
+                {
+                    behind = new Bitmap(at.Width, at.Height);
+                    using (var g = Graphics.FromImage(behind)) g.DrawImage(Backdrop.For(new Rectangle(0, 0, 1920, 1080), -1), new Rectangle(0, 0, at.Width, at.Height), at, GraphicsUnit.Pixel);
+                }
+                else
+                {
+                    behind = LiquidSurface.Capture(at);
+                    if (clean != null) clean(behind, at);
+                }
+                glassFor = Size.Empty;
+            }
+            catch (Exception ex) { Program.Log(ex); behind = null; }
+        }
+        bool PaintLive(Graphics g)
+        {
+            if (behind == null || behind.Width != Width + 2 * behindM || behind.Height != Height + 2 * behindM) return false;
+            var r = new RectangleF(0, 0, Width, Height);
+            live.Bend = 0.18f;   // a big panel: only a hint of bending at the edge, no band of outside content
+            live.Update(behind, behindM, Width, Height, Native.IsWindows && Native.WinBuild >= 22000 ? 8 * k : Radius, 0.1f);
+            if (live.Image == null) return false;
+            // Windows 11 rounds the window's corners itself (8 px), smaller than our radius: the glass must fill the
+            // whole window (no dark corners) and the rim must follow Windows' corner
+            float rr = Native.IsWindows && Native.WinBuild >= 22000 ? 8 * k : Radius;
+            live.Draw(g, r, rr);
+            // Apple's regular glass: a soft fill so the text stays easy to read (more on bright backgrounds)
+            int la = (T.Dark ? 92 : 104) + (int)(Math.Max(0, T.Dark ? live.Brightness - 0.4f : 0.6f - live.Brightness) * 150);
+            using (var b = new SolidBrush(Color.FromArgb(Math.Min(165, la), T.Dark ? Color.FromArgb(16, 18, 26) : Color.FromArgb(250, 250, 252)))) g.FillRectangle(b, r);
+            LiquidSurface.Rim(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), rr, T.Dark, k);
+            return true;
+        }
+
         void PaintGlassNow(Graphics g)
         {
             var r = new Rectangle(0, 0, Width, Height);
+            try { if (PaintLive(g)) return; } catch (Exception ex) { Program.Log(ex); }
             using (var b = new SolidBrush(P.Bg)) g.FillRectangle(b, r);
             if (Liquid)
                 try
@@ -777,10 +823,10 @@ namespace GlassDesk
 
         public WelcomeForm(App app) : this(app, string.Format(Lang.L("Welcome to GlassDesk {0}"), App.Version), Lang.L("A few things to try first."), new List<Tip>
         {
-            new Tip("drop", Lang.L("Liquid glass"), Lang.L("Real bending, frosted glass like Apple's. Settings → Appearance → Glass style → Liquid.")),
-            new Tip("palette", Lang.L("A style for each widget"), Lang.L("Right-click a widget → Style. Notes, Reminders, rings, gauges and more.")),
-            new Tip("search", Lang.L("See it before you add it"), Lang.L("Live desktop preview in Settings, and a Widgets tab in quick search (Ctrl + Alt + F).")),
-            new Tip("clock", Lang.L("Smarter widgets"), Lang.L("Online calendar, every drive in System, game screenshot fences, clipboard and 3 new languages.")),
+            new Tip("dock", Lang.L("Your dock is on"), Lang.L("Apps, open windows, fences and widgets at the bottom. Right-click it for options.")),
+            new Tip("fences", Lang.L("Fences tidy your desktop"), Lang.L("Icons are sorted by type. Drag a fence's title onto the dock to keep it there.")),
+            new Tip("palette", Lang.L("Make it yours"), Lang.L("Themes, liquid glass and a style for each widget. Right-click a widget → Style.")),
+            new Tip("shield", Lang.L("Something wrong? Ctrl + Alt + X"), Lang.L("Turns the dock off and brings the taskbar and every panel back on screen.")),
         }, Lang.L("Get started")) { }
 
         /// <summary>The same window, used after an update to show what's new since the version you had.</summary>
@@ -987,6 +1033,12 @@ namespace GlassDesk
                         p.CloseFigure(); g.DrawPath(pen, p);
                     }
                     g.DrawLines(pen, new[] { new PointF(cx - s * 0.4f, cy), new PointF(cx - s * 0.08f, cy + s * 0.32f), new PointF(cx + s * 0.45f, cy - s * 0.3f) });
+                    break;
+                case "dock":      // a bar with three icons, the middle one bigger
+                    using (var p = Gfx.Round(new RectangleF(cx - s * 1.3f, cy + s * 0.25f, s * 2.6f, s * 0.75f), s * 0.3f)) g.DrawPath(pen, p);
+                    g.FillRectangle(b, cx - s * 1.0f, cy - s * 0.05f, s * 0.5f, s * 0.5f);
+                    g.FillRectangle(b, cx - s * 0.33f, cy - s * 0.55f, s * 0.66f, s * 0.66f);
+                    g.FillRectangle(b, cx + s * 0.5f, cy - s * 0.05f, s * 0.5f, s * 0.5f);
                     break;
                 case "sizes":     // three squares: small, medium, large
                     using (var p = Gfx.Round(new RectangleF(cx - s * 1.15f, cy + s * 0.25f, s * 0.7f, s * 0.7f), 2 * k)) g.DrawPath(pen, p);

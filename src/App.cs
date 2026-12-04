@@ -31,6 +31,21 @@ namespace GlassDesk
         public Updater Updates;
         public CleanupWatch Cleanup;
         public WeatherWidget WeatherW { get { return weather; } }
+        public DockWindow Dock;
+        public ClipWidget ClipW { get { return clip; } }
+        SpotlightForm spotlight;
+        /// <summary>The key that opens Spotlight on this PC ("Win + Space", or another one when Windows keeps that one).</summary>
+        public string SpotlightKey = "Win + Space"; bool spotKeySet;
+        public void ShowSpotlight()
+        {
+            if (spotlight != null && !spotlight.IsDisposed) { spotlight.Close(); return; }
+            if (Peeking) EndPeek();
+            spotlight = new SpotlightForm(this);
+            spotlight.FormClosed += delegate { spotlight = null; };
+            spotlight.Open();
+        }
+        public MenuBar Bar;
+        public void ShowTrayMenuAt(Point p) { if (tray != null && tray.ContextMenuStrip != null) tray.ContextMenuStrip.Show(p); }
         public PhotoWidget PhotosW { get { return photos; } }
         public TodoWidget TodoW { get { return todo; } }
         public CountdownWidget CountdownW { get { return countdown; } }
@@ -92,7 +107,9 @@ namespace GlassDesk
             rescanTimer = new Timer { Interval = 700 }; rescanTimer.Tick += delegate { rescanTimer.Stop(); Rebuild(); };
             lastDay = Now.Date;
 
+            Safe("taskbar", delegate { RestoreTaskbar(); });   // GlassDesk closed without putting the taskbar back last time
             Safe("system settings", ApplySystemSettings);
+            Safe("dock", ApplyDock);
             // at sign-in the desktop may not exist yet: try hiding its icons again shortly
             var again = new Timer { Interval = 4000 };
             again.Tick += delegate { again.Stop(); again.Dispose(); Safe("desktop icons", ApplySystemSettings); };
@@ -114,17 +131,24 @@ namespace GlassDesk
             {
                 try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(mark, Version); } catch { }
                 var wt = new Timer { Interval = 1200 };
-                wt.Tick += delegate { wt.Stop(); wt.Dispose(); ShowWelcome(); };
+                wt.Tick += delegate { wt.Stop(); wt.Dispose(); ShowWelcome(); if (!Settings.DockAsked) AskAboutDock(null); };
                 wt.Start();
             }
-            else if (updatedFrom != null)
+            else if (updatedFrom != null || !Settings.DockAsked)
             {
-                // you updated: show what's new since the version you had (people new to GlassDesk get the welcome screen instead)
+                // you updated: first the question about the new dock, then what's new since the version you had
+                // (people new to GlassDesk get the welcome screen instead, with the dock already on)
                 var from = updatedFrom;
                 var wt = new Timer { Interval = 1500 };
-                wt.Tick += delegate { wt.Stop(); wt.Dispose(); ShowWhatsNew(from); };
+                wt.Tick += delegate
+                {
+                    wt.Stop(); wt.Dispose();
+                    Action next = delegate { if (from != null) ShowWhatsNew(from); };
+                    if (!Settings.DockAsked) AskAboutDock(next); else next();
+                };
                 wt.Start();
             }
+
         }
 
         /// <summary>Runs one start-up step; a failure is logged instead of closing the app.</summary>
@@ -161,6 +185,159 @@ namespace GlassDesk
             w.Show(); w.Activate();
         }
 
+        /// <summary>Asks people who updated whether they want the new dock (once).</summary>
+        public void AskAboutDock(Action then)
+        {
+            var f = new DockAskForm(this, yes =>
+            {
+                Settings.DockAsked = true;
+                if (yes) Settings.DockOn = true;
+                Settings.Save();
+                if (yes) ApplyDock();
+                if (then != null) then();
+            });
+            f.Show(); f.Activate();
+        }
+
+        // =============================================================== the dock
+        /// <summary>Starts, updates or stops the dock to match the settings.</summary>
+        public void ApplyDock()
+        {
+            if (preview) return;
+            if (Settings.DockOn && Native.IsWindows)
+            {
+                if (Dock == null || Dock.IsDisposed)
+                {
+                    if (dockStarting) return;
+                    // step 1: the Windows taskbar goes away; step 2 (a moment later, once Windows has given
+                    // the screen back): the dock appears at the very bottom
+                    dockStarting = true;
+                    taskbarFirst = true; ApplyTaskbar(); taskbarFirst = false;
+                    var wait = new Timer { Interval = Settings.DockTaskbar == "keep" ? 10 : 650 };
+                    wait.Tick += delegate
+                    {
+                        wait.Stop(); wait.Dispose(); dockStarting = false;
+                        if (!Settings.DockOn || (Dock != null && !Dock.IsDisposed)) return;
+                        Dock = new DockWindow(this); Dock.Start();
+                        ApplyTaskbar();
+                        ApplyDock();   // the menu bar and fences
+                    };
+                    wait.Start();
+                    return;
+                }
+                else { Dock.Relayout(); Dock.Kick(); }
+            }
+            else if (Dock != null)
+            {
+                var d = Dock; Dock = null;
+                d.Shutdown(); d.Close(); d.Dispose();
+            }
+            // the menu bar comes with the dock
+            bool bar = Settings.DockOn && Settings.MenuBarOn && Native.IsWindows;
+            if (bar && (Bar == null || Bar.IsDisposed)) { Bar = new MenuBar(this); Bar.Start(); }
+            else if (bar) Bar.Place();
+            else if (Bar != null) { var b = Bar; Bar = null; b.Shutdown(); b.Close(); b.Dispose(); }
+            ApplyTaskbar();
+            // fences that live in the dock leave the desktop (and come back when the dock is off)
+            bool any = false;
+            foreach (var f in fences.Values) if (Settings.DockFences.Contains(f.Id)) any = true;
+            if (any) Rebuild();
+        }
+
+        static string TaskbarMark { get { return Path.Combine(Settings.Folder, "taskbar-hidden-by-glassdesk"); } }
+        /// <summary>Hides the Windows taskbar while the dock replaces it (and only then).</summary>
+        bool dockStarting, taskbarFirst;
+        public void ApplyTaskbar()
+        {
+            if (preview || !Native.IsWindows) return;
+            string mode = Settings.DockOn && (Dock != null || taskbarFirst) ? Settings.DockTaskbar : "keep";
+            if (mode != "keep")
+            {
+                if (!File.Exists(TaskbarMark))
+                {
+                    // remember how the taskbar was, so it can always be put back exactly
+                    try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(TaskbarMark, DockNative.TaskbarAutoHidden() ? "auto" : "normal"); } catch { }
+                }
+                DockNative.TaskbarAutoHide(true);     // windows get the whole screen; the dock takes the taskbar's place
+                DockNative.ShowTaskbar(mode != "hide");
+            }
+            else RestoreTaskbar();
+        }
+        /// <summary>Windows 11 brings its taskbar back by itself now and then (Start, notifications, a new monitor);
+        /// once a second this puts it away again while the dock replaces it.</summary>
+        public void KeepTaskbarHidden()
+        {
+            if (preview || !Native.IsWindows || !Settings.DockOn || Dock == null) return;
+            string mode = Settings.DockTaskbar;
+            if (mode == "keep") return;
+            if (!DockNative.TaskbarAutoHidden()) DockNative.TaskbarAutoHide(true);
+            if (mode == "hide")
+            {
+                IntPtr t = DockNative.Taskbar();
+                if (t != IntPtr.Zero && Native.IsWindowVisible(t)) DockNative.ShowTaskbar(false);
+            }
+        }
+
+        /// <summary>Brings the taskbar back the way it was before GlassDesk hid it.</summary>
+        public static void RestoreTaskbar()
+        {
+            if (!Native.IsWindows) return;
+            try
+            {
+                if (!File.Exists(TaskbarMark)) return;
+                string was = File.ReadAllText(TaskbarMark).Trim();
+                DockNative.ShowTaskbar(true);
+                DockNative.TaskbarAutoHide(was == "auto");
+                File.Delete(TaskbarMark);
+            }
+            catch { DockNative.ShowTaskbar(true); }
+        }
+
+        /// <summary>Ctrl + Alt + X: when something looks wrong. Turns the dock off, brings the taskbar back
+        /// and puts every fence and widget back on the screen.</summary>
+        public void Rescue()
+        {
+            Safe("rescue", delegate
+            {
+                if (Peeking) EndPeek();
+                if (Dock != null) Dock.ClosePopups();
+                Settings.DockOn = false;
+                Settings.DockHideTaskbar = false; Settings.DockTaskbar = "keep";
+                Settings.Save();
+                ApplyDock();
+                RestoreTaskbar();
+                DockNative.ShowTaskbar(true);
+                if (hiddenByUser) FinishToggle();
+                // panels that ended up off the screen get a new spot
+                foreach (var w in Windows)
+                {
+                    Rectangle r;
+                    if (Settings.Positions.TryGetValue(w.Id, out r) && !OnSomeScreen(r)) Settings.Positions.Remove(w.Id);
+                }
+                Settings.Save();
+                Rebuild();
+                if (settingsForm != null && !settingsForm.IsDisposed) settingsForm.RefreshPage();
+            });
+            Notify(Lang.L("GlassDesk: everything is back"), Lang.L("The dock is off and the taskbar is back. Turn the dock on again in Settings › Dock."), delegate { ShowSettings(SettingsForm.DockPage); });
+        }
+
+        Action escAction;
+        /// <summary>While a dock popup is open, Esc closes it.</summary>
+        public void SetEscape(Action a)
+        {
+            escAction = a;
+            if (hotkey != null) hotkey.Set(6, a != null, Keys.Escape, 0);
+        }
+        void OnEscape()
+        {
+            var a = escAction;
+            if (a != null) { SetEscape(null); a(); }
+            else EndPeek();
+        }
+
+        public FenceWindow FenceById(string id) { FenceWindow f; return id != null && fences.TryGetValue(id, out f) ? f : null; }
+        public List<FenceWindow> AllFences() { var l = new List<FenceWindow>(fences.Values); l.Sort((a, b) => string.Compare(a.Caption, b.Caption, StringComparison.CurrentCultureIgnoreCase)); return l; }
+
         /// <summary>The list of old files GlassDesk could tidy. Nothing moves until you press Tidy.</summary>
         public void ShowCleanup(bool fromReminder)
         {
@@ -192,6 +369,7 @@ namespace GlassDesk
             Backdrop.Clear();
             if (Settings.WallAccent) { ApplySettings(); return; }
             foreach (var w in Windows) if (w.Visible) w.Redraw();
+            if (Dock != null && !Dock.IsDisposed) Dock.Kick();
         }
 
         public List<KeyValuePair<string, string>> FenceChoices()
@@ -239,7 +417,7 @@ namespace GlassDesk
 
         List<DesktopItem> appCache; DateTime appCacheAt;
         /// <summary>The apps in the Start menu (for everyone and for you), without uninstallers and help files.</summary>
-        List<DesktopItem> InstalledApps()
+        internal List<DesktopItem> InstalledApps()
         {
             if (preview) return PreviewData.Apps();
             if (appCache != null && (DateTime.Now - appCacheAt).TotalMinutes < 5) return appCache;
@@ -446,7 +624,7 @@ namespace GlassDesk
                     f.Close(); f.Dispose();
                 }
             groupHidden.Clear();   // every panel gets its own wanted state again right below
-            foreach (var f in fences.Values) f.Wanted = true;
+            foreach (var f in fences.Values) f.Wanted = !(Settings.DockOn && Settings.DockFences.Contains(f.Id) && !preview);
             clock.Wanted = Settings.ShowClock; system.Wanted = Settings.ShowSystem;
             calendar.Wanted = Settings.ShowCalendar; notes.Wanted = Settings.ShowNotes;
             weather.Wanted = Settings.ShowWeather; todo.Wanted = Settings.ShowTodo; photos.Wanted = Settings.ShowPhotos;
@@ -755,6 +933,8 @@ namespace GlassDesk
             photos.IntervalChanged();
             if (Wallpaper != null) Wallpaper.Apply();
             ApplySystemSettings();
+            if (Dock != null && !Dock.IsDisposed) { Dock.Relayout(); Dock.Kick(); }
+            if (Bar != null && !Bar.IsDisposed) Bar.Place();
             if (wasDark != Theme.Dark || oldAccent.ToArgb() != Theme.Accent.ToArgb())
             {
                 BuildTrayMenu();
@@ -779,7 +959,10 @@ namespace GlassDesk
             catch { }
             // hotkey
             if (hotkey == null && Native.IsWindows) hotkey = new HotkeyWindow(this);
-            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); }
+            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X);
+                // Spotlight: Win + Space, or Ctrl + Shift + Space when Windows keeps Win + Space for itself
+                if (Settings.SpotlightOn) { if (spotKeySet) { } else if (!hotkey.Set(7, true, Keys.Space, 0x8 /*WIN*/)) { hotkey.Set(7, false, Keys.Space, 0); SpotlightKey = hotkey.Set(7, true, Keys.Space, 0x2 | 0x4) ? "Ctrl + Shift + Space" : ""; } else SpotlightKey = "Win + Space"; spotKeySet = true; }
+                else { hotkey.Set(7, false, Keys.Space, 0); spotKeySet = false; } }
             // double-click the desktop to hide everything
             if (dblClick == null && Native.IsWindows && !preview) dblClick = new DesktopDoubleClick(this);
             if (dblClick != null) dblClick.Enabled = Settings.DoubleClickHide;
@@ -866,15 +1049,17 @@ namespace GlassDesk
                 foreach (var it in f.Items) if (it.IsRecycleBin) { it.ResetIcon(); hit = true; }
                 if (hit) f.Redraw();
             }
+            if (Dock != null && !Dock.IsDisposed) Dock.BinChanged();
         }
 
         void StatsTick()
         {
             CheckPause();
             if (!Paused && !hiddenByUser) CheckRecycleBin();
-            if (Paused || hiddenByUser || !system.Visible) return;
+            bool dockStats = Dock != null && !Dock.IsDisposed && Dock.WantsStats;
+            if (Paused || (hiddenByUser || !system.Visible) && !dockStats) return;
             Stats.Sample();
-            system.Redraw();
+            if (system.Visible && !hiddenByUser) system.Redraw();
         }
 
         void CheckPause()
@@ -969,7 +1154,7 @@ namespace GlassDesk
 
         void OnDisplayChanged(object s, EventArgs e)
         {
-            try { invoker.BeginInvoke(new Action(delegate { Theme = Theme.From(Settings, DpiScale); Gfx.ClearFonts(); SwitchDisplayLayout(); PlaceAll(); })); } catch { }
+            try { invoker.BeginInvoke(new Action(delegate { Theme = Theme.From(Settings, DpiScale); Gfx.ClearFonts(); SwitchDisplayLayout(); PlaceAll(); if (Dock != null && !Dock.IsDisposed) Dock.Relayout(); })); } catch { }
         }
 
         /// <summary>A short name for the monitors plugged in right now (their sizes and places).</summary>
@@ -1007,6 +1192,8 @@ namespace GlassDesk
         };
         public static string WidgetName(string id) { string n; return widgetNames.TryGetValue(id, out n) ? n : id; }
 
+        /// <summary>The fences stacked with this one (as tabs), or null.</summary>
+        public List<string> StackOf(string id) { var g = GroupOf(id); return g == null ? null : new List<string>(g); }
         List<string> GroupOf(string id) { foreach (var g in Settings.Groups) if (g.Contains(id)) return g; return null; }
         readonly HashSet<string> groupHidden = new HashSet<string>();   // panels hidden only because another one of their stack shows
         readonly Dictionary<string, List<string>> liveGroups = new Dictionary<string, List<string>>();   // id -> wanted members of its group
@@ -1092,6 +1279,7 @@ namespace GlassDesk
         }
         public void DragOver(GlassWindow w)
         {
+            if (Dock != null && !Dock.IsDisposed) Dock.PanelDragOver(w);
             var t = TargetUnder(w);
             if (t == dropTarget) return;
             if (dropTarget != null) { dropTarget.DropHint = false; dropTarget.Redraw(); }
@@ -1100,6 +1288,11 @@ namespace GlassDesk
         }
         public void DragEnded(GlassWindow w)
         {
+            if (Dock != null && !Dock.IsDisposed && Dock.PanelDropped(w))
+            {
+                if (dropTarget != null) { dropTarget.DropHint = false; dropTarget.Redraw(); dropTarget = null; }
+                return;
+            }
             var t = dropTarget; dropTarget = null;
             if (t == null) return;
             t.DropHint = false; t.Redraw();
@@ -1224,6 +1417,9 @@ namespace GlassDesk
             m.Items.Add((hiddenByUser ? "Show" : "Hide") + " panels    Ctrl+Alt+G", null, delegate { ToggleVisible(); });
             m.Items.Add(Lang.L("Find on desktop…    Ctrl+Alt+F"), null, delegate { ShowSearch(); });
             m.Items.Add(Lang.L("Peek at desktop    Ctrl+Alt+Space"), null, delegate { Peek(); });
+            m.Items.Add(Lang.L("Spotlight") + (SpotlightKey.Length > 0 ? "    " + SpotlightKey.Replace(" ", "") : ""), null, delegate { ShowSpotlight(); });
+            m.Items.Add(new ToolStripMenuItem(Lang.L("Dock"), null, delegate { Settings.DockOn = !Settings.DockOn; Settings.DockAsked = true; Settings.Save(); ApplyDock(); BuildTrayMenu(); }) { Checked = Settings.DockOn });
+            m.Items.Add(Lang.L("Rescue: dock off, taskbar back    Ctrl+Alt+X"), null, delegate { Rescue(); });
             m.Items.Add(Lang.L("New fence…"), null, delegate { NewFence(); });
             m.Items.Add(Lang.L("Add a rule…"), null, delegate { AddRule(null); });
             m.Items.Add(Lang.L("Edit note"), null, delegate { if (!notes.Visible) { Settings.ShowNotes = true; ApplySettings(); } notes.Edit(); });
@@ -1340,7 +1536,11 @@ namespace GlassDesk
                 SystemEvents.UserPreferenceChanged -= OnUserPrefChanged;
                 if (iconsHiddenByUs) Native.SetDesktopIconsVisible(true);
                 if (Peeking) EndPeek();
-                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Destroy(); }
+                if (Dock != null) { Dock.Shutdown(); Dock.Close(); Dock = null; }
+                if (Bar != null) { Bar.Shutdown(); Bar.Close(); Bar = null; }
+                RestoreTaskbar();
+                DockTiles.Music.Stop();
+                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Destroy(); }
                 if (dblClick != null) dblClick.Dispose();
                 foreach (var w in watchers) w.Dispose();
                 tray.Visible = false; tray.Dispose();
@@ -1397,14 +1597,16 @@ namespace GlassDesk
             readonly App app;
             public HotkeyWindow(App app) { this.app = app; CreateControl(); }
             public void Destroy() { Dispose(); }
-            readonly bool[] on = new bool[5];
+            readonly bool[] on = new bool[8];
             /// <summary>Turns Ctrl + Alt + key on or off for the given id.</summary>
-            public void Set(int id, bool want, Keys key) { Set(id, want, key, 0x1 | 0x2); }
-            public void Set(int id, bool want, Keys key, uint mods)
+            public void Set(int id, bool want, Keys key) { Set(id, want, key, (uint)(0x1 | 0x2)); }
+            public bool Set(int id, bool want, Keys key, uint mods)
             {
-                if (!IsHandleCreated || want == on[id]) return;
+                if (!IsHandleCreated) return false;
+                if (want == on[id]) return on[id];
                 if (want) on[id] = Native.RegisterHotKey(Handle, id, mods | 0x4000, (uint)key);
                 else { Native.UnregisterHotKey(Handle, id); on[id] = false; }
+                return on[id];
             }
             protected override void WndProc(ref Message m)
             {
@@ -1412,6 +1614,9 @@ namespace GlassDesk
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 2) app.ShowSearch();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 3) app.Peek();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 4) app.EndPeek();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 5) app.Rescue();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 6) app.OnEscape();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 7) app.ShowSpotlight();
                 base.WndProc(ref m);
             }
         }

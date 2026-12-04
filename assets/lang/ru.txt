@@ -532,3 +532,308 @@ Now	Сейчас
 No more events today	Сегодня больше нет событий
 Small, Medium and Large	Маленький, средний и большой
 Right-click a widget or a fence and pick a size, like widgets on an iPhone.	Правый щелчок по виджету или панели — выберите размер, как у виджетов iPhone.
+1 fence in the dock	1 ограждение в доке
+1 item	1 элемент
+7 looks, from clear glass to aurora	7 стилей: от прозрачного стекла до сияния
+A fence	Ограждение
+A folder…	Папку…
+A thin bright line around the dock	Тонкая светлая линия вокруг дока
+A widget	Виджет
+Add a fence…	Добавить ограждение…
+Add a folder…	Добавить папку…
+Add an app…	Добавить приложение…
+Add to the dock	Добавить в док
+Add “{0}” to the dock	Добавить «{0}» в док
+All files	Все файлы
+Always	Всегда
+An app…	Приложение…
+Apps and shortcuts	Приложения и ярлыки
+Apps and windows	Приложения и окна
+Apps that are open but not in the dock appear after yours	Открытые приложения, которых нет в доке, появляются после ваших
+Apps, open windows, fences and widgets at the bottom. Right-click it for options.	Приложения, окна, ограждения и виджеты внизу. Правый клик — настройки.
+Aurora	Сияние
+Auto-hide	Автоскрытие
+Back to the desktop	Вернуть на рабочий стол
+Battery	Батарея
+Bottom	Снизу
+Bottom is the usual place	Обычно снизу
+Bounce	Прыжок
+CPU and memory	ЦП и память
+Change it any time in Settings › Dock.	Изменить можно в Настройки › Док.
+Choose a folder for the dock	Выберите папку для дока
+Click a folder in the dock to see its newest files	Нажмите на папку в доке, чтобы увидеть новые файлы
+Close all {0} windows	Закрыть все окна ({0})
+Close window	Закрыть окно
+Corners	Углы
+Dark	Тёмный
+Date	Дата
+Dock	Док
+Dock settings…	Настройки дока…
+Dots under open apps	Точки под открытыми приложениями
+Downloads	Загрузки
+Drag a fence by its title onto the dock. Click it there to open it.	Перетащите ограждение за заголовок в док. Нажмите на него, чтобы открыть.
+Drag a fence or widget onto it	Перетащите ограждение или виджет
+Empty — drop files here	Пусто — перетащите файлы сюда
+Every fence is in the dock	Все ограждения уже в доке
+Fences in the dock	Ограждения в доке
+Fences tidy your desktop	Ограждения наводят порядок
+Focus timer — click to pause	Таймер — нажмите для паузы
+Focus timer — click to start	Таймер — нажмите для запуска
+Follow Windows	Как в Windows
+Frosted glass	Матовое стекло
+Glass edge	Край стекла
+GlassDesk settings	Настройки GlassDesk
+GlassDesk: everything is back	GlassDesk: всё вернулось
+Grow	Рост
+Hide until I point at the edge	Скрывать, пока не наведу на край
+Hide when a window needs the space	Скрывать, когда окну нужно место
+Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back	Скрывает панель задач, пока включён док. Ctrl + Alt + X всегда вернёт её
+Hover effect	Эффект наведения
+Icons are sorted by type. Drag a fence's title onto the dock to keep it there.	Значки сортируются по типу. Перетащите заголовок ограждения в док, чтобы оставить его там.
+If something goes wrong	Если что-то пошло не так
+If something looks wrong, it turns the dock off and brings the taskbar and panels back.	Если что-то не так, выключает док и возвращает панель задач и панели.
+It lives in the dock and opens with a click.	Живёт в доке и открывается кликом.
+Keep in the dock	Оставить в доке
+Keep its space free	Оставлять место свободным
+Left	Слева
+Left, bottom or right, 7 looks, auto-hide, groups.	Слева, снизу или справа, 7 стилей, автоскрытие, группы.
+Light	Светлый
+Light falling on the glass from above	Свет, падающий на стекло сверху
+Live window previews	Живой просмотр окон
+Lock the dock	Закрепить док
+Look	Вид
+Magnification	Увеличение
+Magnify	Увеличение
+Magnify: icons grow near the mouse	Увеличение: значки растут у курсора
+Make it yours	Настройте под себя
+Maximized windows stop above the dock instead of going under it	Развёрнутые окна останавливаются над доком, а не уходят под него
+Meet the GlassDesk dock	Знакомьтесь: док GlassDesk
+Midnight	Полночь
+Minimized	Свёрнуто
+Move {0} to the Recycle Bin?	Переместить {0} в корзину?
+Names	Названия
+Network speed	Скорость сети
+New in this update. Your apps, fences and widgets in one glass bar.	Новое в этом обновлении. Приложения, ограждения и виджеты в одной стеклянной панели.
+New window	Новое окно
+None	Нет
+None yet	Пока нет
+Nothing playing	Ничего не играет
+Now playing	Сейчас играет
+One dot per window; a colored bar for the app in front	Одна точка на окно; цветная полоса у активного приложения
+Open and switch apps	Открывайте и переключайте приложения
+Open apps stay in the dock	Открытые приложения остаются в доке
+Or drag a program or shortcut from File Explorer onto the dock	Или перетащите программу или ярлык из Проводника в док
+Point at an open app in the dock to see its windows. Click one to switch to it.	Наведите на открытое приложение в доке, чтобы увидеть его окна. Нажмите на окно, чтобы перейти к нему.
+Point at an open app to see its windows live.	Наведите на открытое приложение — окна видны вживую.
+Point at an open app to see its windows; click one to switch, Esc to close	Наведите на приложение, чтобы увидеть окна; клик — переключиться, Esc — закрыть
+Position on screen	Положение на экране
+Problem? Ctrl + Alt + X	Проблема? Ctrl + Alt + X
+Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin	Вернуть первый док: Пуск, ваши приложения, два виджета, Загрузки и корзина
+Put in the dock	Поместить в док
+Remove from the dock	Убрать из дока
+Rename group	Переименовать группу
+Rename group…	Переименовать группу…
+Replace the Windows taskbar	Заменить панель задач Windows
+Rescue key: Ctrl + Alt + X	Клавиша спасения: Ctrl + Alt + X
+Rescue now	Спасти сейчас
+Rescue: dock off, taskbar back    Ctrl+Alt+X	Спасение: док выкл., панель задач вернуть    Ctrl+Alt+X
+Reset dock	Сбросить док
+Reset the dock to how it started? Fences in the dock go back to the desktop.	Сбросить док к исходному виду? Ограждения из дока вернутся на рабочий стол.
+Right	Справа
+Shine	Блик
+Show an app's name when you point at it	Показывать название приложения при наведении
+Show open apps	Показывать открытые приложения
+Show the dock	Показывать док
+Smart	Умно
+Something wrong? Ctrl + Alt + X	Что-то не так? Ctrl + Alt + X
+Start	Пуск
+Start button	Кнопка «Пуск»
+Start over	Начать заново
+Stop icons from being moved or removed by accident	Не даёт случайно двигать или убирать значки
+Take out of the group	Убрать из группы
+The GlassDesk dock	Док GlassDesk
+The dock is off and the taskbar is back. Turn the dock on again in Settings › Dock.	Док выключен, панель задач вернулась. Включить док снова: Настройки › Док.
+Themes, liquid glass and a style for each widget. Right-click a widget → Style.	Темы, жидкое стекло и стиль для каждого виджета. Правый клик по виджету → Стиль.
+This widget can't go in the dock yet	Этот виджет пока нельзя поместить в док
+To desktop	На рабочий стол
+Turn it off any time. Fences in the dock go back to the desktop	Выключайте в любой момент. Ограждения из дока вернутся на рабочий стол
+Turn off the dock	Выключить док
+Turn on the dock	Включить док
+Turn the dock on to choose what's in it	Включите док, чтобы выбрать его содержимое
+Turns the dock off and brings everything back.	Выключает док и всё возвращает.
+Turns the dock off and brings the taskbar and every panel back on screen.	Выключает док и возвращает на экран панель задач и все панели.
+Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen	Выключает док, возвращает панель задач и все ограждения и виджеты на экран
+Ungroup	Разгруппировать
+What's in the dock	Что в доке
+When to show it	Когда показывать
+Widget in the dock	Виджет в доке
+Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	Приложения, окна, ограждения и виджеты в стеклянной панели. Настройки › Док.
+Your apps, open windows, fences and widgets.	Ваши приложения, окна, ограждения и виджеты.
+Your dock is on	Ваш док включён
+battery	батарея
+charging	заряжается
+click for Task Manager	клик — Диспетчер задач
+or drag a fence by its title onto the dock	или перетащите ограждение за заголовок в док
+plugged in	от сети
+right-click to choose a city	правый клик — выбрать город
+{0} apps	Приложений: {0}
+{0} fences in the dock	Ограждений в доке: {0}
+{0} items	Элементов: {0}
+{0} windows	Окон: {0}
+Could not open "{0}".	Не удалось открыть «{0}».
+Keep	Оставить
+Windows taskbar	Панель задач Windows
+While the dock is on. Ctrl + Alt + X always brings it back	Пока включён док. Ctrl + Alt + X всегда вернёт её
+Taskbar apps	Приложения панели задач
+Put the apps pinned to your Windows taskbar in the dock	Поместить в док приложения, закреплённые на панели задач
+Real blur	Настоящее размытие
+Windows blurs everything behind the dock, apps too (Windows 10 and 11)	Windows размывает всё за доком, и приложения тоже (Windows 10 и 11)
+Icon pack	Набор значков
+A folder of PNG icons named like your apps (chrome.png, spotify.png…)	Папка PNG-значков с именами приложений (chrome.png, spotify.png…)
+A folder of PNG icons named like your apps	Папка PNG-значков с именами приложений
+Stop using the icon pack	Не использовать набор значков
+Change icon…	Сменить значок…
+Original icon	Исходный значок
+Pictures	Изображения
+Mac-style icons	Значки как на Mac
+Every app icon on the same rounded tile	Все значки приложений на одинаковой скруглённой плитке
+Menu bar	Строка меню
+A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock	Стеклянная полоса сверху: активное приложение, ЦП, память, сеть, батарея, громкость и часы
+CPU and memory island	Островок ЦП и памяти
+In the middle of the menu bar; click it for Task Manager	В центре строки меню; клик — Диспетчер задач
+Docks for each moment	Доки на каждый случай
+Work, Study, Games… each with its own apps. Scroll on the dock to switch	Работа, Учёба, Игры… у каждого свои приложения. Прокрутите колесо на доке для переключения
+Backup	Резервная копия
+Save your docks to a file, or load them on another PC	Сохраните доки в файл или загрузите на другом ПК
+Load a backup	Загрузить копию
+Docks	Доки
+New dock…	Новый док…
+Rename this dock…	Переименовать этот док…
+Delete this dock	Удалить этот док
+Export docks…	Экспорт доков…
+Import docks…	Импорт доков…
+Rename this dock	Переименовать этот док
+Name of the new dock (for example Work, Study or Games)	Название нового дока (например Работа, Учёба или Игры)
+That file isn't a GlassDesk dock.	Этот файл не является доком GlassDesk.
+Volume	Громкость
+Charging	Зарядка
+Menu bar and notch	Строка меню и вырез
+Notch	Вырез
+Pill	Капсула
+The black island in the middle of the menu bar; click it for Task Manager	Чёрный островок в центре строки меню; клик — Диспетчер задач
+In the notch:	В вырезе:
+Memory	Память
+How to use the dock	Как пользоваться доком
+Drag apps or files onto it	Перетащите на него приложения или файлы
+Point at an app: see its windows	Наведите на приложение — увидите окна
+Right-click for options	Правый клик — настройки
+Smart: hides for windows	Умно: прячется от окон
+Hidden until the edge	Скрыт до края экрана
+Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X всегда вернёт панель задач
+Spotlight	Spotlight
+Spotlight search	Поиск Spotlight
+Spotlight Search	Поиск Spotlight
+Find apps, files, settings and more	Ищите приложения, файлы, настройки и многое другое
+Press {0} to find apps, files, settings and more	Нажмите {0}, чтобы искать приложения, файлы, настройки и многое другое
+Open Spotlight now	Открыть Spotlight сейчас
+Files	Файлы
+Actions	Действия
+Nothing copied yet	Пока ничего не скопировано
+Turn on the Clipboard widget to keep what you copy	Включите виджет «Буфер обмена», чтобы сохранять скопированное
+Enter to copy again	Enter — скопировать снова
+Windows setting	Параметр Windows
+Display	Экран
+Windows Update	Центр обновления Windows
+Wallpaper	Обои
+Notifications	Уведомления
+GlassDesk	GlassDesk
+Dock settings	Настройки дока
+Peek at desktop	Взглянуть на рабочий стол
+Switch to the {0} dock	Перейти к доку «{0}»
+Enter ↵	Enter ↵
+Icon colors	Цвета значков
+Like macOS: dark icons, clear glass icons, or every icon in one color	Как в macOS: тёмные значки, прозрачные стеклянные или все одного цвета
+Default	По умолчанию
+Tinted	Тонированные
+Blue	Синий
+Purple	Фиолетовый
+Pink	Розовый
+Red	Красный
+Orange	Оранжевый
+Yellow	Жёлтый
+Green	Зелёный
+Graphite	Графит
+Pick a color…	Выбрать цвет…
+Your own color	Свой цвет
+Top bar	Верхняя панель
+A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it	Стеклянная панель сверху, как на Mac: активное приложение, фоновые приложения, батарея, громкость и часы. Щёлкните её правой кнопкой, чтобы изменить
+Like the dock	Как у дока
+Dark glass	Тёмное стекло
+Light glass	Светлое стекло
+Clear glass	Прозрачное стекло
+Black	Чёрная
+Show:	Показывать:
+App in front	Активное приложение
+Window title	Заголовок окна
+Background apps	Фоновые приложения
+Spotlight button	Кнопка Spotlight
+The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it	Приложения у часов Windows (Discord, Steam, OneDrive…). Щелчок — открыть, правый щелчок — скрыть
+Hidden background apps	Скрытые фоновые приложения
+Show them again	Показать снова
+Height	Высота
+Thin	Тонкая
+Normal	Обычная
+Tall	Высокая
+Top bar settings…	Настройки верхней панели…
+GlassDesk menu	Меню GlassDesk
+Turn off the top bar	Выключить верхнюю панель
+More background apps	Другие фоновые приложения
+Hide from the top bar	Скрыть с верхней панели
+Show hidden background apps again	Снова показать скрытые фоновые приложения
+Background apps in the top bar	Фоновые приложения на верхней панели
+Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it	Discord, Steam, OneDrive… приложения у часов Windows. Щёлкните верхнюю панель правой кнопкой, чтобы изменить её
+Live liquid glass	Живое жидкое стекло
+The dock, the top bar and Spotlight show what is really behind them	Док, верхняя панель и Spotlight показывают то, что действительно за ними
+Task Manager	Диспетчер задач
+Using the most memory	Больше всего памяти
+Switch to it	Перейти к нему
+End task	Снять задачу
+Open Task Manager	Открыть диспетчер задач
+Startup apps	Автозагрузка
+End {0}? Anything not saved in it will be lost.	Завершить {0}? Всё несохранённое будет потеряно.
+Not available	Недоступно
+Light mode for games and full screen	Лёгкий режим для игр и полноэкранного режима
+When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	Когда впереди игра или видео во весь экран: без стекла, размытия и анимаций, чтобы игре достался весь ПК. Верхняя панель скрывается в полноэкранном режиме
+Good to know	Полезно знать
+Good to know…	Полезно знать…
+Keys and tricks for the dock, the top bar and Spotlight	Клавиши и приёмы для дока, верхней панели и Spotlight
+Something wrong? Turns the dock off and brings the Windows taskbar and your panels back.	Что-то не так? Выключает док и возвращает панель задач Windows и ваши панели.
+Spotlight: find apps, files, settings, do math or search the web.	Spotlight: ищите приложения, файлы, настройки, считайте или ищите в интернете.
+Peek at the desktop: your panels come to the front. Esc puts them back.	Взгляд на рабочий стол: панели выходят вперёд. Esc возвращает их.
+Hide or show all panels.	Скрыть или показать все панели.
+Drag	Перетащить
+Point	Навести
+Scroll	Прокрутка
+Drag apps, files, fences or widgets onto the dock. Drag them off to remove them.	Перетащите приложения, файлы, ограждения или виджеты на док. Вытащите, чтобы убрать.
+Point at an app to see its windows, at a fence, folder or widget to open it.	Наведите на приложение, чтобы увидеть окна, или на ограждение, папку или виджет, чтобы открыть их.
+Right-click the dock or the top bar to change them: look, icon colors, what they show.	Щёлкните правой кнопкой док или верхнюю панель, чтобы изменить вид, цвета значков и содержимое.
+Scroll on the dock to switch between your docks (Work, Games…).	Прокрутите колесо над доком, чтобы переключаться между доками (Работа, Игры…).
+Games, full screen, or a busy PC: no glass, no blur and no animations until it calms down.	Игры, полный экран или загруженный ПК: без стекла, размытия и анимаций, пока нагрузка не спадёт.
+Light mode when the PC is busy	Лёгкий режим при загруженном ПК
+When the CPU is at {0}% or more and memory at {1}% or more for a few seconds	Когда ЦП загружен на {0}% и больше, а память — на {1}% и больше несколько секунд
+Busy: CPU	Нагрузка: ЦП
+Busy: memory	Нагрузка: память
+Liquid glass bulge	Линза жидкого стекла
+The glass swells like a lens under the icon you point at	Стекло выгибается линзой под значком, на который вы наводите
+Dock size	Размер дока
+of the dock size	от размера дока
+A faint line around the dock	Тонкая линия вокруг дока
+Color glass	Цветное стекло
+Mono	Монохром
+Vivid	Яркие
+Pastel	Пастель
+Icon pack in use	Используемый набор значков
+Each folder in GlassDesk's icons folder is a pack (put your own there too)	Каждая папка в папке значков GlassDesk — это набор (кладите туда и свои)
+Pictures in the icons folder	Картинки в папке значков
+Windows icons	Значки Windows
+Open the icons folder	Открыть папку значков

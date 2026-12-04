@@ -25,6 +25,8 @@ namespace GlassDesk
         protected override Color MacColor { get { return Color.FromArgb(255, 142, 142, 147); } }
 
         public ClipWidget(App app) : base(app, "clip") { }
+        /// <summary>What you copied, newest first (for Spotlight).</summary>
+        public List<string> History { get { var l = new List<string>(); foreach (var kv in items) l.Add(kv.Key); return l; } }
         protected override Size BaseSize { get { return new Size(320, 252); } }
 
         public void SetSample()

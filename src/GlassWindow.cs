@@ -279,6 +279,8 @@ namespace GlassDesk
         /// <summary>The theme a macOS-style panel draws with (widgets give it their own color).</summary>
         protected virtual Theme MacBase() { return App.MacTheme; }
         public bool DropHint;   // another panel is being dragged onto this one
+        /// <summary>Where the panel was when you started dragging it (the dock puts it back there).</summary>
+        public Rectangle DragStartBounds;
 
         // ---- stacks: a tab for every panel in the stack; click a tab to switch ----
         protected readonly List<KeyValuePair<RectangleF, string>> tabRects = new List<KeyValuePair<RectangleF, string>>();
@@ -370,6 +372,22 @@ namespace GlassDesk
             }
             catch (Exception ex) { Program.Log(ex); }
             return snap;
+        }
+
+        /// <summary>Only what the widget shows (no glass panel behind it), for the dock's popup. panel: where it is in the picture.</summary>
+        public Bitmap RenderContent(out Rectangle panel)
+        {
+            if (Panel.Width < 20 || Panel.Height < 20)
+            {
+                // a widget that was never on the desktop has no size yet: give it its usual one
+                Rectangle saved; bool has = App.Settings.Positions.TryGetValue(Id, out saved);
+                Size sz = PreferredPanelSize(has ? saved.Size : Size.Empty);
+                SetPanelBounds(new Rectangle(has ? saved.Location : new Point(120, 120), sz));
+            }
+            panel = Panel;
+            var bmp = new Bitmap(Math.Max(1, Width), Math.Max(1, Height), PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); PaintContent(g); }
+            return bmp;
         }
 
         public Bitmap RenderBitmap()
@@ -792,6 +810,8 @@ namespace GlassDesk
         // ---------------- input ----------------
         protected virtual bool IsDragArea(Point p) { return true; }
         protected virtual void OnClickAt(Point p, MouseButtons b) { }
+        /// <summary>A click on the widget shown somewhere else (in the dock's popup), in this window's coordinates.</summary>
+        public void ClickAt(Point p, MouseButtons b) { try { OnClickAt(p, b); Redraw(); } catch (Exception ex) { Program.Log(ex); } }
         protected virtual void OnDoubleClickAt(Point p) { }
         /// <summary>True while a widget is rolled up to a small bar; it then draws PaintRolled instead of its content.</summary>
         protected virtual bool RolledUp { get { return false; } }
@@ -820,7 +840,7 @@ namespace GlassDesk
         {
             base.OnMouseDown(e);
             if (e.Button != MouseButtons.Left || Cfg.LockPositions) return;
-            downScreen = Cursor.Position; downBounds = PanelBounds; downZoom = Zoom;
+            downScreen = Cursor.Position; downBounds = PanelBounds; downZoom = Zoom; DragStartBounds = PanelBounds;
             StartPress();
             zone = ResizeZone(e.Location);
             if (zone != 0) { resizing = true; Capture = true; if (IsHandleCreated) SetGlass(true); }

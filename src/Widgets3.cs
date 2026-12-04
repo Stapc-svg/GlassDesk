@@ -307,7 +307,12 @@ namespace GlassDesk
             Redraw();
         }
 
-        public void Toggle() { running = !running; if (running) timer.Start(); else timer.Stop(); Redraw(); }
+        public bool IsRunning { get { return running; } }
+        public bool OnBreak { get { return onBreak; } }
+        public int SecondsLeft { get { return left; } }
+        public float Done { get { return 1f - left / (float)Math.Max(1, Total); } }
+        public void Wake() { if (!IsHandleCreated) { var h = Handle; } }
+        public void Toggle() { if (timer == null) Wake(); running = !running; if (running) timer.Start(); else timer.Stop(); Redraw(); }
         public void Reset() { running = false; onBreak = false; left = Total; if (timer != null) timer.Stop(); Redraw(); }
         public void SettingsChanged() { if (!running) { left = Total; Redraw(); } }
 

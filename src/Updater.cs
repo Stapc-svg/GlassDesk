@@ -27,7 +27,7 @@ namespace GlassDesk
                 var r = base.GetWebRequest(address);
                 r.Timeout = 15000;
                 var h = r as HttpWebRequest;
-                if (h != null) { h.UserAgent = "GlassDesk/" + App.Version; h.Accept = "application/json"; h.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate; }
+                if (h != null) { h.UserAgent = "GlassDesk/" + App.Version; h.Accept = "application/json"; /* .NET 4 "deflate" breaks on some servers */ h.AutomaticDecompression = DecompressionMethods.GZip; }
                 return r;
             }
         }

@@ -31,8 +31,10 @@ namespace GlassDesk
         static readonly string[][] Pages =
         {
             new[] { "", "General" }, new[] { "", "Appearance" }, new[] { "", "Widgets" },
-            new[] { "", "Organizer" }, new[] { "", "Performance" }, new[] { "", "About" },
+            new[] { "", "Organizer" }, new[] { "", "Dock" }, new[] { "", "Performance" }, new[] { "", "About" },
         };
+        /// <summary>The Dock page (2.3).</summary>
+        public const int DockPage = 4;
 
         Settings S { get { return app.Settings; } }
 
@@ -143,7 +145,8 @@ namespace GlassDesk
                 case 1: PageAppearance(); break;
                 case 2: PageWidgets(); break;
                 case 3: PageOrganizer(); break;
-                case 4: PagePerformance(); break;
+                case 4: PageDock(); break;
+                case 5: PagePerformance(); break;
                 default: PageAbout(); break;
             }
             EndCard();
@@ -587,6 +590,275 @@ namespace GlassDesk
             Section(Lang.L("Layout"));
             Row(Lang.L("Rescan desktop"), "GlassDesk watches for changes, but you can refresh now", Button(Lang.L("Rescan"), false, delegate { app.Rebuild(); }));
             Row(Lang.L("Reset fence layout"), "Put all fences back in a tidy column", Button(Lang.L("Reset"), false, delegate { app.ResetLayout(true); }));
+        }
+
+        /// <summary>A row of pictures to choose from (inside its own card).</summary>
+        /// <summary>Three made-up app icons for the "Icon colors" pictures.</summary>
+        static void SampleIcons(Graphics g, RectangleF r)
+        {
+            float s = Math.Min(r.Height * 0.5f, r.Width * 0.24f), gap = s * 0.18f, x = r.X + (r.Width - 3 * s - 2 * gap) / 2, y = r.Y + (r.Height - s) / 2;
+            Color[][] tiles = { new[] { Color.FromArgb(255, 70, 150, 255), Color.White }, new[] { Color.FromArgb(255, 250, 250, 252), Color.FromArgb(255, 40, 40, 46) }, new[] { Color.FromArgb(255, 255, 150, 40), Color.White } };
+            for (int i = 0; i < 3; i++)
+            {
+                var t = new RectangleF(x + i * (s + gap), y, s, s);
+                Gfx.FillRound(g, tiles[i][0], t, s * 0.23f);
+                using (var b = new SolidBrush(tiles[i][1]))
+                {
+                    if (i == 0) g.FillEllipse(b, t.X + s * 0.28f, t.Y + s * 0.28f, s * 0.44f, s * 0.44f);
+                    else if (i == 1) { using (var p = new Pen(tiles[i][1], s * 0.08f)) { g.DrawEllipse(p, t.X + s * 0.25f, t.Y + s * 0.22f, s * 0.36f, s * 0.36f); g.DrawLine(p, t.X + s * 0.56f, t.Y + s * 0.53f, t.X + s * 0.76f, t.Y + s * 0.74f); } }
+                    else g.FillPolygon(b, new[] { new PointF(t.X + s * 0.5f, t.Y + s * 0.2f), new PointF(t.X + s * 0.78f, t.Y + s * 0.76f), new PointF(t.X + s * 0.22f, t.Y + s * 0.76f) });
+                }
+            }
+        }
+
+        void Pics(string[] ids, string[] names, string current, int perRow, Action<string, Graphics, RectangleF> draw, Action<string> picked)
+        {
+            var opts = new List<PicChoice.Option>();
+            for (int i = 0; i < ids.Length; i++) { string id = ids[i]; opts.Add(new PicChoice.Option { Id = id, Label = Lang.L(names[i]), Draw = (g, r) => draw(id, g, r) }); }
+            var pc = new PicChoice(P, k, card.Width - (int)(32 * k), opts, current, perRow);
+            pc.Picked += id => picked(id);
+            Block(pc);
+        }
+
+        /// <summary>Three pictures at the top of the Dock page that show how to use it.</summary>
+        void HowTo()
+        {
+            Section(Lang.L("How to use the dock"));
+            var tips = new List<PicChoice.Option>
+            {
+                new PicChoice.Option { Id = "a", Label = Lang.L("Drag apps or files onto it"), Draw = (g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); Gfx.FillRound(g, Color.FromArgb(255, 255, 196, 60), new RectangleF(r.X + r.Width * 0.62f, r.Y + r.Height * 0.15f, r.Height * 0.22f, r.Height * 0.22f), 4); Sketch.Arrow(g, new PointF(r.X + r.Width * 0.66f, r.Y + r.Height * 0.4f), new PointF(r.X + r.Width * 0.58f, r.Bottom - r.Height * 0.22f), Color.White); } },
+                new PicChoice.Option { Id = "b", Label = Lang.L("Point at an app: see its windows"), Draw = (g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, "bottom", new[] { 1f, 1.5f, 1f, 1f }, null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); var pv = new RectangleF(r.X + r.Width * 0.22f, r.Y + r.Height * 0.1f, r.Width * 0.5f, r.Height * 0.42f); Gfx.FillRound(g, Color.FromArgb(200, 30, 32, 40), pv, 6); Sketch.Window(g, RectangleF.Inflate(pv, -6, -6)); } },
+                new PicChoice.Option { Id = "c", Label = Lang.L("Right-click for options"), Draw = (g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); var mr = new RectangleF(r.X + r.Width * 0.4f, r.Y + r.Height * 0.08f, r.Width * 0.38f, r.Height * 0.55f); Gfx.FillRound(g, Color.FromArgb(240, 250, 250, 252), mr, 5); for (int i = 0; i < 4; i++) using (var b = new SolidBrush(Color.FromArgb(160, 60, 60, 70))) g.FillRectangle(b, mr.X + 7, mr.Y + 8 + i * mr.Height * 0.22f, mr.Width * (i == 1 ? 0.5f : 0.7f), 3); } },
+                new PicChoice.Option { Id = "d", Label = Lang.L("Something wrong? Ctrl + Alt + X"), Draw = (g, r) => { using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(r, Color.FromArgb(255, 40, 44, 60), Color.FromArgb(255, 20, 22, 30), 90f)) g.FillRectangle(lg, r); var f = Gfx.F("Segoe UI", r.Height * 0.16f, FontStyle.Bold); string[] keys = { "Ctrl", "Alt", "X" }; float kw = r.Width * 0.24f, x = r.X + (r.Width - 3 * kw - 2 * 6) / 2; foreach (var key in keys) { var kr = new RectangleF(x, r.Y + r.Height * 0.3f, kw, r.Height * 0.4f); Gfx.FillRound(g, Color.FromArgb(255, 70, 76, 100), kr, 6); using (var b = new SolidBrush(Color.White)) g.DrawString(key, f, b, kr, Gfx.Center); x += kw + 6; } } },
+            };
+            var pc = new PicChoice(P, k, card.Width - (int)(32 * k), tips, "", 2) { Cursor = Cursors.Default };
+            Block(pc);
+        }
+
+        void PageDock()
+        {
+            H1(Lang.L("Dock"), "Your apps, open windows, fences and widgets.");
+            var dock = app.Dock != null && !app.Dock.IsDisposed ? app.Dock : null;
+            Section(Lang.L("Dock"));
+            Row(Lang.L("Show the dock"), "Turn it off any time. Fences in the dock go back to the desktop", Toggle(S.DockOn, v => { S.DockOn = v; S.DockAsked = true; app.ApplyDock(); }));
+            HowTo();
+            Section(Lang.L("Spotlight"));
+            Row(Lang.L("Spotlight search"), string.IsNullOrEmpty(app.SpotlightKey) ? "Find apps, files, settings and more" : string.Format(Lang.L("Press {0} to find apps, files, settings and more"), app.SpotlightKey), Toggle(S.SpotlightOn, v => S.SpotlightOn = v));
+            Row(Lang.L("Open Spotlight now"), "", Button(Lang.L("Open"), false, delegate { app.ShowSpotlight(); }));
+            Section(Lang.L("Position on screen"));
+            Pics(new[] { "left", "bottom", "right" }, new[] { "Left", "Bottom", "Right" }, S.DockEdge, 3,
+                (id, g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, id, Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); },
+                id => { S.DockEdge = id; S.Save(); app.ApplySettings(); });
+            Section(Lang.L("When to show it"));
+            Pics(new[] { "always", "smart", "auto" }, new[] { "Always", "Smart: hides for windows", "Hidden until the edge" }, S.DockShow, 3,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    if (id != "auto") Sketch.Window(g, new RectangleF(r.X + r.Width * 0.12f, r.Y + r.Height * 0.1f, r.Width * 0.76f, id == "smart" ? r.Height * 0.86f : r.Height * 0.52f));
+                    if (id == "always") Sketch.Dock(g, r, "bottom", Sketch.Flat(5), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f);
+                    else Sketch.Dock(g, r, "bottom", Sketch.Flat(5), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 0.25f);
+                    if (id == "auto") Sketch.Arrow(g, new PointF(r.X + r.Width / 2, r.Y + r.Height * 0.35f), new PointF(r.X + r.Width / 2, r.Bottom - 6), Color.White);
+                },
+                id => { S.DockShow = id; S.Save(); app.ApplySettings(); Refresh(0); });
+            if (S.DockShow == "always") Row(Lang.L("Keep its space free"), "Maximized windows stop above the dock instead of going under it", Toggle(S.DockReserve, v => S.DockReserve = v));
+            Section(Lang.L("Windows taskbar"));
+            Pics(new[] { "autohide", "hide", "keep" }, new[] { "Auto-hide", "Hide", "Keep" }, S.DockTaskbar, 3,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    var tbr = new RectangleF(r.X, r.Bottom - r.Height * 0.14f, r.Width, r.Height * 0.14f);
+                    if (id == "keep") { using (var b = new SolidBrush(Color.FromArgb(230, 30, 32, 40))) g.FillRectangle(b, tbr); Sketch.Dock(g, new RectangleF(r.X, r.Y, r.Width, r.Height - tbr.Height), "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
+                    else { if (id == "autohide") using (var b = new SolidBrush(Color.FromArgb(70, 30, 32, 40))) g.FillRectangle(b, tbr.X, r.Bottom - 3, tbr.Width, 3); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
+                },
+                id => { S.DockTaskbar = id; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); });
+            Row(Lang.L("Ctrl + Alt + X always brings the taskbar back"), "", null);
+
+
+            Section(Lang.L("Top bar"));
+            Row(Lang.L("Top bar"), "A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); Refresh(0); }));
+            if (S.MenuBarOn)
+            {
+                var barLooks = new List<string>(); var barNames = new List<string>();
+                foreach (var o in MenuBar.Looks) { barLooks.Add(o[0]); barNames.Add(o[1]); }
+                Pics(barLooks.ToArray(), barNames.ToArray(), S.MenuBarLook, 5,
+                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, "off", id == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : "dark") : id); },
+                    id => { S.MenuBarLook = id; S.Save(); if (app.Bar != null) app.Bar.Refresh(); });
+                foreach (var o in MenuBar.Parts)
+                {
+                    string id = o[0];
+                    Row(Lang.L("Show:") + " " + Lang.L(o[1]), id == "tray" ? "The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it" : "",
+                        Toggle(MenuBar.Shows(S, id), v => { MenuBar.TogglePart(S, id, v); if (app.Bar != null) app.Bar.Refresh(); }));
+                }
+                if (S.MenuBarTrayHidden.Length > 0)
+                    Row(Lang.L("Hidden background apps"), S.MenuBarTrayHidden.Replace(",", ", "), Button(Lang.L("Show them again"), false, delegate { S.MenuBarTrayHidden = ""; S.Save(); TrayApps.Forget(); if (app.Bar != null) app.Bar.Refresh(); Refresh(0); }));
+                SliderRow(Lang.L("Height"), "{0} px", 22, 40, 2, S.MenuBarHeight, v => { S.MenuBarHeight = v; if (app.Bar != null) app.Bar.Refresh(); });
+                Row(Lang.L("Notch"), "The black island in the middle of the menu bar; click it for Task Manager", null);
+                Pics(new[] { "notch", "pill", "off" }, new[] { "Notch", "Pill", "Off" }, S.MenuBarIsland, 3,
+                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, id); },
+                    id => { S.MenuBarIsland = id; S.Save(); app.ApplySettings(); Refresh(0); });
+                if (S.MenuBarIsland != "off")
+                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" } })
+                    {
+                        string id = o[0];
+                        var have = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                        Row(Lang.L("In the notch:") + " " + Lang.L(o[1]), "", Toggle(have.Contains(id), v =>
+                        {
+                            var l = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                            l.Remove(id); if (v) l.Add(id);
+                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music" };
+                            l.Sort((a, b) => order.IndexOf(a).CompareTo(order.IndexOf(b)));
+                            S.MenuBarIslandShows = string.Join(",", l.ToArray());
+                        }));
+                    }
+            }
+            Section(Lang.L("Docks"));
+            var dk = app.Dock != null && !app.Dock.IsDisposed ? app.Dock : null;
+            if (dk != null)
+            {
+                FlatBtn envBtn = null;
+                envBtn = Button(S.DockEnv + "  \u25BE", false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var n in dk.Envs()) { string nn = n; m.Items.Add(new ToolStripMenuItem(n, null, delegate { dk.ShowEnv(nn); Refresh(0); }) { Checked = n == S.DockEnv }); }
+                    m.Items.Add(new ToolStripSeparator());
+                    m.Items.Add(Lang.L("New dock…"), null, delegate { dk.NewEnv(); Refresh(0); });
+                    m.Items.Add(Lang.L("Rename this dock…"), null, delegate { dk.RenameEnv(); Refresh(0); });
+                    if (dk.Envs().Count > 1) m.Items.Add(Lang.L("Delete this dock"), null, delegate { dk.DeleteEnv(); Refresh(0); });
+                    m.Show(envBtn, new Point(0, envBtn.Height));
+                });
+                Row(Lang.L("Docks for each moment"), "Work, Study, Games… each with its own apps. Scroll on the dock to switch", envBtn);
+                Row(Lang.L("Backup"), "Save your docks to a file, or load them on another PC", Button(Lang.L("Export…"), false, delegate { dk.Export(); }));
+                Row(Lang.L("Load a backup"), "", Button(Lang.L("Import…"), false, delegate { dk.Import(); Refresh(0); }));
+            }
+
+            Section(Lang.L("Look"));
+            var lookIds = new List<string>(); var lookNames = new List<string>();
+            foreach (var l in DockWindow.Looks) { lookIds.Add(l[0]); lookNames.Add(l[1]); }
+            Pics(lookIds.ToArray(), lookNames.ToArray(), S.DockLook, 4,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    Color bar = id == "dark" ? Color.FromArgb(220, 24, 26, 34) : id == "light" ? Color.FromArgb(230, 248, 248, 250) : id == "clear" ? Color.FromArgb(50, 255, 255, 255) : id == "midnight" ? Color.FromArgb(200, 14, 24, 56) : id == "aurora" ? Color.FromArgb(200, 140, 80, 220) : id == "glass" ? Color.FromArgb(120, 255, 255, 255) : (P.Dark ? Color.FromArgb(170, 24, 26, 34) : Color.FromArgb(170, 248, 248, 250));
+                    Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, bar, Color.FromArgb(160, 255, 255, 255), 1f);
+                },
+                id => { S.DockLook = id; S.Save(); app.ApplySettings(); Refresh(0); });
+            SliderRow(Lang.L("Glass tint"), "{0}%  \u00B7  lower is clearer", 0, 100, 5, S.DockOpacity, v => S.DockOpacity = v);
+            SliderRow(Lang.L("Corners"), "{0} px", 0, 40, 2, S.DockRadius, v => S.DockRadius = v);
+            SliderRow(Lang.L("Dock size"), "{0} px", 32, 96, 4, S.DockIcon, v => S.DockIcon = v);
+            SliderRow(Lang.L("Apps"), "{0}%  \u00B7  " + Lang.L("of the dock size"), 40, 100, 5, S.DockAppSize, v => S.DockAppSize = v);
+            SliderRow(Lang.L("Start button"), "{0}%", 40, 100, 5, S.DockStartSize, v => S.DockStartSize = v);
+            SliderRow(Lang.L("Widgets"), "{0}%", 40, 100, 5, S.DockWidgetSize, v => S.DockWidgetSize = v);
+            Row(Lang.L("Hover effect"), "Magnify: icons grow near the mouse", null);
+            Pics(new[] { "magnify", "grow", "bounce", "none" }, new[] { "Magnify", "Grow", "Bounce", "None" }, S.DockEffect, 4,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    float[] sc = id == "magnify" ? new[] { 1f, 1.3f, 1.7f, 1.3f, 1f } : id == "grow" ? new[] { 1f, 1f, 1.7f, 1f, 1f } : Sketch.Flat(5);
+                    float[] up = id == "bounce" ? new[] { 0f, 0f, 0.8f, 0f, 0f } : null;
+                    Sketch.Dock(g, r, "bottom", sc, up, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f);
+                },
+                id => { S.DockEffect = id; S.Save(); app.ApplySettings(); });
+            SliderRow(Lang.L("Magnification"), "{0}%", 100, 250, 10, S.DockMag, v => S.DockMag = v);
+            Row(Lang.L("Mac-style icons"), "Every app icon on the same rounded tile", Toggle(S.DockTiles, v => S.DockTiles = v));
+            Row(Lang.L("Icon colors"), "Like macOS: dark icons, clear glass icons, or every icon in one color", null);
+            var styleIds = new List<string>(); var styleNames = new List<string>();
+            foreach (var o in IconLook.Styles) { styleIds.Add(o[0]); styleNames.Add(o[1]); }
+            Pics(styleIds.ToArray(), styleNames.ToArray(), S.DockIconStyle, 4,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    using (var bmp = new Bitmap(Math.Max(1, (int)r.Width), Math.Max(1, (int)r.Height), System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                    {
+                        using (var bg = Graphics.FromImage(bmp)) { Gfx.Setup(bg); SampleIcons(bg, new RectangleF(0, 0, r.Width, r.Height)); }
+                        IconLook.Apply(bmp, id, IconLook.Parse(S.DockIconTint), true);
+                        g.DrawImage(bmp, r.X, r.Y, r.Width, r.Height);
+                    }
+                },
+                id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle(id, null); else { S.DockIconStyle = id; S.Save(); } Refresh(0); });
+            if (S.DockIconStyle == "tinted")
+            {
+                var tintIds = new List<string>(); var tintNames = new List<string>();
+                foreach (var c in IconLook.Tints) { tintIds.Add(c[0]); tintNames.Add(c[1]); }
+                string cur = S.DockIconTint.ToUpperInvariant();
+                Pics(tintIds.ToArray(), tintNames.ToArray(), tintIds.Contains(cur) ? cur : "", 8,
+                    (id, g, r) => { using (var b = new SolidBrush(IconLook.Parse(id))) g.FillRectangle(b, r); },
+                    id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle("tinted", id); else { S.DockIconTint = id; S.Save(); } Refresh(0); });
+                Row(Lang.L("Your own color"), S.DockIconTint, Button(Lang.L("Pick a color…"), false, delegate
+                {
+                    using (var d = new ColorDialog { Color = IconLook.Parse(S.DockIconTint), FullOpen = true })
+                        if (d.ShowDialog() == DialogResult.OK) { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle("tinted", IconLook.Hex(d.Color)); else { S.DockIconTint = IconLook.Hex(d.Color); S.Save(); } Refresh(0); }
+                }));
+            }
+            Row(Lang.L("Light mode when the PC is busy"), string.Format(Lang.L("When the CPU is at {0}% or more and memory at {1}% or more for a few seconds"), S.DockLiteCpu, S.DockLiteRam), Toggle(S.DockLiteBusy, v => S.DockLiteBusy = v));
+            if (S.DockLiteBusy)
+            {
+                SliderRow(Lang.L("Busy: CPU"), "{0}%", 10, 90, 5, S.DockLiteCpu, v => S.DockLiteCpu = v);
+                SliderRow(Lang.L("Busy: memory"), "{0}%", 20, 95, 5, S.DockLiteRam, v => S.DockLiteRam = v);
+            }
+            Row(Lang.L("Liquid glass bulge"), "The glass swells like a lens under the icon you point at", Toggle(S.DockBulge, v => S.DockBulge = v));
+            Row(Lang.L("Good to know"), "Keys and tricks for the dock, the top bar and Spotlight", Button(Lang.L("Open"), false, delegate { GoodToKnowForm.Show(app); }));
+            Row(Lang.L("Light mode for games and full screen"), "When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen", Toggle(S.DockLiteGames, v => S.DockLiteGames = v));
+            Row(Lang.L("Real blur"), "Windows blurs everything behind the dock, apps too (Windows 10 and 11)", Toggle(S.DockRealBlur, v => S.DockRealBlur = v));
+            if (app.Dock != null && !app.Dock.IsDisposed)
+            {
+                var dk2 = app.Dock; string curName = "";
+                foreach (var p in dk2.Packs()) if (p[0] == S.DockIconPack) curName = p[1];
+                FlatBtn packBtn = null;
+                packBtn = Button(curName + "  \u25BE", false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var p in dk2.Packs()) { string id = p[0]; m.Items.Add(new ToolStripMenuItem(p[1], null, delegate { dk2.SetPack(id); Refresh(0); }) { Checked = S.DockIconPack == id }); }
+                    m.Show(packBtn, new Point(0, packBtn.Height));
+                });
+                Row(Lang.L("Icon pack in use"), "Each folder in GlassDesk's icons folder is a pack (put your own there too)", packBtn);
+            }
+            Row(Lang.L("Icon pack"), string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("A folder of PNG icons named like your apps (chrome.png, spotify.png…)") : S.DockIconFolder, Button(string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("Choose…") : Lang.L("Change…"), false, delegate
+            {
+                using (var d = new FolderBrowserDialog { Description = Lang.L("A folder of PNG icons named like your apps") })
+                    if (d.ShowDialog() == DialogResult.OK) { S.DockIconFolder = d.SelectedPath; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }
+            }));
+            if (!string.IsNullOrEmpty(S.DockIconFolder)) Row(Lang.L("Stop using the icon pack"), "", Button(Lang.L("Remove"), false, delegate { S.DockIconFolder = ""; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }));
+            Row(Lang.L("Glass edge"), "A faint line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
+            Row(Lang.L("Shine"), "Light falling on the glass from above", Toggle(S.DockShine, v => S.DockShine = v));
+
+            Section(Lang.L("Apps and windows"));
+            Row(Lang.L("Show open apps"), "Apps that are open but not in the dock appear after yours", Toggle(S.DockRunning, v => S.DockRunning = v));
+            Row(Lang.L("Live window previews"), "Point at an open app to see its windows; click one to switch, Esc to close", Toggle(S.DockPreviews, v => S.DockPreviews = v));
+            Row(Lang.L("Names"), "Show an app's name when you point at it", Toggle(S.DockLabels, v => S.DockLabels = v));
+            Row(Lang.L("Dots under open apps"), "One dot per window; a colored bar for the app in front", Toggle(S.DockDots, v => S.DockDots = v));
+            Row(Lang.L("Lock the dock"), "Stop icons from being moved or removed by accident", Toggle(S.DockLocked, v => S.DockLocked = v));
+
+            Section(Lang.L("What's in the dock"));
+            if (dock == null) Row(Lang.L("Turn the dock on to choose what's in it"), "", null);
+            else
+            {
+                Row(Lang.L("Taskbar apps"), "Put the apps pinned to your Windows taskbar in the dock", Button(Lang.L("Add them"), false, delegate { dock.ImportTaskbarPins(); Refresh(0); }));
+                Row(Lang.L("Apps"), "Or drag a program or shortcut from File Explorer onto the dock", Button(Lang.L("Add an app\u2026"), false, delegate { dock.AddAppDialog(); Refresh(0); }));
+                Row(Lang.L("Folders"), "Click a folder in the dock to see its newest files", Button(Lang.L("Add a folder\u2026"), false, delegate { dock.AddFolderDialog(); Refresh(0); }));
+                int nf = S.DockFences.Count;
+                FlatBtn fenceBtn = null;
+                fenceBtn = Button(Lang.L("Add a fence\u2026"), false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var f in app.AllFences()) { if (dock.HasFence(f.Id)) continue; var ff = f; m.Items.Add(f.Caption, null, delegate { dock.AddFence(ff.Id, null); Refresh(0); }); }
+                    if (m.Items.Count == 0) m.Items.Add(new ToolStripMenuItem(Lang.L("Every fence is in the dock")) { Enabled = false });
+                    m.Show(fenceBtn, new Point(0, fenceBtn.Height));
+                });
+                Row(Lang.L("Fences"), (nf == 0 ? Lang.L("None yet") : nf == 1 ? Lang.L("1 fence in the dock") : string.Format(Lang.L("{0} fences in the dock"), nf)) + "  \u00B7  " + Lang.L("or drag a fence by its title onto the dock"), fenceBtn);
+                foreach (var w in DockItem.Widgets)
+                {
+                    string id = w[0];
+                    bool has = dock.Items.Exists(x => x.Kind == DockKind.Widget && x.Path == id);
+                    Row(Lang.L(w[1]), Lang.L("Widget in the dock"), Toggle(has, v => { if (v) dock.AddWidget(id, null); else { var it = dock.Items.Find(x => x.Kind == DockKind.Widget && x.Path == id); if (it != null) dock.RemoveItem(it, false); } }));
+                }
+                Row(Lang.L("Start over"), "Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin", Button(Lang.L("Reset dock"), false, delegate
+                {
+                    if (MessageBox.Show(Lang.L("Reset the dock to how it started? Fences in the dock go back to the desktop."), "GlassDesk", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) { dock.ResetItems(); Refresh(0); }
+                }));
+            }
+
+            Section(Lang.L("If something goes wrong"));
+            Row(Lang.L("Rescue key: Ctrl + Alt + X"), "Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen", Button(Lang.L("Rescue now"), false, delegate { app.Rescue(); Refresh(0); }));
         }
 
         void PagePerformance()

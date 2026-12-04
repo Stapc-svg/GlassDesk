@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("2.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
 
 namespace GlassDesk
 {
@@ -25,6 +25,7 @@ namespace GlassDesk
             if (args.Length >= 2 && args[0] == "--preview") return Preview(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-forms") return PreviewForms(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-settings") return PreviewSettings(args[1], args.Length > 2 && args[2] == "light");
+            if (args.Length >= 2 && args[0] == "--preview-dock") return PreviewDock(args[1], args.Length > 2 && args[2] == "light");
 
             bool first;
             string user = Environment.UserName.Replace("\\", "_");
@@ -44,6 +45,7 @@ namespace GlassDesk
                 AppDomain.CurrentDomain.UnhandledException += (s, e) =>
                 {
                     Log(e.ExceptionObject as Exception);
+                    App.RestoreTaskbar();   // never leave the Windows taskbar hidden
                     ShowCrash(e.ExceptionObject as Exception);
                 };
 
@@ -52,6 +54,7 @@ namespace GlassDesk
                 catch (Exception ex)
                 {
                     Log(ex);
+                    App.RestoreTaskbar();
                     ShowCrash(ex);
                     return 1;
                 }
@@ -65,6 +68,7 @@ namespace GlassDesk
                     try { invoker.BeginInvoke(new Action(delegate { app.Exit(); })); } catch { }
                 }, null, Timeout.Infinite, true);
                 Application.Run(app);
+                App.RestoreTaskbar();
                 GC.KeepAlive(mutex);
             }
             return 0;
@@ -169,18 +173,112 @@ namespace GlassDesk
             return 0;
         }
 
+        /// <summary>Pictures of the dock for the guide: GLASSDESK_PREVIEW_DOCK=look,edge,hoverIndex,extra</summary>
+        static int PreviewDock(string dir, bool light)
+        {
+            Directory.CreateDirectory(dir);
+            var app = new App(true);
+            app.StartPreview(!light);
+            string[] o = (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_DOCK") ?? "auto,bottom,4,").Split(',');
+            var S = app.Settings;
+            S.DockLook = o[0]; S.DockEdge = o[1];
+            if (o.Length > 4 && o[4].Length > 0) S.DockEffect = o[4];
+            if (o.Length > 5 && o[5].Length > 0) { S.DockIconStyle = o[5]; if (o.Length > 6) S.DockIconTint = o[6]; }
+            var dock = new DockWindow(app);
+            string extra = o.Length > 3 ? o[3] : "";
+            if (extra.Contains("fence")) dock.Items.Insert(dock.Items.Count - 2, new DockItem { Kind = DockKind.Fence, Path = "cust.demo", Name = "School" });
+            if (extra.Contains("widgets"))
+            {
+                dock.Items.RemoveAll(x => x.Kind == DockKind.Widget);
+                int at = dock.Items.FindIndex(x => x.Kind == DockKind.Folder);
+                foreach (var w in new[] { "clock", "date", "weather", "system", "network", "battery", "timer", "media" }) dock.Items.Insert(at++, new DockItem { Kind = DockKind.Widget, Path = w, Name = w });
+            }
+            if (extra.Contains("group"))
+            {
+                var a = dock.Items.Find(x => x.Name == "Games"); var b = dock.Items.Find(x => x.Name == "Chat");
+                if (a != null && b != null) { int i = dock.Items.IndexOf(a); dock.Items.Remove(a); dock.Items.Remove(b); dock.Items.Insert(i, new DockItem { Kind = DockKind.Group, Name = "Play", Members = new List<DockItem> { a, b, new DockItem { Kind = DockKind.App, Path = "Music.lnk", Name = "Music" } } }); }
+            }
+            if (extra.Contains("lite")) dock.Lite = true;
+            { string bl = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BARLOOK"); if (!string.IsNullOrEmpty(bl)) S.MenuBarLook = bl; }
+            { string il = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_ISLAND"); if (!string.IsNullOrEmpty(il)) S.MenuBarIsland = il; }
+            if (extra.Contains("sizes")) { S.DockStartSize = 70; S.DockWidgetSize = 75; S.DockAppSize = 100; dock.Relayout(); }
+            float hoverF = -1; float.TryParse(o.Length > 2 ? o[2] : "-1", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out hoverF);
+            int hover = hoverF < 0 ? -1 : (int)Math.Floor(hoverF);
+            dock.Sample(-1);
+            int mainAt = -1;
+            if (hover >= 0 && hover < dock.Shown.Count)
+            {
+                // a position between two icons (for smooth pictures of the mouse gliding along the dock)
+                Func<int, float> center = i => { var b = dock.Shown[Math.Min(dock.Shown.Count - 1, i)].Box; return o[1] == "bottom" ? b.X + b.Width / 2 : b.Y + b.Height / 2; };
+                float fr = hoverF - hover;
+                mainAt = (int)(center(hover) + (center(hover + 1) - center(hover)) * fr);
+            }
+            dock.Sample(mainAt);
+            using (var bmp = dock.RenderBitmap()) bmp.Save(Path.Combine(dir, "dock.png"), ImageFormat.Png);
+            var sb = new StringBuilder();
+            sb.AppendLine("dock " + dock.Left + " " + dock.Top + " " + dock.Width + " " + dock.Height);
+            if (extra.Contains("preview") && hover >= 0)
+            {
+                var it = dock.Shown[hover];
+                var pf = new DockPreviewForm(app, dock, it);
+                pf.Place(new System.Drawing.Rectangle((int)(dock.Left + it.Box.X), (int)(dock.Top + it.Box.Y), (int)it.Box.Width, (int)it.Box.Height), o[1]);
+                using (var b = pf.Render()) b.Save(Path.Combine(dir, "popup.png"), ImageFormat.Png);
+                sb.AppendLine("popup " + pf.Left + " " + pf.Top + " " + pf.Width + " " + pf.Height);
+            }
+            if (extra.Contains("stack"))
+            {
+                string wantW = extra.Contains("stackweather") ? "weather" : extra.Contains("stackmedia") ? "media" : extra.Contains("stackclock") ? "clock" : extra.Contains("stacksystem") ? "system" : null;
+                var it = wantW != null ? dock.Shown.Find(x => x.Kind == DockKind.Widget && x.Path == wantW) : dock.Shown.Find(x => x.Kind == (extra.Contains("stackgroup") ? DockKind.Group : extra.Contains("stackfolder") ? DockKind.Folder : DockKind.Fence));
+                if (it != null)
+                {
+                    var sf = new DockStackForm(app, dock, it);
+                    sf.Place(new System.Drawing.Rectangle((int)(dock.Left + it.Box.X), (int)(dock.Top + it.Box.Y), (int)it.Box.Width, (int)it.Box.Height), o[1]);
+                    using (var b = sf.Render()) b.Save(Path.Combine(dir, "popup.png"), ImageFormat.Png);
+                    sb.AppendLine("popup " + sf.Left + " " + sf.Top + " " + sf.Width + " " + sf.Height);
+                }
+            }
+            if (extra.Contains("ask"))
+            {
+                var af = new DockAskForm(app, delegate { });
+                using (var b = af.Render()) b.Save(Path.Combine(dir, "popup.png"), ImageFormat.Png);
+                sb.AppendLine("popup " + af.Left + " " + af.Top + " " + af.Width + " " + af.Height);
+            }
+            if (extra.Contains("good"))
+            {
+                var gf = new GoodToKnowForm(app); gf.Location = new System.Drawing.Point((1920 - gf.Width) / 2, 120); gf.CreateControl();
+                using (var b = gf.Render()) b.Save(Path.Combine(dir, "good.png"), ImageFormat.Png);
+                sb.AppendLine("good " + gf.Left + " " + gf.Top + " " + gf.Width + " " + gf.Height);
+            }
+            if (extra.Contains("spot"))
+            {
+                app.Dock = dock; var sp = new SpotlightForm(app); sp.CreateControl();
+                sp.Open(); sp.SampleQuery(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY") ?? "s", "");
+                using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot.png"), ImageFormat.Png);
+                sb.AppendLine("spot " + sp.Left + " " + sp.Top + " " + sp.Width + " " + sp.Height);
+            }
+            if (extra.Contains("bar"))
+            {
+                var mb = new MenuBar(app); mb.CreateControl(); mb.Bounds = new System.Drawing.Rectangle(0, 0, 1920, (int)(30 * app.DpiScale));
+                using (var b = mb.Render()) b.Save(Path.Combine(dir, "bar.png"), ImageFormat.Png);
+                sb.AppendLine("bar 0 0 1920 " + mb.Height);
+            }
+            File.WriteAllText(Path.Combine(dir, "layout.txt"), sb.ToString());
+            return 0;
+        }
+
         static int PreviewSettings(string dir, bool light)
         {
             Directory.CreateDirectory(dir);
             Application.EnableVisualStyles();
             var app = new App(true);
             app.StartPreview(!light);
+            app.Dock = new DockWindow(app);
             var f = new SettingsForm(app, 0);
             f.StartPosition = FormStartPosition.Manual; f.Location = new System.Drawing.Point(0, 0);
             f.Show();
             string tall = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_HEIGHT");
             if (tall != null) f.Height = int.Parse(tall);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 7; i++)
             {
                 f.ShowPage(i);
                 var until = DateTime.Now.AddMilliseconds(700);
