@@ -53,7 +53,7 @@ namespace GlassDesk
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
             Text = "GlassDesk Dock";
             AllowDrop = true; TopMost = true;
-            DockItem.IconFolder = app.Settings.DockIconFolder ?? "";
+            DockItem.IconFolder = PackFolder();
             LoadItems();
             tick = new Timer { Interval = 100 };
             tick.Tick += delegate { Tick(); };
@@ -135,6 +135,9 @@ namespace GlassDesk
             float k = app.DpiScale;
             screen = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.Bounds;
             Rectangle wa = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.WorkingArea;
+            // the taskbar is hidden for the dock: sit on the real bottom of the screen, even if Windows
+            // hasn't given that space back yet
+            if (!app.Preview && S.DockTaskbar != "keep") { var sb = Screen.PrimaryScreen.Bounds; wa = Rectangle.FromLTRB(sb.Left, wa.Top, sb.Right, sb.Bottom); }
             I = Math.Max(24, Math.Min(96, S.DockIcon)) * k;
             pad = I * 0.16f; gap = I * 0.18f; margin = 8 * k;
             BuildShown();
@@ -226,6 +229,7 @@ namespace GlassDesk
             if (now - fsAt > 1000) { fsAt = now; app.KeepTaskbarHidden(); bool fs = Native.FullScreenAppRunning() && !over; if (fs != fullscreenHidden) { fullscreenHidden = fs; Kick(); } }
             UpdateHideTarget(c);
             KeepTaskbarAway(c);
+            if (Live) { UpdateLiquid(false); if (!animating && needDraw) { needDraw = false; Draw(); } }
             if (over != wasOver) Kick();
             if (over) UpdateHover();
             else if (hoverItem != null && !PopupHasMouse(c)) { hoverItem = null; Kick(); }
@@ -388,7 +392,7 @@ namespace GlassDesk
         }
 
         // ================================================================ drawing
-        Bitmap buffer;
+        Bitmap buffer; readonly LayeredCanvas canvas = new LayeredCanvas();
         float barStart, barEnd;
 
         void Draw()
@@ -397,9 +401,9 @@ namespace GlassDesk
             if (!Visible && !app.Preview) return;
             try
             {
-                if (buffer == null || buffer.Width != Width || buffer.Height != Height) { if (buffer != null) buffer.Dispose(); buffer = new Bitmap(Width, Height, PixelFormat.Format32bppArgb); }
-                using (var g = Graphics.FromImage(buffer)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
-                Push(buffer);
+                var bmp = canvas.Ensure(Width, Height);
+                using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
+                canvas.Push(Handle, Left, Top, alpha);
             }
             catch (Exception ex) { Program.Log(ex); }
         }
@@ -522,7 +526,7 @@ namespace GlassDesk
         bool RealBlur { get { return S.DockRealBlur && !S.LowPower && Native.IsWindows && !app.Preview && Native.WinBuild >= 10240 && S.DockLook != "dark" && S.DockLook != "light"; } }
         void PlaceGlass(RectangleF bar, float rad)
         {
-            bool want = RealBlur && Visible && hideT < 0.04f && !fullscreenHidden && alpha > 0 && bar.Width > 8;
+            bool want = RealBlur && !Live && Visible && hideT < 0.04f && !fullscreenHidden && alpha > 0 && bar.Width > 8;
             if (!want) { if (glass != null && glass.Visible) glass.Hide(); return; }
             if (glass == null || glass.IsDisposed) glass = new DockGlass();
             // moving a blurred window every frame is expensive for Windows: while icons animate, follow
@@ -533,9 +537,56 @@ namespace GlassDesk
             glass.Put(r, (int)Math.Round(rad), Handle);
         }
 
+        // ---- live liquid glass (2.5) ----
+        readonly LiquidSurface liquid = new LiquidSurface();
+        int liquidAt; Rectangle liquidFor;
+        bool Live { get { return S.DockRealBlur && S.DockLook != "dark" && S.DockLook != "light" && (Native.IsWindows || app.Preview); } }
+
+        /// <summary>Copies what's behind the bar (at its resting size) and turns it into glass.</summary>
+        void UpdateLiquid(bool force)
+        {
+            if (!Live || (!Visible && !app.Preview) || hideT > 0.05f || fullscreenHidden) return;
+            int now = Environment.TickCount;
+            if (!force && now - liquidAt < (S.LowPower ? 1500 : 120)) return;
+            liquidAt = now;
+            Rectangle bar = BarScreenRect(0);
+            if (bar.Width < 8 || bar.Height < 8) return;
+            int m = (int)(BarThick * 0.6f);
+            var src = Rectangle.Inflate(bar, m, m);
+            try
+            {
+                Bitmap back;
+                if (app.Preview)
+                {
+                    back = new Bitmap(src.Width, src.Height);
+                    using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(screen, -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel);
+                }
+                else back = LiquidSurface.Capture(src);
+                bool changed; using (back) changed = liquid.Update(back, m, bar.Width, bar.Height, BarRadius(bar.Height, bar.Width), S.DockLook == "clear" ? 1f : S.DockLook == "glass" ? 0.15f : 0.55f);
+                liquidFor = bar;
+                if (changed && !rendering) needDraw = true;
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+        float BarRadius(float h, float w) { return Math.Min(h / 2f, Math.Min(w / 2f, S.DockRadius * app.DpiScale)); }
+
         void DrawBar(Graphics g, RectangleF r)
         {
             if (r.Width < 4 || r.Height < 4) return;
+            if (Live && liquid.Image != null)
+            {
+                float lr = BarRadius(r.Height, r.Width);
+                LiquidSurface.Shadow(g, r, lr, app.DpiScale);
+                using (var clip = Gfx.Round(r, lr)) { var stl = g.Save(); g.SetClip(clip, CombineMode.Intersect); liquid.Draw(g, r, lr); g.Restore(stl); }
+                // a light fill keeps icons readable on busy backgrounds (Apple: regular glass)
+                int fa = (int)(Math.Max(0, Math.Min(100, S.DockOpacity)) * (S.DockLook == "clear" ? 0.6f : 1.2f));
+                bool darkL = DarkBar;
+                using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(Math.Min(200, fa), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillPath(b, p);
+                if (S.DockLook == "aurora") using (var p = Gfx.Round(r, lr)) using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(70, T.Accent), Color.FromArgb(70, 20, 184, 166))) g.FillPath(lg, p);
+                if (S.DockLook == "midnight") using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(90, 14, 24, 56))) g.FillPath(b, p);
+                if (S.DockBorder || S.DockShine) LiquidSurface.Rim(g, r, lr, darkL, app.DpiScale);
+                return;
+            }
             bool real = RealBlur && glass != null && glass.Visible;
             float rad = Math.Min(r.Height / 2f, Math.Min(r.Width / 2f, S.DockRadius * app.DpiScale));
             bool dark = DarkBar;
@@ -652,7 +703,7 @@ namespace GlassDesk
 
         void DrawItem(Graphics g, DockItem it, RectangleF r, float fade)
         {
-            bool cachedTile = S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running) && it.Icon != null;
+            bool cachedTile = S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running) && it.Icon != null && !it.PackIcon;
             if (S.DockShine && r.Width > 8 && !cachedTile)
             {
                 var sh = new RectangleF(r.X + r.Width * 0.08f, r.Bottom - r.Height * 0.1f, r.Width * 0.84f, r.Height * 0.18f);
@@ -662,7 +713,7 @@ namespace GlassDesk
             if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
             switch (it.Kind)
             {
-                case DockKind.Start: DockTiles.Start(g, r, T.Accent); break;
+                case DockKind.Start: if (it.Icon != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(it.Icon, r); } else DockTiles.Start(g, r, T.Accent); break;
                 case DockKind.Group: DockTiles.Group(g, r, it, DarkBar); break;
                 case DockKind.Fence: DockTiles.Fence(g, r, app.FenceById(it.Path), T.Accent, DarkBar); break;
                 case DockKind.Widget: DockTiles.Widget(g, r, app, it, DarkBar); break;
@@ -1329,10 +1380,17 @@ namespace GlassDesk
         /// <summary>The icon pack folder changed: every icon is looked up again.</summary>
         public void ReloadIcons()
         {
-            DockItem.IconFolder = S.DockIconFolder ?? "";
+            DockItem.IconFolder = PackFolder();
             foreach (var it in Items) { it.ResetIcon(); if (it.Members != null) foreach (var mm in it.Members) mm.ResetIcon(); }
             foreach (var it in running) it.ResetIcon();
             Kick();
+        }
+
+        /// <summary>The icon pack: the folder you chose, or "icons" inside GlassDesk's own folder.</summary>
+        string PackFolder()
+        {
+            if (!string.IsNullOrEmpty(S.DockIconFolder)) return S.DockIconFolder;
+            try { string d = Path.Combine(Settings.Folder, "icons"); return Directory.Exists(d) ? d : ""; } catch { return ""; }
         }
 
         void DockMenu(ContextMenuStrip m)
@@ -1428,6 +1486,7 @@ namespace GlassDesk
             ClosePopups();
             if (taskbarAway) { taskbarAway = false; DockNative.ShowTaskbar(true); }
             if (glass != null) { glass.Close(); glass = null; }
+            liquid.Dispose(); canvas.Dispose();
             if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
             Hide();
         }
@@ -1455,6 +1514,7 @@ namespace GlassDesk
             }
             CreateHandle();
             Relayout();
+            UpdateLiquid(true);
             if (hoverX >= 0)
             {
                 over = true;

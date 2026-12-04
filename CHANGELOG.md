@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0
+
+- **Live liquid glass.** The dock, the menu bar and Spotlight are now real liquid glass: they show what is behind them right now (apps too), blurred, with richer colors (about 1.4x, Apple's recipe), and bent near the rounded edge like a thick lens, with a faint rainbow and a bright hairline rim. It updates a few times a second and only redraws when something behind changed.
+- **Smoother dock.** It draws straight into the window's memory (no extra copy per frame), so magnification and sliding are smoother and lighter.
+- **Turning the dock on:** first the Windows taskbar goes away, then the dock appears at the very bottom of the screen. "Hide" is now the default for the taskbar.
+- **Spotlight (Win + Space):** a glass search pill with four round buttons (Apps, Files, Actions, Clipboard). Find apps, desktop and recent files, Windows settings and GlassDesk commands, do quick math, or search the web. If Windows keeps Win + Space for itself, Spotlight uses Ctrl + Shift + Space (Settings › Dock shows which). Also in the menu bar (magnifier) and the tray menu.
+- **Icon packs work with Windows apps:** pictures named like Mac apps are matched to their Windows counterparts (Finder → File Explorer, Launchpad → Start, Terminal, Activity Monitor → Task Manager, App Store → Microsoft Store, Mail → Outlook, Safari → your browser…). A folder named "icons" in GlassDesk's settings folder is used automatically, and those icons are shown as they are, without an extra tile.
+
 ## 2.4.3
 
 - **Settings › Dock is easier to understand:** every choice now shows a small picture of what it does: where the dock goes, when it shows, the Windows taskbar, the 7 looks, the hover effects and the notch. A "How to use the dock" strip at the top shows the 4 things to know.

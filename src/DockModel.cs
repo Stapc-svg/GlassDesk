@@ -15,6 +15,7 @@ namespace GlassDesk
         public string Path = "";        // app: program or shortcut; folder: the folder; fence: fence id; widget: widget id
         public string Name = "";
         public string CustomIcon = "";  // a picture you chose for it (PNG, ICO, JPG)
+        public bool PackIcon;           // its icon came from the icon pack (drawn as it is, no tile)
         public static string IconFolder = "";   // an icon pack: pictures named like the apps
         public List<DockItem> Members;  // a group's apps
 
@@ -60,7 +61,8 @@ namespace GlassDesk
                 iconTried = true;
                 try
                 {
-                    icon = LoadPicture(CustomIcon) ?? FromPack();
+                    icon = LoadPicture(CustomIcon);
+                    if (icon == null) { icon = FromPack(); PackIcon = icon != null; }
                     if (icon != null) return icon;
                     if (Kind == DockKind.Trash) icon = Native.GetStockIcon(Native.RecycleBinFull() ? 32u : 31u);
                     else if ((Kind == DockKind.App || Kind == DockKind.Running || Kind == DockKind.Folder) && Path.Length > 0 && !Path.Contains("://") && !Path.EndsWith(":"))
@@ -105,6 +107,15 @@ namespace GlassDesk
             if (Kind == DockKind.Trash) { want.Add("trash"); want.Add("recyclebin"); }
             if (Kind == DockKind.Start) { want.Add("start"); want.Add("launchpad"); }
             if (Kind == DockKind.Folder) want.Add("folder");
+            // Windows apps and the Mac-style picture that stands for them in most icon packs
+            var extra = new List<string>();
+            foreach (string w0 in want)
+            {
+                string a;
+                if (Aliases.TryGetValue(w0, out a)) extra.AddRange(a.Split(','));
+                foreach (var kv in Aliases) if (kv.Key.Length >= 6 && w0.Contains(kv.Key)) extra.AddRange(kv.Value.Split(','));
+            }
+            want.AddRange(extra);
             try
             {
                 foreach (string f in Directory.GetFiles(IconFolder))
@@ -118,6 +129,28 @@ namespace GlassDesk
             catch { }
             return null;
         }
+        static readonly string PowerTail = "l";
+        static readonly Dictionary<string, string> Aliases = new Dictionary<string, string>
+        {
+            { "explorer", "finder" }, { "fileexplorer", "finder" }, { "start", "launchpad" },
+            { "settings", "systempreferences,systemsettings" }, { "systemsettings", "systempreferences" }, { "controlpanel", "systempreferences" }, { "control", "systempreferences" },
+            { "windowsterminal", "terminal" }, { "terminal", "terminal" }, { "wt", "terminal" }, { "cmd", "terminal" }, { "commandprompt", "terminal" }, { string.Concat("power", "shel" + PowerTail), "terminal" },
+            { "taskmgr", "activitymonitor" }, { "taskmanager", "activitymonitor" }, { "calc", "calculator" }, { "calculatorapp", "calculator" },
+            { "outlook", "mail" }, { "olk", "mail" }, { "hxoutlook", "mail" }, { "thunderbird", "mail" },
+            { "microsoftstore", "appstore" }, { "winstore", "appstore" }, { "store", "appstore" },
+            { "photos", "photos" }, { "microsoftphotos", "photos" }, { "spotify", "spotify" },
+            { "mediaplayer", "music,quicktime" }, { "zunemusic", "music" }, { "itunes", "music" }, { "vlc", "quicktime" }, { "movies", "tv" }, { "zunevideo", "tv" },
+            { "notepad", "textedit" }, { "wordpad", "textedit" }, { "snippingtool", "screenshot" }, { "screensketch", "screenshot" }, { "stickynotes", "stickies" },
+            { "whatsapp", "messages" }, { "telegram", "messages" }, { "discord", "messages" }, { "teams", "facetime" }, { "zoom", "facetime" }, { "skype", "facetime" },
+            { "msedge", "safari" }, { "microsoftedge", "safari" }, { "chrome", "safari" }, { "googlechrome", "safari" }, { "firefox", "safari" }, { "brave", "safari" }, { "opera", "safari" },
+            { "copilot", "siri" }, { "cortana", "siri" }, { "calendar", "calendar" }, { "voicerecorder", "voicememos" }, { "soundrecorder", "voicememos" }, { "camera", "photobooth" },
+            { "maps", "maps" }, { "news", "news" }, { "people", "contacts" }, { "contacts", "contacts" }, { "fonts", "fontbook" }, { "diskmanagement", "diskutility" },
+            { "windowsbackup", "timemachine" }, { "msinfo32", "systeminfo" }, { "systeminformation", "systeminfo" }, { "magnifier", "voiceover" }, { "narrator", "voiceover" },
+            { "chess", "chess" }, { "notes", "notes" }, { "onenote", "notes" }, { "todo", "reminders" }, { "reminders", "reminders" }, { "books", "books" }, { "kindle", "books" },
+            { "podcasts", "podcasts" }, { "stocks", "stocks" }, { "home", "home" }, { "dictionary", "dictionary" }, { "preview", "preview" }, { "acrobat", "preview" }, { "pdf", "preview" },
+            { "downloads", "desktop" }, { "taskview", "missioncontrol" },
+        };
+
         public void ResetIcon() { if (icon != null) icon.Dispose(); icon = null; iconTried = false; }
         public void SetIcon(Bitmap b) { icon = b; iconTried = true; }
 

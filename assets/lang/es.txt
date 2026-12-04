@@ -730,3 +730,24 @@ Right-click for options	Clic derecho para opciones
 Smart: hides for windows	Inteligente: se oculta ante ventanas
 Hidden until the edge	Oculto hasta el borde
 Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X siempre recupera la barra de tareas
+Spotlight	Spotlight
+Spotlight search	Búsqueda Spotlight
+Spotlight Search	Búsqueda Spotlight
+Find apps, files, settings and more	Busca apps, archivos, ajustes y más
+Press {0} to find apps, files, settings and more	Pulsa {0} para buscar apps, archivos, ajustes y más
+Open Spotlight now	Abrir Spotlight ahora
+Files	Archivos
+Actions	Acciones
+Nothing copied yet	Aún no has copiado nada
+Turn on the Clipboard widget to keep what you copy	Activa el widget Portapapeles para guardar lo que copias
+Enter to copy again	Enter para volver a copiar
+Windows setting	Ajuste de Windows
+Display	Pantalla
+Windows Update	Windows Update
+Wallpaper	Fondo de pantalla
+Notifications	Notificaciones
+GlassDesk	GlassDesk
+Dock settings	Ajustes del dock
+Peek at desktop	Ver el escritorio
+Switch to the {0} dock	Cambiar al dock {0}
+Enter ↵	Enter ↵

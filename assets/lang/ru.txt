@@ -730,3 +730,24 @@ Right-click for options	Правый клик — настройки
 Smart: hides for windows	Умно: прячется от окон
 Hidden until the edge	Скрыт до края экрана
 Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X всегда вернёт панель задач
+Spotlight	Spotlight
+Spotlight search	Поиск Spotlight
+Spotlight Search	Поиск Spotlight
+Find apps, files, settings and more	Ищите приложения, файлы, настройки и многое другое
+Press {0} to find apps, files, settings and more	Нажмите {0}, чтобы искать приложения, файлы, настройки и многое другое
+Open Spotlight now	Открыть Spotlight сейчас
+Files	Файлы
+Actions	Действия
+Nothing copied yet	Пока ничего не скопировано
+Turn on the Clipboard widget to keep what you copy	Включите виджет «Буфер обмена», чтобы сохранять скопированное
+Enter to copy again	Enter — скопировать снова
+Windows setting	Параметр Windows
+Display	Экран
+Windows Update	Центр обновления Windows
+Wallpaper	Обои
+Notifications	Уведомления
+GlassDesk	GlassDesk
+Dock settings	Настройки дока
+Peek at desktop	Взглянуть на рабочий стол
+Switch to the {0} dock	Перейти к доку «{0}»
+Enter ↵	Enter ↵

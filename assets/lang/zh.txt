@@ -730,3 +730,24 @@ Right-click for options	右键单击查看选项
 Smart: hides for windows	智能：为窗口让位
 Hidden until the edge	指向边缘才显示
 Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X 随时恢复任务栏
+Spotlight	聚焦搜索
+Spotlight search	聚焦搜索
+Spotlight Search	聚焦搜索
+Find apps, files, settings and more	查找应用、文件、设置等
+Press {0} to find apps, files, settings and more	按 {0} 查找应用、文件、设置等
+Open Spotlight now	立即打开聚焦搜索
+Files	文件
+Actions	操作
+Nothing copied yet	还没有复制任何内容
+Turn on the Clipboard widget to keep what you copy	开启剪贴板小组件即可保留复制的内容
+Enter to copy again	按 Enter 再次复制
+Windows setting	Windows 设置
+Display	显示
+Windows Update	Windows 更新
+Wallpaper	壁纸
+Notifications	通知
+GlassDesk	GlassDesk
+Dock settings	程序坞设置
+Peek at desktop	查看桌面
+Switch to the {0} dock	切换到“{0}”程序坞
+Enter ↵	Enter ↵

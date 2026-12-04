@@ -624,6 +624,9 @@ namespace GlassDesk
             Section(Lang.L("Dock"));
             Row(Lang.L("Show the dock"), "Turn it off any time. Fences in the dock go back to the desktop", Toggle(S.DockOn, v => { S.DockOn = v; S.DockAsked = true; app.ApplyDock(); }));
             HowTo();
+            Section(Lang.L("Spotlight"));
+            Row(Lang.L("Spotlight search"), string.IsNullOrEmpty(app.SpotlightKey) ? "Find apps, files, settings and more" : string.Format(Lang.L("Press {0} to find apps, files, settings and more"), app.SpotlightKey), Toggle(S.SpotlightOn, v => S.SpotlightOn = v));
+            Row(Lang.L("Open Spotlight now"), "", Button(Lang.L("Open"), false, delegate { app.ShowSpotlight(); }));
             Section(Lang.L("Position on screen"));
             Pics(new[] { "left", "bottom", "right" }, new[] { "Left", "Bottom", "Right" }, S.DockEdge, 3,
                 (id, g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, id, Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); },

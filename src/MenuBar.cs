@@ -67,6 +67,7 @@ namespace GlassDesk
             tick.Stop();
             if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
             if (glass != null) { glass.Close(); glass = null; }
+            canvas.Dispose(); liquid.Dispose();
             Hide();
         }
 
@@ -82,19 +83,34 @@ namespace GlassDesk
         void Draw()
         {
             if (!IsHandleCreated || Width <= 0 || (!Visible && !app.Preview)) return;
-            using (var b = Render())
+            if (S.DockRealBlur && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500)) UpdateLiquid();
+            var bmp = canvas.Ensure(Width, Height);
+            using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
+            canvas.Push(Handle, Left, Top, 255);
+        }
+
+        readonly LayeredCanvas canvas = new LayeredCanvas();
+        readonly LiquidSurface liquid = new LiquidSurface();
+        int liquidAt;
+        /// <summary>The live glass: what's behind the bar, blurred and bent at its bottom edge.</summary>
+        void UpdateLiquid()
+        {
+            liquidAt = Environment.TickCount;
+            try
             {
-                if (!app.Preview) Push(b);
+                int m = Height / 2;
+                var src = new Rectangle(Left - m, Top - m, Width + 2 * m, Height + 2 * m);
+                Bitmap back;
+                if (app.Preview) { back = new Bitmap(src.Width, src.Height); using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(new Rectangle(0, 0, 1920, 1080), -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel); }
+                else back = LiquidSurface.Capture(src);
+                using (back) liquid.Update(back, m, Width, Height, 0, 0.4f);
             }
-            if (!app.Preview && S.DockRealBlur && Native.WinBuild >= 10240)
-            {
-                if (glass == null || glass.IsDisposed) glass = new DockGlass();
-                glass.Put(Bounds, 0, Handle);
-            }
+            catch (Exception ex) { Program.Log(ex); }
         }
 
         public Bitmap Render()
         {
+            if (app.Preview && S.DockRealBlur) UpdateLiquid();
             var bmp = new Bitmap(Width, Height, PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             return bmp;
@@ -122,8 +138,9 @@ namespace GlassDesk
             Color ink = dark ? Color.White : Color.FromArgb(28, 28, 32), sub = dark ? Color.FromArgb(185, 255, 255, 255) : Color.FromArgb(150, 28, 28, 32);
             var all = new RectangleF(0, 0, Width, Height);
             // the glass: Windows blurs what's behind it; a light tint on top, like macOS
-            bool real = !app.Preview && S.DockRealBlur && !S.LowPower && glass != null && glass.Visible;
-            if (!real)
+            bool real = S.DockRealBlur && liquid.Image != null;
+            if (real) liquid.Draw(g, all, 0);
+            else
                 try { var blur = Backdrop.For(app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.Bounds, 3); if (blur != null) g.DrawImage(blur, Rectangle.Round(all), new Rectangle(Left, Top, Width, Height), GraphicsUnit.Pixel); } catch { }
             using (var b = new SolidBrush(dark ? Color.FromArgb(real ? 70 : 120, 20, 20, 24) : Color.FromArgb(real ? 90 : 150, 246, 246, 248))) g.FillRectangle(b, all);
 
@@ -148,6 +165,7 @@ namespace GlassDesk
             string clock = app.Now.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "  " + app.Now.ToString(S.Clock24 ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture);
             rx = Right(g, clock, f, ink, rx, delegate { Open("ms-actioncenter:"); });
             rx = Icon(g, rx - 10 * k, ink, (gg, r) => Glyph.Toggles(gg, r, ink), delegate { Open("ms-actioncenter:controlcenter/&showFooter=true"); });
+            rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Search(gg, r, ink), delegate { app.ShowSpotlight(); });
             bool muted; float vol = app.Preview ? 0.6f : Sound.Get(out muted);
             if (vol >= 0) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Speaker(gg, r, ink, vol), delegate { Open("ms-settings:sound"); });
             rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Wifi(gg, r, ink, app.Preview || System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()), delegate { Open("ms-availablenetworks:"); });
@@ -309,6 +327,12 @@ namespace GlassDesk
                 using (var p = new Pen(Color.FromArgb(i < waves ? 255 : 70, c), Math.Max(1.2f, h * 0.09f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                     g.DrawArc(p, x + h * 0.42f - rad, cy - rad, rad * 2, rad * 2, -45, 90);
             }
+        }
+        public static void Search(Graphics g, RectangleF r, Color c)
+        {
+            float s = r.Height;
+            using (var p = new Pen(c, Math.Max(1.4f, s * 0.11f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            { g.DrawEllipse(p, r.X + s * 0.12f, r.Y + s * 0.08f, s * 0.6f, s * 0.6f); g.DrawLine(p, r.X + s * 0.62f, r.Y + s * 0.6f, r.X + s * 0.88f, r.Y + s * 0.88f); }
         }
         public static void Toggles(Graphics g, RectangleF r, Color c)
         {

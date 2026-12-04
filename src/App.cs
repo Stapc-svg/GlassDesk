@@ -32,6 +32,18 @@ namespace GlassDesk
         public CleanupWatch Cleanup;
         public WeatherWidget WeatherW { get { return weather; } }
         public DockWindow Dock;
+        public ClipWidget ClipW { get { return clip; } }
+        SpotlightForm spotlight;
+        /// <summary>The key that opens Spotlight on this PC ("Win + Space", or another one when Windows keeps that one).</summary>
+        public string SpotlightKey = "Win + Space"; bool spotKeySet;
+        public void ShowSpotlight()
+        {
+            if (spotlight != null && !spotlight.IsDisposed) { spotlight.Close(); return; }
+            if (Peeking) EndPeek();
+            spotlight = new SpotlightForm(this);
+            spotlight.FormClosed += delegate { spotlight = null; };
+            spotlight.Open();
+        }
         public MenuBar Bar;
         public void ShowTrayMenuAt(Point p) { if (tray != null && tray.ContextMenuStrip != null) tray.ContextMenuStrip.Show(p); }
         public PhotoWidget PhotosW { get { return photos; } }
@@ -194,7 +206,25 @@ namespace GlassDesk
             if (preview) return;
             if (Settings.DockOn && Native.IsWindows)
             {
-                if (Dock == null || Dock.IsDisposed) { Dock = new DockWindow(this); Dock.Start(); }
+                if (Dock == null || Dock.IsDisposed)
+                {
+                    if (dockStarting) return;
+                    // step 1: the Windows taskbar goes away; step 2 (a moment later, once Windows has given
+                    // the screen back): the dock appears at the very bottom
+                    dockStarting = true;
+                    taskbarFirst = true; ApplyTaskbar(); taskbarFirst = false;
+                    var wait = new Timer { Interval = Settings.DockTaskbar == "keep" ? 10 : 650 };
+                    wait.Tick += delegate
+                    {
+                        wait.Stop(); wait.Dispose(); dockStarting = false;
+                        if (!Settings.DockOn || (Dock != null && !Dock.IsDisposed)) return;
+                        Dock = new DockWindow(this); Dock.Start();
+                        ApplyTaskbar();
+                        ApplyDock();   // the menu bar and fences
+                    };
+                    wait.Start();
+                    return;
+                }
                 else { Dock.Relayout(); Dock.Kick(); }
             }
             else if (Dock != null)
@@ -216,10 +246,11 @@ namespace GlassDesk
 
         static string TaskbarMark { get { return Path.Combine(Settings.Folder, "taskbar-hidden-by-glassdesk"); } }
         /// <summary>Hides the Windows taskbar while the dock replaces it (and only then).</summary>
+        bool dockStarting, taskbarFirst;
         public void ApplyTaskbar()
         {
             if (preview || !Native.IsWindows) return;
-            string mode = Settings.DockOn && Dock != null ? Settings.DockTaskbar : "keep";
+            string mode = Settings.DockOn && (Dock != null || taskbarFirst) ? Settings.DockTaskbar : "keep";
             if (mode != "keep")
             {
                 if (!File.Exists(TaskbarMark))
@@ -386,7 +417,7 @@ namespace GlassDesk
 
         List<DesktopItem> appCache; DateTime appCacheAt;
         /// <summary>The apps in the Start menu (for everyone and for you), without uninstallers and help files.</summary>
-        List<DesktopItem> InstalledApps()
+        internal List<DesktopItem> InstalledApps()
         {
             if (preview) return PreviewData.Apps();
             if (appCache != null && (DateTime.Now - appCacheAt).TotalMinutes < 5) return appCache;
@@ -928,7 +959,10 @@ namespace GlassDesk
             catch { }
             // hotkey
             if (hotkey == null && Native.IsWindows) hotkey = new HotkeyWindow(this);
-            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X); }
+            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X);
+                // Spotlight: Win + Space, or Ctrl + Shift + Space when Windows keeps Win + Space for itself
+                if (Settings.SpotlightOn) { if (spotKeySet) { } else if (!hotkey.Set(7, true, Keys.Space, 0x8 /*WIN*/)) { hotkey.Set(7, false, Keys.Space, 0); SpotlightKey = hotkey.Set(7, true, Keys.Space, 0x2 | 0x4) ? "Ctrl + Shift + Space" : ""; } else SpotlightKey = "Win + Space"; spotKeySet = true; }
+                else { hotkey.Set(7, false, Keys.Space, 0); spotKeySet = false; } }
             // double-click the desktop to hide everything
             if (dblClick == null && Native.IsWindows && !preview) dblClick = new DesktopDoubleClick(this);
             if (dblClick != null) dblClick.Enabled = Settings.DoubleClickHide;
@@ -1381,6 +1415,7 @@ namespace GlassDesk
             m.Items.Add((hiddenByUser ? "Show" : "Hide") + " panels    Ctrl+Alt+G", null, delegate { ToggleVisible(); });
             m.Items.Add(Lang.L("Find on desktop…    Ctrl+Alt+F"), null, delegate { ShowSearch(); });
             m.Items.Add(Lang.L("Peek at desktop    Ctrl+Alt+Space"), null, delegate { Peek(); });
+            m.Items.Add(Lang.L("Spotlight") + (SpotlightKey.Length > 0 ? "    " + SpotlightKey.Replace(" ", "") : ""), null, delegate { ShowSpotlight(); });
             m.Items.Add(new ToolStripMenuItem(Lang.L("Dock"), null, delegate { Settings.DockOn = !Settings.DockOn; Settings.DockAsked = true; Settings.Save(); ApplyDock(); BuildTrayMenu(); }) { Checked = Settings.DockOn });
             m.Items.Add(Lang.L("Rescue: dock off, taskbar back    Ctrl+Alt+X"), null, delegate { Rescue(); });
             m.Items.Add(Lang.L("New fence…"), null, delegate { NewFence(); });
@@ -1503,7 +1538,7 @@ namespace GlassDesk
                 if (Bar != null) { Bar.Shutdown(); Bar.Close(); Bar = null; }
                 RestoreTaskbar();
                 DockTiles.Music.Stop();
-                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Destroy(); }
+                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Destroy(); }
                 if (dblClick != null) dblClick.Dispose();
                 foreach (var w in watchers) w.Dispose();
                 tray.Visible = false; tray.Dispose();
@@ -1562,12 +1597,14 @@ namespace GlassDesk
             public void Destroy() { Dispose(); }
             readonly bool[] on = new bool[8];
             /// <summary>Turns Ctrl + Alt + key on or off for the given id.</summary>
-            public void Set(int id, bool want, Keys key) { Set(id, want, key, 0x1 | 0x2); }
-            public void Set(int id, bool want, Keys key, uint mods)
+            public void Set(int id, bool want, Keys key) { Set(id, want, key, (uint)(0x1 | 0x2)); }
+            public bool Set(int id, bool want, Keys key, uint mods)
             {
-                if (!IsHandleCreated || want == on[id]) return;
+                if (!IsHandleCreated) return false;
+                if (want == on[id]) return on[id];
                 if (want) on[id] = Native.RegisterHotKey(Handle, id, mods | 0x4000, (uint)key);
                 else { Native.UnregisterHotKey(Handle, id); on[id] = false; }
+                return on[id];
             }
             protected override void WndProc(ref Message m)
             {
@@ -1577,6 +1614,7 @@ namespace GlassDesk
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 4) app.EndPeek();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 5) app.Rescue();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 6) app.OnEscape();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 7) app.ShowSpotlight();
                 base.WndProc(ref m);
             }
         }
