@@ -1100,7 +1100,7 @@ namespace GlassDesk
             BuildShown(); Relayout();
         }
 
-        static string DesktopWidgetFor(string dockId)
+        internal static string DesktopWidgetFor(string dockId)
         {
             switch (dockId) { case "date": return "calendar"; case "timer": return "focus"; case "media": return "music"; case "battery": return "system"; default: return dockId; }
         }

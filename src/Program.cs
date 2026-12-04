@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("2.5.4.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.5.4.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.5.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.5.5.0")]
 
 namespace GlassDesk
 {
@@ -216,7 +216,8 @@ namespace GlassDesk
             }
             if (extra.Contains("stack"))
             {
-                var it = dock.Shown.Find(x => x.Kind == (extra.Contains("stackgroup") ? DockKind.Group : extra.Contains("stackfolder") ? DockKind.Folder : DockKind.Fence));
+                string wantW = extra.Contains("stackweather") ? "weather" : extra.Contains("stackmedia") ? "media" : extra.Contains("stackclock") ? "clock" : extra.Contains("stacksystem") ? "system" : null;
+                var it = wantW != null ? dock.Shown.Find(x => x.Kind == DockKind.Widget && x.Path == wantW) : dock.Shown.Find(x => x.Kind == (extra.Contains("stackgroup") ? DockKind.Group : extra.Contains("stackfolder") ? DockKind.Folder : DockKind.Fence));
                 if (it != null)
                 {
                     var sf = new DockStackForm(app, dock, it);

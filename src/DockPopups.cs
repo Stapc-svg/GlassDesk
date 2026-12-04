@@ -39,7 +39,7 @@ namespace GlassDesk
         {
             int now = Environment.TickCount;
             var hov = over ? hoverItem : null;
-            bool stackable = hov != null && (hov.Kind == DockKind.Folder || hov.Kind == DockKind.Fence || hov.Kind == DockKind.Group);
+            bool stackable = hov != null && (hov.Kind == DockKind.Folder || hov.Kind == DockKind.Fence || hov.Kind == DockKind.Group || hov.Kind == DockKind.Widget);
             if (Open(stack))
             {
                 bool down = (Control.MouseButtons & (MouseButtons.Left | MouseButtons.Right)) != 0;
@@ -399,8 +399,58 @@ namespace GlassDesk
         Point pressPt; int pressIdx = -1;
         bool dropping;
 
+        // ---- a widget in the dock: its full desktop version pops up, live ----
+        GlassWindow desk; Timer live; Rectangle deskPanel; float deskScale = 1f; RectangleF deskDst;
+        bool IsWidget { get { return Item.Kind == DockKind.Widget; } }
+        void SetupWidget()
+        {
+            string id = DockWindow.DesktopWidgetFor(Item.Path);
+            desk = app.Windows.Find(x => x.Id == id);
+            title = Lang.L(DockItem.WidgetName(Item.Path)); sub = "";
+            pad = 14 * k; head = 52 * k;
+            Size cs = new Size((int)(300 * k), (int)(200 * k));
+            if (desk != null)
+            {
+                Rectangle pnl = Rectangle.Empty;
+                try { using (desk.RenderContent(out pnl)) { } } catch (Exception ex) { Program.Log(ex); }
+                if (pnl.Width > 20 && pnl.Height > 20) cs = pnl.Size;
+                // not taller than about half the screen
+                float maxH = 460 * k, maxW = 520 * k;
+                deskScale = Math.Min(1f, Math.Min(maxW / cs.Width, maxH / cs.Height));
+                cs = new Size((int)(cs.Width * deskScale), (int)(cs.Height * deskScale));
+            }
+            Size = new Size(Math.Max((int)(260 * k), cs.Width + (int)(2 * pad)), (int)head + cs.Height + (int)pad);
+            live = new Timer { Interval = Item.Path == "clock" || Item.Path == "timer" ? 250 : 1000 };
+            live.Tick += delegate { Invalidate(); };
+            live.Start();
+        }
+        void PaintWidget(Graphics g)
+        {
+            if (desk == null)
+            {
+                using (var b = new SolidBrush(P.Sub)) g.DrawString(Lang.L("Not available"), Gfx.F(T.FontName, 13 * k, FontStyle.Regular), b, new RectangleF(0, head, Width, Height - head - pad), Gfx.Center);
+                return;
+            }
+            try
+            {
+                Rectangle pnl;
+                using (var bmp = desk.RenderContent(out pnl))
+                {
+                    deskPanel = pnl;
+                    float w = pnl.Width * deskScale, h = pnl.Height * deskScale;
+                    var dst = new RectangleF((Width - w) / 2f, head - 6 * k, w, h); deskDst = dst;
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(bmp, dst, pnl, GraphicsUnit.Pixel);
+                }
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e) { if (live != null) { live.Stop(); live.Dispose(); live = null; } base.OnFormClosed(e); }
+
         public DockStackForm(App app, DockWindow dock, DockItem item) : base(app, dock, item)
         {
+            if (item.Kind == DockKind.Widget) { SetupWidget(); return; }
             AllowDrop = item.Kind != DockKind.Group;
             Load();
             pad = 14 * k; head = 52 * k; cell = 96 * k; cellH = 100 * k;
@@ -463,8 +513,9 @@ namespace GlassDesk
             {
                 var hb = HeadBtn;
                 Chip(g, hb, hb.Height / 2, hotHead);
-                using (var b = new SolidBrush(P.Text)) g.DrawString(Item.Kind == DockKind.Fence ? Lang.L("To desktop") : Lang.L("Open"), Gfx.F(T.FontName, 12 * k, FontStyle.Bold), b, hb, Gfx.Center);
+                using (var b = new SolidBrush(P.Text)) g.DrawString(Item.Kind == DockKind.Fence || IsWidget ? Lang.L("To desktop") : Lang.L("Open"), Gfx.F(T.FontName, 12 * k, FontStyle.Bold), b, hb, Gfx.Center);
             }
+            if (IsWidget) { PaintWidget(g); return; }
             if (dropping) using (var p = Gfx.Round(new RectangleF(3, 3, Width - 7, Height - 7), 14 * k)) using (var pen = new Pen(P.Accent, 2.5f * k)) g.DrawPath(pen, p);
             if (entries.Count == 0)
             {
@@ -525,7 +576,18 @@ namespace GlassDesk
             if (hotHead && e.Button == MouseButtons.Left)
             {
                 if (Item.Kind == DockKind.Fence) { dock.ClosePopups(); dock.RemoveItem(Item, false); }
+                else if (IsWidget) { dock.ClosePopups(); dock.RemoveItem(Item, true); }
                 else { try { Process.Start("explorer.exe", "\"" + Item.Path + "\""); } catch { } dock.ClosePopups(); }
+                return;
+            }
+            // the widget's own buttons work here too (play, pause, start the timer...)
+            if (IsWidget)
+            {
+                if (desk != null && e.Button == MouseButtons.Left && deskDst.Contains(e.Location))
+                {
+                    var p = new Point((int)((e.X - deskDst.X) / deskScale + deskPanel.X), (int)((e.Y - deskDst.Y) / deskScale + deskPanel.Y));
+                    desk.ClickAt(p, e.Button); Invalidate();
+                }
                 return;
             }
             int i = HitEntry(e.Location);

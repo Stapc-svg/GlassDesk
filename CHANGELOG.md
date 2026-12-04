@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.5
+
+- **Widgets in the dock pop up like fences**: point at a widget in the dock and its full desktop version opens above it, live: the weather with the hourly forecast, the big clock, CPU, memory, disks and battery, the music player… Its buttons work there too (play, pause, next, the focus timer). "To desktop" puts the widget back on the desktop.
+
 ## 2.5.4
 
 - **Fence popups from the dock have no black corners**: Windows 11 rounds the window's corners less than GlassDesk did, so the corners showed dark. The glass now fills the whole popup and its bright edge follows Windows' corner. Same for window previews.

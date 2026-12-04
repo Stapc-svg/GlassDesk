@@ -801,3 +801,4 @@ End task	Finalizar tarea
 Open Task Manager	Abrir el Administrador de tareas
 Startup apps	Apps de inicio
 End {0}? Anything not saved in it will be lost.	¿Finalizar {0}? Se perderá lo que no esté guardado.
+Not available	No disponible

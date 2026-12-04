@@ -801,3 +801,4 @@ End task	结束任务
 Open Task Manager	打开任务管理器
 Startup apps	启动应用
 End {0}? Anything not saved in it will be lost.	结束 {0}？其中未保存的内容将会丢失。
+Not available	不可用
