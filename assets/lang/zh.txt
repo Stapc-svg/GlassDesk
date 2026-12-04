@@ -751,3 +751,46 @@ Dock settings	程序坞设置
 Peek at desktop	查看桌面
 Switch to the {0} dock	切换到“{0}”程序坞
 Enter ↵	Enter ↵
+Icon colors	图标颜色
+Like macOS: dark icons, clear glass icons, or every icon in one color	与 macOS 一样：深色图标、透明玻璃图标，或所有图标统一一种颜色
+Default	默认
+Tinted	着色
+Blue	蓝色
+Purple	紫色
+Pink	粉色
+Red	红色
+Orange	橙色
+Yellow	黄色
+Green	绿色
+Graphite	石墨色
+Pick a color…	选择颜色…
+Your own color	自定义颜色
+Top bar	顶栏
+A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it	像 Mac 一样的顶部玻璃栏：前台应用、后台应用、电池、音量和时钟。右键单击即可更改
+Like the dock	与程序坞相同
+Dark glass	深色玻璃
+Light glass	浅色玻璃
+Clear glass	透明玻璃
+Black	黑色
+Show:	显示：
+App in front	前台应用
+Window title	窗口标题
+Background apps	后台应用
+Spotlight button	聚焦搜索按钮
+The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it	Windows 时钟旁的应用（Discord、Steam、OneDrive…）。单击打开，右键单击隐藏
+Hidden background apps	已隐藏的后台应用
+Show them again	重新显示
+Height	高度
+Thin	细
+Normal	普通
+Tall	高
+Top bar settings…	顶栏设置…
+GlassDesk menu	GlassDesk 菜单
+Turn off the top bar	关闭顶栏
+More background apps	更多后台应用
+Hide from the top bar	从顶栏隐藏
+Show hidden background apps again	重新显示已隐藏的后台应用
+Background apps in the top bar	顶栏中的后台应用
+Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it	Discord、Steam、OneDrive… Windows 时钟旁的应用。右键单击顶栏即可更改
+Live liquid glass	实时液态玻璃
+The dock, the top bar and Spotlight show what is really behind them	程序坞、顶栏和聚焦搜索会显示其后方的真实内容

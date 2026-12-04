@@ -101,11 +101,14 @@ namespace GlassDesk
         {
             using (var p = new Pen(c, 2.2f) { EndCap = LineCap.ArrowAnchor, StartCap = LineCap.Round }) g.DrawLine(p, a, b);
         }
-        public static void TopBar(Graphics g, RectangleF r, string island)
+        public static void TopBar(Graphics g, RectangleF r, string island) { TopBar(g, r, island, "dark"); }
+        public static void TopBar(Graphics g, RectangleF r, string island, string look)
         {
             var bar = new RectangleF(r.X, r.Y, r.Width, r.Height * 0.16f);
-            using (var b = new SolidBrush(Color.FromArgb(150, 20, 20, 26))) g.FillRectangle(b, bar);
-            using (var b = new SolidBrush(Color.White)) { g.FillRectangle(b, bar.X + 6, bar.Y + bar.Height * 0.4f, bar.Width * 0.12f, bar.Height * 0.2f); g.FillRectangle(b, bar.Right - bar.Width * 0.18f, bar.Y + bar.Height * 0.4f, bar.Width * 0.14f, bar.Height * 0.2f); }
+            Color fill = look == "light" ? Color.FromArgb(200, 246, 246, 248) : look == "clear" ? Color.FromArgb(40, 255, 255, 255) : look == "black" ? Color.Black : Color.FromArgb(150, 20, 20, 26);
+            using (var b = new SolidBrush(fill)) g.FillRectangle(b, bar);
+            if (look == "clear") using (var pen = new Pen(Color.FromArgb(140, 255, 255, 255), 1f)) g.DrawLine(pen, bar.X, bar.Bottom - 0.5f, bar.Right, bar.Bottom - 0.5f);
+            using (var b = new SolidBrush(look == "light" ? Color.FromArgb(255, 30, 30, 36) : Color.White)) { g.FillRectangle(b, bar.X + 6, bar.Y + bar.Height * 0.4f, bar.Width * 0.12f, bar.Height * 0.2f); g.FillRectangle(b, bar.Right - bar.Width * 0.18f, bar.Y + bar.Height * 0.4f, bar.Width * 0.14f, bar.Height * 0.2f); }
             if (island == "off") return;
             float w = r.Width * 0.3f;
             var isl = island == "notch" ? new RectangleF(r.X + (r.Width - w) / 2, r.Y, w, bar.Height * 1.25f) : new RectangleF(r.X + (r.Width - w) / 2, r.Y + bar.Height * 0.12f, w, bar.Height * 0.76f);

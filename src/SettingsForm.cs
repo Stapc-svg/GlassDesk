@@ -593,6 +593,24 @@ namespace GlassDesk
         }
 
         /// <summary>A row of pictures to choose from (inside its own card).</summary>
+        /// <summary>Three made-up app icons for the "Icon colors" pictures.</summary>
+        static void SampleIcons(Graphics g, RectangleF r)
+        {
+            float s = Math.Min(r.Height * 0.5f, r.Width * 0.24f), gap = s * 0.18f, x = r.X + (r.Width - 3 * s - 2 * gap) / 2, y = r.Y + (r.Height - s) / 2;
+            Color[][] tiles = { new[] { Color.FromArgb(255, 70, 150, 255), Color.White }, new[] { Color.FromArgb(255, 250, 250, 252), Color.FromArgb(255, 40, 40, 46) }, new[] { Color.FromArgb(255, 255, 150, 40), Color.White } };
+            for (int i = 0; i < 3; i++)
+            {
+                var t = new RectangleF(x + i * (s + gap), y, s, s);
+                Gfx.FillRound(g, tiles[i][0], t, s * 0.23f);
+                using (var b = new SolidBrush(tiles[i][1]))
+                {
+                    if (i == 0) g.FillEllipse(b, t.X + s * 0.28f, t.Y + s * 0.28f, s * 0.44f, s * 0.44f);
+                    else if (i == 1) { using (var p = new Pen(tiles[i][1], s * 0.08f)) { g.DrawEllipse(p, t.X + s * 0.25f, t.Y + s * 0.22f, s * 0.36f, s * 0.36f); g.DrawLine(p, t.X + s * 0.56f, t.Y + s * 0.53f, t.X + s * 0.76f, t.Y + s * 0.74f); } }
+                    else g.FillPolygon(b, new[] { new PointF(t.X + s * 0.5f, t.Y + s * 0.2f), new PointF(t.X + s * 0.78f, t.Y + s * 0.76f), new PointF(t.X + s * 0.22f, t.Y + s * 0.76f) });
+                }
+            }
+        }
+
         void Pics(string[] ids, string[] names, string current, int perRow, Action<string, Graphics, RectangleF> draw, Action<string> picked)
         {
             var opts = new List<PicChoice.Option>();
@@ -656,10 +674,24 @@ namespace GlassDesk
             Row(Lang.L("Ctrl + Alt + X always brings the taskbar back"), "", null);
 
 
-            Section(Lang.L("Menu bar and notch"));
-            Row(Lang.L("Menu bar"), "A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); }));
+            Section(Lang.L("Top bar"));
+            Row(Lang.L("Top bar"), "A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); Refresh(0); }));
             if (S.MenuBarOn)
             {
+                var barLooks = new List<string>(); var barNames = new List<string>();
+                foreach (var o in MenuBar.Looks) { barLooks.Add(o[0]); barNames.Add(o[1]); }
+                Pics(barLooks.ToArray(), barNames.ToArray(), S.MenuBarLook, 5,
+                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, "off", id == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : "dark") : id); },
+                    id => { S.MenuBarLook = id; S.Save(); if (app.Bar != null) app.Bar.Refresh(); });
+                foreach (var o in MenuBar.Parts)
+                {
+                    string id = o[0];
+                    Row(Lang.L("Show:") + " " + Lang.L(o[1]), id == "tray" ? "The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it" : "",
+                        Toggle(("," + S.MenuBarShows + ",").Contains("," + id + ","), v => { MenuBar.TogglePart(S, id, v); if (app.Bar != null) app.Bar.Refresh(); }));
+                }
+                if (S.MenuBarTrayHidden.Length > 0)
+                    Row(Lang.L("Hidden background apps"), S.MenuBarTrayHidden.Replace(",", ", "), Button(Lang.L("Show them again"), false, delegate { S.MenuBarTrayHidden = ""; S.Save(); TrayApps.Forget(); if (app.Bar != null) app.Bar.Refresh(); Refresh(0); }));
+                SliderRow(Lang.L("Height"), "{0} px", 22, 40, 2, S.MenuBarHeight, v => { S.MenuBarHeight = v; if (app.Bar != null) app.Bar.Refresh(); });
                 Row(Lang.L("Notch"), "The black island in the middle of the menu bar; click it for Task Manager", null);
                 Pics(new[] { "notch", "pill", "off" }, new[] { "Notch", "Pill", "Off" }, S.MenuBarIsland, 3,
                     (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, id); },
@@ -725,6 +757,35 @@ namespace GlassDesk
                 id => { S.DockEffect = id; S.Save(); app.ApplySettings(); });
             SliderRow(Lang.L("Magnification"), "{0}%", 100, 250, 10, S.DockMag, v => S.DockMag = v);
             Row(Lang.L("Mac-style icons"), "Every app icon on the same rounded tile", Toggle(S.DockTiles, v => S.DockTiles = v));
+            Row(Lang.L("Icon colors"), "Like macOS: dark icons, clear glass icons, or every icon in one color", null);
+            var styleIds = new List<string>(); var styleNames = new List<string>();
+            foreach (var o in IconLook.Styles) { styleIds.Add(o[0]); styleNames.Add(o[1]); }
+            Pics(styleIds.ToArray(), styleNames.ToArray(), S.DockIconStyle, 4,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    using (var bmp = new Bitmap(Math.Max(1, (int)r.Width), Math.Max(1, (int)r.Height), System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                    {
+                        using (var bg = Graphics.FromImage(bmp)) { Gfx.Setup(bg); SampleIcons(bg, new RectangleF(0, 0, r.Width, r.Height)); }
+                        IconLook.Apply(bmp, id, IconLook.Parse(S.DockIconTint), true);
+                        g.DrawImage(bmp, r.X, r.Y, r.Width, r.Height);
+                    }
+                },
+                id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle(id, null); else { S.DockIconStyle = id; S.Save(); } Refresh(0); });
+            if (S.DockIconStyle == "tinted")
+            {
+                var tintIds = new List<string>(); var tintNames = new List<string>();
+                foreach (var c in IconLook.Tints) { tintIds.Add(c[0]); tintNames.Add(c[1]); }
+                string cur = S.DockIconTint.ToUpperInvariant();
+                Pics(tintIds.ToArray(), tintNames.ToArray(), tintIds.Contains(cur) ? cur : "", 8,
+                    (id, g, r) => { using (var b = new SolidBrush(IconLook.Parse(id))) g.FillRectangle(b, r); },
+                    id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle("tinted", id); else { S.DockIconTint = id; S.Save(); } Refresh(0); });
+                Row(Lang.L("Your own color"), S.DockIconTint, Button(Lang.L("Pick a color…"), false, delegate
+                {
+                    using (var d = new ColorDialog { Color = IconLook.Parse(S.DockIconTint), FullOpen = true })
+                        if (d.ShowDialog() == DialogResult.OK) { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle("tinted", IconLook.Hex(d.Color)); else { S.DockIconTint = IconLook.Hex(d.Color); S.Save(); } Refresh(0); }
+                }));
+            }
             Row(Lang.L("Real blur"), "Windows blurs everything behind the dock, apps too (Windows 10 and 11)", Toggle(S.DockRealBlur, v => S.DockRealBlur = v));
             Row(Lang.L("Icon pack"), string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("A folder of PNG icons named like your apps (chrome.png, spotify.png…)") : S.DockIconFolder, Button(string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("Choose…") : Lang.L("Change…"), false, delegate
             {

@@ -751,3 +751,46 @@ Dock settings	Настройки дока
 Peek at desktop	Взглянуть на рабочий стол
 Switch to the {0} dock	Перейти к доку «{0}»
 Enter ↵	Enter ↵
+Icon colors	Цвета значков
+Like macOS: dark icons, clear glass icons, or every icon in one color	Как в macOS: тёмные значки, прозрачные стеклянные или все одного цвета
+Default	По умолчанию
+Tinted	Тонированные
+Blue	Синий
+Purple	Фиолетовый
+Pink	Розовый
+Red	Красный
+Orange	Оранжевый
+Yellow	Жёлтый
+Green	Зелёный
+Graphite	Графит
+Pick a color…	Выбрать цвет…
+Your own color	Свой цвет
+Top bar	Верхняя панель
+A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it	Стеклянная панель сверху, как на Mac: активное приложение, фоновые приложения, батарея, громкость и часы. Щёлкните её правой кнопкой, чтобы изменить
+Like the dock	Как у дока
+Dark glass	Тёмное стекло
+Light glass	Светлое стекло
+Clear glass	Прозрачное стекло
+Black	Чёрная
+Show:	Показывать:
+App in front	Активное приложение
+Window title	Заголовок окна
+Background apps	Фоновые приложения
+Spotlight button	Кнопка Spotlight
+The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it	Приложения у часов Windows (Discord, Steam, OneDrive…). Щелчок — открыть, правый щелчок — скрыть
+Hidden background apps	Скрытые фоновые приложения
+Show them again	Показать снова
+Height	Высота
+Thin	Тонкая
+Normal	Обычная
+Tall	Высокая
+Top bar settings…	Настройки верхней панели…
+GlassDesk menu	Меню GlassDesk
+Turn off the top bar	Выключить верхнюю панель
+More background apps	Другие фоновые приложения
+Hide from the top bar	Скрыть с верхней панели
+Show hidden background apps again	Снова показать скрытые фоновые приложения
+Background apps in the top bar	Фоновые приложения на верхней панели
+Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it	Discord, Steam, OneDrive… приложения у часов Windows. Щёлкните верхнюю панель правой кнопкой, чтобы изменить её
+Live liquid glass	Живое жидкое стекло
+The dock, the top bar and Spotlight show what is really behind them	Док, верхняя панель и Spotlight показывают то, что действительно за ними

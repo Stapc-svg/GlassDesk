@@ -30,6 +30,25 @@ namespace GlassDesk
         public RectangleF Hit;          // where it can be clicked
         Bitmap icon; bool iconTried; string exeKey;
 
+        /// <summary>What makes two dock items the same app: the program they start, or their name when a
+        /// shortcut has no program (File Explorer pinned to the taskbar is like that).</summary>
+        public string SameKey
+        {
+            get
+            {
+                if (Kind != DockKind.App) return "";
+                string n = (Name ?? "").Trim().ToLowerInvariant();
+                string k = ExeKey;
+                // the same program with different settings (web apps, folder shortcuts) is a different app
+                string args = (Path ?? "").EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? DockNative.LinkArgs(Path).Trim().ToLowerInvariant() : "";
+                if (args.Length == 0 && (k.EndsWith("\\explorer.exe") || n == "file explorer" || n == "explorer")) return "explorer";
+                if (k.Length > 0) return args.Length > 0 ? k + "|" + args : k;
+                string ext = System.IO.Path.GetExtension(Path ?? "").ToLowerInvariant();
+                if (ext == ".lnk" || ext == ".url" || ext == ".exe") return "name:" + n;
+                return "path:" + (Path ?? "").TrimEnd('\\').ToLowerInvariant();
+            }
+        }
+
         public bool AppLike { get { return Kind == DockKind.Start || Kind == DockKind.App || Kind == DockKind.Group || Kind == DockKind.Running; } }
         public bool Running { get { return Windows.Count > 0; } }
 
@@ -103,6 +122,10 @@ namespace GlassDesk
             var want = new List<string>();
             want.Add(Squash(Name));
             if (Path.Length > 0) want.Add(Squash(System.IO.Path.GetFileNameWithoutExtension(Path)));
+            // a web app (a browser shortcut that opens one site) is not the browser: only its own name counts
+            string exeName = ExeKey.Length > 0 ? System.IO.Path.GetFileNameWithoutExtension(ExeKey).ToLowerInvariant() : "";
+            bool webApp = exeName.EndsWith("_proxy") || (Path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && DockNative.LinkArgs(Path).IndexOf("--app", StringComparison.OrdinalIgnoreCase) >= 0);
+            if (webApp) return FindInPack(want);
             if (ExeKey.Length > 0) want.Add(Squash(System.IO.Path.GetFileNameWithoutExtension(ExeKey)));
             if (Kind == DockKind.Trash) { want.Add("trash"); want.Add("recyclebin"); }
             if (Kind == DockKind.Start) { want.Add("start"); want.Add("launchpad"); }
@@ -116,6 +139,10 @@ namespace GlassDesk
                 foreach (var kv in Aliases) if (kv.Key.Length >= 6 && w0.Contains(kv.Key)) extra.AddRange(kv.Value.Split(','));
             }
             want.AddRange(extra);
+            return FindInPack(want);
+        }
+        Bitmap FindInPack(List<string> want)
+        {
             try
             {
                 foreach (string f in Directory.GetFiles(IconFolder))

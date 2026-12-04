@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.1
+
+- **Right-click on the dock** opens the menu above the dock, never under it, and the app's name bubble hides while the menu is open.
+- **No more duplicate apps**: File Explorer pinned to the taskbar no longer shows up twice (its shortcut has no program in it, so it is now matched by name). Doubles already in your dock are removed once.
+- **Real glass in the window previews and stacks**: like Spotlight, they show what is really behind them (apps too), not a blurred wallpaper.
+- **No more smeared icons in the dock's glass**: when Windows includes the dock itself in the copy of the screen, the dock's own picture is taken back out before blurring, so the glass shows only what is behind it.
+- **Icon colors like macOS**: Default, Dark, Clear and Tinted with 8 colors or your own (right-click the dock › Icon colors, or Settings › Dock).
+- **Background apps in the top bar**: the apps by the Windows clock (Discord, Steam, OneDrive…) that are running now. Click one to open it, right-click to hide it. Extra ones go in a "more" list.
+- **Change the top bar**: right-click it (or Settings › Dock › Top bar) for its look (like the dock, dark, light, clear or black), what it shows, the notch and its height.
+
 ## 2.5.0
 
 - **Live liquid glass.** The dock, the menu bar and Spotlight are now real liquid glass: they show what is behind them right now (apps too), blurred, with richer colors (about 1.4x, Apple's recipe), and bent near the rounded edge like a thick lens, with a faint rainbow and a bright hairline rim. It updates a few times a second and only redraws when something behind changed.

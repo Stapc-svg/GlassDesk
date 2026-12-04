@@ -267,6 +267,28 @@ namespace GlassDesk
             void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string file); void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string file);
         }
         static readonly Dictionary<string, string> linkCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        static readonly Dictionary<string, string> argsCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>What a .lnk shortcut passes to its program ("" if nothing).</summary>
+        public static string LinkArgs(string lnk)
+        {
+            if (!Native.IsWindows) return "";
+            string s;
+            if (argsCache.TryGetValue(lnk, out s)) return s;
+            s = "";
+            object o = null;
+            try
+            {
+                o = new CShellLink();
+                ((IPersistFile)o).Load(lnk, 0);
+                var sb = new StringBuilder(2048);
+                ((IShellLinkW)o).GetArguments(sb, sb.Capacity);
+                s = sb.ToString();
+            }
+            catch { }
+            finally { if (o != null) try { Marshal.ReleaseComObject(o); } catch { } }
+            argsCache[lnk] = s;
+            return s;
+        }
         /// <summary>The program a .lnk shortcut starts, or "" (for shortcuts to Store apps or web pages).</summary>
         public static string LinkTarget(string lnk)
         {

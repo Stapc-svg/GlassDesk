@@ -1,6 +1,6 @@
 // GlassDesk 2.5 - live liquid glass for the dock, the menu bar and Spotlight.
-// A few times a second it copies what is on screen behind the glass (apps included; GlassDesk's own layered
-// windows are never in the copy), blurs it, makes the colors a little richer (about 1.4x, like Apple's
+// A few times a second it copies what is on screen behind the glass (apps included; when Windows puts the
+// glass's own window in the copy, it is taken back out), blurs it, makes the colors a little richer (about 1.4x, like Apple's
 // recipe), and bends it near the rounded rim like a thick lens: what is just outside the glass shows up
 // squeezed inside the edge, with a hint of rainbow. Drawn with a hairline highlight on top.
 // The work is done at half size on a small strip, so it stays cheap.
@@ -281,8 +281,152 @@ namespace GlassDesk
             return Bmp;
         }
 
+        public int PushedAt; public Point PushedTo; public byte PushedAlpha = 255;
+        bool? inCapture;           // does a screen copy include this window? (it depends on the Windows version)
+        int[] px, mine; float[] sr, sg, sb, sw, tmp;
+
+        /// <summary>A copy of the screen around this window may contain the window itself (newer Windows copies
+        /// layered windows too). Then the glass would blur its own icons, again and again: smears of the apps
+        /// inside the dock. This takes the window's last picture back out: where it was see-through, what was
+        /// behind is worked out exactly; where it was solid (icons, the glass), it is filled in from around it,
+        /// which the blur that follows makes look the same. Parts of the copy that are off the screen are filled too.</summary>
+        public void Clean(Bitmap cap, Rectangle capRect, Rectangle screen)
+        {
+            if (cap == null || Bmp == null) return;
+            int W = cap.Width, H = cap.Height;
+            var o = Rectangle.Intersect(capRect, new Rectangle(PushedTo.X, PushedTo.Y, Width, Height));
+            int ow = Math.Max(0, o.Width), oh = Math.Max(0, o.Height);
+            bool off = !screen.Contains(capRect);
+            if ((ow == 0 || oh == 0) && !off) return;
+            var bd = cap.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.ReadWrite, PixelFormat.Format32bppRgb);
+            try
+            {
+                int stride = bd.Stride / 4;
+                if (px == null || px.Length < stride * H) px = new int[stride * H];
+                Marshal.Copy(bd.Scan0, px, 0, stride * H);
+                float ga = PushedAlpha / 255f;
+                bool un = false;
+                if (ow > 0 && oh > 0)
+                {
+                    ReadMine(o, ow, oh);
+                    long diff = 0; int n = 0;
+                    for (int y = 0; y < oh; y += 2)
+                        for (int x = 0; x < ow; x += 3)
+                        {
+                            int m = mine[y * ow + x];
+                            if (((m >> 24) & 255) * ga < 250) continue;
+                            int c = px[(o.Y - capRect.Y + y) * stride + (o.X - capRect.X + x)];
+                            diff += Math.Abs(((c >> 16) & 255) - ((m >> 16) & 255)) + Math.Abs(((c >> 8) & 255) - ((m >> 8) & 255)) + Math.Abs((c & 255) - (m & 255));
+                            n++;
+                        }
+                    if (n >= 40) inCapture = diff < 16L * 3 * n;
+                    un = inCapture == true;
+                }
+                if (!un && !off) return;
+                // small grid (1/4 size) of what we know, used to fill the rest
+                int q = 4, gw = (W + q - 1) / q, gh = (H + q - 1) / q, gn = gw * gh;
+                if (sr == null || sr.Length < gn) { sr = new float[gn]; sg = new float[gn]; sb = new float[gn]; sw = new float[gn]; tmp = new float[gn]; }
+                Array.Clear(sr, 0, gn); Array.Clear(sg, 0, gn); Array.Clear(sb, 0, gn); Array.Clear(sw, 0, gn);
+                var known = new bool[W * H];
+                for (int y = 0; y < H; y++)
+                {
+                    int sy = capRect.Y + y;
+                    for (int x = 0; x < W; x++)
+                    {
+                        int sx = capRect.X + x, i = y * stride + x;
+                        if (!screen.Contains(sx, sy)) continue;
+                        int c = px[i];
+                        float r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                        if (un && o.Contains(sx, sy))
+                        {
+                            int m = mine[(sy - o.Y) * ow + (sx - o.X)];
+                            float a = ((m >> 24) & 255) * ga / 255f;
+                            if (a > 0.82f) continue;
+                            if (a > 0.004f)
+                            {
+                                float inv = 1f / (1f - a);
+                                r = Clamp((r - ((m >> 16) & 255) * ga) * inv); g = Clamp((g - ((m >> 8) & 255) * ga) * inv); b = Clamp((b - (m & 255) * ga) * inv);
+                                px[i] = (255 << 24) | ((int)r << 16) | ((int)g << 8) | (int)b;
+                            }
+                        }
+                        known[y * W + x] = true;
+                        int gi = (y / q) * gw + x / q;
+                        sr[gi] += r; sg[gi] += g; sb[gi] += b; sw[gi] += 1;
+                    }
+                }
+                // spread what we know over the gaps (a wide blur that only counts known pixels), twice
+                int rad = Math.Max(3, Math.Min(gw, gh) / 2);
+                for (int pass = 0; pass < 2; pass++)
+                    foreach (var a in new[] { sr, sg, sb, sw }) { BoxH(a, gw, gh, rad); BoxV(a, gw, gh, rad); }
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        if (known[y * W + x]) continue;
+                        // bilinear from the grid
+                        float fx = Math.Max(0, Math.Min(gw - 1.001f, (x + 0.5f) / q - 0.5f)), fy = Math.Max(0, Math.Min(gh - 1.001f, (y + 0.5f) / q - 0.5f));
+                        int x0 = (int)fx, y0 = (int)fy, x1 = Math.Min(gw - 1, x0 + 1), y1 = Math.Min(gh - 1, y0 + 1);
+                        float tx = fx - x0, ty = fy - y0;
+                        float r = 0, g = 0, b = 0, w = 0;
+                        Acc(y0 * gw + x0, (1 - tx) * (1 - ty), ref r, ref g, ref b, ref w);
+                        Acc(y0 * gw + x1, tx * (1 - ty), ref r, ref g, ref b, ref w);
+                        Acc(y1 * gw + x0, (1 - tx) * ty, ref r, ref g, ref b, ref w);
+                        Acc(y1 * gw + x1, tx * ty, ref r, ref g, ref b, ref w);
+                        if (w > 1e-4f) { r /= w; g /= w; b /= w; } else { r = g = b = 40; }
+                        px[y * stride + x] = (255 << 24) | ((int)Clamp(r) << 16) | ((int)Clamp(g) << 8) | (int)Clamp(b);
+                    }
+                Marshal.Copy(px, 0, bd.Scan0, stride * H);
+            }
+            finally { cap.UnlockBits(bd); }
+        }
+        void Acc(int i, float f, ref float r, ref float g, ref float b, ref float w) { r += sr[i] * f; g += sg[i] * f; b += sb[i] * f; w += sw[i] * f; }
+        static float Clamp(float v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+        void ReadMine(Rectangle o, int ow, int oh)
+        {
+            if (mine == null || mine.Length < ow * oh) mine = new int[ow * oh];
+            if (bits != IntPtr.Zero)
+            {
+                for (int y = 0; y < oh; y++)
+                    Marshal.Copy(new IntPtr(bits.ToInt64() + (((long)(o.Y - PushedTo.Y + y)) * Width + (o.X - PushedTo.X)) * 4), mine, y * ow, ow);
+                return;
+            }
+            var bd = Bmp.LockBits(new Rectangle(o.X - PushedTo.X, o.Y - PushedTo.Y, ow, oh), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+            try { for (int y = 0; y < oh; y++) Marshal.Copy(new IntPtr(bd.Scan0.ToInt64() + (long)y * bd.Stride), mine, y * ow, ow); }
+            finally { Bmp.UnlockBits(bd); }
+        }
+
+        void BoxH(float[] a, int w, int h, int r)
+        {
+            for (int y = 0; y < h; y++)
+            {
+                int o = y * w; float sum = 0;
+                for (int x = -r; x <= r; x++) sum += a[o + Math.Max(0, Math.Min(w - 1, x))];
+                for (int x = 0; x < w; x++)
+                {
+                    tmp[o + x] = sum;
+                    sum += a[o + Math.Min(w - 1, x + r + 1)] - a[o + Math.Max(0, x - r)];
+                }
+            }
+            Array.Copy(tmp, a, w * h);
+        }
+        void BoxV(float[] a, int w, int h, int r)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float sum = 0;
+                for (int y = -r; y <= r; y++) sum += a[Math.Max(0, Math.Min(h - 1, y)) * w + x];
+                for (int y = 0; y < h; y++)
+                {
+                    tmp[y * w + x] = sum;
+                    sum += a[Math.Min(h - 1, y + r + 1) * w + x] - a[Math.Max(0, y - r) * w + x];
+                }
+            }
+            Array.Copy(tmp, a, w * h);
+        }
+
         public void Push(IntPtr window, int x, int y, byte alpha)
         {
+            PushedAt = Environment.TickCount; PushedTo = new Point(x, y); PushedAlpha = alpha;
             if (mem == IntPtr.Zero) return;
             IntPtr scr = Native.GetDC(IntPtr.Zero);
             try

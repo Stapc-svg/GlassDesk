@@ -751,3 +751,46 @@ Dock settings	Ajustes del dock
 Peek at desktop	Ver el escritorio
 Switch to the {0} dock	Cambiar al dock {0}
 Enter ↵	Enter ↵
+Icon colors	Colores de iconos
+Like macOS: dark icons, clear glass icons, or every icon in one color	Como en macOS: iconos oscuros, de cristal transparente o todos de un color
+Default	Predeterminado
+Tinted	Tintado
+Blue	Azul
+Purple	Morado
+Pink	Rosa
+Red	Rojo
+Orange	Naranja
+Yellow	Amarillo
+Green	Verde
+Graphite	Grafito
+Pick a color…	Elegir un color…
+Your own color	Tu propio color
+Top bar	Barra superior
+A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it	Una barra de cristal arriba como en un Mac: la app en primer plano, tus apps en segundo plano, batería, volumen y el reloj. Haz clic derecho en ella para cambiarla
+Like the dock	Como el dock
+Dark glass	Cristal oscuro
+Light glass	Cristal claro
+Clear glass	Cristal transparente
+Black	Negro
+Show:	Mostrar:
+App in front	App en primer plano
+Window title	Título de la ventana
+Background apps	Apps en segundo plano
+Spotlight button	Botón de Spotlight
+The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it	Las apps junto al reloj de Windows (Discord, Steam, OneDrive…). Haz clic para abrirla, clic derecho para ocultarla
+Hidden background apps	Apps en segundo plano ocultas
+Show them again	Volver a mostrarlas
+Height	Altura
+Thin	Fina
+Normal	Normal
+Tall	Alta
+Top bar settings…	Ajustes de la barra superior…
+GlassDesk menu	Menú de GlassDesk
+Turn off the top bar	Desactivar la barra superior
+More background apps	Más apps en segundo plano
+Hide from the top bar	Ocultar de la barra superior
+Show hidden background apps again	Volver a mostrar las apps ocultas
+Background apps in the top bar	Apps en segundo plano en la barra superior
+Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it	Discord, Steam, OneDrive… las apps junto al reloj de Windows. Haz clic derecho en la barra superior para cambiarla
+Live liquid glass	Cristal líquido en vivo
+The dock, the top bar and Spotlight show what is really behind them	El dock, la barra superior y Spotlight muestran lo que realmente hay detrás

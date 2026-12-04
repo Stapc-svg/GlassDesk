@@ -14,6 +14,16 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(2, 5, 1), new[]
+                {
+                    new WelcomeForm.Tip("dock", Lang.L("Background apps in the top bar"), Lang.L("Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Icon colors"), Lang.L("Like macOS: dark icons, clear glass icons, or every icon in one color")),
+                }),
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(2, 5, 0), new[]
+                {
+                    new WelcomeForm.Tip("peek", Lang.L("Spotlight Search"), Lang.L("Press {0} to find apps, files, settings and more").Replace("{0}", "Win + Space")),
+                    new WelcomeForm.Tip("dock", Lang.L("Live liquid glass"), Lang.L("The dock, the top bar and Spotlight show what is really behind them")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(2, 4, 0), new[]
                 {
                     new WelcomeForm.Tip("dock", Lang.L("Menu bar"), Lang.L("A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock")),

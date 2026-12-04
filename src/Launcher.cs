@@ -58,6 +58,7 @@ namespace GlassDesk
         {
             if (glassCache != null) { glassCache.Dispose(); glassCache = null; }
             winGlass.Dispose(); foreach (var v in chipGlass.Values) v.Dispose(); chipGlass.Clear();
+            live.Dispose(); if (behind != null) { behind.Dispose(); behind = null; }
             base.OnFormClosed(e);
         }
         // ---- liquid glass for the search window (and its tiles) when you use liquid glass on the desktop ----
@@ -76,9 +77,51 @@ namespace GlassDesk
         /// <summary>While the list glides, tiles use the plain look; liquid tiles are worked out once they stop.</summary>
         protected virtual bool Moving { get { return false; } }
 
+        // ---- live glass: a copy of what is really behind the window (apps too), taken just before it shows ----
+        Bitmap behind; int behindM;
+        readonly LiquidSurface live = new LiquidSurface();
+        /// <summary>Call when the window's place and size are set and it is about to show.</summary>
+        public void CaptureBehind(Action<Bitmap, Rectangle> clean)
+        {
+            if (T.Solid) return;
+            try
+            {
+                behindM = (int)(Math.Min(Width, Height) * 0.2f + 12 * k);
+                var at = new Rectangle(Left - behindM, Top - behindM, Width + 2 * behindM, Height + 2 * behindM);
+                if (behind != null) behind.Dispose();
+                if (app.Preview)
+                {
+                    behind = new Bitmap(at.Width, at.Height);
+                    using (var g = Graphics.FromImage(behind)) g.DrawImage(Backdrop.For(new Rectangle(0, 0, 1920, 1080), -1), new Rectangle(0, 0, at.Width, at.Height), at, GraphicsUnit.Pixel);
+                }
+                else
+                {
+                    behind = LiquidSurface.Capture(at);
+                    if (clean != null) clean(behind, at);
+                }
+                glassFor = Size.Empty;
+            }
+            catch (Exception ex) { Program.Log(ex); behind = null; }
+        }
+        bool PaintLive(Graphics g)
+        {
+            if (behind == null || behind.Width != Width + 2 * behindM || behind.Height != Height + 2 * behindM) return false;
+            var r = new RectangleF(0, 0, Width, Height);
+            live.Update(behind, behindM, Width, Height, Radius, 0.1f);
+            if (live.Image == null) return false;
+            using (var bb = new SolidBrush(P.Bg)) g.FillRectangle(bb, r);
+            using (var clip = Gfx.Round(r, Radius)) { var st = g.Save(); g.SetClip(clip, CombineMode.Intersect); live.Draw(g, r, Radius); g.Restore(st); }
+            // Apple's regular glass: a soft fill so the text stays easy to read (more on bright backgrounds)
+            int la = (T.Dark ? 92 : 104) + (int)(Math.Max(0, T.Dark ? live.Brightness - 0.4f : 0.6f - live.Brightness) * 150);
+            using (var b = new SolidBrush(Color.FromArgb(Math.Min(165, la), T.Dark ? Color.FromArgb(16, 18, 26) : Color.FromArgb(250, 250, 252)))) g.FillRectangle(b, r);
+            LiquidSurface.Rim(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Radius, T.Dark, k);
+            return true;
+        }
+
         void PaintGlassNow(Graphics g)
         {
             var r = new Rectangle(0, 0, Width, Height);
+            try { if (PaintLive(g)) return; } catch (Exception ex) { Program.Log(ex); }
             using (var b = new SolidBrush(P.Bg)) g.FillRectangle(b, r);
             if (Liquid)
                 try

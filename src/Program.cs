@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("2.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.5.1.0")]
 
 namespace GlassDesk
 {
@@ -183,6 +183,7 @@ namespace GlassDesk
             var S = app.Settings;
             S.DockLook = o[0]; S.DockEdge = o[1];
             if (o.Length > 4 && o[4].Length > 0) S.DockEffect = o[4];
+            if (o.Length > 5 && o[5].Length > 0) { S.DockIconStyle = o[5]; if (o.Length > 6) S.DockIconTint = o[6]; }
             var dock = new DockWindow(app);
             string extra = o.Length > 3 ? o[3] : "";
             if (extra.Contains("fence")) dock.Items.Insert(dock.Items.Count - 2, new DockItem { Kind = DockKind.Fence, Path = "cust.demo", Name = "School" });

@@ -79,6 +79,17 @@ namespace GlassDesk
             if (S.DockItems.Count == 0 && !app.Preview) SaveItems();
             if (!app.Preview) foreach (var it in Items) if (it.Kind == DockKind.Fence) S.DockFences.Add(it.Path);
             if (!app.Preview && !S.DockPinsImported) ImportTaskbarPins(false);
+            if (RemoveDuplicates() && !app.Preview) SaveItems();
+        }
+
+        /// <summary>Keeps one of each app (the first one), so nothing shows twice in the dock.</summary>
+        bool RemoveDuplicates()
+        {
+            var seen = new HashSet<string>();
+            foreach (var g in Items) if (g.Kind == DockKind.Group && g.Members != null) foreach (var m in g.Members) { string k = m.SameKey; if (k.Length > 0) seen.Add(k); }
+            int before = Items.Count;
+            Items.RemoveAll(it => { string k = it.SameKey; if (k.Length == 0) return false; return !seen.Add(k); });
+            return Items.Count != before;
         }
         public void SaveItems()
         {
@@ -501,7 +512,7 @@ namespace GlassDesk
                     if (oleTarget == it || panelTarget == it) Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 90), RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f);
                     DrawItem(g, it, box, fade);
                     if (it.Running && S.DockDots) DrawDots(g, it, x + w / 2f, lift);
-                    if (it == hoverItem && over && dragItem == null && S.DockLabels && !PopupFor(it)) { label = it; labelBox = box; }
+                    if (it == hoverItem && over && !menuOpen && dragItem == null && S.DockLabels && !PopupFor(it)) { label = it; labelBox = box; }
                 }
                 x += w + gap * it.Appear;
             }
@@ -548,6 +559,8 @@ namespace GlassDesk
             if (!Live || (!Visible && !app.Preview) || hideT > 0.05f || fullscreenHidden) return;
             int now = Environment.TickCount;
             if (!force && now - liquidAt < (S.LowPower ? 1500 : 120)) return;
+            // only when the dock has stood still for a moment, so the copy shows its newest picture
+            if (!force && !app.Preview && now - canvas.PushedAt < 70) return;
             liquidAt = now;
             Rectangle bar = BarScreenRect(0);
             if (bar.Width < 8 || bar.Height < 8) return;
@@ -561,13 +574,15 @@ namespace GlassDesk
                     back = new Bitmap(src.Width, src.Height);
                     using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(screen, -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel);
                 }
-                else back = LiquidSurface.Capture(src);
+                else { back = LiquidSurface.Capture(src); canvas.Clean(back, src, screen); }
                 bool changed; using (back) changed = liquid.Update(back, m, bar.Width, bar.Height, BarRadius(bar.Height, bar.Width), S.DockLook == "clear" ? 1f : S.DockLook == "glass" ? 0.15f : 0.55f);
                 liquidFor = bar;
                 if (changed && !rendering) needDraw = true;
             }
             catch (Exception ex) { Program.Log(ex); }
         }
+        /// <summary>Takes the dock back out of a copy of the screen (for the popups' glass).</summary>
+        public void CleanCapture(Bitmap back, Rectangle at) { try { if (!app.Preview && Visible) canvas.Clean(back, at, screen); } catch (Exception ex) { Program.Log(ex); } }
         float BarRadius(float h, float w) { return Math.Min(h / 2f, Math.Min(w / 2f, S.DockRadius * app.DpiScale)); }
 
         void DrawBar(Graphics g, RectangleF r)
@@ -701,10 +716,14 @@ namespace GlassDesk
             }
         }
 
+        bool plainIcons;   // drawing an icon to recolor it: no shadow under it
         void DrawItem(Graphics g, DockItem it, RectangleF r, float fade)
         {
+            bool styleable = it.Kind == DockKind.App || it.Kind == DockKind.Running || it.Kind == DockKind.Start || it.Kind == DockKind.Trash || it.Kind == DockKind.Folder;
+            if (!plainIcons && styleable && S.DockIconStyle != "default" && r.Width > 4) { DrawStyled(g, it, r, fade); return; }
             bool cachedTile = S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running) && it.Icon != null && !it.PackIcon;
-            if (S.DockShine && r.Width > 8 && !cachedTile)
+            bool shine = S.DockShine && !plainIcons;
+            if (shine && r.Width > 8 && !cachedTile)
             {
                 var sh = new RectangleF(r.X + r.Width * 0.08f, r.Bottom - r.Height * 0.1f, r.Width * 0.84f, r.Height * 0.18f);
                 Gfx.Glow(g, new PointF(sh.X + sh.Width / 2, sh.Y + sh.Height / 2), r.Width * 0.45f, Color.FromArgb((int)(70 * fade), 0, 0, 0));
@@ -719,12 +738,34 @@ namespace GlassDesk
                 case DockKind.Widget: DockTiles.Widget(g, r, app, it, DarkBar); break;
                 default:
                     var ic = it.Icon;
-                    if (cachedTile) DockTiles.AppTileCached(g, r, ic, DarkBar, S.DockShine);
+                    if (cachedTile) DockTiles.AppTileCached(g, r, ic, DarkBar, shine);
                     else if (ic != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(ic, r); }
                     else DockTiles.Letter(g, r, it.Kind == DockKind.Trash ? "🗑" : it.Kind == DockKind.Folder ? "" : LabelOf(it), it.Kind == DockKind.Folder ? "folder" : it.Kind == DockKind.Trash ? "trash" : null);
                     break;
             }
             g.Restore(st);
+        }
+
+        /// <summary>The icon in the chosen macOS-style color (dark, clear or tinted), made once and reused.</summary>
+        void DrawStyled(Graphics g, DockItem it, RectangleF r, float fade)
+        {
+            var ic = it.Icon;
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + S.DockIconStyle + "|" + S.DockIconTint + "|" + DarkBar + S.DockTiles + it.CustomIcon;
+            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, S.DockIconStyle, IconLook.Parse(S.DockIconTint), DarkBar);
+            if (S.DockShine && r.Width > 8)
+                Gfx.Glow(g, new PointF(r.X + r.Width / 2, r.Bottom - r.Height * 0.01f), r.Width * 0.45f, Color.FromArgb((int)(60 * fade), 0, 0, 0));
+            var st = g.Save();
+            if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
+            float sc = r.Width / 128f;
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+            g.DrawImage(pic, new RectangleF(r.X - 16 * sc, r.Y - 12 * sc, 160 * sc, 160 * sc));
+            g.Restore(st);
+        }
+
+        public void SetIconStyle(string style, string tint)
+        {
+            S.DockIconStyle = style; if (tint != null) S.DockIconTint = tint;
+            S.Save(); IconLook.Clear(); Kick();
         }
 
         void DrawDragGhost(Graphics g)
@@ -1112,8 +1153,9 @@ namespace GlassDesk
             {
                 var it = DockItem.App(lnk);
                 string key = it.ExeKey;
-                bool have = Items.Exists(x => string.Equals(x.Path, lnk, StringComparison.OrdinalIgnoreCase) || (key.Length > 0 && x.ExeKey == key)
-                    || (x.Members != null && x.Members.Exists(m => key.Length > 0 && m.ExeKey == key)));
+                string same = it.SameKey;
+                bool have = Items.Exists(x => string.Equals(x.Path, lnk, StringComparison.OrdinalIgnoreCase) || (key.Length > 0 && x.ExeKey == key) || (same.Length > 0 && x.SameKey == same)
+                    || (x.Members != null && x.Members.Exists(m => (key.Length > 0 && m.ExeKey == key) || (same.Length > 0 && m.SameKey == same))));
                 if (have) continue;
                 it.Appear = 0f;
                 Items.Insert(Math.Min(at++, Items.Count), it);
@@ -1308,7 +1350,13 @@ namespace GlassDesk
             if (it != null) ItemMenu(m, it);
             if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
             DockMenu(m);
-            m.Show(Cursor.Position);
+            // open the menu next to the dock, never on top of it, and keep it above the dock
+            m.Opened += delegate { try { Native.SetWindowPos(m.Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE); } catch { } };
+            var bar = BarScreenRect(0); var c = Cursor.Position; int gap = (int)(8 * app.DpiScale);
+            if (edge == "bottom") m.Show(new Point(c.X, bar.Top - gap), ToolStripDropDownDirection.AboveRight);
+            else if (edge == "top") m.Show(new Point(c.X, bar.Bottom + gap), ToolStripDropDownDirection.BelowRight);
+            else if (edge == "left") m.Show(new Point(bar.Right + gap, c.Y), ToolStripDropDownDirection.BelowRight);
+            else m.Show(new Point(bar.Left - gap, c.Y), ToolStripDropDownDirection.BelowLeft);
         }
 
         void ItemMenu(ContextMenuStrip m, DockItem it)
@@ -1437,6 +1485,7 @@ namespace GlassDesk
                 string v = o[0]; look.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.DockLook = v; S.Save(); Kick(); Draw(); }) { Checked = S.DockLook == v });
             }
             m.Items.Add(look);
+            m.Items.Add(IconColorsMenu());
             var envs = new ToolStripMenuItem(Lang.L("Docks") + "  ·  " + S.DockEnv);
             foreach (var n in Envs()) { string nn = n; envs.DropDownItems.Add(new ToolStripMenuItem(n, null, delegate { ShowEnv(nn); }) { Checked = n == S.DockEnv }); }
             envs.DropDownItems.Add(new ToolStripSeparator());
@@ -1451,6 +1500,41 @@ namespace GlassDesk
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Dock settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
             m.Items.Add(Lang.L("Turn off the dock"), null, delegate { S.DockOn = false; S.Save(); app.ApplyDock(); });
+        }
+
+        /// <summary>"Icon colors": Default, Dark, Clear, Tinted with a few colors and your own.</summary>
+        public ToolStripMenuItem IconColorsMenu()
+        {
+            var ic = new ToolStripMenuItem(Lang.L("Icon colors"));
+            foreach (var o in IconLook.Styles)
+            {
+                string v = o[0];
+                if (v == "tinted")
+                {
+                    var t = new ToolStripMenuItem(Lang.L(o[1])) { Checked = S.DockIconStyle == v };
+                    ((ToolStripDropDownMenu)t.DropDown).ShowImageMargin = true;
+                    foreach (var c in IconLook.Tints)
+                    {
+                        string hex = c[0];
+                        t.DropDownItems.Add(new ToolStripMenuItem(Lang.L(c[1]), Swatch(IconLook.Parse(hex)), delegate { SetIconStyle("tinted", hex); }) { Checked = S.DockIconStyle == "tinted" && string.Equals(S.DockIconTint, hex, StringComparison.OrdinalIgnoreCase) });
+                    }
+                    t.DropDownItems.Add(new ToolStripSeparator());
+                    t.DropDownItems.Add(Lang.L("Pick a color…"), Swatch(IconLook.Parse(S.DockIconTint)), delegate
+                    {
+                        using (var d = new ColorDialog { Color = IconLook.Parse(S.DockIconTint), FullOpen = true })
+                            if (d.ShowDialog() == DialogResult.OK) SetIconStyle("tinted", IconLook.Hex(d.Color));
+                    });
+                    ic.DropDownItems.Add(t);
+                }
+                else ic.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { SetIconStyle(v, null); }) { Checked = S.DockIconStyle == v });
+            }
+            return ic;
+        }
+        static Bitmap Swatch(Color c)
+        {
+            var b = new Bitmap(16, 16);
+            using (var g = Graphics.FromImage(b)) { g.SmoothingMode = SmoothingMode.AntiAlias; using (var br = new SolidBrush(c)) g.FillEllipse(br, 1, 1, 14, 14); }
+            return b;
         }
 
         public static readonly string[][] Looks =

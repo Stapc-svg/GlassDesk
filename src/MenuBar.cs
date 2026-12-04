@@ -22,7 +22,12 @@ namespace GlassDesk
         readonly List<KeyValuePair<RectangleF, Action>> spots = new List<KeyValuePair<RectangleF, Action>>();
         int hot = -1;
         float k;
-        int H { get { return (int)(28 * k); } }
+        int H { get { return (int)(S.MenuBarHeight * k); } }
+        float hs { get { return Math.Max(0.85f, Math.Min(1.4f, S.MenuBarHeight / 28f)); } }   // text and icons grow with the bar
+        bool Has(string what) { return ("," + S.MenuBarShows + ",").Contains("," + what + ","); }
+        readonly Dictionary<int, Action> rights = new Dictionary<int, Action>();
+        readonly Dictionary<int, string> tips = new Dictionary<int, string>();
+        readonly ToolTip tip = new ToolTip { InitialDelay = 400, ShowAlways = true };
 
         public MenuBar(App app)
         {
@@ -80,10 +85,14 @@ namespace GlassDesk
         }
 
         // ---------------------------------------------------------------- drawing
+        /// <summary>After a change in Settings: a new height moves the bar, anything else just redraws it.</summary>
+        public void Refresh() { if (Height != H) Place(); else Draw(); }
+
         void Draw()
         {
             if (!IsHandleCreated || Width <= 0 || (!Visible && !app.Preview)) return;
-            if (S.DockRealBlur && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500)) UpdateLiquid();
+            if (!app.Preview && Height != H) { Place(); return; }
+            if (S.DockRealBlur && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500) && (app.Preview || Environment.TickCount - canvas.PushedAt > 70 || liquid.Image == null)) UpdateLiquid();
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             canvas.Push(Handle, Left, Top, 255);
@@ -102,7 +111,7 @@ namespace GlassDesk
                 var src = new Rectangle(Left - m, Top - m, Width + 2 * m, Height + 2 * m);
                 Bitmap back;
                 if (app.Preview) { back = new Bitmap(src.Width, src.Height); using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(new Rectangle(0, 0, 1920, 1080), -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel); }
-                else back = LiquidSurface.Capture(src);
+                else { back = LiquidSurface.Capture(src); canvas.Clean(back, src, Screen.FromHandle(Handle).Bounds); }
                 using (back) liquid.Update(back, m, Width, Height, 0, 0.4f);
             }
             catch (Exception ex) { Program.Log(ex); }
@@ -129,53 +138,162 @@ namespace GlassDesk
             finally { Native.ReleaseDC(IntPtr.Zero, scr); if (hb != IntPtr.Zero) { Native.SelectObject(mem, old); Native.DeleteObject(hb); } Native.DeleteDC(mem); }
         }
 
-        bool Dark { get { return S.DockLook == "light" ? false : S.DockLook == "auto" ? app.Theme.Dark : true; } }
+        string Look { get { return S.MenuBarLook == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : S.DockLook == "auto" && !app.Theme.Dark ? "light" : "dark") : S.MenuBarLook; } }
+        bool Dark { get { string l = Look; return l == "light" ? false : l == "clear" ? liquid.Image == null || liquid.Brightness < 0.62f : true; } }
 
         void Paint(Graphics g)
         {
-            spots.Clear();
+            spots.Clear(); rights.Clear(); tips.Clear();
             bool dark = Dark;
             Color ink = dark ? Color.White : Color.FromArgb(28, 28, 32), sub = dark ? Color.FromArgb(185, 255, 255, 255) : Color.FromArgb(150, 28, 28, 32);
             var all = new RectangleF(0, 0, Width, Height);
             // the glass: Windows blurs what's behind it; a light tint on top, like macOS
+            string look = Look;
             bool real = S.DockRealBlur && liquid.Image != null;
-            if (real) liquid.Draw(g, all, 0);
+            if (look == "black") using (var b = new SolidBrush(Color.Black)) g.FillRectangle(b, all);
             else
-                try { var blur = Backdrop.For(app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.Bounds, 3); if (blur != null) g.DrawImage(blur, Rectangle.Round(all), new Rectangle(Left, Top, Width, Height), GraphicsUnit.Pixel); } catch { }
-            using (var b = new SolidBrush(dark ? Color.FromArgb(real ? 70 : 120, 20, 20, 24) : Color.FromArgb(real ? 90 : 150, 246, 246, 248))) g.FillRectangle(b, all);
+            {
+                if (real) liquid.Draw(g, all, 0);
+                else
+                    try { var blur = Backdrop.For(app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.Bounds, 3); if (blur != null) g.DrawImage(blur, Rectangle.Round(all), new Rectangle(Left, Top, Width, Height), GraphicsUnit.Pixel); } catch { }
+                int a = look == "clear" ? (real ? 18 : 60) : dark ? (real ? 70 : 120) : (real ? 90 : 150);
+                using (var b = new SolidBrush(dark ? Color.FromArgb(a, 20, 20, 24) : Color.FromArgb(a, 246, 246, 248))) g.FillRectangle(b, all);
+                if (look == "clear") using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 1f)) g.DrawLine(pen, 0, Height - 0.5f, Width, Height - 0.5f);
+            }
 
-            var f = Gfx.F("Segoe UI", 13f * k, FontStyle.Regular);
-            var fb = Gfx.F("Segoe UI Semibold", 13f * k, FontStyle.Bold);
+            var f = Gfx.F("Segoe UI", 13f * k * hs, FontStyle.Regular);
+            var fb = Gfx.F("Segoe UI Semibold", 13f * k * hs, FontStyle.Bold);
             float pad = 14 * k, cy = Height / 2f;
 
             // left: the GlassDesk mark, the app in front in bold, its window title like menu items
-            var logo = new RectangleF(pad, cy - 7.5f * k, 15 * k, 15 * k);
+            var logo = new RectangleF(pad, cy - 7.5f * k * hs, 15 * k * hs, 15 * k * hs);
             Glyph.Logo(g, logo, ink);
             Spot(new RectangleF(0, 0, logo.Right + 9 * k, Height), delegate { app.ShowTrayMenuAt(Cursor.Position); });
             string front, title; FrontApp(out front, out title);
             float x = logo.Right + 16 * k;
-            using (var b = new SolidBrush(ink)) g.DrawString(front, fb, b, new PointF(x, cy - g.MeasureString(front, fb).Height / 2));
-            x += g.MeasureString(front, fb).Width + 14 * k;
+            if (Has("app"))
+            {
+                using (var b = new SolidBrush(ink)) g.DrawString(front, fb, b, new PointF(x, cy - g.MeasureString(front, fb).Height / 2));
+                x += g.MeasureString(front, fb).Width + 14 * k;
+            }
+            leftEnd = x;
             float maxTitle = Width / 2f - IslandWidth / 2f - x - 30 * k;
-            if (title.Length > 0 && maxTitle > 60 * k)
+            if (title.Length > 0 && maxTitle > 60 * k && Has("title"))
                 using (var b = new SolidBrush(sub)) g.DrawString(title, f, b, new RectangleF(x, 0, maxTitle, Height), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
 
             // right: clock, then small white icons like on a Mac
             float rx = Width - pad;
-            string clock = app.Now.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "  " + app.Now.ToString(S.Clock24 ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture);
+            string clock = (Has("date") ? app.Now.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "  " : "") + app.Now.ToString(S.Clock24 ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture);
             rx = Right(g, clock, f, ink, rx, delegate { Open("ms-actioncenter:"); });
-            rx = Icon(g, rx - 10 * k, ink, (gg, r) => Glyph.Toggles(gg, r, ink), delegate { Open("ms-actioncenter:controlcenter/&showFooter=true"); });
-            rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Search(gg, r, ink), delegate { app.ShowSpotlight(); });
+            rx -= 2 * k;
+            if (Has("control")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Toggles(gg, r, ink), delegate { Open("ms-actioncenter:controlcenter/&showFooter=true"); });
+            if (Has("search")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Search(gg, r, ink), delegate { app.ShowSpotlight(); });
             bool muted; float vol = app.Preview ? 0.6f : Sound.Get(out muted);
-            if (vol >= 0) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Speaker(gg, r, ink, vol), delegate { Open("ms-settings:sound"); });
-            rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Wifi(gg, r, ink, app.Preview || System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()), delegate { Open("ms-availablenetworks:"); });
+            if (vol >= 0 && Has("volume")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Speaker(gg, r, ink, vol), delegate { Open("ms-settings:sound"); });
+            if (Has("wifi")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Wifi(gg, r, ink, app.Preview || System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()), delegate { Open("ms-availablenetworks:"); });
             int bat = app.Stats.Battery;
-            if (bat >= 0)
+            if (bat >= 0 && Has("battery"))
             {
                 rx = Right(g, bat + "%", f, ink, rx - 8 * k, delegate { Open("ms-settings:batterysaver"); });
                 rx = Icon(g, rx - 4 * k, ink, (gg, r) => Glyph.Battery(gg, r, ink, bat, app.Stats.Charging), delegate { Open("ms-settings:batterysaver"); }, 26);
             }
+            if (Has("tray")) rx = Tray(g, rx - 14 * k, ink);
             Island(g, cy, f);
+        }
+
+        float leftEnd;
+        // ---- background apps (the icons by the Windows clock), right to left ----
+        float Tray(Graphics g, float right, Color ink)
+        {
+            var all = TrayApps.Get(app);
+            if (all.Count == 0) return right;
+            float step = 16 * k * hs + 14 * k;
+            float limit = S.MenuBarIsland == "off" ? Math.Max(leftEnd + 40 * k, Width / 2f) : Width / 2f + IslandWidth / 2f + 24 * k;
+            int fit = (int)Math.Max(0, Math.Floor((right - limit) / step));
+            if (fit <= 0) return right;
+            int shown = all.Count <= fit ? all.Count : Math.Max(0, fit - 1);
+            float rx = right;
+            if (shown < all.Count)
+            {
+                var rest = all.GetRange(shown, all.Count - shown);
+                rx = Icon(g, rx, ink, (gg, r) => { using (var p = new Pen(ink, Math.Max(1.4f, r.Height * 0.11f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) gg.DrawLines(p, new[] { new PointF(r.X + r.Width * 0.3f, r.Y + r.Height * 0.38f), new PointF(r.X + r.Width * 0.5f, r.Y + r.Height * 0.6f), new PointF(r.X + r.Width * 0.7f, r.Y + r.Height * 0.38f) }); },
+                    delegate { TrayList(rest); }, 16, Lang.L("More background apps"));
+                rx -= 14 * k;
+            }
+            for (int i = shown - 1; i >= 0; i--)
+            {
+                var e = all[i];
+                rx = Icon(g, rx, ink, (gg, r) =>
+                {
+                    if (e.Icon != null) { gg.InterpolationMode = InterpolationMode.HighQualityBicubic; float s = Math.Min(r.Width, r.Height) + 2 * k; gg.DrawImage(e.Icon, new RectangleF(r.X + r.Width / 2 - s / 2, r.Y + r.Height / 2 - s / 2, s, s)); }
+                    else Gfx.FillRound(gg, Color.FromArgb(160, ink), r, 4 * k);
+                }, delegate { TrayApps.Open(e); }, 16, e.Name, delegate { TrayMenu(e); });
+                rx -= 14 * k;
+            }
+            return rx + 14 * k;
+        }
+
+        void TrayList(List<TrayApps.Entry> rest)
+        {
+            var m = app.NewMenu();
+            m.ShowImageMargin = true;
+            foreach (var e in rest) { var ee = e; m.Items.Add(e.Name, e.Icon, delegate { TrayApps.Open(ee); }); }
+            m.Show(Cursor.Position);
+        }
+
+        void TrayMenu(TrayApps.Entry e)
+        {
+            var m = app.NewMenu();
+            m.Items.Add(new ToolStripMenuItem(e.Name) { Enabled = false });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Open"), null, delegate { TrayApps.Open(e); });
+            if (System.IO.File.Exists(e.Exe)) m.Items.Add(Lang.L("Show in File Explorer"), null, delegate { try { Process.Start("explorer.exe", "/select,\"" + e.Exe + "\""); } catch { } });
+            m.Items.Add(Lang.L("Hide from the top bar"), null, delegate
+            {
+                var l = new List<string>(S.MenuBarTrayHidden.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); l.Add(e.Key);
+                S.MenuBarTrayHidden = string.Join(",", l.ToArray()); S.Save(); TrayApps.Forget(); Draw();
+            });
+            m.Show(Cursor.Position);
+        }
+
+        // ---- right-click on the bar: change it right here ----
+        public static readonly string[][] Looks = { new[] { "auto", "Like the dock" }, new[] { "dark", "Dark glass" }, new[] { "light", "Light glass" }, new[] { "clear", "Clear glass" }, new[] { "black", "Black" } };
+        public static readonly string[][] Parts =
+        {
+            new[] { "app", "App in front" }, new[] { "title", "Window title" }, new[] { "tray", "Background apps" }, new[] { "battery", "Battery" }, new[] { "wifi", "Wi-Fi" },
+            new[] { "volume", "Volume" }, new[] { "search", "Spotlight button" }, new[] { "control", "Quick settings" }, new[] { "date", "Date" },
+        };
+        public static void TogglePart(Settings S, string id, bool on)
+        {
+            var l = new List<string>(S.MenuBarShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            l.Remove(id); if (on) l.Add(id);
+            S.MenuBarShows = string.Join(",", l.ToArray()); S.Save();
+        }
+        void BarMenu()
+        {
+            var m = app.NewMenu();
+            var look = new ToolStripMenuItem(Lang.L("Look"));
+            foreach (var o in Looks) { string v = o[0]; look.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.MenuBarLook = v; S.Save(); Draw(); }) { Checked = S.MenuBarLook == v }); }
+            m.Items.Add(look);
+            var show = new ToolStripMenuItem(Lang.L("Show"));
+            foreach (var o in Parts) { string v = o[0]; bool on = Has(v); show.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { TogglePart(S, v, !on); Draw(); }) { Checked = on }); }
+            if (S.MenuBarTrayHidden.Length > 0)
+            {
+                show.DropDownItems.Add(new ToolStripSeparator());
+                show.DropDownItems.Add(Lang.L("Show hidden background apps again"), null, delegate { S.MenuBarTrayHidden = ""; S.Save(); TrayApps.Forget(); Draw(); });
+            }
+            m.Items.Add(show);
+            var notch = new ToolStripMenuItem(Lang.L("Notch"));
+            foreach (var o in new[] { new[] { "notch", "Notch" }, new[] { "pill", "Pill" }, new[] { "off", "Off" } }) { string v = o[0]; notch.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.MenuBarIsland = v; S.Save(); Draw(); }) { Checked = S.MenuBarIsland == v }); }
+            m.Items.Add(notch);
+            var size = new ToolStripMenuItem(Lang.L("Height"));
+            foreach (var o in new[] { new object[] { 24, "Thin" }, new object[] { 28, "Normal" }, new object[] { 34, "Tall" } }) { int v = (int)o[0]; size.DropDownItems.Add(new ToolStripMenuItem(Lang.L((string)o[1]), null, delegate { S.MenuBarHeight = v; S.Save(); Place(); }) { Checked = S.MenuBarHeight == v }); }
+            m.Items.Add(size);
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Top bar settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
+            m.Items.Add(Lang.L("GlassDesk menu"), null, delegate { app.ShowTrayMenuAt(Cursor.Position); });
+            m.Items.Add(Lang.L("Turn off the top bar"), null, delegate { S.MenuBarOn = false; S.Save(); app.ApplyDock(); });
+            m.Show(new Point(Cursor.Position.X, Bottom + (int)(4 * k)));
         }
 
         // ---- the island (notch) in the middle ----
@@ -208,13 +326,15 @@ namespace GlassDesk
             Spot(isl, delegate { Open("taskmgr.exe"); });
         }
 
-        float Icon(Graphics g, float right, Color ink, Action<Graphics, RectangleF> draw, Action click, int w = 18)
+        float Icon(Graphics g, float right, Color ink, Action<Graphics, RectangleF> draw, Action click, int w = 18, string tipText = null, Action right2 = null)
         {
-            float iw = w * k, ih = 16 * k;
+            float iw = w * k * hs, ih = 16 * k * hs;
             var r = new RectangleF(right - iw, Height / 2f - ih / 2, iw, ih);
             int i = spots.Count;
             if (hot == i) Gfx.FillRound(g, Color.FromArgb(Dark ? 50 : 30, Dark ? 255 : 0, Dark ? 255 : 0, Dark ? 255 : 0), RectangleF.Inflate(r, 5 * k, 3 * k), 6 * k);
             draw(g, r);
+            if (tipText != null) tips[spots.Count] = tipText;
+            if (right2 != null) rights[spots.Count] = right2;
             Spot(RectangleF.Inflate(r, 5 * k, Height), click);
             return r.X;
         }
@@ -266,19 +386,24 @@ namespace GlassDesk
         {
             base.OnMouseMove(e);
             int h = spots.FindIndex(s => s.Key.Contains(e.Location));
-            if (h != hot) { hot = h; Draw(); }
+            if (h != hot)
+            {
+                hot = h; Draw();
+                string t;
+                if (h >= 0 && tips.TryGetValue(h, out t)) tip.Show(t, this, e.X, Height + (int)(6 * k), 2500); else tip.Hide(this);
+            }
         }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = -1; Draw(); }
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button == MouseButtons.Right) { app.ShowTrayMenuAt(Cursor.Position); return; }
             var s = spots.FindIndex(x => x.Key.Contains(e.Location));
+            if (e.Button == MouseButtons.Right) { Action r; if (s >= 0 && rights.TryGetValue(s, out r)) r(); else BarMenu(); return; }
             if (s >= 0) spots[s].Value();
         }
         protected override void OnPaint(PaintEventArgs e) { }
         protected override void OnPaintBackground(PaintEventArgs e) { }
-        protected override void Dispose(bool disposing) { if (disposing) tick.Dispose(); base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { tick.Dispose(); tip.Dispose(); } base.Dispose(disposing); }
     }
 
     /// <summary>The small white symbols of the menu bar, drawn as shapes so they stay sharp at any size.</summary>

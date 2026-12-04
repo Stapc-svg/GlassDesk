@@ -92,6 +92,12 @@ namespace GlassDesk
         public int DockMag = 150;                                     // how big icons grow under the mouse (100 = not at all)
         public string DockEffect = "magnify";                         // magnify | grow | bounce | none
         public string DockLook = "auto";                              // auto | glass | clear | dark | light | midnight | aurora
+        public string DockIconStyle = "default";                      // like macOS: default | dark | clear | tinted
+        public string DockIconTint = "#3D8BFF";                       // the color of tinted icons
+        public string MenuBarLook = "auto";                           // auto (like the dock) | dark | light | clear | black
+        public string MenuBarShows = "app,title,tray,battery,wifi,volume,search,control,date"; // what the top bar shows
+        public string MenuBarTrayHidden = "";                         // background apps you took off the top bar (exe names)
+        public int MenuBarHeight = 28;                                // px at 100%
         public int DockOpacity = 45;                                  // tint of the glass, 0..100
         public int DockRadius = 22;                                   // corners
         public bool DockBorder = true, DockShine = true, DockLabels = true, DockDots = true, DockRunning = true, DockPreviews = true, DockLocked = false;
@@ -256,6 +262,10 @@ namespace GlassDesk
                 case "DockMag": DockMag = Math.Max(100, Math.Min(250, I(v))); return;
                 case "DockEffect": DockEffect = v.Trim(); return;
                 case "DockLook": DockLook = v.Trim(); return;
+                case "DockIconStyle": DockIconStyle = v.Trim(); return; case "DockIconTint": DockIconTint = v.Trim(); return;
+                case "MenuBarLook": MenuBarLook = v.Trim(); return; case "MenuBarShows": MenuBarShows = v.Trim(); return;
+                case "MenuBarTrayHidden": MenuBarTrayHidden = v.Trim(); return;
+                case "MenuBarHeight": { int n; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) MenuBarHeight = Math.Max(22, Math.Min(44, n)); return; }
                 case "DockOpacity": DockOpacity = Math.Max(0, Math.Min(100, I(v))); return;
                 case "DockRadius": DockRadius = Math.Max(0, Math.Min(40, I(v))); return;
                 case "DockBorder": DockBorder = B(v); return; case "DockShine": DockShine = B(v); return; case "DockLabels": DockLabels = B(v); return;
@@ -364,7 +374,7 @@ namespace GlassDesk
                 w("ShowQuick", b(ShowQuick)); w("ShowGame", b(ShowGame)); w("DoubleClickHide", b(DoubleClickHide)); w("PeekHotkey", b(PeekHotkey));
                 w("SmartCleanup", b(SmartCleanup)); w("CleanShots", b(CleanShots)); w("CleanInstallers", b(CleanInstallers)); w("CleanDesktop", b(CleanDesktop)); w("CleanBig", b(CleanBig)); w("CleanLastAsk", CleanLastAsk ?? "");
                 w("DockOn", b(DockOn)); w("DockAsked", b(DockAsked)); w("DockEdge", DockEdge); w("DockShow", DockShow); w("DockReserve", b(DockReserve));
-                w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook);
+                w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook); w("DockIconStyle", DockIconStyle); w("DockIconTint", DockIconTint); w("MenuBarLook", MenuBarLook); w("MenuBarShows", MenuBarShows); w("MenuBarTrayHidden", MenuBarTrayHidden); w("MenuBarHeight", MenuBarHeight.ToString(CultureInfo.InvariantCulture));
                 w("DockOpacity", DockOpacity.ToString(CultureInfo.InvariantCulture)); w("DockRadius", DockRadius.ToString(CultureInfo.InvariantCulture));
                 w("DockBorder", b(DockBorder)); w("DockShine", b(DockShine)); w("DockLabels", b(DockLabels)); w("DockDots", b(DockDots)); w("DockRunning", b(DockRunning)); w("DockPreviews", b(DockPreviews));
                 w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported)); w("DockRealBlur", b(DockRealBlur)); w("MenuBarOn", b(MenuBarOn)); w("SpotlightOn", b(SpotlightOn)); w("MenuBarStats", b(MenuBarStats)); w("MenuBarIsland", MenuBarIsland); w("MenuBarIslandShows", MenuBarIslandShows); w("DockEnv", Esc(DockEnv));

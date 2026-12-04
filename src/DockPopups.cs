@@ -186,6 +186,8 @@ namespace GlassDesk
             x = Math.Max(wa.Left + 8, Math.Min(wa.Right - Width - 8, x));
             y = Math.Max(wa.Top + 8, Math.Min(wa.Bottom - Height - 8, y));
             Location = new Point(x, y);
+            // the same live glass as Spotlight: what is really behind (apps too), copied before it shows
+            CaptureBehind(dock.CleanCapture);
         }
     }
 
