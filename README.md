@@ -31,7 +31,7 @@
 <h3 align="center">Your messy desktop, sorted in one click and wrapped in real liquid glass.<br>Now with a Mac-style dock, a top bar and Spotlight. Free. No account. No ads. Under 1 MB.</h3>
 
 <p align="center">
-  <img src="docs/screenshots/hero-liquid.jpg" width="100%" alt="GlassDesk in liquid glass on a city wallpaper at night: fences on the left and widgets on the right, with the city bending at the glass edges">
+  <img src="docs/screenshots/hero-3.0.jpg" width="100%" alt="GlassDesk 3.0 on a city wallpaper at night: the Mac-style top bar, fences on the left, widgets on the right and the liquid glass dock at the bottom">
 </p>
 
 <p align="center">
