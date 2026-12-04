@@ -825,3 +825,6 @@ Busy: CPU	Ocupado: CPU
 Busy: memory	Ocupado: memoria
 Liquid glass bulge	Bulto de cristal líquido
 The glass swells like a lens under the icon you point at	El cristal se abomba como una lente bajo el icono que señalas
+Dock size	Tamaño del dock
+of the dock size	del tamaño del dock
+A faint line around the dock	Una línea suave alrededor del dock

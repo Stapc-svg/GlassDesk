@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.8
+
+- **No white outline on the dock**: the bright white edge, the glint and the white sheen on top are gone. "Glass edge" now draws only a faint line (turn it off in Settings › Dock for none at all).
+- **Sizes for apps, the Start button and widgets**: "Icon size" is now "Dock size", and under it apps, the Start button and widgets each have their own size (40–100% of the dock size). Smaller ones sit in the middle of the dock.
+
 ## 2.5.7
 
 - **Light mode when the PC is busy** (on by default): when the CPU is at 30% or more and memory at 50% or more for 3 seconds, the dock and the top bar switch to light mode (no glass, no blur, no animations). They go back once it stays calmer for 8 seconds, so it doesn't flicker. Both numbers can be changed in Settings › Dock.

@@ -825,3 +825,6 @@ Busy: CPU	Нагрузка: ЦП
 Busy: memory	Нагрузка: память
 Liquid glass bulge	Линза жидкого стекла
 The glass swells like a lens under the icon you point at	Стекло выгибается линзой под значком, на который вы наводите
+Dock size	Размер дока
+of the dock size	от размера дока
+A faint line around the dock	Тонкая линия вокруг дока

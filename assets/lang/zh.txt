@@ -825,3 +825,6 @@ Busy: CPU	繁忙：CPU
 Busy: memory	繁忙：内存
 Liquid glass bulge	液态玻璃凸起
 The glass swells like a lens under the icon you point at	玻璃会在你指向的图标下像透镜一样鼓起
+Dock size	程序坞大小
+of the dock size	占程序坞大小
+A faint line around the dock	程序坞周围的一条淡线

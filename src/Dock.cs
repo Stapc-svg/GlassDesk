@@ -227,7 +227,13 @@ namespace GlassDesk
             Draw();
         }
 
-        float SlotOf(DockItem it) { return it.Wide && !Vertical ? (it.Path == "media" ? 2.6f : 2.15f) : 1f; }
+        float SlotOf(DockItem it) { return (it.Wide && !Vertical ? (it.Path == "media" ? 2.6f : 2.15f) : 1f) * SizeOf(it); }
+        /// <summary>Apps, the Start button and widgets each have their own size (a share of the dock's size).</summary>
+        float SizeOf(DockItem it)
+        {
+            int p = it.Kind == DockKind.Start ? S.DockStartSize : it.Kind == DockKind.Widget ? S.DockWidgetSize : S.DockAppSize;
+            return Math.Max(0.4f, Math.Min(1f, p / 100f));
+        }
         float BaseLength(float icon)
         {
             float n = 0; DockItem prev = null;
@@ -547,8 +553,8 @@ namespace GlassDesk
                 x += it.Pre;
                 if (it == dragItem) { it.Hit = RectangleF.Empty; continue; }
                 float s = it.Scale * it.Appear;
-                float w = I * SlotOf(it) * s, h = I * s;
-                float lift = 0f;
+                float w = I * SlotOf(it) * s, h = I * s * SizeOf(it);
+                float lift = (I * s - h) / 2f;   // smaller ones sit in the middle of the dock
                 if (it.BounceUntil > Environment.TickCount)
                 {
                     float t = (it.BounceUntil - Environment.TickCount) / 1000f;
@@ -659,10 +665,10 @@ namespace GlassDesk
                 liquid.Draw(g, big, lr * s);
                 using (var b = new SolidBrush(Color.FromArgb(Math.Min(160, fa / 2), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillRectangle(b, lens);
                 // light gathers in the middle of the lens
-                Gfx.Glow(g, new PointF(lcx, lcy - lens.Height * 0.15f), Math.Max(lens.Width, lens.Height) * 0.55f, Color.FromArgb(darkL ? 34 : 50, 255, 255, 255));
+                Gfx.Glow(g, new PointF(lcx, lcy - lens.Height * 0.15f), Math.Max(lens.Width, lens.Height) * 0.55f, Color.FromArgb(darkL ? 16 : 24, 255, 255, 255));
                 g.Restore(st);
             }
-            LiquidSurface.Rim(g, lens, rad, darkL, k * 0.8f);
+            LiquidSurface.SoftRim(g, lens, rad, darkL, k);
         }
 
         void DrawBar(Graphics g, RectangleF r)
@@ -687,7 +693,8 @@ namespace GlassDesk
                 using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(Math.Min(200, fa), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillPath(b, p);
                 if (S.DockLook == "aurora") using (var p = Gfx.Round(r, lr)) using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(70, T.Accent), Color.FromArgb(70, 20, 184, 166))) g.FillPath(lg, p);
                 if (S.DockLook == "midnight") using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(90, 14, 24, 56))) g.FillPath(b, p);
-                if (S.DockBorder || S.DockShine) LiquidSurface.Rim(g, r, lr, darkL, app.DpiScale);
+                // no white outline: only a faint edge, and only if you want one (Settings › Dock › Glass edge)
+                if (S.DockBorder) LiquidSurface.SoftRim(g, r, lr, darkL, app.DpiScale);
                 if (S.DockBulge) Bulge(g, r, lr, darkL, fa);
                 return;
             }

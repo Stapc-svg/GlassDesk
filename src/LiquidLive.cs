@@ -246,6 +246,13 @@ namespace GlassDesk
             g.Restore(st);
         }
 
+        /// <summary>A barely-there edge (no white outline, no glint): for the dock.</summary>
+        public static void SoftRim(Graphics g, RectangleF r, float rad, bool dark, float k)
+        {
+            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), Math.Max(0, rad - 0.5f)))
+            using (var pen = new Pen(dark ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0), Math.Max(1f, 0.8f * k))) g.DrawPath(pen, p);
+        }
+
         public static void Shadow(Graphics g, RectangleF r, float rad, float k)
         {
             for (int i = 1; i <= 6; i++)

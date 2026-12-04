@@ -744,7 +744,10 @@ namespace GlassDesk
                 id => { S.DockLook = id; S.Save(); app.ApplySettings(); Refresh(0); });
             SliderRow(Lang.L("Glass tint"), "{0}%  \u00B7  lower is clearer", 0, 100, 5, S.DockOpacity, v => S.DockOpacity = v);
             SliderRow(Lang.L("Corners"), "{0} px", 0, 40, 2, S.DockRadius, v => S.DockRadius = v);
-            SliderRow(Lang.L("Icon size"), "{0} px", 32, 96, 4, S.DockIcon, v => S.DockIcon = v);
+            SliderRow(Lang.L("Dock size"), "{0} px", 32, 96, 4, S.DockIcon, v => S.DockIcon = v);
+            SliderRow(Lang.L("Apps"), "{0}%  \u00B7  " + Lang.L("of the dock size"), 40, 100, 5, S.DockAppSize, v => S.DockAppSize = v);
+            SliderRow(Lang.L("Start button"), "{0}%", 40, 100, 5, S.DockStartSize, v => S.DockStartSize = v);
+            SliderRow(Lang.L("Widgets"), "{0}%", 40, 100, 5, S.DockWidgetSize, v => S.DockWidgetSize = v);
             Row(Lang.L("Hover effect"), "Magnify: icons grow near the mouse", null);
             Pics(new[] { "magnify", "grow", "bounce", "none" }, new[] { "Magnify", "Grow", "Bounce", "None" }, S.DockEffect, 4,
                 (id, g, r) =>
@@ -802,7 +805,7 @@ namespace GlassDesk
                     if (d.ShowDialog() == DialogResult.OK) { S.DockIconFolder = d.SelectedPath; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }
             }));
             if (!string.IsNullOrEmpty(S.DockIconFolder)) Row(Lang.L("Stop using the icon pack"), "", Button(Lang.L("Remove"), false, delegate { S.DockIconFolder = ""; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }));
-            Row(Lang.L("Glass edge"), "A thin bright line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
+            Row(Lang.L("Glass edge"), "A faint line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
             Row(Lang.L("Shine"), "Light falling on the glass from above", Toggle(S.DockShine, v => S.DockShine = v));
 
             Section(Lang.L("Apps and windows"));
