@@ -828,3 +828,12 @@ The glass swells like a lens under the icon you point at	El cristal se abomba co
 Dock size	Tamaño del dock
 of the dock size	del tamaño del dock
 A faint line around the dock	Una línea suave alrededor del dock
+Color glass	Cristal de color
+Mono	Mono
+Vivid	Vivo
+Pastel	Pastel
+Icon pack in use	Paquete de iconos en uso
+Each folder in GlassDesk's icons folder is a pack (put your own there too)	Cada carpeta dentro de la carpeta de iconos de GlassDesk es un paquete (pon también los tuyos)
+Pictures in the icons folder	Imágenes de la carpeta de iconos
+Windows icons	Iconos de Windows
+Open the icons folder	Abrir la carpeta de iconos

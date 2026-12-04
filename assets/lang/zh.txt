@@ -828,3 +828,12 @@ The glass swells like a lens under the icon you point at	玻璃会在你指向�
 Dock size	程序坞大小
 of the dock size	占程序坞大小
 A faint line around the dock	程序坞周围的一条淡线
+Color glass	彩色玻璃
+Mono	单色
+Vivid	鲜艳
+Pastel	粉彩
+Icon pack in use	当前图标包
+Each folder in GlassDesk's icons folder is a pack (put your own there too)	GlassDesk 图标文件夹中的每个文件夹都是一个图标包（也可以放入你自己的）
+Pictures in the icons folder	图标文件夹中的图片
+Windows icons	Windows 图标
+Open the icons folder	打开图标文件夹

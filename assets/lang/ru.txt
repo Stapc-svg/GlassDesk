@@ -828,3 +828,12 @@ The glass swells like a lens under the icon you point at	Стекло выгиб
 Dock size	Размер дока
 of the dock size	от размера дока
 A faint line around the dock	Тонкая линия вокруг дока
+Color glass	Цветное стекло
+Mono	Монохром
+Vivid	Яркие
+Pastel	Пастель
+Icon pack in use	Используемый набор значков
+Each folder in GlassDesk's icons folder is a pack (put your own there too)	Каждая папка в папке значков GlassDesk — это набор (кладите туда и свои)
+Pictures in the icons folder	Картинки в папке значков
+Windows icons	Значки Windows
+Open the icons folder	Открыть папку значков

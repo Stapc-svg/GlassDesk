@@ -799,6 +799,19 @@ namespace GlassDesk
             Row(Lang.L("Good to know"), "Keys and tricks for the dock, the top bar and Spotlight", Button(Lang.L("Open"), false, delegate { GoodToKnowForm.Show(app); }));
             Row(Lang.L("Light mode for games and full screen"), "When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen", Toggle(S.DockLiteGames, v => S.DockLiteGames = v));
             Row(Lang.L("Real blur"), "Windows blurs everything behind the dock, apps too (Windows 10 and 11)", Toggle(S.DockRealBlur, v => S.DockRealBlur = v));
+            if (app.Dock != null && !app.Dock.IsDisposed)
+            {
+                var dk2 = app.Dock; string curName = "";
+                foreach (var p in dk2.Packs()) if (p[0] == S.DockIconPack) curName = p[1];
+                FlatBtn packBtn = null;
+                packBtn = Button(curName + "  \u25BE", false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var p in dk2.Packs()) { string id = p[0]; m.Items.Add(new ToolStripMenuItem(p[1], null, delegate { dk2.SetPack(id); Refresh(0); }) { Checked = S.DockIconPack == id }); }
+                    m.Show(packBtn, new Point(0, packBtn.Height));
+                });
+                Row(Lang.L("Icon pack in use"), "Each folder in GlassDesk's icons folder is a pack (put your own there too)", packBtn);
+            }
             Row(Lang.L("Icon pack"), string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("A folder of PNG icons named like your apps (chrome.png, spotify.png…)") : S.DockIconFolder, Button(string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("Choose…") : Lang.L("Change…"), false, delegate
             {
                 using (var d = new FolderBrowserDialog { Description = Lang.L("A folder of PNG icons named like your apps") })

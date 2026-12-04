@@ -11,7 +11,11 @@ namespace GlassDesk
 {
     internal static class IconLook
     {
-        public static readonly string[][] Styles = { new[] { "default", "Default" }, new[] { "dark", "Dark" }, new[] { "clear", "Clear" }, new[] { "tinted", "Tinted" } };
+        public static readonly string[][] Styles =
+        {
+            new[] { "default", "Default" }, new[] { "dark", "Dark" }, new[] { "clear", "Clear" }, new[] { "tinted", "Tinted" },
+            new[] { "glass", "Color glass" }, new[] { "mono", "Mono" }, new[] { "vivid", "Vivid" }, new[] { "pastel", "Pastel" },
+        };
         public static readonly string[][] Tints =
         {
             new[] { "#3D8BFF", "Blue" }, new[] { "#A35BFF", "Purple" }, new[] { "#FF5FA2", "Pink" }, new[] { "#FF453A", "Red" },
@@ -71,6 +75,32 @@ namespace GlassDesk
                         else { float t = (l - 0.5f) / 0.5f * 0.45f; nr = tr + (1 - tr) * t; ng = tg + (1 - tg) * t; nb = tb + (1 - tb) * t; }
                         nr = nr * 0.95f + 0.04f; ng = ng * 0.95f + 0.04f; nb = nb * 0.95f + 0.05f;
                     }
+                    else if (style == "mono")
+                    {
+                        // black and white, a little more contrast
+                        float l = Math.Max(0, Math.Min(1, (lum - 0.5f) * 1.15f + 0.5f));
+                        nr = ng = nb = l;
+                    }
+                    else if (style == "vivid")
+                    {
+                        // richer colors and a touch more contrast
+                        float s2 = 1.45f;
+                        nr = lum + (r - lum) * s2; ng = lum + (g - lum) * s2; nb = lum + (b - lum) * s2;
+                        nr = (nr - 0.5f) * 1.08f + 0.5f; ng = (ng - 0.5f) * 1.08f + 0.5f; nb = (nb - 0.5f) * 1.08f + 0.5f;
+                    }
+                    else if (style == "pastel")
+                    {
+                        // soft, light colors
+                        float s2 = 0.55f;
+                        nr = lum + (r - lum) * s2; ng = lum + (g - lum) * s2; nb = lum + (b - lum) * s2;
+                        nr = nr * 0.7f + 0.3f; ng = ng * 0.7f + 0.3f; nb = nb * 0.7f + 0.3f;
+                    }
+                    else if (style == "glass")
+                    {
+                        // see-through colored glass: the icon's own colors, lighter, and you see the dock through it
+                        nr = r * 0.62f + 0.38f; ng = g * 0.62f + 0.38f; nb = b * 0.62f + 0.38f;
+                        na *= 0.5f + 0.38f * Smooth(0.1f, 0.6f, Math.Max(sat, 1f - lum));
+                    }
                     else // clear: frosted see-through glass with a bright symbol
                     {
                         float contrast = Math.Max(sat, 1f - lum);
@@ -91,23 +121,35 @@ namespace GlassDesk
         /// <summary>The icon drawn once in the look and kept. Live tiles (widgets) pass a stamp that changes when
         /// what they show changes (every second for a clock); then the picture is made again in the same place.
         /// aspect: width / height (wide widgets are 2 wide).</summary>
-        public static Bitmap Get(string key, Action<Graphics, RectangleF> draw, string style, Color tint, bool darkBar, float aspect = 1f, long stamp = 0)
+        /// <summary>unit: the icon's size in the picture (made about as big as it is drawn, so drawing it is a plain copy).
+        /// shadow: a soft shadow under it, drawn into the picture too (nothing left to work out on every frame).</summary>
+        public static Bitmap Get(string key, Action<Graphics, RectangleF> draw, string style, Color tint, bool darkBar, float aspect = 1f, long stamp = 0, int unit = 128, bool shadow = false)
         {
             Bitmap b; long old;
+            key = key + "|" + unit + (shadow ? "s" : "");
             if (cache.TryGetValue(key, out b) && stamps.TryGetValue(key, out old) && old == stamp) return b;
-            if (b == null && cache.Count > 300) Clear();
-            int w = 32 + (int)Math.Round(128 * aspect);
-            if (b == null || b.Width != w) { if (b != null) b.Dispose(); b = new Bitmap(w, 160, PixelFormat.Format32bppArgb); }
-            using (var g = Graphics.FromImage(b)) { Gfx.Setup(g); g.Clear(Color.Transparent); draw(g, new RectangleF(16, 12, 128 * aspect, 128)); }
-            Apply(b, style, tint, darkBar);
-            if (style == "clear")
+            if (b == null && cache.Count > 900) Clear();
+            float f = unit / 128f;
+            int w = (int)Math.Round((32 + 128 * aspect) * f), h = (int)Math.Round(160 * f);
+            if (b == null || b.Width != w || b.Height != h) { if (b != null) b.Dispose(); b = new Bitmap(w, h, PixelFormat.Format32bppPArgb); }
+            var icon = new RectangleF(16 * f, 12 * f, 128 * aspect * f, 128 * f);
+            using (var layer = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+            {
+                using (var g = Graphics.FromImage(layer)) { Gfx.Setup(g); g.Clear(Color.Transparent); draw(g, icon); }
+                Apply(layer, style, tint, darkBar);
                 using (var g = Graphics.FromImage(b))
                 {
-                    // the bright edge of a glass tile
-                    Gfx.Setup(g);
-                    var r = new RectangleF(16.5f, 12.5f, 128 * aspect - 1, 127);
-                    using (var p = Gfx.Round(r, 128 * 0.225f)) using (var pen = new Pen(Color.FromArgb(110, 255, 255, 255), 2.2f)) g.DrawPath(pen, p);
+                    Gfx.Setup(g); g.Clear(Color.Transparent);
+                    if (shadow) Gfx.Glow(g, new PointF(icon.X + icon.Width / 2, icon.Bottom - icon.Height * 0.01f), icon.Width * 0.45f, Color.FromArgb(60, 0, 0, 0));
+                    g.DrawImageUnscaled(layer, 0, 0);
+                    if (style == "clear" || style == "glass")
+                    {
+                        // the bright edge of a glass tile
+                        var r = RectangleF.Inflate(icon, -0.5f, -0.5f);
+                        using (var p = Gfx.Round(r, icon.Height * 0.225f)) using (var pen = new Pen(Color.FromArgb(110, 255, 255, 255), 2.2f * f)) g.DrawPath(pen, p);
+                    }
                 }
+            }
             cache[key] = b; stamps[key] = stamp;
             return b;
         }

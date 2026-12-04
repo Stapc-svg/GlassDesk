@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.9
+
+- **Smooth 60 fps dock**: every icon, widget, fence and group is now drawn once into a ready picture about as big as it shows (with its shadow and icon color), and each frame only copies them with a fast filter. Drawing a frame went from about 18 ms to about 2–3 ms on the test machine (60 fps needs under 16 ms). While the dock moves, it also asks Windows for exact 1 ms timing, so frames come evenly instead of every 15 or 31 ms.
+- **More icon colors**: Color glass (see-through, in the icon's own colors), Mono, Vivid and Pastel, next to Default, Dark, Clear and Tinted.
+- **Icon packs to choose from**: every folder in GlassDesk's icons folder is a pack (right-click the dock › Icon pack, or Settings › Dock). Packs can have sub-folders. Better matching for macOS 26 icon names (Apps, System Settings, System Information, Console, Screen Sharing, iPhone Mirroring, Passwords, Archive Utility…).
+
 ## 2.5.8
 
 - **No white outline on the dock**: the bright white edge, the glint and the white sheen on top are gone. "Glass edge" now draws only a faint line (turn it off in Settings › Dock for none at all).

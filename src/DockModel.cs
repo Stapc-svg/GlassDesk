@@ -128,7 +128,7 @@ namespace GlassDesk
             if (webApp) return FindInPack(want);
             if (ExeKey.Length > 0) want.Add(Squash(System.IO.Path.GetFileNameWithoutExtension(ExeKey)));
             if (Kind == DockKind.Trash) { want.Add("trash"); want.Add("recyclebin"); }
-            if (Kind == DockKind.Start) { want.Add("start"); want.Add("launchpad"); }
+            if (Kind == DockKind.Start) { want.Add("start"); want.Add("launchpad"); want.Add("apps"); }
             if (Kind == DockKind.Folder) want.Add("folder");
             // Windows apps and the Mac-style picture that stands for them in most icon packs
             var extra = new List<string>();
@@ -143,24 +143,48 @@ namespace GlassDesk
         }
         Bitmap FindInPack(List<string> want)
         {
+            var idx = PackIndex(IconFolder);
+            string f;
+            foreach (string w in want) if (w.Length > 1 && idx.TryGetValue(w, out f)) return LoadPicture(f);
+            return null;
+        }
+        /// <summary>Every picture in the pack (its sub-folders too), by squashed name. Pictures nearer the top and in a
+        /// "macOS 26 style" folder win over older ones with the same name.</summary>
+        static readonly Dictionary<string, Dictionary<string, string>> packIndex = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        public static void ForgetPacks() { packIndex.Clear(); }
+        static Dictionary<string, string> PackIndex(string folder)
+        {
+            Dictionary<string, string> idx;
+            if (packIndex.TryGetValue(folder, out idx)) return idx;
+            idx = new Dictionary<string, string>();
             try
             {
-                foreach (string f in Directory.GetFiles(IconFolder))
+                // GlassDesk's own icons folder holds one pack per sub-folder: there only the pictures right in it count
+                bool root = string.Equals(folder.TrimEnd('\\'), System.IO.Path.Combine(Settings.Folder, "icons"), StringComparison.OrdinalIgnoreCase);
+                var files = new List<string>(Directory.GetFiles(folder, "*", root ? SearchOption.TopDirectoryOnly : SearchOption.AllDirectories));
+                files.Sort((a, b) =>
+                {
+                    int pa = a.IndexOf("macOS 26 style", StringComparison.OrdinalIgnoreCase) >= 0 ? -1 : a.Split('\\', '/').Length;
+                    int pb = b.IndexOf("macOS 26 style", StringComparison.OrdinalIgnoreCase) >= 0 ? -1 : b.Split('\\', '/').Length;
+                    return pa.CompareTo(pb);
+                });
+                foreach (string f in files)
                 {
                     string ext = System.IO.Path.GetExtension(f).ToLowerInvariant();
                     if (ext != ".png" && ext != ".ico" && ext != ".jpg" && ext != ".jpeg") continue;
                     string n = Squash(System.IO.Path.GetFileNameWithoutExtension(f));
-                    foreach (string w in want) if (w.Length > 1 && n == w) return LoadPicture(f);
+                    if (!idx.ContainsKey(n)) idx[n] = f;
                 }
             }
             catch { }
-            return null;
+            packIndex[folder] = idx;
+            return idx;
         }
         static readonly string PowerTail = "l";
         static readonly Dictionary<string, string> Aliases = new Dictionary<string, string>
         {
-            { "explorer", "finder" }, { "fileexplorer", "finder" }, { "start", "launchpad" },
-            { "settings", "systempreferences,systemsettings" }, { "systemsettings", "systempreferences" }, { "controlpanel", "systempreferences" }, { "control", "systempreferences" },
+            { "explorer", "finder" }, { "fileexplorer", "finder" }, { "start", "launchpad,apps" },
+            { "settings", "systempreferences,systemsettings" }, { "systemsettings", "systemsettings,systempreferences" }, { "controlpanel", "systempreferences" }, { "control", "systempreferences" },
             { "windowsterminal", "terminal" }, { "terminal", "terminal" }, { "wt", "terminal" }, { "cmd", "terminal" }, { "commandprompt", "terminal" }, { string.Concat("power", "shel" + PowerTail), "terminal" },
             { "taskmgr", "activitymonitor" }, { "taskmanager", "activitymonitor" }, { "calc", "calculator" }, { "calculatorapp", "calculator" },
             { "outlook", "mail" }, { "olk", "mail" }, { "hxoutlook", "mail" }, { "thunderbird", "mail" },
@@ -172,7 +196,7 @@ namespace GlassDesk
             { "msedge", "safari" }, { "microsoftedge", "safari" }, { "chrome", "safari" }, { "googlechrome", "safari" }, { "firefox", "safari" }, { "brave", "safari" }, { "opera", "safari" },
             { "copilot", "siri" }, { "cortana", "siri" }, { "calendar", "calendar" }, { "voicerecorder", "voicememos" }, { "soundrecorder", "voicememos" }, { "camera", "photobooth" },
             { "maps", "maps" }, { "news", "news" }, { "people", "contacts" }, { "contacts", "contacts" }, { "fonts", "fontbook" }, { "diskmanagement", "diskutility" },
-            { "windowsbackup", "timemachine" }, { "msinfo32", "systeminfo" }, { "systeminformation", "systeminfo" }, { "magnifier", "voiceover" }, { "narrator", "voiceover" },
+            { "windowsbackup", "timemachine" }, { "msinfo32", "systeminformation,systeminfo" }, { "systeminformation", "systeminformation,systeminfo" }, { "eventvwr", "console" }, { "eventviewer", "console" }, { "remotedesktop", "screensharing" }, { "mstsc", "screensharing" }, { "phonelink", "iphonemirroring,phone" }, { "yourphone", "iphonemirroring,phone" }, { "xbox", "games,gamecenter" }, { "gamebar", "games,gamecenter" }, { "steam", "games" }, { "clock", "clock" }, { "alarms", "clock" }, { "weather", "weather" }, { "bingweather", "weather" }, { "keepass", "passwords" }, { "bitwarden", "passwords" }, { "1password", "passwords" }, { "whiteboard", "freeform" }, { "journal", "journal" }, { "tips", "tips" }, { "getstarted", "tips" }, { "winrar", "archiveutility" }, { "7zfm", "archiveutility" }, { "7zip", "archiveutility" }, { "printmanagement", "printcenter" }, { "paint", "preview" }, { "mspaint", "preview" }, { "photoshop", "preview" }, { "lightroom", "photos" }, { "clipchamp", "photobooth" }, { "obs64", "photobooth" }, { "obsstudio", "photobooth" }, { "colorpicker", "digitalcolormeter" }, { "voiceaccess", "voiceover" }, { "quickassist", "screensharing" }, { "findmydevice", "findmy" }, { "magnifier", "voiceover" }, { "narrator", "voiceover" },
             { "chess", "chess" }, { "notes", "notes" }, { "onenote", "notes" }, { "todo", "reminders" }, { "reminders", "reminders" }, { "books", "books" }, { "kindle", "books" },
             { "podcasts", "podcasts" }, { "stocks", "stocks" }, { "home", "home" }, { "dictionary", "dictionary" }, { "preview", "preview" }, { "acrobat", "preview" }, { "pdf", "preview" },
             { "downloads", "desktop" }, { "taskview", "missioncontrol" },

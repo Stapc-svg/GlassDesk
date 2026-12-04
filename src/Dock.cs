@@ -273,7 +273,7 @@ namespace GlassDesk
         {
             needDraw = true;
             if (tick == null) return;
-            if (!animating) { animating = true; lastFrame = Environment.TickCount; tick.Interval = 15; }
+            if (!animating) { animating = true; lastFrame = Environment.TickCount; tick.Interval = 15; FineTimer(true); }
         }
 
         int slowAt, winAt, fsAt;
@@ -321,9 +321,22 @@ namespace GlassDesk
                 var sw = Stopwatch.StartNew(); Draw(); sw.Stop();
                 // a slow PC gets 30 frames a second instead of 60, so the rest of Windows stays smooth
                 frameMs = frameMs * 0.8f + (float)sw.Elapsed.TotalMilliseconds * 0.2f;
-                tick.Interval = frameMs > 7f || S.LowPower ? 33 : 16;
+                // with every item already a ready picture a frame takes a few ms; only a really slow PC drops to 30
+                tick.Interval = frameMs > 12f || S.LowPower ? 33 : 16;
             }
-            if (!moving && !over && dragItem == null && panelDrag == null && oleDrag == false) { animating = false; tick.Interval = 100; }
+            if (!moving && !over && dragItem == null && panelDrag == null && oleDrag == false) { animating = false; tick.Interval = 100; FineTimer(false); }
+        }
+
+        // Windows' timers tick every 15.6 ms by default, which makes 16 ms frames uneven (some 15, some 31 ms).
+        // While the dock moves it asks for 1 ms timing, and gives it back as soon as it stops.
+        [System.Runtime.InteropServices.DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+        [System.Runtime.InteropServices.DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
+        bool fine;
+        void FineTimer(bool on)
+        {
+            if (on == fine || !Native.IsWindows) return;
+            fine = on;
+            try { if (on) timeBeginPeriod(1); else timeEndPeriod(1); } catch { }
         }
 
         bool HasLiveTiles { get { foreach (var it in shown) if (it.Kind == DockKind.Widget) return true; return false; } }
@@ -816,7 +829,7 @@ namespace GlassDesk
         void DrawItem(Graphics g, DockItem it, RectangleF r, float fade)
         {
             bool styleable = true;   // apps, folders, fences, groups and widgets all take the icon colors
-            if (!plainIcons && styleable && S.DockIconStyle != "default" && r.Width > 4) { DrawStyled(g, it, r, fade); return; }
+            if (!plainIcons && styleable && r.Width > 4) { DrawStyled(g, it, r, fade); return; }
             bool cachedTile = S.DockTiles && string.IsNullOrEmpty(it.CustomIcon) && (it.Kind == DockKind.App || it.Kind == DockKind.Running) && it.Icon != null && !it.PackIcon;
             bool shine = S.DockShine && !plainIcons;
             if (shine && r.Width > 8 && !cachedTile)
@@ -843,22 +856,28 @@ namespace GlassDesk
         }
 
         /// <summary>The icon in the chosen macOS-style color (dark, clear or tinted), made once and reused.</summary>
+        /// <summary>Every item is drawn once into a picture about as big as it shows (in your icon colors, with its
+        /// shadow) and reused: a frame is then only copies, which keeps the dock at 60 frames a second. Widgets are
+        /// drawn again once a second, groups and fences when what's in them changes.</summary>
+        static readonly int[] Units = { 40, 48, 56, 64, 72, 84, 96, 112, 128, 150, 176, 208, 240 };
         void DrawStyled(Graphics g, DockItem it, RectangleF r, float fade)
         {
             var ic = it.Icon;
             bool live = it.Kind == DockKind.Widget || it.Kind == DockKind.Group || it.Kind == DockKind.Fence;
-            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null || live ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + S.DockIconStyle + "|" + S.DockIconTint + "|" + DarkBar + S.DockTiles + it.CustomIcon;
-            // widgets change while you look (the clock every second); groups and fences when what's in them changes
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null || live ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + S.DockIconStyle + "|" + S.DockIconTint + "|" + DarkBar + S.DockTiles + it.CustomIcon + "|" + (int)I;
             long stamp = it.Kind == DockKind.Widget ? Environment.TickCount / 1000 : live ? LabelOf(it).GetHashCode() : 0;
-            float aspect = Math.Max(0.5f, r.Width / Math.Max(1f, r.Height));
-            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, S.DockIconStyle, IconLook.Parse(S.DockIconTint), DarkBar, aspect, stamp);
-            if (S.DockShine && r.Width > 8)
-                Gfx.Glow(g, new PointF(r.X + r.Width / 2, r.Bottom - r.Height * 0.01f), r.Width * 0.45f, Color.FromArgb((int)(60 * fade), 0, 0, 0));
+            float aspect = Math.Max(0.4f, SlotOf(it) / SizeOf(it));
+            // a picture a little bigger than it shows right now (a few fixed sizes, so growing icons reuse them):
+            // then a quick bilinear copy looks sharp. The slow "high quality" filters are what made frames take long.
+            float now = r.Height / Math.Max(0.01f, fade);
+            int unit = 48; foreach (int u in Units) { unit = u; if (u >= now) break; }
+            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, S.DockIconStyle, IconLook.Parse(S.DockIconTint), DarkBar, aspect, stamp, unit, S.DockShine);
             var st = g.Save();
             if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
-            float sc = r.Height / 128f;
-            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
-            g.DrawImage(pic, new RectangleF(r.X - 16 * sc, r.Y - 12 * sc, pic.Width * sc, 160 * sc));
+            float sc = r.Height / (float)unit;
+            g.InterpolationMode = InterpolationMode.Bilinear;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(pic, new RectangleF(r.X - 16 * sc * unit / 128f, r.Y - 12 * sc * unit / 128f, pic.Width * sc, pic.Height * sc));
             g.Restore(st);
         }
 
@@ -1571,6 +1590,10 @@ namespace GlassDesk
         /// <summary>The icon pack: the folder you chose, or "icons" inside GlassDesk's own folder.</summary>
         string PackFolder()
         {
+            if (app.Preview && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_PACK"))) return Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_PACK");
+            if (S.DockIconPack == "none") return "";
+            if (S.DockIconPack.Length > 0)
+                try { string p = Path.Combine(Path.Combine(Settings.Folder, "icons"), S.DockIconPack); if (Directory.Exists(p)) return p; } catch { }
             if (!string.IsNullOrEmpty(S.DockIconFolder)) return S.DockIconFolder;
             try { string d = Path.Combine(Settings.Folder, "icons"); return Directory.Exists(d) ? d : ""; } catch { return ""; }
         }
@@ -1620,6 +1643,7 @@ namespace GlassDesk
             }
             m.Items.Add(look);
             m.Items.Add(IconColorsMenu());
+            m.Items.Add(IconPackMenu());
             var envs = new ToolStripMenuItem(Lang.L("Docks") + "  ·  " + S.DockEnv);
             foreach (var n in Envs()) { string nn = n; envs.DropDownItems.Add(new ToolStripMenuItem(n, null, delegate { ShowEnv(nn); }) { Checked = n == S.DockEnv }); }
             envs.DropDownItems.Add(new ToolStripSeparator());
@@ -1635,6 +1659,38 @@ namespace GlassDesk
             m.Items.Add(Lang.L("Dock settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
             m.Items.Add(Lang.L("Good to know…"), null, delegate { GoodToKnowForm.Show(app); });
             m.Items.Add(Lang.L("Turn off the dock"), null, delegate { S.DockOn = false; S.Save(); app.ApplyDock(); });
+        }
+
+        /// <summary>The icon packs to pick from: each folder in GlassDesk\icons, your own folder, or Windows' icons.</summary>
+        public List<string[]> Packs()
+        {
+            var l = new List<string[]>();
+            try
+            {
+                string root = Path.Combine(Settings.Folder, "icons");
+                if (Directory.Exists(root))
+                    foreach (string d in Directory.GetDirectories(root)) l.Add(new[] { Path.GetFileName(d), Path.GetFileName(d) });
+            }
+            catch { }
+            l.Add(new[] { "", string.IsNullOrEmpty(S.DockIconFolder) ? Lang.L("Pictures in the icons folder") : Path.GetFileName(S.DockIconFolder.TrimEnd('\\')) });
+            l.Add(new[] { "none", Lang.L("Windows icons") });
+            return l;
+        }
+        public void SetPack(string id)
+        {
+            S.DockIconPack = id; S.Save();
+            DockItem.ForgetPacks(); ReloadIcons();
+        }
+        public ToolStripMenuItem IconPackMenu()
+        {
+            var m = new ToolStripMenuItem(Lang.L("Icon pack"));
+            foreach (var p in Packs()) { string id = p[0]; m.DropDownItems.Add(new ToolStripMenuItem(p[1], null, delegate { SetPack(id); }) { Checked = S.DockIconPack == id }); }
+            m.DropDownItems.Add(new ToolStripSeparator());
+            m.DropDownItems.Add(Lang.L("Open the icons folder"), null, delegate
+            {
+                try { string root = Path.Combine(Settings.Folder, "icons"); Directory.CreateDirectory(root); Process.Start("explorer.exe", "\"" + root + "\""); } catch { }
+            });
+            return m;
         }
 
         /// <summary>"Icon colors": Default, Dark, Clear, Tinted with a few colors and your own.</summary>
@@ -1701,7 +1757,7 @@ namespace GlassDesk
 
         public void Shutdown()
         {
-            tick.Stop();
+            tick.Stop(); FineTimer(false);
             ClosePopups();
             if (taskbarAway) { taskbarAway = false; DockNative.ShowTaskbar(true); }
             if (glass != null) { glass.Close(); glass = null; }
@@ -1728,7 +1784,7 @@ namespace GlassDesk
             {
                 it.Windows.Clear(); it.Active = false;
                 if (it.Kind == DockKind.App) { if (n % 3 != 2) it.Windows.Add(new IntPtr(1 + n)); if (n == 1) { it.Windows.Add(new IntPtr(99)); it.Active = true; } n++; }
-                if (it.Kind == DockKind.App) it.SetIcon(DockTiles.SampleIcon(it.Name, n));
+                if (it.Kind == DockKind.App && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_PACK"))) it.SetIcon(DockTiles.SampleIcon(it.Name, n));
                 if (it.Kind == DockKind.Group) foreach (var m in it.Members) m.SetIcon(DockTiles.SampleIcon(m.Name, n++));
             }
             CreateHandle();
