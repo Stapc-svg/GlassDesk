@@ -837,3 +837,45 @@ Each folder in GlassDesk's icons folder is a pack (put your own there too)	Glass
 Pictures in the icons folder	图标文件夹中的图片
 Windows icons	Windows 图标
 Open the icons folder	打开图标文件夹
+Launchpad	启动台
+Mission Control	调度中心
+Control Center	控制中心
+Widget panel	小组件面板
+Edit Widgets	编辑小组件
+No widgets yet	还没有小组件
+Esc to go back	按 Esc 返回
+No open windows	没有打开的窗口
+No Results	无结果
+Search	搜索
+Click opens Launchpad	点击打开启动台
+Windows Start menu	Windows 开始菜单
+Open Launchpad now	立即打开启动台
+Mac features	Mac 功能
+Mac theme	Mac 主题
+The look of the dock and the top bar	程序坞和顶栏的外观
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe（液态玻璃）
+Sequoia (frosted)	Sequoia（磨砂）
+Leopard (3D shelf)	Leopard（3D 搁板）
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	所有应用都在一块玻璃屏幕上。按 Ctrl + Alt + L，或点击程序坞中的开始（右键可打开 Windows 开始菜单）
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	所有打开的窗口并排显示。按 Ctrl + Alt + ↑，或使用触发角
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi、蓝牙、深色模式、亮度、声音和音乐。点击顶栏中的开关图标
+Your widgets on a glass panel at the right. Click the clock in the top bar	你的小组件在右侧的玻璃面板上。点击顶栏中的时钟
+Hot corner:	触发角：
+Push the mouse into that corner of the screen. Never in games or full screen	把鼠标移到屏幕的那个角。游戏和全屏时不会触发
+Top left	左上角
+Top right	右上角
+Bottom left	左下角
+Bottom right	右下角
+Nothing	无
+Show desktop	显示桌面
+Keep awake	保持唤醒
+Focus	专注
+Screenshot	截图
+On	开
+Not available on this screen	此屏幕不支持
+Not playing	未在播放
+Clipboard history	剪贴板历史
+right-click: notifications	右键：通知

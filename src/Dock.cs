@@ -583,6 +583,7 @@ namespace GlassDesk
                     if (groupTarget == it) { using (var p = Gfx.Round(RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f)) using (var pen = new Pen(T.Accent, 2.5f * app.DpiScale)) g.DrawPath(pen, p); }
                     if (oleTarget == it || panelTarget == it) Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 90), RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f);
                     DrawItem(g, it, box, fade);
+                    if (Leopard && !Vertical && !lite && !plainIcons) Reflect(g, it, box, fade, barR);
                     if (it.Running && S.DockDots) DrawDots(g, it, x + w / 2f, lift);
                     if (it == hoverItem && over && !menuOpen && dragItem == null && S.DockLabels && !PopupFor(it)) { label = it; labelBox = box; }
                 }
@@ -647,6 +648,7 @@ namespace GlassDesk
                     using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(screen, -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel);
                 }
                 else { back = LiquidSurface.Capture(src); canvas.Clean(back, src, screen); }
+                liquid.Bend = Sequoia ? 0f : 1f;
                 bool changed; using (back) changed = liquid.Update(back, m, bar.Width, bar.Height, BarRadius(bar.Height, bar.Width), S.DockLook == "clear" ? 1f : S.DockLook == "glass" ? 0.15f : 0.55f);
                 liquidFor = bar;
                 if (changed && !rendering) needDraw = true;
@@ -695,13 +697,14 @@ namespace GlassDesk
                 using (var p = Gfx.Round(r, lr)) using (var pen = new Pen(DarkBar ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(40, 0, 0, 0), 1f)) g.DrawPath(pen, p);
                 return;
             }
+            if (Leopard) { DrawShelf(g, r); return; }
             if (Live && liquid.Image != null)
             {
                 float lr = BarRadius(r.Height, r.Width);
                 LiquidSurface.Shadow(g, r, lr, app.DpiScale);
                 using (var clip = Gfx.Round(r, lr)) { var stl = g.Save(); g.SetClip(clip, CombineMode.Intersect); liquid.Draw(g, r, lr); g.Restore(stl); }
                 // a light fill keeps icons readable on busy backgrounds (Apple: regular glass)
-                int fa = (int)(Math.Max(0, Math.Min(100, S.DockOpacity)) * (S.DockLook == "clear" ? 0.6f : 1.2f));
+                int fa = (int)(Math.Max(0, Math.Min(100, S.DockOpacity)) * (S.DockLook == "clear" ? 0.6f : 1.2f) * (Sequoia ? 1.7f : 1f));
                 bool darkL = DarkBar;
                 using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(Math.Min(200, fa), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillPath(b, p);
                 if (S.DockLook == "aurora") using (var p = Gfx.Round(r, lr)) using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(70, T.Accent), Color.FromArgb(70, 20, 184, 166))) g.FillPath(lg, p);
@@ -772,12 +775,77 @@ namespace GlassDesk
             }
         }
 
+        // ---- 3.1: Mac themes. Tahoe = liquid glass (the usual look), Sequoia = flat frosted glass, Leopard = a 3D glass shelf ----
+        bool Leopard { get { return S.DockTheme == "leopard"; } }
+        bool Sequoia { get { return S.DockTheme == "sequoia"; } }
+
+        /// <summary>Leopard's shelf: a slab of frosted glass seen from above, the icons standing on it.</summary>
+        void DrawShelf(Graphics g, RectangleF r)
+        {
+            float k = app.DpiScale;
+            GraphicsPath shelf;
+            RectangleF face;
+            if (!Vertical)
+            {
+                float depth = r.Height * 0.62f, inset = depth * 0.8f, front = Math.Max(3f, 4 * k);
+                float top = r.Bottom - depth - front;
+                shelf = new GraphicsPath();
+                shelf.AddPolygon(new[] { new PointF(r.X + inset, top), new PointF(r.Right - inset, top), new PointF(r.Right, r.Bottom - front), new PointF(r.X, r.Bottom - front) });
+                face = new RectangleF(r.X, r.Bottom - front, r.Width, front);
+            }
+            else
+            {
+                shelf = Gfx.Round(r, Math.Min(12 * k, r.Width / 3));
+                face = RectangleF.Empty;
+            }
+            using (shelf)
+            {
+                var b0 = shelf.GetBounds();
+                // a soft shadow under it
+                for (int i = 5; i >= 1; i--) using (var pen = new Pen(Color.FromArgb(9 * (6 - i), 0, 0, 0), i * 1.6f)) g.DrawPath(pen, shelf);
+                var st = g.Save(); g.SetClip(shelf, CombineMode.Intersect);
+                if (Live && liquid.Image != null) liquid.Draw(g, r, 0);
+                using (var lg = new LinearGradientBrush(new PointF(0, b0.Y - 1), new PointF(0, b0.Bottom + 1), Color.FromArgb(150, 236, 240, 248), Color.FromArgb(200, 196, 204, 218))) g.FillPath(lg, shelf);
+                // the bright sheen across the glass
+                using (var lg = new LinearGradientBrush(new PointF(0, b0.Y), new PointF(0, b0.Y + b0.Height * 0.5f), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(0, 255, 255, 255))) g.FillRectangle(lg, b0.X, b0.Y, b0.Width, b0.Height * 0.5f);
+                g.Restore(st);
+                using (var pen = new Pen(Color.FromArgb(235, 255, 255, 255), 1.2f * k)) { if (!Vertical) { var pts = shelf.PathPoints; g.DrawLine(pen, pts[0], pts[1]); } else g.DrawPath(pen, shelf); }
+                using (var pen = new Pen(Color.FromArgb(70, 60, 70, 90), 1f)) g.DrawPath(pen, shelf);
+            }
+            if (!face.IsEmpty)
+            {
+                using (var lg = new LinearGradientBrush(new PointF(0, face.Y - 1), new PointF(0, face.Bottom + 1), Color.FromArgb(235, 150, 158, 172), Color.FromArgb(235, 96, 104, 120))) g.FillRectangle(lg, face);
+                using (var pen = new Pen(Color.FromArgb(200, 255, 255, 255), 1f)) g.DrawLine(pen, face.X, face.Y, face.Right, face.Y);
+            }
+        }
+
+        /// <summary>Leopard: a faint mirror picture of the icon in the glass shelf under it.</summary>
+        void Reflect(Graphics g, DockItem it, RectangleF box, float fade, RectangleF bar)
+        {
+            if (box.Width < 6 || fade <= 0.05f) return;
+            var st = g.Save();
+            g.SetClip(new RectangleF(bar.X, box.Bottom, bar.Width, Math.Max(0, bar.Bottom - box.Bottom - 4 * app.DpiScale)), CombineMode.Intersect);
+            g.TranslateTransform(0, box.Bottom * 2); g.ScaleTransform(1, -1);
+            DrawStyled(g, it, box, fade, 0.26f);
+            g.Restore(st);
+        }
+
         void DrawDots(Graphics g, DockItem it, float centerMain, float lift)
         {
             float d = Math.Max(3f, I * 0.085f);
             int n = Math.Min(3, it.Windows.Count);
             Color c = it.Active ? (DarkBar ? Color.White : Color.FromArgb(40, 40, 48)) : (DarkBar ? Color.FromArgb(170, 255, 255, 255) : Color.FromArgb(150, 40, 40, 48));
             float cross = margin + pad * 0.28f;
+            if (Leopard)
+            {
+                // Leopard: one glowing blue light under every open app
+                var c0 = Map(centerMain - d * 0.7f, margin + pad * 0.12f, d * 1.4f, d * 1.4f);
+                var cc = new PointF(c0.X + c0.Width / 2, c0.Y + c0.Height / 2);
+                Gfx.Glow(g, cc, d * 2.4f, Color.FromArgb(150, 90, 180, 255));
+                using (var b = new SolidBrush(Color.FromArgb(255, 170, 225, 255))) g.FillEllipse(b, c0);
+                using (var b = new SolidBrush(Color.FromArgb(255, 255, 255, 255))) g.FillEllipse(b, RectangleF.Inflate(c0, -c0.Width * 0.3f, -c0.Height * 0.3f));
+                return;
+            }
             if (it.Active)
             {
                 var r = Map(centerMain - d * 1.6f, cross, d * 3.2f, d);
@@ -860,7 +928,7 @@ namespace GlassDesk
         /// shadow) and reused: a frame is then only copies, which keeps the dock at 60 frames a second. Widgets are
         /// drawn again once a second, groups and fences when what's in them changes.</summary>
         static readonly int[] Units = { 40, 48, 56, 64, 72, 84, 96, 112, 128, 150, 176, 208, 240 };
-        void DrawStyled(Graphics g, DockItem it, RectangleF r, float fade)
+        void DrawStyled(Graphics g, DockItem it, RectangleF r, float fade, float alpha = 1f)
         {
             var ic = it.Icon;
             bool live = it.Kind == DockKind.Widget || it.Kind == DockKind.Group || it.Kind == DockKind.Fence;
@@ -877,7 +945,9 @@ namespace GlassDesk
             float sc = r.Height / (float)unit;
             g.InterpolationMode = InterpolationMode.Bilinear;
             g.PixelOffsetMode = PixelOffsetMode.Half;
-            g.DrawImage(pic, new RectangleF(r.X - 16 * sc * unit / 128f, r.Y - 12 * sc * unit / 128f, pic.Width * sc, pic.Height * sc));
+            var dst = new RectangleF(r.X - 16 * sc * unit / 128f, r.Y - 12 * sc * unit / 128f, pic.Width * sc, pic.Height * sc);
+            if (alpha >= 0.999f) g.DrawImage(pic, dst);
+            else using (var ia = new ImageAttributes()) { ia.SetColorMatrix(new ColorMatrix { Matrix33 = alpha }); g.DrawImage(pic, new[] { dst.Location, new PointF(dst.Right, dst.Y), new PointF(dst.X, dst.Bottom) }, new RectangleF(0, 0, pic.Width, pic.Height), GraphicsUnit.Pixel, ia); }
             g.Restore(st);
         }
 
@@ -1207,6 +1277,7 @@ namespace GlassDesk
             switch (it.Kind)
             {
                 case DockKind.Start:
+                    if (S.LaunchpadOn) { app.ShowLaunchpad(); break; }
                     // the same message the Windows key sends: opens Start
                     Native.SendMessage(Handle, 0x0112 /*WM_SYSCOMMAND*/, new IntPtr(0xF130 /*SC_TASKLIST*/), IntPtr.Zero);
                     break;
@@ -1559,6 +1630,10 @@ namespace GlassDesk
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
                     break;
                 case DockKind.Start:
+                    m.Items.Add(Lang.L(S.LaunchpadOn ? "Windows Start menu" : "Launchpad"), null, delegate { if (S.LaunchpadOn) Native.SendMessage(Handle, 0x0112, new IntPtr(0xF130), IntPtr.Zero); else app.ShowLaunchpad(); });
+                    m.Items.Add(Lang.L("Mission Control"), null, delegate { app.ShowMissionControl(); });
+                    m.Items.Add(new ToolStripMenuItem(Lang.L("Click opens Launchpad"), null, delegate { S.LaunchpadOn = !S.LaunchpadOn; S.Save(); }) { Checked = S.LaunchpadOn });
+                    m.Items.Add(new ToolStripSeparator());
                     m.Items.Add(Lang.L("GlassDesk settings"), null, delegate { app.ShowSettings(); });
                     m.Items.Add(Lang.L("Find on desktop…    Ctrl+Alt+F"), null, delegate { app.ShowSearch(); });
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });

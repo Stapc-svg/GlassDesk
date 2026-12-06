@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.1.0
+
+More of the Mac, with ideas taken from WacOS (no code copied):
+
+- **Launchpad**: all your apps as big icons on frosted glass over the whole screen, page by page. Type to find one, Enter to open. Ctrl + Alt + L, or click Start in the dock (right-click Start for the Windows Start menu, or turn this off in Settings › Dock).
+- **Mission Control**: every open window side by side as a live picture. Click one to go to it, hover for a close button. Ctrl + Alt + ↑.
+- **Hot corners**: push the mouse into a corner of the screen for Mission Control, Launchpad, Spotlight, the desktop, the widget panel or Control Center. Off by default, never in games or full screen. Settings › Dock › Mac features.
+- **Control Center**: click the switches icon in the top bar for Wi-Fi and Bluetooth (real on/off), dark mode, keep awake, focus, screenshot, brightness and sound sliders and what's playing.
+- **Widget panel**: click the clock in the top bar and your widgets slide in on a tall glass panel at the right, live and clickable. "Edit Widgets" picks which ones. Right-click the clock for Windows notifications.
+- **Clipboard in the notch**: add "Clipboard" to the notch to see what you copied last; click it for your recent copies. Right-click the notch any time for the list.
+- **Mac themes** for the dock and the top bar: Tahoe (liquid glass, as before), Sequoia (flat frosted glass) and Leopard (a 3D glass shelf with reflections, blue lights under open apps and a glossy light top bar).
+- **Five more languages**: German, French, Portuguese, Japanese and Hebrew (Hebrew text; the layout stays left-to-right). New text is also translated into Spanish, Russian and Chinese.
+
 ## 3.0.0
 
 GlassDesk 3.0 brings everything built in the 2.3 – 2.5.9 test builds together in one release:

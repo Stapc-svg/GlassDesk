@@ -837,3 +837,45 @@ Each folder in GlassDesk's icons folder is a pack (put your own there too)	Ка�
 Pictures in the icons folder	Картинки в папке значков
 Windows icons	Значки Windows
 Open the icons folder	Открыть папку значков
+Launchpad	Launchpad
+Mission Control	Mission Control
+Control Center	Пункт управления
+Widget panel	Панель виджетов
+Edit Widgets	Изменить виджеты
+No widgets yet	Виджетов пока нет
+Esc to go back	Esc — назад
+No open windows	Нет открытых окон
+No Results	Ничего не найдено
+Search	Поиск
+Click opens Launchpad	Нажатие открывает Launchpad
+Windows Start menu	Меню «Пуск» Windows
+Open Launchpad now	Открыть Launchpad
+Mac features	Функции Mac
+Mac theme	Тема Mac
+The look of the dock and the top bar	Вид дока и верхней панели
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe (жидкое стекло)
+Sequoia (frosted)	Sequoia (матовое)
+Leopard (3D shelf)	Leopard (3D-полка)
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	Все приложения на одном стеклянном экране. Ctrl + Alt + L или «Пуск» в доке (правый клик — меню «Пуск» Windows)
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	Все открытые окна рядом. Ctrl + Alt + ↑ или активный угол
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi, Bluetooth, тёмный режим, яркость, звук и музыка. Нажмите значок переключателей в верхней панели
+Your widgets on a glass panel at the right. Click the clock in the top bar	Ваши виджеты на стеклянной панели справа. Нажмите на часы в верхней панели
+Hot corner:	Активный угол:
+Push the mouse into that corner of the screen. Never in games or full screen	Подведите мышь в этот угол экрана. Никогда в играх и в полноэкранном режиме
+Top left	Слева вверху
+Top right	Справа вверху
+Bottom left	Слева внизу
+Bottom right	Справа внизу
+Nothing	Ничего
+Show desktop	Показать рабочий стол
+Keep awake	Не засыпать
+Focus	Фокусировка
+Screenshot	Снимок экрана
+On	Вкл.
+Not available on this screen	Недоступно на этом экране
+Not playing	Ничего не играет
+Clipboard history	История буфера обмена
+right-click: notifications	правый клик: уведомления

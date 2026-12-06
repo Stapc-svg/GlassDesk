@@ -157,7 +157,7 @@ namespace GlassDesk
         }
 
         string Look { get { return S.MenuBarLook == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : S.DockLook == "auto" && !app.Theme.Dark ? "light" : "dark") : S.MenuBarLook; } }
-        bool Dark { get { if (lite) return true; string l = Look; return l == "light" ? false : l == "clear" ? liquid.Image == null || liquid.Brightness < 0.62f : true; } }
+        bool Dark { get { if (lite) return true; if (S.DockTheme == "leopard" && S.MenuBarLook != "black") return false; string l = Look; return l == "light" ? false : l == "clear" ? liquid.Image == null || liquid.Brightness < 0.62f : true; } }
 
         void Paint(Graphics g)
         {
@@ -169,12 +169,21 @@ namespace GlassDesk
             string look = Look;
             bool real = S.DockRealBlur && liquid.Image != null && !lite;
             if (look == "black" || lite) using (var b = new SolidBrush(Color.Black)) g.FillRectangle(b, all);
+            else if (S.DockTheme == "leopard")
+            {
+                // Leopard: a glossy light-grey bar, brighter at the top, with a fine line under it
+                if (real) liquid.Draw(g, all, 0);
+                using (var lg = new LinearGradientBrush(new PointF(0, -1), new PointF(0, Height + 1), Color.FromArgb(real ? 200 : 245, 246, 247, 250), Color.FromArgb(real ? 215 : 250, 212, 216, 224))) g.FillRectangle(lg, all);
+                using (var lg = new LinearGradientBrush(new PointF(0, -1), new PointF(0, Height * 0.5f), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(0, 255, 255, 255))) g.FillRectangle(lg, 0, 0, Width, Height * 0.5f);
+                using (var pen = new Pen(Color.FromArgb(120, 90, 96, 110), 1f)) g.DrawLine(pen, 0, Height - 0.5f, Width, Height - 0.5f);
+            }
             else
             {
                 if (real) liquid.Draw(g, all, 0);
                 else
                     try { var blur = Backdrop.For(app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.PrimaryScreen.Bounds, 3); if (blur != null) g.DrawImage(blur, Rectangle.Round(all), new Rectangle(Left, Top, Width, Height), GraphicsUnit.Pixel); } catch { }
                 int a = look == "clear" ? (real ? 18 : 60) : dark ? (real ? 70 : 120) : (real ? 90 : 150);
+                if (S.DockTheme == "sequoia") a = Math.Min(235, a + (look == "clear" ? 40 : 70));   // Sequoia: flatter, more frosted
                 using (var b = new SolidBrush(dark ? Color.FromArgb(a, 20, 20, 24) : Color.FromArgb(a, 246, 246, 248))) g.FillRectangle(b, all);
                 if (look == "clear") using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), 1f)) g.DrawLine(pen, 0, Height - 0.5f, Width, Height - 0.5f);
             }
@@ -202,9 +211,11 @@ namespace GlassDesk
             // right: clock, then small white icons like on a Mac
             float rx = Width - pad;
             string clock = (Has("date") ? app.Now.ToString("ddd d MMM", CultureInfo.CurrentCulture) + "  " : "") + app.Now.ToString(S.Clock24 ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture);
-            rx = Right(g, clock, f, ink, rx, delegate { Open("ms-actioncenter:"); });
+            rights[spots.Count] = delegate { Open("ms-actioncenter:"); };
+            tips[spots.Count] = Lang.L("Widgets") + "  ·  " + Lang.L("right-click: notifications");
+            rx = Right(g, clock, f, ink, rx, delegate { app.ShowWidgetPanel(); });
             rx -= 2 * k;
-            if (Has("control")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Toggles(gg, r, ink), delegate { Open("ms-actioncenter:controlcenter/&showFooter=true"); });
+            if (Has("control")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Toggles(gg, r, ink), delegate { app.ShowControlCenter(); }, 18, Lang.L("Control Center"), delegate { Open("ms-actioncenter:controlcenter/&showFooter=true"); });
             if (Has("search")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Search(gg, r, ink), delegate { app.ShowSpotlight(); });
             if (Has("taskmgr")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Activity(gg, r, ink, app.Stats.Cpu), delegate { TaskMenu(); }, 20, Lang.L("Task Manager"), delegate { Open("taskmgr.exe"); });
             bool muted; float vol = app.Preview ? 0.6f : Sound.Get(out muted);
@@ -346,6 +357,13 @@ namespace GlassDesk
             new[] { "app", "App in front" }, new[] { "title", "Window title" }, new[] { "tray", "Background apps" }, new[] { "battery", "Battery" }, new[] { "wifi", "Wi-Fi" },
             new[] { "volume", "Volume" }, new[] { "taskmgr", "Task Manager" }, new[] { "search", "Spotlight button" }, new[] { "control", "Quick settings" }, new[] { "date", "Date" },
         };
+        public static readonly string[][] Themes = { new[] { "tahoe", "Tahoe (liquid glass)" }, new[] { "sequoia", "Sequoia (frosted)" }, new[] { "leopard", "Leopard (3D shelf)" } };
+        public static void SetTheme(App app, string v)
+        {
+            app.Settings.DockTheme = v; app.Settings.Save();
+            if (app.Bar != null && !app.Bar.IsDisposed) app.Bar.Refresh();
+            if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick();
+        }
         public static void TogglePart(Settings S, string id, bool on)
         {
             var l = new List<string>(S.MenuBarShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
@@ -373,6 +391,12 @@ namespace GlassDesk
             var size = new ToolStripMenuItem(Lang.L("Height"));
             foreach (var o in new[] { new object[] { 24, "Thin" }, new object[] { 28, "Normal" }, new object[] { 34, "Tall" } }) { int v = (int)o[0]; size.DropDownItems.Add(new ToolStripMenuItem(Lang.L((string)o[1]), null, delegate { S.MenuBarHeight = v; S.Save(); Place(); }) { Checked = S.MenuBarHeight == v }); }
             m.Items.Add(size);
+            var theme = new ToolStripMenuItem(Lang.L("Mac theme"));
+            foreach (var o in Themes) { string v = o[0]; theme.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { SetTheme(app, v); }) { Checked = S.DockTheme == v }); }
+            m.Items.Add(theme);
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Launchpad") + "    Ctrl+Alt+L", null, delegate { app.ShowLaunchpad(); });
+            m.Items.Add(Lang.L("Mission Control") + "    Ctrl+Alt+↑", null, delegate { app.ShowMissionControl(); });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Top bar settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
             m.Items.Add(Lang.L("Good to know…"), null, delegate { GoodToKnowForm.Show(app); });
@@ -403,12 +427,42 @@ namespace GlassDesk
                     case "music":
                         { var m = DockTiles.Music; m.Need(app); using (var b = new SolidBrush(Color.White)) g.DrawString(m.Has ? "♪ " + m.Title : "♪", Gfx.F("Segoe UI", 11.5f * k, FontStyle.Regular), b, new RectangleF(x, 0, 100 * k, Height), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }); }
                         break;
+                    case "clip":
+                        {
+                            var h = app.ClipW != null ? app.ClipW.History : null;
+                            string last = h != null && h.Count > 0 ? h[0].Replace("\r", " ").Replace("\n", " ").Trim() : Lang.L("Clipboard");
+                            using (var b = new SolidBrush(Color.White)) g.DrawString("⎘ " + last, Gfx.F("Segoe UI", 11.5f * k, FontStyle.Regular), b, new RectangleF(x, 0, 100 * k, Height), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
+                        }
+                        break;
                     default: continue;
                 }
                 x += 104 * k;
             }
             if (!app.Preview) DockTiles.SampleNet();
-            Spot(isl, delegate { Open("taskmgr.exe"); });
+            bool clipIn = ("," + S.MenuBarIslandShows + ",").Contains(",clip,");
+            rights[spots.Count] = delegate { ClipMenu(); };
+            Spot(isl, clipIn ? (Action)delegate { ClipMenu(); } : delegate { Open("taskmgr.exe"); });
+        }
+
+        /// <summary>The notch's clipboard: what you copied lately; click one to copy it again.</summary>
+        void ClipMenu()
+        {
+            var m = app.NewMenu();
+            var h = app.ClipW != null ? app.ClipW.History : new List<string>();
+            m.Items.Add(new ToolStripMenuItem(Lang.L("Clipboard history")) { Enabled = false });
+            m.Items.Add(new ToolStripSeparator());
+            if (h.Count == 0) m.Items.Add(new ToolStripMenuItem(Lang.L("Turn on the Clipboard widget to keep what you copy")) { Enabled = false });
+            int n = 0;
+            foreach (var c in h)
+            {
+                if (n++ >= 12) break;
+                string c2 = c, t = c.Replace("\r", " ").Replace("\n", " ").Trim();
+                if (t.Length > 60) t = t.Substring(0, 57) + "…";
+                m.Items.Add(t, null, delegate { try { Clipboard.SetText(c2); } catch { } });
+            }
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Task Manager"), null, delegate { Open("taskmgr.exe"); });
+            m.Show(new Point(Left + Width / 2 - (int)(80 * k), Bottom + (int)(4 * k)));
         }
 
         float Icon(Graphics g, float right, Color ink, Action<Graphics, RectangleF> draw, Action click, int w = 18, string tipText = null, Action right2 = null)

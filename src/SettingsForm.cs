@@ -645,6 +645,52 @@ namespace GlassDesk
             Section(Lang.L("Spotlight"));
             Row(Lang.L("Spotlight search"), string.IsNullOrEmpty(app.SpotlightKey) ? "Find apps, files, settings and more" : string.Format(Lang.L("Press {0} to find apps, files, settings and more"), app.SpotlightKey), Toggle(S.SpotlightOn, v => S.SpotlightOn = v));
             Row(Lang.L("Open Spotlight now"), "", Button(Lang.L("Open"), false, delegate { app.ShowSpotlight(); }));
+            Section(Lang.L("Mac features"));
+            Row(Lang.L("Mac theme"), "The look of the dock and the top bar", null);
+            Pics(new[] { "tahoe", "sequoia", "leopard" }, new[] { "Tahoe", "Sequoia", "Leopard" }, S.DockTheme, 3,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    var bar = new RectangleF(r.X, r.Y, r.Width, r.Height * 0.09f);
+                    if (id == "leopard")
+                    {
+                        using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(bar, Color.FromArgb(250, 248, 248, 250), Color.FromArgb(250, 205, 210, 220), 90f)) g.FillRectangle(lg, bar);
+                        float sw = r.Width * 0.62f, sx = r.X + (r.Width - sw) / 2, sy = r.Bottom - r.Height * 0.16f;
+                        g.FillPolygon(new SolidBrush(Color.FromArgb(200, 225, 230, 240)), new[] { new PointF(sx + 10, sy), new PointF(sx + sw - 10, sy), new PointF(sx + sw, r.Bottom - 5), new PointF(sx, r.Bottom - 5) });
+                        g.FillRectangle(new SolidBrush(Color.FromArgb(230, 110, 118, 134)), sx, r.Bottom - 5, sw, 2);
+                        for (int i = 0; i < 5; i++) { var ic = new RectangleF(sx + 10 + i * (sw - 20) / 5f + 2, sy - 12, (sw - 20) / 5f - 4, (sw - 20) / 5f - 4); Gfx.FillRound(g, Color.FromArgb(255, 80 + i * 30, 140, 230 - i * 25), ic, 4); }
+                    }
+                    else
+                    {
+                        using (var b = new SolidBrush(id == "sequoia" ? Color.FromArgb(200, 40, 40, 48) : Color.FromArgb(110, 30, 30, 36))) g.FillRectangle(b, bar);
+                        Sketch.Dock(g, r, "bottom", Sketch.Flat(5), null, id == "sequoia" ? Color.FromArgb(205, 236, 236, 240) : Color.FromArgb(120, 255, 255, 255), id == "sequoia" ? Color.FromArgb(90, 255, 255, 255) : Color.FromArgb(230, 255, 255, 255), 1f);
+                    }
+                },
+                id => { MenuBar.SetTheme(app, id); Refresh(0); });
+            Row(Lang.L("Launchpad"), "All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)", Toggle(S.LaunchpadOn, v => S.LaunchpadOn = v));
+            Row(Lang.L("Open Launchpad now"), "", Button(Lang.L("Open"), false, delegate { app.ShowLaunchpad(); }));
+            Row(Lang.L("Mission Control"), "Every open window side by side. Ctrl + Alt + ↑, or a hot corner", Button(Lang.L("Open"), false, delegate { app.ShowMissionControl(); }));
+            Row(Lang.L("Control Center"), "Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowControlCenter(); }));
+            Row(Lang.L("Widget panel"), "Your widgets on a glass panel at the right. Click the clock in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowWidgetPanel(); }));
+            {
+                var hc = HotCorners.Get(S);
+                for (int c = 0; c < 4; c++)
+                {
+                    int corner = c;
+                    FlatBtn hb = null;
+                    hb = Button(Lang.L(HotCorners.NameOf(hc[c])) + "  \u25BE", false, delegate
+                    {
+                        var m = app.NewMenu();
+                        foreach (var a in HotCorners.Actions)
+                        {
+                            string id = a[0];
+                            m.Items.Add(new ToolStripMenuItem(Lang.L(a[1]), null, delegate { HotCorners.Set(S, corner, id); app.ApplySettings(); Refresh(0); }) { Checked = HotCorners.Get(S)[corner] == id });
+                        }
+                        m.Show(hb, new Point(0, hb.Height));
+                    });
+                    Row(Lang.L("Hot corner:") + " " + Lang.L(HotCorners.CornerNames[c]), c == 0 ? "Push the mouse into that corner of the screen. Never in games or full screen" : "", hb);
+                }
+            }
             Section(Lang.L("Position on screen"));
             Pics(new[] { "left", "bottom", "right" }, new[] { "Left", "Bottom", "Right" }, S.DockEdge, 3,
                 (id, g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, id, Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); },
@@ -697,7 +743,7 @@ namespace GlassDesk
                     (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, id); },
                     id => { S.MenuBarIsland = id; S.Save(); app.ApplySettings(); Refresh(0); });
                 if (S.MenuBarIsland != "off")
-                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" } })
+                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" }, new[] { "clip", "Clipboard" } })
                     {
                         string id = o[0];
                         var have = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
@@ -705,7 +751,7 @@ namespace GlassDesk
                         {
                             var l = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
                             l.Remove(id); if (v) l.Add(id);
-                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music" };
+                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music", "clip" };
                             l.Sort((a, b) => order.IndexOf(a).CompareTo(order.IndexOf(b)));
                             S.MenuBarIslandShows = string.Join(",", l.ToArray());
                         }));

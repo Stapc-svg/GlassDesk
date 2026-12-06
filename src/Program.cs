@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.1.0.0")]
 
 namespace GlassDesk
 {
@@ -255,6 +255,32 @@ namespace GlassDesk
                 sp.Open(); sp.SampleQuery(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY") ?? "s", "");
                 using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot.png"), ImageFormat.Png);
                 sb.AppendLine("spot " + sp.Left + " " + sp.Top + " " + sp.Width + " " + sp.Height);
+            }
+            { string th = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_THEME"); if (!string.IsNullOrEmpty(th)) { S.DockTheme = th; dock.Sample(mainAt); using (var bmp2 = dock.RenderBitmap()) bmp2.Save(Path.Combine(dir, "dock.png"), ImageFormat.Png); } }
+            if (extra.Contains("launchpad"))
+            {
+                app.Dock = dock; var lp = new LaunchpadForm(app); lp.CreateControl(); lp.Open();
+                string q = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY"); if (!string.IsNullOrEmpty(q)) lp.SampleQuery(q);
+                using (var b = lp.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
+                sb.AppendLine("full 0 0 1920 1080");
+            }
+            if (extra.Contains("mission"))
+            {
+                app.Dock = dock; var mc = new MissionControlForm(app); mc.CreateControl(); mc.Open(); mc.SampleHot(0);
+                using (var b = mc.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
+                sb.AppendLine("full 0 0 1920 1080");
+            }
+            if (extra.Contains("cc"))
+            {
+                app.Dock = dock; var cc = new ControlCenterForm(app); cc.CreateControl(); cc.Open();
+                using (var b = cc.Render()) b.Save(Path.Combine(dir, "cc.png"), ImageFormat.Png);
+                sb.AppendLine("cc " + cc.Left + " " + cc.Top + " " + cc.Width + " " + cc.Height);
+            }
+            if (extra.Contains("panel"))
+            {
+                app.Dock = dock; var wp = new WidgetPanelForm(app); wp.CreateControl(); wp.Open();
+                using (var b = wp.Render()) b.Save(Path.Combine(dir, "panel.png"), ImageFormat.Png);
+                sb.AppendLine("panel " + wp.Left + " " + wp.Top + " " + wp.Width + " " + wp.Height);
             }
             if (extra.Contains("bar"))
             {

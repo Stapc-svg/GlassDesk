@@ -45,6 +45,30 @@ namespace GlassDesk
             spotlight.Open();
         }
         public MenuBar Bar;
+        // ---- 3.1: Launchpad, Mission Control, Control Center, the widget panel, hot corners ----
+        LaunchpadForm launchpad; MissionControlForm mission; ControlCenterForm control; WidgetPanelForm widgetPanel; HotCorners corners;
+        public void ShowLaunchpad()
+        {
+            if (launchpad != null && !launchpad.IsDisposed) { launchpad.Close(); return; }
+            if (Peeking) EndPeek();
+            Safe("launchpad", delegate { launchpad = new LaunchpadForm(this); launchpad.FormClosed += delegate { launchpad = null; }; launchpad.Open(); });
+        }
+        public void ShowMissionControl()
+        {
+            if (mission != null && !mission.IsDisposed) { mission.Close(); return; }
+            if (Peeking) EndPeek();
+            Safe("mission control", delegate { mission = new MissionControlForm(this); mission.FormClosed += delegate { mission = null; }; mission.Open(); });
+        }
+        public void ShowControlCenter()
+        {
+            if (control != null && !control.IsDisposed) { control.Close(); return; }
+            Safe("control center", delegate { control = new ControlCenterForm(this); control.FormClosed += delegate { control = null; }; control.Open(); });
+        }
+        public void ShowWidgetPanel()
+        {
+            if (widgetPanel != null && !widgetPanel.IsDisposed) { widgetPanel.Close(); return; }
+            Safe("widget panel", delegate { widgetPanel = new WidgetPanelForm(this); widgetPanel.FormClosed += delegate { widgetPanel = null; }; widgetPanel.Open(); });
+        }
         public void ShowTrayMenuAt(Point p) { if (tray != null && tray.ContextMenuStrip != null) tray.ContextMenuStrip.Show(p); }
         public PhotoWidget PhotosW { get { return photos; } }
         public TodoWidget TodoW { get { return todo; } }
@@ -959,10 +983,13 @@ namespace GlassDesk
             catch { }
             // hotkey
             if (hotkey == null && Native.IsWindows) hotkey = new HotkeyWindow(this);
-            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X);
+            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X); hotkey.Set(8, true, Keys.L); hotkey.Set(9, true, Keys.Up);
                 // Spotlight: Win + Space, or Ctrl + Shift + Space when Windows keeps Win + Space for itself
                 if (Settings.SpotlightOn) { if (spotKeySet) { } else if (!hotkey.Set(7, true, Keys.Space, 0x8 /*WIN*/)) { hotkey.Set(7, false, Keys.Space, 0); SpotlightKey = hotkey.Set(7, true, Keys.Space, 0x2 | 0x4) ? "Ctrl + Shift + Space" : ""; } else SpotlightKey = "Win + Space"; spotKeySet = true; }
                 else { hotkey.Set(7, false, Keys.Space, 0); spotKeySet = false; } }
+            // hot corners
+            if (corners == null && !preview) corners = new HotCorners(this);
+            if (corners != null) corners.Apply();
             // double-click the desktop to hide everything
             if (dblClick == null && Native.IsWindows && !preview) dblClick = new DesktopDoubleClick(this);
             if (dblClick != null) dblClick.Enabled = Settings.DoubleClickHide;
@@ -1540,7 +1567,8 @@ namespace GlassDesk
                 if (Bar != null) { Bar.Shutdown(); Bar.Close(); Bar = null; }
                 RestoreTaskbar();
                 DockTiles.Music.Stop();
-                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Destroy(); }
+                if (corners != null) { corners.Stop(); corners = null; } if (MacUI.Awake) MacUI.SetAwake(false);
+                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Set(8, false, Keys.L); hotkey.Set(9, false, Keys.Up); hotkey.Destroy(); }
                 if (dblClick != null) dblClick.Dispose();
                 foreach (var w in watchers) w.Dispose();
                 tray.Visible = false; tray.Dispose();
@@ -1597,7 +1625,7 @@ namespace GlassDesk
             readonly App app;
             public HotkeyWindow(App app) { this.app = app; CreateControl(); }
             public void Destroy() { Dispose(); }
-            readonly bool[] on = new bool[8];
+            readonly bool[] on = new bool[12];
             /// <summary>Turns Ctrl + Alt + key on or off for the given id.</summary>
             public void Set(int id, bool want, Keys key) { Set(id, want, key, (uint)(0x1 | 0x2)); }
             public bool Set(int id, bool want, Keys key, uint mods)
@@ -1617,6 +1645,8 @@ namespace GlassDesk
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 5) app.Rescue();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 6) app.OnEscape();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 7) app.ShowSpotlight();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 8) app.ShowLaunchpad();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 9) app.ShowMissionControl();
                 base.WndProc(ref m);
             }
         }

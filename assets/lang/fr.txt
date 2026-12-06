@@ -1,0 +1,881 @@
+# GlassDesk translation: English<TAB>translation. \n = new line. Missing lines stay in English.
+Stack with	Empiler avec
+Next in stack	Suivant dans la pile
+Take out of stack	Sortir de la pile
+Stack them	Les empiler
+No, just put it here	Non, juste ici
+Settings	Paramètres
+Show	Afficher
+Hide	Masquer
+ panels    Ctrl+Alt+G	 panneaux    Ctrl+Alt+G
+Find on desktop…    Ctrl+Alt+F	Rechercher sur le bureau…    Ctrl+Alt+F
+New fence…	Nouvelle zone…
+Add a rule…	Ajouter une règle…
+Edit note	Modifier la note
+Organize desktop…	Ranger le bureau…
+Rescan desktop	Réanalyser le bureau
+Check for updates	Rechercher des mises à jour
+Exit GlassDesk	Quitter GlassDesk
+Change event…	Modifier l'événement…
+Another quote	Une autre citation
+Open profile	Ouvrir le profil
+Change username…	Changer de nom d'utilisateur…
+Refresh now	Actualiser maintenant
+Play / pause	Lecture / pause
+Next song	Titre suivant
+Previous song	Titre précédent
+Volume mixer	Mélangeur de volume
+Resume	Reprendre
+Pause (don't remember copies)	Pause (ne pas mémoriser les copies)
+Clear history	Effacer l'historique
+Start / pause	Démarrer / pause
+Reset	Réinitialiser
+Edit list	Modifier la liste
+Clear finished tasks	Effacer les tâches terminées
+Refresh	Actualiser
+Change city…	Changer de ville…
+Use °C	Utiliser °C
+Use °F	Utiliser °F
+Next photo	Photo suivante
+Choose folder…	Choisir un dossier…
+ seconds	 secondes
+Use 12-hour time	Format 12 heures
+Use 24-hour time	Format 24 heures
+Reset size	Rétablir la taille
+Hide this widget	Masquer ce widget
+Settings…	Paramètres…
+Clipboard	Presse-papiers
+Today	Aujourd'hui
+Close stack	Fermer la pile
+Open stack	Ouvrir la pile
+Turn off stacks	Désactiver les piles
+Open	Ouvrir
+Empty Recycle Bin	Vider la corbeille
+Show in File Explorer	Afficher dans l'Explorateur
+Copy path	Copier le chemin
+Move to fence	Déplacer vers une zone
+Back to 	Retour vers 
+Delete (Recycle Bin)	Supprimer (corbeille)
+Properties	Propriétés
+Expand	Déplier
+Roll up	Replier
+Rename…	Renommer…
+Color	Couleur
+Icon size	Taille des icônes
+Stop rolling up by itself	Ne plus se replier tout seul
+Roll up until I point at it	Replié jusqu'à ce que je pointe dessus
+Sort by	Trier par
+Add a rule for this fence…	Ajouter une règle pour cette zone…
+Open folder	Ouvrir le dossier
+Remove this fence	Retirer cette zone
+Delete this fence	Supprimer cette zone
+Open Desktop folder	Ouvrir le dossier Bureau
+Hide this category	Masquer cette catégorie
+Enter to copy	Entrée pour copier
+Switch to the {0} theme	Passer au thème {0}
+Open Settings	Ouvrir les paramètres
+Organize desktop	Ranger le bureau
+Hide or show all panels	Afficher ou masquer tous les panneaux
+Make a new fence	Créer une zone
+Dark mode	Mode sombre
+Light mode	Mode clair
+GlassDesk command	Commande GlassDesk
+Search the web for "{0}"	Rechercher « {0} » sur le Web
+Search your desktop and apps…	Rechercher sur le bureau et dans les apps…
+Your desktop is empty	Ton bureau est vide
+Nothing on your desktop matches "{0}"	Rien sur ton bureau ne correspond à « {0} »
+Drag an app onto a fence to add it	Glisse une app sur une zone pour l'ajouter
+All	Tout
+Desktop	Bureau
+Apps	Apps
+Fences	Zones
+Your files sorted into glass boxes. Drag a fence's edge to resize it.	Tes fichiers rangés dans des boîtes en verre. Fais glisser le bord d'une zone pour la redimensionner.
+Widgets	Widgets
+Clock, weather, music, to-dos and more. Right-click one for options.	Horloge, météo, musique, tâches et plus. Clic droit pour les options.
+Quick search	Recherche rapide
+Press Ctrl + Alt + F to find and open anything on your desktop.	Appuie sur Ctrl + Alt + F pour trouver et ouvrir n'importe quoi sur ton bureau.
+Themes	Thèmes
+26 looks, from GlassDesk glass to Mica and Acrylic. Settings → Appearance.	26 looks, du verre GlassDesk à Mica et Acrylic. Paramètres → Apparence.
+Welcome to GlassDesk	Bienvenue dans GlassDesk
+Your desktop, organized in beautiful glass.	Ton bureau, rangé dans un beau verre.
+Get started	Commencer
+NOW PLAYING	EN LECTURE
+PAUSED	EN PAUSE
+LAST PLAYED	DERNIÈRE ÉCOUTE
+MUSIC	MUSIQUE
+Ticked files go into their fence. Unticked files go to an "Unsorted" fence.	Les fichiers cochés vont dans leur zone. Les autres vont dans une zone « Non triés ».
+Cancel	Annuler
+Start organizing · 	Commencer le rangement · 
+Desktop organizer	Organiseur de bureau
+show / hide panels	afficher / masquer les panneaux
+General	Général
+Language	Langue
+same as Windows	comme Windows
+The language of menus, Settings and widgets	La langue des menus, des paramètres et des widgets
+Startup	Démarrage
+Start with Windows	Lancer avec Windows
+Show / hide shortcut	Raccourci afficher / masquer
+Quick search shortcut	Raccourci de recherche rapide
+Behavior	Comportement
+Lock positions	Verrouiller les positions
+Keep behind windows	Rester derrière les fenêtres
+Open with a single click	Ouvrir en un seul clic
+Appearance	Apparence
+Windows themes	Thèmes Windows
+Theme	Thème
+Mode	Mode
+Accent color	Couleur d'accent
+Match my wallpaper	Suivre mon fond d'écran
+Glass	Verre
+Frosted	Dépoli
+Blur	Flou
+Clear	Clair
+See-through	Transparent
+Glass style	Style de verre
+Glass tint	Teinte du verre
+Corner radius	Arrondi des coins
+Panel size	Taille des panneaux
+Wallpaper changer	Changeur de fond d'écran
+Change my wallpaper	Changer mon fond d'écran
+Folder	Dossier
+Choose…	Choisir…
+Change every	Changer toutes les
+Next wallpaper	Fond d'écran suivant
+Next	Suivant
+Size	Taille
+Resize any widget	Redimensionner chaque widget
+Reset all sizes	Rétablir toutes les tailles
+Clock	Horloge
+Show seconds	Afficher les secondes
+Photos	Photos
+Drawn sky	Ciel dessiné
+Off	Désactivé
+Clock background	Fond de l'horloge
+24-hour time	Format 24 heures
+More widgets	Plus de widgets
+System monitor	Moniteur système
+Calendar	Calendrier
+Notes	Notes
+To-do list	Liste de tâches
+Music	Musique
+Quote of the day	Citation du jour
+GitHub stats	Stats GitHub
+GitHub username	Nom d'utilisateur GitHub
+Change…	Changer…
+Network meter	Débit réseau
+Focus timer	Minuteur de concentration
+Countdown	Compte à rebours
+Weather	Météo
+Weather picture	Image météo
+City	Ville
+Use °F and mph	Utiliser °F et mph
+Photo frame	Cadre photo
+Change photo every	Changer de photo toutes les
+Layout	Disposition
+Layout for each monitor setup	Disposition pour chaque configuration d'écrans
+Group widgets	Grouper les widgets
+Reset widget positions	Réinitialiser la position des widgets
+Organizer	Organiseur
+Desktop fences	Zones du bureau
+Show desktop fences	Afficher les zones du bureau
+Hide empty fences	Masquer les zones vides
+Hide Windows desktop icons	Masquer les icônes du bureau Windows
+Stack similar files	Empiler les fichiers similaires
+Preview…	Aperçu…
+Your fences	Tes zones
+Rename	Renommer
+Delete	Supprimer
+New fence	Nouvelle zone
+Rules	Règles
+Add a rule	Ajouter une règle
+Add rule…	Ajouter une règle…
+Find & sort	Chercher & trier
+Open search	Ouvrir la recherche
+Sort a fence	Trier une zone
+Drag & drop	Glisser-déposer
+Between fences	Entre les zones
+Into a folder	Dans un dossier
+From / to File Explorer	Depuis / vers l'Explorateur
+Recycle Bin	Corbeille
+Categories	Catégories
+Folder fences	Zones de dossier
+Remove	Retirer
+Add a folder	Ajouter un dossier
+Add folder…	Ajouter un dossier…
+Rescan	Réanalyser
+Reset fence layout	Réinitialiser la disposition des zones
+Performance	Performances
+Right now	En ce moment
+Save power	Économiser l'énergie
+Low power mode	Mode économie d'énergie
+Pause during full-screen apps	Pause pendant les apps en plein écran
+Trim memory when idle	Libérer la mémoire en veille
+How it stays light	Comment il reste léger
+No animation loops	Pas de boucles d'animation
+Event-based organizer	Organiseur basé sur les événements
+Native code	Code natif
+About	À propos
+Shortcuts & tips	Raccourcis & astuces
+Ctrl + Alt + G	Ctrl + Alt + G
+Drag a title bar	Glisser une barre de titre
+Double-click a fence title	Double-clic sur le titre d'une zone
+Right-click	Clic droit
+Ctrl + Alt + F	Ctrl + Alt + F
+Updates	Mises à jour
+Version	Version
+Check now	Vérifier maintenant
+Check automatically	Vérifier automatiquement
+Updates come from	Les mises à jour viennent de
+Backup & sync	Sauvegarde & synchro
+Save my layout	Enregistrer ma disposition
+Export…	Exporter…
+Load a layout	Charger une disposition
+Import…	Importer…
+Daily backups	Sauvegardes quotidiennes
+Backups folder	Dossier des sauvegardes
+App	App
+Settings file	Fichier de paramètres
+Exit	Quitter
+Good night	Bonne nuit
+Good morning	Bonjour
+Good afternoon	Bon après-midi
+Good evening	Bonsoir
+System	Système
+live	direct
+CPU	CPU
+double-click to edit	double-clic pour modifier
+Partly cloudy	Partiellement nuageux
+Cloudy	Nuageux
+Fog	Brouillard
+Drizzle	Bruine
+Rain	Pluie
+Snow	Neige
+Thunderstorm	Orage
+Loading…	Chargement…
+Double-click to choose your city	Double-clic pour choisir ta ville
+Feels	Ressenti
+Humidity	Humidité
+Wind	Vent
+Sunrise	Lever du soleil
+Sunset	Coucher du soleil
+To-do	À faire
+Nothing to do. Double-click to add tasks.	Rien à faire. Double-clic pour ajouter des tâches.
+Double-click to choose a folder of photos	Double-clic pour choisir un dossier de photos
+Double-click to count down to a birthday, a trip or the holidays	Double-clic pour un compte à rebours jusqu'à un anniversaire, un voyage ou les vacances
+GitHub	GitHub
+Last 14 days	14 derniers jours
+Network	Réseau
+Apps & Shortcuts	Apps & raccourcis
+Folders	Dossiers
+Documents	Documents
+Images	Images
+Music & Video	Musique & vidéo
+Archives	Archives
+Other files	Autres fichiers
+medium	moyen
+Can't reach the weather service – trying again in a minute	Service météo injoignable – nouvel essai dans une minute
+The weather service sent something unexpected	Le service météo a envoyé quelque chose d'inattendu
+Unsorted	Non triés
+How GlassDesk starts and behaves.	Comment GlassDesk démarre et se comporte.
+Launch GlassDesk automatically when you sign in	Lancer GlassDesk automatiquement à la connexion
+Press Ctrl + Alt + G to show or hide every panel	Appuie sur Ctrl + Alt + G pour afficher ou masquer tous les panneaux
+Press Ctrl + Alt + F to find anything on your desktop	Appuie sur Ctrl + Alt + F pour trouver n'importe quoi sur ton bureau
+Stop panels from being moved or resized by accident	Empêcher de déplacer ou redimensionner les panneaux par erreur
+Panels stay on the desktop, underneath your apps	Les panneaux restent sur le bureau, sous tes apps
+Open fence items with one click instead of a double-click	Ouvrir les éléments des zones en un clic au lieu d'un double-clic
+Glass, colors and size of everything on your desktop.	Verre, couleurs et taille de tout ce qui est sur ton bureau.
+Auto follows Windows	Auto suit Windows
+Highlights and bars	Surbrillances et barres
+Picks the accent color from your wallpaper, and changes with it	Prend la couleur d'accent de ton fond d'écran et change avec lui
+{0}%  ·  lower is clearer glass	{0} %  ·  moins = verre plus clair
+{0} px	{0} px
+{0}%  ·  scales text, icons and widgets	{0} %  ·  agrandit le texte, les icônes et les widgets
+Rotates your desktop background from a folder of pictures	Fait tourner ton fond d'écran à partir d'un dossier d'images
+{0} minutes	{0} minutes
+Skip to the next picture now	Passer à l'image suivante maintenant
+Small glass widgets that live on your desktop.	De petits widgets en verre qui vivent sur ton bureau.
+Drag its bottom-right corner. Everything inside grows with it.	Fais glisser son coin en bas à droite. Tout le contenu grandit avec.
+Time, date and a friendly greeting	L'heure, la date et un petit mot sympa
+Updates every second (otherwise once a minute)	Mise à jour chaque seconde (sinon une fois par minute)
+Changes with the time of day: morning, day, sunset and night	Change avec le moment de la journée : matin, jour, coucher de soleil et nuit
+Turn off for 12-hour time with AM / PM	Désactive pour le format 12 heures avec AM / PM
+CPU, memory, disk and battery	CPU, mémoire, disque et batterie
+Month view — click the arrows to change month	Vue du mois – clique sur les flèches pour changer de mois
+A sticky note — double-click it to write	Un pense-bête – double-clic pour écrire
+Tick tasks off right on the desktop — double-click to edit the list	Coche tes tâches directement sur le bureau – double-clic pour modifier la liste
+Rings for how much of the day, week, month and year has passed	Des anneaux pour la part écoulée du jour, de la semaine, du mois et de l'année
+The last things you copied; click one to copy it again. Kept in memory only, never saved	Tes dernières copies ; clique sur l'une pour la recopier. Gardées en mémoire seulement, jamais enregistrées
+The song that's playing — or the last one you listened to	Le titre en cours de lecture – ou le dernier que tu as écouté
+A new quote every morning — double-click for another	Une nouvelle citation chaque matin – double-clic pour une autre
+Stars, followers, repos and your last 14 days	Étoiles, abonnés, dépôts et tes 14 derniers jours
+Public data only, no sign-in needed	Données publiques uniquement, sans connexion
+Live download and upload speed	Vitesse de téléchargement et d'envoi en direct
+Pomodoro: 	Pomodoro : 
+Days left until a birthday, a trip or the holidays	Jours restants avant un anniversaire, un voyage ou les vacances
+Today and the next days, from Open-Meteo or wttr.in (free, no account)	Aujourd'hui et les jours suivants, par Open-Meteo ou wttr.in (gratuit, sans compte)
+A sky that matches the weather (sun, clouds, rain, storm, snow, fog, night) fading into the glass	Un ciel assorti à la météo (soleil, nuages, pluie, orage, neige, brouillard, nuit) qui se fond dans le verre
+Turn off for °C and km/h	Désactive pour °C et km/h
+Shows your pictures one at a time — click the arrow for the next one	Affiche tes images une par une – clique sur la flèche pour la suivante
+Right-click a widget → Group with, then scroll over it to switch	Clic droit sur un widget → Grouper avec, puis fais défiler dessus pour changer
+Move all widgets back to the right side of the screen	Remettre tous les widgets sur le côté droit de l'écran
+Your desktop files, sorted into glass fences automatically.	Tes fichiers du bureau, rangés automatiquement dans des zones en verre.
+Group desktop items by type	Grouper les éléments du bureau par type
+Only show a fence when it has something in it	N'afficher une zone que si elle contient quelque chose
+Recommended: the fences replace the normal icons, so nothing overlaps	Recommandé : les zones remplacent les icônes normales, rien ne se chevauche
+4 or more files of the same type become one stack — click it to open	4 fichiers ou plus du même type deviennent une pile – clique dessus pour l'ouvrir
+See where every file goes and pick which ones to sort	Vois où va chaque fichier et choisis lesquels ranger
+Make your own fence, then drag icons into it	Crée ta propre zone, puis glisses-y des icônes
+For example: *.pdf goes to School, Screenshot* goes to Images	Par exemple : *.pdf va dans École, Screenshot* va dans Images
+Press Ctrl + Alt + F, type a few letters and press Enter to open	Appuie sur Ctrl + Alt + F, tape quelques lettres et appuie sur Entrée pour ouvrir
+Right-click a fence's title and choose Sort by: name, type, date or size	Clic droit sur le titre d'une zone et choisis Trier par : nom, type, date ou taille
+Drag an icon to another fence to keep it there	Glisse une icône vers une autre zone pour l'y garder
+Drop an icon on a folder to move it inside (hold Ctrl to copy)	Dépose une icône sur un dossier pour l'y déplacer (maintiens Ctrl pour copier)
+Drag files in from Explorer, or drag icons out to Explorer and other apps	Glisse des fichiers depuis l'Explorateur, ou des icônes vers l'Explorateur et d'autres apps
+Drop an icon on the Recycle Bin to delete it	Dépose une icône sur la corbeille pour la supprimer
+Show any folder (Downloads, a project…) as its own fence	Afficher n'importe quel dossier (Téléchargements, un projet…) comme sa propre zone
+GlassDesk watches for changes, but you can refresh now	GlassDesk surveille les changements, mais tu peux actualiser maintenant
+Put all fences back in a tidy column	Remettre toutes les zones dans une colonne bien rangée
+GlassDesk is built to stay out of the way.	GlassDesk est conçu pour ne pas gêner.
+Refresh the system monitor every 5 seconds instead of 2	Actualiser le moniteur système toutes les 5 secondes au lieu de 2
+No updates at all while you play games or watch videos	Aucune mise à jour pendant que tu joues ou regardes des vidéos
+Give unused memory back to Windows every few minutes	Rendre la mémoire inutilisée à Windows toutes les quelques minutes
+Panels are redrawn only when something actually changes	Les panneaux ne sont redessinés que si quelque chose change vraiment
+Windows tells GlassDesk when desktop files change — no polling	Windows prévient GlassDesk quand les fichiers du bureau changent – pas de sondage
+A single small .exe using the built-in .NET Framework — no browser engine	Un seul petit .exe utilisant le .NET Framework intégré – pas de moteur de navigateur
+GlassDesk — a light, glassy desktop organizer for Windows.	GlassDesk – un organiseur de bureau léger et vitré pour Windows.
+Show or hide all panels	Afficher ou masquer tous les panneaux
+Move a fence. Drag the bottom-right corner to resize it	Déplacer une zone. Fais glisser le coin en bas à droite pour la redimensionner
+Roll the fence up / down	Replier / déplier la zone
+Menus for items, fences and widgets	Menus des éléments, zones et widgets
+Find anything on your desktop	Trouver n'importe quoi sur ton bureau
+Look for a new version once a day and let you know	Chercher une nouvelle version une fois par jour et te prévenir
+Fences, rules, widgets and look in one .glassdesk file	Zones, règles, widgets et look dans un seul fichier .glassdesk
+From a backup, or to copy your setup to another PC	Depuis une sauvegarde, ou pour copier ta config sur un autre PC
+Keeps the last 7 days, just in case	Garde les 7 derniers jours, au cas où
+Closes all panels and the tray icon	Ferme tous les panneaux et l'icône de la barre des tâches
+Quote	Citation
+Copy some text anywhere and it shows up here.\nClick it later to copy it again.	Copie du texte n'importe où et il apparaît ici.\nClique dessus plus tard pour le recopier.
+Week {0}	Semaine {0}
+H {0}°  L {1}°	Max {0}°  Min {1}°
+Frosted navy glass with a soft glow	Verre bleu marine dépoli avec une douce lueur
+Deep violet glass	Verre violet profond
+Teal water and cyan light	Eau turquoise et lumière cyan
+Warm coral evening glow	Chaude lueur corail du soir
+Green glass, fresh and calm	Verre vert, frais et calme
+Soft pink and lilac	Rose doux et lilas
+Northern lights, teal to purple	Aurore boréale, du turquoise au violet
+Icy white glass	Verre blanc glacé
+Glowing coals, red and amber	Braises rouges et ambrées
+Light lilac glass	Verre lilas clair
+Cool, fresh and light	Frais, vif et clair
+Calm and mostly solid	Calme et surtout opaque
+Fully blurred, see-through	Entièrement flou, transparent
+Deeper, darker Mica	Mica plus profond et plus sombre
+Default light	Clair par défaut
+Default dark	Sombre par défaut
+Blue Windows 11 flower	Fleur bleue de Windows 11
+Purple light, soft acrylic	Lumière violette, acrylique doux
+Warm orange morning	Matin orange et chaleureux
+Fresh blue-green waves	Vagues bleu-vert rafraîchissantes
+Dark with deep pink motion	Sombre avec un mouvement rose profond
+Bright, flat and rounded	Lumineux, plat et arrondi
+Black glass with a glowing edge	Verre noir au bord lumineux
+Quiet gray, no color	Gris tranquille, sans couleur
+Warm, solid and easy to read	Chaud, opaque et facile à lire
+The original GlassDesk 1.7 look	Le look d'origine de GlassDesk 1.7
+Disk	Disque
+free	libre
+Tomorrow	Demain
+Nothing coming up	Rien de prévu
+That link isn't a calendar (.ics) link	Ce lien n'est pas un lien de calendrier (.ics)
+Can't reach your calendar – trying again soon	Calendrier injoignable – nouvel essai bientôt
+Paste your calendar's iCal (.ics) link — several links can be separated by spaces	Colle le lien iCal (.ics) de ton calendrier – plusieurs liens séparés par des espaces
+Change calendar link…	Changer le lien du calendrier…
+Connect a calendar…	Connecter un calendrier…
+Disconnect calendar	Déconnecter le calendrier
+System drives	Lecteurs du système
+Show every internal and USB drive, not just the Windows drive	Afficher chaque lecteur interne et USB, pas seulement celui de Windows
+Online calendar	Calendrier en ligne
+Connected — your events show as dots and the next ones below	Connecté – tes événements s'affichent en points et les prochains en dessous
+Google, Outlook or iCloud: paste the calendar's private iCal (.ics) link	Google, Outlook ou iCloud : colle le lien iCal (.ics) privé du calendrier
+Connect…	Connecter…
+Game screenshots	Captures de jeux
+Found {0}: Xbox Game Bar, NVIDIA or Windows screenshot folders	{0} trouvé(s) : dossiers de captures Xbox Game Bar, NVIDIA ou Windows
+Xbox Game Bar, NVIDIA and Windows screenshot folders are already shown, or none were found	Les dossiers de captures Xbox Game Bar, NVIDIA et Windows sont déjà affichés, ou aucun n'a été trouvé
+Add them	Les ajouter
+Style	Style
+macOS	macOS
+No picture	Pas d'image
+Widget style	Style des widgets
+Mixed — right-click a widget › Style to change just that one	Mixte – clic droit sur un widget › Style pour ne changer que lui
+For all widgets — or right-click one › Style to change just that one	Pour tous les widgets – ou clic droit sur l'un › Style pour ne changer que lui
+Your desktop	Ton bureau
+Live preview	Aperçu en direct
+Updates as you change things — point at a panel to see its name	Se met à jour à chaque changement – pointe un panneau pour voir son nom
+Click a widget to add or remove it	Clique sur un widget pour l'ajouter ou le retirer
+No widget matches	Aucun widget ne correspond
+Liquid glass	Verre liquide
+Liquid	Liquide
+Liquid: clear glass that bends the wallpaper at its edges	Liquide : verre clair qui courbe le fond d'écran sur ses bords
+Regular	Normal
+Liquid glass type	Type de verre liquide
+Regular is a little frosted and easy to read; Clear shows the most of your wallpaper	Normal est un peu dépoli et facile à lire ; Clair montre le plus ton fond d'écran
+Melt nearby panels together	Fusionner les panneaux proches
+Liquid glass panels close to each other join with a liquid bridge, like drops of water	Les panneaux en verre liquide proches se rejoignent par un pont liquide, comme des gouttes d'eau
+Liquid glass bends and blurs your wallpaper through every panel. To do that, GlassDesk keeps extra copies of your wallpaper in memory, so it uses more RAM (about 100–200 MB more, depending on your screen size).\n\nTurn on liquid glass?	Le verre liquide courbe et floute ton fond d'écran à travers chaque panneau. Pour cela, GlassDesk garde des copies de ton fond d'écran en mémoire et utilise donc plus de RAM (environ 100 à 200 Mo de plus selon la taille de ton écran).\n\nActiver le verre liquide ?
+Real bending, frosted glass like Apple's. Settings → Appearance → Glass style → Liquid.	Vraie réfraction, verre dépoli comme chez Apple. Paramètres → Apparence → Style de verre → Liquide.
+A style for each widget	Un style pour chaque widget
+Right-click a widget → Style. Notes, Reminders, rings, gauges and more.	Clic droit sur un widget → Style. Notes, Rappels, anneaux, jauges et plus.
+See it before you add it	Vois-le avant de l'ajouter
+Live desktop preview in Settings, and a Widgets tab in quick search (Ctrl + Alt + F).	Aperçu du bureau en direct dans les paramètres, et un onglet Widgets dans la recherche rapide (Ctrl + Alt + F).
+Smarter widgets	Des widgets plus malins
+Online calendar, every drive in System, game screenshot fences, clipboard and 3 new languages.	Calendrier en ligne, tous les lecteurs dans Système, zones de captures de jeux, presse-papiers et 3 nouvelles langues.
+Welcome to GlassDesk 2.0	Bienvenue dans GlassDesk 2.0
+Here's what's new — all made from your ideas.	Voici les nouveautés – toutes nées de vos idées.
+My photos	Mes photos
+My clock photos	Mes photos d'horloge
+Pick a folder with your own pictures	Choisis un dossier avec tes propres images
+Choose a folder with your photos for the clock	Choisis un dossier avec tes photos pour l'horloge
+Choose my clock photos…	Choisir mes photos d'horloge…
+Roll up all widgets	Replier tous les widgets
+Expand all widgets	Déplier tous les widgets
+Your own photos — a new one every 30 minutes	Tes propres photos – une nouvelle toutes les 30 minutes
+Quick settings	Réglages rapides
+Game stats	Stats de jeu
+Wi-Fi	Wi-Fi
+Bluetooth	Bluetooth
+Dark mode	Mode sombre
+Sound	Son
+Muted	Muet
+No sound device	Aucun périphérique audio
+This screen can't be dimmed from here	Cet écran ne peut pas être assombri d'ici
+GPU	GPU
+GPU memory	Mémoire GPU
+GPU temp	Temp. GPU
+Fan	Ventilateur
+PC temp	Temp. PC
+Graphics card	Carte graphique
+Peek at desktop    Ctrl+Alt+Space	Coup d'œil au bureau    Ctrl+Alt+Espace
+Tidy up old files…	Ranger les vieux fichiers…
+Tidy up old files	Ranger les vieux fichiers
+Peek shortcut	Raccourci coup d'œil
+Press Ctrl + Alt + Space to bring your fences and widgets over your apps	Appuie sur Ctrl + Alt + Espace pour mettre tes zones et widgets au-dessus de tes apps
+Double-click to hide everything	Double-clic pour tout masquer
+Double-click an empty spot on the desktop to hide every panel and icon. Double-click again to bring them back	Double-clique sur un endroit vide du bureau pour masquer tous les panneaux et icônes. Double-clique à nouveau pour les faire revenir
+Volume, brightness, Wi-Fi, Bluetooth, dark mode and mute	Volume, luminosité, Wi-Fi, Bluetooth, mode sombre et muet
+Graphics card load, memory and temperature, CPU and PC temperature	Charge, mémoire et température de la carte graphique, CPU et température du PC
+Smart cleanup	Rangement intelligent
+Suggest tidying old files	Proposer de ranger les vieux fichiers
+Once a week, if there's a lot to tidy. Nothing moves until you say yes	Une fois par semaine, s'il y a beaucoup à ranger. Rien ne bouge tant que tu ne dis pas oui
+Old screenshots	Vieilles captures d'écran
+Old installers	Vieux installateurs
+Forgotten desktop files	Fichiers oubliés sur le bureau
+Big old downloads	Gros vieux téléchargements
+Look now	Regarder maintenant
+Review…	Vérifier…
+Undo last tidy-up	Annuler le dernier rangement
+Undo	Annuler
+Undone	Annulé
+{0} files are back where they were.	{0} fichiers sont revenus à leur place.
+Not now	Pas maintenant
+Tidy	Ranger
+files	fichiers
+files ticked	fichiers cochés
+Nothing ticked	Rien de coché
+Done	Terminé
+Tidied {0} files.	{0} fichiers rangés.
+{0} went to the Recycle Bin.	{0} sont partis à la corbeille.
+Nothing has moved. Untick anything you want to keep, then press Tidy.	Rien n'a bougé. Décoche ce que tu veux garder, puis appuie sur Ranger.
+Files go to folders you can open any time, and Undo puts them back.	Les fichiers vont dans des dossiers que tu peux ouvrir à tout moment, et Annuler les remet en place.
+Changed your mind? Undo puts every moved file back.	Changé d'avis ? Annuler remet chaque fichier déplacé à sa place.
+Nothing to tidy	Rien à ranger
+Your desktop, Downloads and screenshots look tidy already.	Ton bureau, tes téléchargements et tes captures sont déjà bien rangés.
+GlassDesk can tidy {0} old files	GlassDesk peut ranger {0} vieux fichiers
+Nothing moves until you say yes. Click to see them.	Rien ne bouge tant que tu ne dis pas oui. Clique pour les voir.
+{0} months old	{0} mois
+{0} weeks old	{0} semaines
+{0} days old	{0} jours
+Double-click the desktop	Double-clic sur le bureau
+GlassDesk {0} is here	GlassDesk {0} est là
+What's new since version {0}, the one you had.	Les nouveautés depuis la version {0}, celle que tu avais.
+Got it	Compris
+Welcome to GlassDesk {0}	Bienvenue dans GlassDesk {0}
+A few things to try first.	Quelques choses à essayer d'abord.
+Double-click to hide all	Double-clic pour tout masquer
+Double-click an empty spot on the desktop for a clean wallpaper. Again to bring it back.	Double-clique sur un endroit vide du bureau pour un fond d'écran dégagé. Encore une fois pour tout faire revenir.
+Peek at your desktop	Jette un œil à ton bureau
+Ctrl + Alt + Space brings your fences and widgets over your apps. Esc puts them back.	Ctrl + Alt + Espace met tes zones et widgets au-dessus de tes apps. Échap les remet en place.
+Quick settings widget	Widget Réglages rapides
+Volume, brightness, Wi-Fi, Bluetooth, dark mode and mute, right on the desktop.	Volume, luminosité, Wi-Fi, Bluetooth, mode sombre et muet, directement sur le bureau.
+Game stats widget	Widget Stats de jeu
+GPU load, graphics memory, temperatures and CPU. Turn it on in Settings › Widgets.	Charge GPU, mémoire graphique, températures et CPU. Active-le dans Paramètres › Widgets.
+Tray icon › Tidy up old files. Nothing moves until you press Tidy, and Undo puts it back.	Icône de la barre › Ranger les vieux fichiers. Rien ne bouge tant que tu n'appuies pas sur Ranger, et Annuler remet tout en place.
+No more false virus warnings	Fini les fausses alertes de virus
+The music widget no longer uses a hidden script, so antivirus apps stop flagging GlassDesk.	Le widget musique n'utilise plus de script caché, les antivirus ne signalent donc plus GlassDesk.
+Quick search in liquid glass	Recherche rapide en verre liquide
+Every app sits on its own little glass tile (Ctrl + Alt + F).	Chaque app a sa propre petite tuile en verre (Ctrl + Alt + F).
+The real album cover	La vraie pochette d'album
+The music widget shows the cover of what's playing, with the record sliding out.	Le widget musique montre la pochette du titre en cours, avec le disque qui glisse dehors.
+Your own clock photos	Tes propres photos d'horloge
+Clock background › My photos. A new picture every 30 minutes.	Fond de l'horloge › Mes photos. Une nouvelle image toutes les 30 minutes.
+Roll up widgets	Replier les widgets
+Right-click a widget › Roll up to shrink it to a small bar.	Clic droit sur un widget › Replier pour le réduire en une petite barre.
+And also	Et aussi
+What's new	Nouveautés
+See what the last updates added	Voir ce que les dernières mises à jour ont ajouté
+Show	Afficher
+Small	Petit
+Medium	Moyen
+Large	Grand
+Custom size	Taille personnalisée
+Now	Maintenant
+No more events today	Plus d'événements aujourd'hui
+Small, Medium and Large	Petit, Moyen et Grand
+Right-click a widget or a fence and pick a size, like widgets on an iPhone.	Clic droit sur un widget ou une zone et choisis une taille, comme les widgets d'un iPhone.
+1 fence in the dock	1 zone dans le dock
+1 item	1 élément
+7 looks, from clear glass to aurora	7 looks, du verre clair à l'aurore
+A fence	Une zone
+A folder…	Un dossier…
+A thin bright line around the dock	Une fine ligne lumineuse autour du dock
+A widget	Un widget
+Add a fence…	Ajouter une zone…
+Add a folder…	Ajouter un dossier…
+Add an app…	Ajouter une app…
+Add to the dock	Ajouter au dock
+Add “{0}” to the dock	Ajouter « {0} » au dock
+All files	Tous les fichiers
+Always	Toujours
+An app…	Une app…
+Apps and shortcuts	Apps et raccourcis
+Apps and windows	Apps et fenêtres
+Apps that are open but not in the dock appear after yours	Les apps ouvertes mais absentes du dock apparaissent après les tiennes
+Apps, open windows, fences and widgets at the bottom. Right-click it for options.	Apps, fenêtres ouvertes, zones et widgets en bas. Clic droit pour les options.
+Aurora	Aurore
+Auto-hide	Masquage auto
+Back to the desktop	Retour sur le bureau
+Battery	Batterie
+Bottom	En bas
+Bottom is the usual place	En bas est l'endroit habituel
+Bounce	Rebond
+CPU and memory	CPU et mémoire
+Change it any time in Settings › Dock.	Modifiable à tout moment dans Paramètres › Dock.
+Choose a folder for the dock	Choisis un dossier pour le dock
+Click a folder in the dock to see its newest files	Clique sur un dossier du dock pour voir ses fichiers les plus récents
+Close all {0} windows	Fermer les {0} fenêtres
+Close window	Fermer la fenêtre
+Corners	Coins
+Dark	Sombre
+Date	Date
+Dock	Dock
+Dock settings…	Paramètres du dock…
+Dots under open apps	Points sous les apps ouvertes
+Downloads	Téléchargements
+Drag a fence by its title onto the dock. Click it there to open it.	Glisse une zone par son titre sur le dock. Clique dessus là-bas pour l'ouvrir.
+Drag a fence or widget onto it	Glisse une zone ou un widget dessus
+Empty — drop files here	Vide – dépose des fichiers ici
+Every fence is in the dock	Toutes les zones sont dans le dock
+Fences in the dock	Zones dans le dock
+Fences tidy your desktop	Les zones rangent ton bureau
+Focus timer — click to pause	Minuteur – clique pour mettre en pause
+Focus timer — click to start	Minuteur – clique pour démarrer
+Follow Windows	Suivre Windows
+Frosted glass	Verre dépoli
+Glass edge	Bord du verre
+GlassDesk settings	Paramètres de GlassDesk
+GlassDesk: everything is back	GlassDesk : tout est revenu
+Grow	Agrandir
+Hide until I point at the edge	Masquer jusqu'à ce que je pointe le bord
+Hide when a window needs the space	Masquer quand une fenêtre a besoin de la place
+Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back	Masque la barre des tâches tant que le dock est actif. Ctrl + Alt + X la fait toujours revenir
+Hover effect	Effet au survol
+Icons are sorted by type. Drag a fence's title onto the dock to keep it there.	Les icônes sont triées par type. Glisse le titre d'une zone sur le dock pour l'y garder.
+If something goes wrong	Si quelque chose ne va pas
+If something looks wrong, it turns the dock off and brings the taskbar and panels back.	Si quelque chose semble anormal, il désactive le dock et fait revenir la barre des tâches et les panneaux.
+It lives in the dock and opens with a click.	Elle vit dans le dock et s'ouvre d'un clic.
+Keep in the dock	Garder dans le dock
+Keep its space free	Garder sa place libre
+Left	Gauche
+Left, bottom or right, 7 looks, auto-hide, groups.	Gauche, bas ou droite, 7 looks, masquage auto, groupes.
+Light	Clair
+Light falling on the glass from above	La lumière qui tombe sur le verre d'en haut
+Live window previews	Aperçu des fenêtres en direct
+Lock the dock	Verrouiller le dock
+Look	Look
+Magnification	Agrandissement
+Magnify	Agrandir
+Magnify: icons grow near the mouse	Agrandir : les icônes grossissent près de la souris
+Make it yours	Personnalise-le
+Maximized windows stop above the dock instead of going under it	Les fenêtres agrandies s'arrêtent au-dessus du dock au lieu de passer dessous
+Meet the GlassDesk dock	Découvre le dock GlassDesk
+Midnight	Minuit
+Minimized	Réduite
+Move {0} to the Recycle Bin?	Mettre {0} à la corbeille ?
+Names	Noms
+Network speed	Débit réseau
+New in this update. Your apps, fences and widgets in one glass bar.	Nouveau dans cette mise à jour. Tes apps, zones et widgets dans une barre en verre.
+New window	Nouvelle fenêtre
+None	Aucun
+None yet	Aucun pour l'instant
+Nothing playing	Rien en lecture
+Now playing	En lecture
+One dot per window; a colored bar for the app in front	Un point par fenêtre ; une barre colorée pour l'app au premier plan
+Open and switch apps	Ouvrir et changer d'app
+Open apps stay in the dock	Les apps ouvertes restent dans le dock
+Or drag a program or shortcut from File Explorer onto the dock	Ou glisse un programme ou un raccourci depuis l'Explorateur sur le dock
+Point at an open app in the dock to see its windows. Click one to switch to it.	Pointe une app ouverte dans le dock pour voir ses fenêtres. Clique sur l'une pour y aller.
+Point at an open app to see its windows live.	Pointe une app ouverte pour voir ses fenêtres en direct.
+Point at an open app to see its windows; click one to switch, Esc to close	Pointe une app ouverte pour voir ses fenêtres ; clique pour y aller, Échap pour fermer
+Position on screen	Position à l'écran
+Problem? Ctrl + Alt + X	Un problème ? Ctrl + Alt + X
+Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin	Remettre le premier dock : Démarrer, tes apps, deux widgets, Téléchargements et la corbeille
+Put in the dock	Mettre dans le dock
+Remove from the dock	Retirer du dock
+Rename group	Renommer le groupe
+Rename group…	Renommer le groupe…
+Replace the Windows taskbar	Remplacer la barre des tâches Windows
+Rescue key: Ctrl + Alt + X	Touche de secours : Ctrl + Alt + X
+Rescue now	Secourir maintenant
+Rescue: dock off, taskbar back    Ctrl+Alt+X	Secours : dock désactivé, barre des tâches de retour    Ctrl+Alt+X
+Reset dock	Réinitialiser le dock
+Reset the dock to how it started? Fences in the dock go back to the desktop.	Remettre le dock comme au début ? Les zones du dock retournent sur le bureau.
+Right	Droite
+Shine	Éclat
+Show an app's name when you point at it	Afficher le nom d'une app quand tu pointes dessus
+Show open apps	Afficher les apps ouvertes
+Show the dock	Afficher le dock
+Smart	Intelligent
+Something wrong? Ctrl + Alt + X	Un souci ? Ctrl + Alt + X
+Start	Démarrer
+Start button	Bouton Démarrer
+Start over	Recommencer
+Stop icons from being moved or removed by accident	Empêcher de déplacer ou retirer les icônes par erreur
+Take out of the group	Sortir du groupe
+The GlassDesk dock	Le dock GlassDesk
+The dock is off and the taskbar is back. Turn the dock on again in Settings › Dock.	Le dock est désactivé et la barre des tâches est de retour. Réactive le dock dans Paramètres › Dock.
+Themes, liquid glass and a style for each widget. Right-click a widget → Style.	Thèmes, verre liquide et un style pour chaque widget. Clic droit sur un widget → Style.
+This widget can't go in the dock yet	Ce widget ne peut pas encore aller dans le dock
+To desktop	Vers le bureau
+Turn it off any time. Fences in the dock go back to the desktop	Désactivable à tout moment. Les zones du dock retournent sur le bureau
+Turn off the dock	Désactiver le dock
+Turn on the dock	Activer le dock
+Turn the dock on to choose what's in it	Active le dock pour choisir ce qu'il contient
+Turns the dock off and brings everything back.	Désactive le dock et fait tout revenir.
+Turns the dock off and brings the taskbar and every panel back on screen.	Désactive le dock et fait revenir à l'écran la barre des tâches et chaque panneau.
+Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen	Désactive le dock, fait revenir la barre des tâches Windows et remet chaque zone et widget à l'écran
+Ungroup	Dégrouper
+What's in the dock	Ce qu'il y a dans le dock
+When to show it	Quand l'afficher
+Widget in the dock	Widget dans le dock
+Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	Tes apps, fenêtres ouvertes, zones et widgets dans une barre en verre. Paramètres › Dock.
+Your apps, open windows, fences and widgets.	Tes apps, fenêtres ouvertes, zones et widgets.
+Your dock is on	Ton dock est activé
+battery	batterie
+charging	en charge
+click for Task Manager	clique pour le Gestionnaire des tâches
+or drag a fence by its title onto the dock	ou glisse une zone par son titre sur le dock
+plugged in	branché
+right-click to choose a city	clic droit pour choisir une ville
+{0} apps	{0} apps
+{0} fences in the dock	{0} zones dans le dock
+{0} items	{0} éléments
+{0} windows	{0} fenêtres
+Could not open "{0}".	Impossible d'ouvrir « {0} ».
+Keep	Garder
+Windows taskbar	Barre des tâches Windows
+While the dock is on. Ctrl + Alt + X always brings it back	Tant que le dock est actif. Ctrl + Alt + X la fait toujours revenir
+Taskbar apps	Apps de la barre des tâches
+Put the apps pinned to your Windows taskbar in the dock	Mettre dans le dock les apps épinglées à la barre des tâches Windows
+Real blur	Vrai flou
+Windows blurs everything behind the dock, apps too (Windows 10 and 11)	Windows floute tout ce qui est derrière le dock, apps comprises (Windows 10 et 11)
+Icon pack	Pack d'icônes
+A folder of PNG icons named like your apps (chrome.png, spotify.png…)	Un dossier d'icônes PNG nommées comme tes apps (chrome.png, spotify.png…)
+A folder of PNG icons named like your apps	Un dossier d'icônes PNG nommées comme tes apps
+Stop using the icon pack	Ne plus utiliser le pack d'icônes
+Change icon…	Changer l'icône…
+Original icon	Icône d'origine
+Pictures	Images
+Mac-style icons	Icônes façon Mac
+Every app icon on the same rounded tile	Chaque icône d'app sur la même tuile arrondie
+Menu bar	Barre de menus
+A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock	Une barre en verre en haut : l'app au premier plan, CPU, mémoire, réseau, batterie, volume et l'horloge
+CPU and memory island	Îlot CPU et mémoire
+In the middle of the menu bar; click it for Task Manager	Au milieu de la barre de menus ; clique dessus pour le Gestionnaire des tâches
+Docks for each moment	Des docks pour chaque moment
+Work, Study, Games… each with its own apps. Scroll on the dock to switch	Travail, Études, Jeux… chacun avec ses apps. Fais défiler sur le dock pour changer
+Backup	Sauvegarde
+Save your docks to a file, or load them on another PC	Enregistre tes docks dans un fichier, ou charge-les sur un autre PC
+Load a backup	Charger une sauvegarde
+Docks	Docks
+New dock…	Nouveau dock…
+Rename this dock…	Renommer ce dock…
+Delete this dock	Supprimer ce dock
+Export docks…	Exporter les docks…
+Import docks…	Importer des docks…
+Rename this dock	Renommer ce dock
+Name of the new dock (for example Work, Study or Games)	Nom du nouveau dock (par exemple Travail, Études ou Jeux)
+That file isn't a GlassDesk dock.	Ce fichier n'est pas un dock GlassDesk.
+Volume	Volume
+Charging	En charge
+Menu bar and notch	Barre de menus et encoche
+Notch	Encoche
+Pill	Pilule
+The black island in the middle of the menu bar; click it for Task Manager	L'îlot noir au milieu de la barre de menus ; clique dessus pour le Gestionnaire des tâches
+In the notch:	Dans l'encoche :
+Memory	Mémoire
+How to use the dock	Comment utiliser le dock
+Drag apps or files onto it	Glisse des apps ou des fichiers dessus
+Point at an app: see its windows	Pointe une app : vois ses fenêtres
+Right-click for options	Clic droit pour les options
+Smart: hides for windows	Intelligent : s'efface pour les fenêtres
+Hidden until the edge	Caché jusqu'au bord
+Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X fait toujours revenir la barre des tâches
+Spotlight	Spotlight
+Spotlight search	Recherche Spotlight
+Spotlight Search	Recherche Spotlight
+Find apps, files, settings and more	Trouve des apps, des fichiers, des réglages et plus
+Press {0} to find apps, files, settings and more	Appuie sur {0} pour trouver des apps, des fichiers, des réglages et plus
+Open Spotlight now	Ouvrir Spotlight maintenant
+Files	Fichiers
+Actions	Actions
+Nothing copied yet	Rien de copié pour l'instant
+Turn on the Clipboard widget to keep what you copy	Active le widget Presse-papiers pour garder ce que tu copies
+Enter to copy again	Entrée pour recopier
+Windows setting	Réglage Windows
+Display	Écran
+Windows Update	Windows Update
+Wallpaper	Fond d'écran
+Notifications	Notifications
+GlassDesk	GlassDesk
+Dock settings	Paramètres du dock
+Peek at desktop	Coup d'œil au bureau
+Switch to the {0} dock	Passer au dock {0}
+Enter ↵	Entrée ↵
+Icon colors	Couleurs des icônes
+Like macOS: dark icons, clear glass icons, or every icon in one color	Comme macOS : icônes sombres, icônes en verre clair, ou toutes les icônes d'une couleur
+Default	Par défaut
+Tinted	Teinté
+Blue	Bleu
+Purple	Violet
+Pink	Rose
+Red	Rouge
+Orange	Orange
+Yellow	Jaune
+Green	Vert
+Graphite	Graphite
+Pick a color…	Choisir une couleur…
+Your own color	Ta propre couleur
+Top bar	Barre du haut
+A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it	Une barre en verre en haut comme sur Mac : l'app au premier plan, tes apps en arrière-plan, batterie, volume et l'horloge. Clic droit pour la modifier
+Like the dock	Comme le dock
+Dark glass	Verre sombre
+Light glass	Verre clair
+Clear glass	Verre transparent
+Black	Noir
+Show:	Afficher :
+App in front	App au premier plan
+Window title	Titre de la fenêtre
+Background apps	Apps en arrière-plan
+Spotlight button	Bouton Spotlight
+The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it	Les apps près de l'horloge Windows (Discord, Steam, OneDrive…). Clique pour ouvrir, clic droit pour masquer
+Hidden background apps	Apps en arrière-plan masquées
+Show them again	Les afficher à nouveau
+Height	Hauteur
+Thin	Fine
+Normal	Normale
+Tall	Haute
+Top bar settings…	Paramètres de la barre du haut…
+GlassDesk menu	Menu GlassDesk
+Turn off the top bar	Désactiver la barre du haut
+More background apps	Plus d'apps en arrière-plan
+Hide from the top bar	Masquer de la barre du haut
+Show hidden background apps again	Réafficher les apps en arrière-plan masquées
+Background apps in the top bar	Apps en arrière-plan dans la barre du haut
+Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it	Discord, Steam, OneDrive… les apps près de l'horloge Windows. Clic droit sur la barre du haut pour changer
+Live liquid glass	Verre liquide en direct
+The dock, the top bar and Spotlight show what is really behind them	Le dock, la barre du haut et Spotlight montrent ce qu'il y a vraiment derrière eux
+Task Manager	Gestionnaire des tâches
+Using the most memory	Utilisent le plus de mémoire
+Switch to it	Y aller
+End task	Fin de tâche
+Open Task Manager	Ouvrir le Gestionnaire des tâches
+Startup apps	Apps au démarrage
+End {0}? Anything not saved in it will be lost.	Arrêter {0} ? Tout ce qui n'y est pas enregistré sera perdu.
+Not available	Non disponible
+Light mode for games and full screen	Mode léger pour les jeux et le plein écran
+When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	Quand un jeu ou une vidéo en plein écran est devant : pas de verre, pas de flou et pas d'animations, pour que le jeu ait tout le PC. La barre du haut se cache en plein écran
+Good to know	Bon à savoir
+Good to know…	Bon à savoir…
+Keys and tricks for the dock, the top bar and Spotlight	Touches et astuces pour le dock, la barre du haut et Spotlight
+Something wrong? Turns the dock off and brings the Windows taskbar and your panels back.	Un souci ? Désactive le dock et fait revenir la barre des tâches Windows et tes panneaux.
+Spotlight: find apps, files, settings, do math or search the web.	Spotlight : trouve des apps, des fichiers, des réglages, calcule ou cherche sur le Web.
+Peek at the desktop: your panels come to the front. Esc puts them back.	Coup d'œil au bureau : tes panneaux passent devant. Échap les remet en place.
+Hide or show all panels.	Afficher ou masquer tous les panneaux.
+Drag	Glisser
+Point	Pointer
+Scroll	Défiler
+Drag apps, files, fences or widgets onto the dock. Drag them off to remove them.	Glisse des apps, fichiers, zones ou widgets sur le dock. Retire-les en les faisant glisser dehors.
+Point at an app to see its windows, at a fence, folder or widget to open it.	Pointe une app pour voir ses fenêtres, une zone, un dossier ou un widget pour l'ouvrir.
+Right-click the dock or the top bar to change them: look, icon colors, what they show.	Clic droit sur le dock ou la barre du haut pour les modifier : look, couleurs des icônes, ce qu'ils affichent.
+Scroll on the dock to switch between your docks (Work, Games…).	Fais défiler sur le dock pour passer d'un dock à l'autre (Travail, Jeux…).
+Games, full screen, or a busy PC: no glass, no blur and no animations until it calms down.	Jeux, plein écran ou PC chargé : pas de verre, pas de flou et pas d'animations jusqu'à ce que ça se calme.
+Light mode when the PC is busy	Mode léger quand le PC est chargé
+When the CPU is at {0}% or more and memory at {1}% or more for a few seconds	Quand le CPU est à {0} % ou plus et la mémoire à {1} % ou plus pendant quelques secondes
+Busy: CPU	Chargé : CPU
+Busy: memory	Chargé : mémoire
+Liquid glass bulge	Bombement du verre liquide
+The glass swells like a lens under the icon you point at	Le verre gonfle comme une loupe sous l'icône que tu pointes
+Dock size	Taille du dock
+of the dock size	de la taille du dock
+A faint line around the dock	Une fine ligne autour du dock
+Color glass	Verre coloré
+Mono	Mono
+Vivid	Vif
+Pastel	Pastel
+Icon pack in use	Pack d'icônes utilisé
+Each folder in GlassDesk's icons folder is a pack (put your own there too)	Chaque dossier du dossier d'icônes de GlassDesk est un pack (mets-y aussi les tiens)
+Pictures in the icons folder	Images du dossier d'icônes
+Windows icons	Icônes Windows
+Open the icons folder	Ouvrir le dossier d'icônes
+Launchpad	Launchpad
+Mission Control	Mission Control
+Control Center	Centre de contrôle
+Widget panel	Panneau de widgets
+Edit Widgets	Modifier les widgets
+No widgets yet	Pas encore de widgets
+Esc to go back	Échap pour revenir
+No open windows	Aucune fenêtre ouverte
+No Results	Aucun résultat
+Search	Rechercher
+Click opens Launchpad	Un clic ouvre Launchpad
+Windows Start menu	Menu Démarrer de Windows
+Open Launchpad now	Ouvrir Launchpad maintenant
+Mac features	Fonctions Mac
+Mac theme	Thème Mac
+The look of the dock and the top bar	Le look du dock et de la barre du haut
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe (verre liquide)
+Sequoia (frosted)	Sequoia (dépoli)
+Leopard (3D shelf)	Leopard (étagère 3D)
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	Toutes tes apps sur un écran en verre. Ctrl + Alt + L, ou clique sur Démarrer dans le dock (clic droit pour le menu Démarrer de Windows)
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	Toutes les fenêtres ouvertes côte à côte. Ctrl + Alt + ↑, ou un coin actif
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi, Bluetooth, mode sombre, luminosité, son et musique. Clique sur l'icône des interrupteurs dans la barre du haut
+Your widgets on a glass panel at the right. Click the clock in the top bar	Tes widgets sur un panneau en verre à droite. Clique sur l'horloge dans la barre du haut
+Hot corner:	Coin actif :
+Push the mouse into that corner of the screen. Never in games or full screen	Pousse la souris dans ce coin de l'écran. Jamais dans les jeux ni en plein écran
+Top left	En haut à gauche
+Top right	En haut à droite
+Bottom left	En bas à gauche
+Bottom right	En bas à droite
+Nothing	Rien
+Show desktop	Afficher le bureau
+Keep awake	Rester éveillé
+Focus	Concentration
+Screenshot	Capture d'écran
+On	Activé
+Not available on this screen	Non disponible sur cet écran
+Not playing	Rien en lecture
+Clipboard history	Historique du presse-papiers
+right-click: notifications	clic droit : notifications

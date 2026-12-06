@@ -1,0 +1,881 @@
+# GlassDesk translation: English<TAB>translation. \n = new line. Missing lines stay in English.
+Stack with	重ねる相手:
+Next in stack	スタックの次へ
+Take out of stack	スタックから取り出す
+Stack them	重ねる
+No, just put it here	いいえ、ここに置くだけ
+Settings	設定
+Show	表示
+Hide	隠す
+ panels    Ctrl+Alt+G	 パネル    Ctrl+Alt+G
+Find on desktop…    Ctrl+Alt+F	デスクトップを検索…    Ctrl+Alt+F
+New fence…	新しいフェンス…
+Add a rule…	ルールを追加…
+Edit note	メモを編集
+Organize desktop…	デスクトップを整理…
+Rescan desktop	デスクトップを再スキャン
+Check for updates	アップデートを確認
+Exit GlassDesk	GlassDesk を終了
+Change event…	イベントを変更…
+Another quote	別の名言
+Open profile	プロフィールを開く
+Change username…	ユーザー名を変更…
+Refresh now	今すぐ更新
+Play / pause	再生 / 一時停止
+Next song	次の曲
+Previous song	前の曲
+Volume mixer	音量ミキサー
+Resume	再開
+Pause (don't remember copies)	一時停止（コピーを記録しない）
+Clear history	履歴を消去
+Start / pause	開始 / 一時停止
+Reset	リセット
+Edit list	リストを編集
+Clear finished tasks	完了したタスクを消去
+Refresh	更新
+Change city…	都市を変更…
+Use °C	°C を使う
+Use °F	°F を使う
+Next photo	次の写真
+Choose folder…	フォルダーを選択…
+ seconds	 秒
+Use 12-hour time	12 時間表示
+Use 24-hour time	24 時間表示
+Reset size	サイズをリセット
+Hide this widget	このウィジェットを隠す
+Settings…	設定…
+Clipboard	クリップボード
+Today	今日
+Close stack	スタックを閉じる
+Open stack	スタックを開く
+Turn off stacks	スタックをオフ
+Open	開く
+Empty Recycle Bin	ごみ箱を空にする
+Show in File Explorer	エクスプローラーで表示
+Copy path	パスをコピー
+Move to fence	フェンスへ移動
+Back to 	戻す先: 
+Delete (Recycle Bin)	削除（ごみ箱）
+Properties	プロパティ
+Expand	展開
+Roll up	たたむ
+Rename…	名前を変更…
+Color	色
+Icon size	アイコンのサイズ
+Stop rolling up by itself	自動でたたまない
+Roll up until I point at it	ポイントするまでたたむ
+Sort by	並べ替え
+Add a rule for this fence…	このフェンスにルールを追加…
+Open folder	フォルダーを開く
+Remove this fence	このフェンスを外す
+Delete this fence	このフェンスを削除
+Open Desktop folder	デスクトップ フォルダーを開く
+Hide this category	このカテゴリを隠す
+Enter to copy	Enter でコピー
+Switch to the {0} theme	{0} テーマに切り替え
+Open Settings	設定を開く
+Organize desktop	デスクトップを整理
+Hide or show all panels	すべてのパネルを表示 / 非表示
+Make a new fence	新しいフェンスを作成
+Dark mode	ダークモード
+Light mode	ライトモード
+GlassDesk command	GlassDesk コマンド
+Search the web for "{0}"	「{0}」をウェブで検索
+Search your desktop and apps…	デスクトップとアプリを検索…
+Your desktop is empty	デスクトップは空です
+Nothing on your desktop matches "{0}"	「{0}」に一致するものはデスクトップにありません
+Drag an app onto a fence to add it	アプリをフェンスにドラッグして追加
+All	すべて
+Desktop	デスクトップ
+Apps	アプリ
+Fences	フェンス
+Your files sorted into glass boxes. Drag a fence's edge to resize it.	ファイルをガラスの箱に整理。フェンスの端をドラッグしてサイズ変更。
+Widgets	ウィジェット
+Clock, weather, music, to-dos and more. Right-click one for options.	時計、天気、音楽、ToDo など。右クリックでオプション。
+Quick search	クイック検索
+Press Ctrl + Alt + F to find and open anything on your desktop.	Ctrl + Alt + F でデスクトップの何でも検索して開けます。
+Themes	テーマ
+26 looks, from GlassDesk glass to Mica and Acrylic. Settings → Appearance.	GlassDesk ガラスから Mica、Acrylic まで 26 種類。設定 → 外観。
+Welcome to GlassDesk	GlassDesk へようこそ
+Your desktop, organized in beautiful glass.	デスクトップを美しいガラスで整理。
+Get started	はじめる
+NOW PLAYING	再生中
+PAUSED	一時停止中
+LAST PLAYED	最後に再生
+MUSIC	音楽
+Ticked files go into their fence. Unticked files go to an "Unsorted" fence.	チェックしたファイルはそれぞれのフェンスへ。チェックしていないファイルは「未分類」フェンスへ。
+Cancel	キャンセル
+Start organizing · 	整理を開始 · 
+Desktop organizer	デスクトップ整理ツール
+show / hide panels	パネルの表示 / 非表示
+General	一般
+Language	言語
+same as Windows	Windows と同じ
+The language of menus, Settings and widgets	メニュー、設定、ウィジェットの言語
+Startup	起動
+Start with Windows	Windows と一緒に起動
+Show / hide shortcut	表示 / 非表示のショートカット
+Quick search shortcut	クイック検索のショートカット
+Behavior	動作
+Lock positions	位置をロック
+Keep behind windows	ウィンドウの後ろに置く
+Open with a single click	シングルクリックで開く
+Appearance	外観
+Windows themes	Windows テーマ
+Theme	テーマ
+Mode	モード
+Accent color	アクセントカラー
+Match my wallpaper	壁紙に合わせる
+Glass	ガラス
+Frosted	すりガラス
+Blur	ぼかし
+Clear	クリア
+See-through	シースルー
+Glass style	ガラスのスタイル
+Glass tint	ガラスの色合い
+Corner radius	角の丸み
+Panel size	パネルのサイズ
+Wallpaper changer	壁紙チェンジャー
+Change my wallpaper	壁紙を変える
+Folder	フォルダー
+Choose…	選択…
+Change every	変更間隔
+Next wallpaper	次の壁紙
+Next	次へ
+Size	サイズ
+Resize any widget	ウィジェットのサイズを変える
+Reset all sizes	すべてのサイズをリセット
+Clock	時計
+Show seconds	秒を表示
+Photos	写真
+Drawn sky	描いた空
+Off	オフ
+Clock background	時計の背景
+24-hour time	24 時間表示
+More widgets	その他のウィジェット
+System monitor	システムモニター
+Calendar	カレンダー
+Notes	メモ
+To-do list	ToDo リスト
+Music	音楽
+Quote of the day	今日の名言
+GitHub stats	GitHub の統計
+GitHub username	GitHub ユーザー名
+Change…	変更…
+Network meter	ネットワークメーター
+Focus timer	集中タイマー
+Countdown	カウントダウン
+Weather	天気
+Weather picture	天気の画像
+City	都市
+Use °F and mph	°F と mph を使う
+Photo frame	フォトフレーム
+Change photo every	写真の変更間隔
+Layout	レイアウト
+Layout for each monitor setup	モニター構成ごとのレイアウト
+Group widgets	ウィジェットをグループ化
+Reset widget positions	ウィジェットの位置をリセット
+Organizer	整理
+Desktop fences	デスクトップのフェンス
+Show desktop fences	デスクトップのフェンスを表示
+Hide empty fences	空のフェンスを隠す
+Hide Windows desktop icons	Windows のデスクトップアイコンを隠す
+Stack similar files	似たファイルを重ねる
+Preview…	プレビュー…
+Your fences	あなたのフェンス
+Rename	名前を変更
+Delete	削除
+New fence	新しいフェンス
+Rules	ルール
+Add a rule	ルールを追加
+Add rule…	ルールを追加…
+Find & sort	検索と並べ替え
+Open search	検索を開く
+Sort a fence	フェンスを並べ替え
+Drag & drop	ドラッグ＆ドロップ
+Between fences	フェンス間
+Into a folder	フォルダーの中へ
+From / to File Explorer	エクスプローラーから / へ
+Recycle Bin	ごみ箱
+Categories	カテゴリ
+Folder fences	フォルダーのフェンス
+Remove	外す
+Add a folder	フォルダーを追加
+Add folder…	フォルダーを追加…
+Rescan	再スキャン
+Reset fence layout	フェンスの配置をリセット
+Performance	パフォーマンス
+Right now	現在
+Save power	省電力
+Low power mode	低電力モード
+Pause during full-screen apps	全画面アプリの間は一時停止
+Trim memory when idle	アイドル時にメモリを解放
+How it stays light	軽さの秘密
+No animation loops	アニメーションのループなし
+Event-based organizer	イベント駆動の整理
+Native code	ネイティブコード
+About	バージョン情報
+Shortcuts & tips	ショートカットとヒント
+Ctrl + Alt + G	Ctrl + Alt + G
+Drag a title bar	タイトルバーをドラッグ
+Double-click a fence title	フェンスのタイトルをダブルクリック
+Right-click	右クリック
+Ctrl + Alt + F	Ctrl + Alt + F
+Updates	アップデート
+Version	バージョン
+Check now	今すぐ確認
+Check automatically	自動で確認
+Updates come from	アップデートの取得元
+Backup & sync	バックアップと同期
+Save my layout	レイアウトを保存
+Export…	エクスポート…
+Load a layout	レイアウトを読み込む
+Import…	インポート…
+Daily backups	毎日のバックアップ
+Backups folder	バックアップ フォルダー
+App	アプリ
+Settings file	設定ファイル
+Exit	終了
+Good night	おやすみなさい
+Good morning	おはようございます
+Good afternoon	こんにちは
+Good evening	こんばんは
+System	システム
+live	ライブ
+CPU	CPU
+double-click to edit	ダブルクリックで編集
+Partly cloudy	晴れ時々くもり
+Cloudy	くもり
+Fog	霧
+Drizzle	霧雨
+Rain	雨
+Snow	雪
+Thunderstorm	雷雨
+Loading…	読み込み中…
+Double-click to choose your city	ダブルクリックで都市を選択
+Feels	体感
+Humidity	湿度
+Wind	風
+Sunrise	日の出
+Sunset	日の入り
+To-do	ToDo
+Nothing to do. Double-click to add tasks.	やることはありません。ダブルクリックでタスクを追加。
+Double-click to choose a folder of photos	ダブルクリックで写真フォルダーを選択
+Double-click to count down to a birthday, a trip or the holidays	ダブルクリックで誕生日、旅行、休暇までのカウントダウン
+GitHub	GitHub
+Last 14 days	過去 14 日間
+Network	ネットワーク
+Apps & Shortcuts	アプリとショートカット
+Folders	フォルダー
+Documents	ドキュメント
+Images	画像
+Music & Video	音楽とビデオ
+Archives	アーカイブ
+Other files	その他のファイル
+medium	中
+Can't reach the weather service – trying again in a minute	天気サービスに接続できません – 1 分後に再試行します
+The weather service sent something unexpected	天気サービスから予期しない応答がありました
+Unsorted	未分類
+How GlassDesk starts and behaves.	GlassDesk の起動と動作。
+Launch GlassDesk automatically when you sign in	サインイン時に GlassDesk を自動で起動
+Press Ctrl + Alt + G to show or hide every panel	Ctrl + Alt + G ですべてのパネルを表示 / 非表示
+Press Ctrl + Alt + F to find anything on your desktop	Ctrl + Alt + F でデスクトップの何でも検索
+Stop panels from being moved or resized by accident	パネルを誤って移動・サイズ変更しないようにする
+Panels stay on the desktop, underneath your apps	パネルはアプリの下、デスクトップに留まります
+Open fence items with one click instead of a double-click	フェンスの項目をダブルクリックではなくクリックで開く
+Glass, colors and size of everything on your desktop.	デスクトップ上のすべてのガラス、色、サイズ。
+Auto follows Windows	自動は Windows に従います
+Highlights and bars	ハイライトとバー
+Picks the accent color from your wallpaper, and changes with it	壁紙からアクセントカラーを選び、壁紙と一緒に変わります
+{0}%  ·  lower is clearer glass	{0}%  ·  低いほど透明なガラス
+{0} px	{0} px
+{0}%  ·  scales text, icons and widgets	{0}%  ·  文字、アイコン、ウィジェットを拡大
+Rotates your desktop background from a folder of pictures	画像フォルダーからデスクトップの背景を切り替えます
+{0} minutes	{0} 分
+Skip to the next picture now	今すぐ次の画像へ
+Small glass widgets that live on your desktop.	デスクトップに住む小さなガラスのウィジェット。
+Drag its bottom-right corner. Everything inside grows with it.	右下の角をドラッグ。中身も一緒に大きくなります。
+Time, date and a friendly greeting	時刻、日付、ひとことあいさつ
+Updates every second (otherwise once a minute)	毎秒更新（オフなら 1 分ごと）
+Changes with the time of day: morning, day, sunset and night	時間帯で変わります：朝、昼、夕焼け、夜
+Turn off for 12-hour time with AM / PM	オフにすると AM / PM 付きの 12 時間表示
+CPU, memory, disk and battery	CPU、メモリ、ディスク、バッテリー
+Month view — click the arrows to change month	月表示 – 矢印をクリックして月を切り替え
+A sticky note — double-click it to write	付せん – ダブルクリックで書く
+Tick tasks off right on the desktop — double-click to edit the list	デスクトップで直接タスクにチェック – ダブルクリックでリストを編集
+Rings for how much of the day, week, month and year has passed	1 日、1 週間、1 か月、1 年がどれだけ過ぎたかを示すリング
+The last things you copied; click one to copy it again. Kept in memory only, never saved	最近コピーしたもの。クリックすると再びコピー。メモリ内だけで、保存されません
+The song that's playing — or the last one you listened to	再生中の曲 – または最後に聴いた曲
+A new quote every morning — double-click for another	毎朝新しい名言 – ダブルクリックで別の名言
+Stars, followers, repos and your last 14 days	スター、フォロワー、リポジトリ、過去 14 日間
+Public data only, no sign-in needed	公開データのみ、サインイン不要
+Live download and upload speed	リアルタイムのダウンロード・アップロード速度
+Pomodoro: 	ポモドーロ: 
+Days left until a birthday, a trip or the holidays	誕生日、旅行、休暇までの残り日数
+Today and the next days, from Open-Meteo or wttr.in (free, no account)	今日とこの先数日、Open-Meteo または wttr.in から（無料、アカウント不要）
+A sky that matches the weather (sun, clouds, rain, storm, snow, fog, night) fading into the glass	天気に合わせた空（晴れ、くもり、雨、嵐、雪、霧、夜）がガラスに溶け込みます
+Turn off for °C and km/h	オフにすると °C と km/h
+Shows your pictures one at a time — click the arrow for the next one	写真を 1 枚ずつ表示 – 矢印をクリックで次へ
+Right-click a widget → Group with, then scroll over it to switch	ウィジェットを右クリック → グループ化し、上でスクロールして切り替え
+Move all widgets back to the right side of the screen	すべてのウィジェットを画面の右側に戻す
+Your desktop files, sorted into glass fences automatically.	デスクトップのファイルを自動でガラスのフェンスに整理。
+Group desktop items by type	デスクトップの項目を種類別にまとめる
+Only show a fence when it has something in it	中身があるときだけフェンスを表示
+Recommended: the fences replace the normal icons, so nothing overlaps	おすすめ：フェンスが通常のアイコンの代わりになり、重なりません
+4 or more files of the same type become one stack — click it to open	同じ種類のファイルが 4 つ以上で 1 つのスタックに – クリックで開く
+See where every file goes and pick which ones to sort	各ファイルの行き先を見て、整理するものを選ぶ
+Make your own fence, then drag icons into it	自分のフェンスを作って、アイコンをドラッグ
+For example: *.pdf goes to School, Screenshot* goes to Images	例：*.pdf は学校へ、Screenshot* は画像へ
+Press Ctrl + Alt + F, type a few letters and press Enter to open	Ctrl + Alt + F を押し、数文字入力して Enter で開く
+Right-click a fence's title and choose Sort by: name, type, date or size	フェンスのタイトルを右クリックして並べ替え：名前、種類、日付、サイズ
+Drag an icon to another fence to keep it there	アイコンを別のフェンスにドラッグしてそこに置く
+Drop an icon on a folder to move it inside (hold Ctrl to copy)	アイコンをフォルダーにドロップして中へ移動（Ctrl でコピー）
+Drag files in from Explorer, or drag icons out to Explorer and other apps	エクスプローラーからファイルをドラッグ、またはアイコンをエクスプローラーや他のアプリへ
+Drop an icon on the Recycle Bin to delete it	アイコンをごみ箱にドロップして削除
+Show any folder (Downloads, a project…) as its own fence	任意のフォルダー（ダウンロード、プロジェクト…）を専用のフェンスとして表示
+GlassDesk watches for changes, but you can refresh now	GlassDesk は変更を監視していますが、今すぐ更新もできます
+Put all fences back in a tidy column	すべてのフェンスをきれいな列に戻す
+GlassDesk is built to stay out of the way.	GlassDesk は邪魔にならないように作られています。
+Refresh the system monitor every 5 seconds instead of 2	システムモニターの更新を 2 秒ではなく 5 秒ごとに
+No updates at all while you play games or watch videos	ゲームや動画の間はまったく更新しない
+Give unused memory back to Windows every few minutes	使っていないメモリを数分ごとに Windows に返す
+Panels are redrawn only when something actually changes	パネルは本当に何かが変わったときだけ再描画
+Windows tells GlassDesk when desktop files change — no polling	デスクトップのファイルが変わると Windows が GlassDesk に通知 – ポーリングなし
+A single small .exe using the built-in .NET Framework — no browser engine	内蔵の .NET Framework を使う小さな .exe 1 つ – ブラウザエンジンなし
+GlassDesk — a light, glassy desktop organizer for Windows.	GlassDesk – Windows 用の軽くてガラスのようなデスクトップ整理ツール。
+Show or hide all panels	すべてのパネルを表示 / 非表示
+Move a fence. Drag the bottom-right corner to resize it	フェンスを移動。右下の角をドラッグしてサイズ変更
+Roll the fence up / down	フェンスをたたむ / 広げる
+Menus for items, fences and widgets	項目、フェンス、ウィジェットのメニュー
+Find anything on your desktop	デスクトップの何でも検索
+Look for a new version once a day and let you know	1 日 1 回新しいバージョンを探してお知らせ
+Fences, rules, widgets and look in one .glassdesk file	フェンス、ルール、ウィジェット、見た目を 1 つの .glassdesk ファイルに
+From a backup, or to copy your setup to another PC	バックアップから、または別の PC に設定をコピー
+Keeps the last 7 days, just in case	念のため直近 7 日分を保存
+Closes all panels and the tray icon	すべてのパネルとトレイアイコンを閉じます
+Quote	名言
+Copy some text anywhere and it shows up here.\nClick it later to copy it again.	どこかで文字をコピーするとここに表示されます。\n後でクリックすると再びコピーできます。
+Week {0}	第 {0} 週
+H {0}°  L {1}°	最高 {0}°  最低 {1}°
+Frosted navy glass with a soft glow	やわらかく光るネイビーのすりガラス
+Deep violet glass	深いバイオレットのガラス
+Teal water and cyan light	ティールの水とシアンの光
+Warm coral evening glow	あたたかなコーラルの夕暮れ
+Green glass, fresh and calm	グリーンのガラス、さわやかで落ち着いた
+Soft pink and lilac	やさしいピンクとライラック
+Northern lights, teal to purple	オーロラ、ティールからパープルへ
+Icy white glass	氷のような白いガラス
+Glowing coals, red and amber	燃える炭、赤と琥珀
+Light lilac glass	明るいライラックのガラス
+Cool, fresh and light	涼しく、さわやかで明るい
+Calm and mostly solid	落ち着いた、ほぼ不透明
+Fully blurred, see-through	完全にぼかした、シースルー
+Deeper, darker Mica	より深く暗い Mica
+Default light	標準ライト
+Default dark	標準ダーク
+Blue Windows 11 flower	Windows 11 の青い花
+Purple light, soft acrylic	紫の光、やわらかなアクリル
+Warm orange morning	あたたかなオレンジの朝
+Fresh blue-green waves	さわやかな青緑の波
+Dark with deep pink motion	深いピンクの動きのあるダーク
+Bright, flat and rounded	明るく、フラットで丸い
+Black glass with a glowing edge	光る縁の黒いガラス
+Quiet gray, no color	静かなグレー、色なし
+Warm, solid and easy to read	あたたかく不透明で読みやすい
+The original GlassDesk 1.7 look	GlassDesk 1.7 のオリジナルの見た目
+Disk	ディスク
+free	空き
+Tomorrow	明日
+Nothing coming up	予定なし
+That link isn't a calendar (.ics) link	そのリンクはカレンダー (.ics) のリンクではありません
+Can't reach your calendar – trying again soon	カレンダーに接続できません – まもなく再試行します
+Paste your calendar's iCal (.ics) link — several links can be separated by spaces	カレンダーの iCal (.ics) リンクを貼り付け – 複数のリンクはスペースで区切れます
+Change calendar link…	カレンダーのリンクを変更…
+Connect a calendar…	カレンダーを接続…
+Disconnect calendar	カレンダーの接続を解除
+System drives	システムドライブ
+Show every internal and USB drive, not just the Windows drive	Windows ドライブだけでなく、すべての内蔵・USB ドライブを表示
+Online calendar	オンラインカレンダー
+Connected — your events show as dots and the next ones below	接続済み – 予定は点で表示され、次の予定が下に並びます
+Google, Outlook or iCloud: paste the calendar's private iCal (.ics) link	Google、Outlook、iCloud：カレンダーの非公開 iCal (.ics) リンクを貼り付け
+Connect…	接続…
+Game screenshots	ゲームのスクリーンショット
+Found {0}: Xbox Game Bar, NVIDIA or Windows screenshot folders	{0} 件見つかりました：Xbox Game Bar、NVIDIA、Windows のスクリーンショット フォルダー
+Xbox Game Bar, NVIDIA and Windows screenshot folders are already shown, or none were found	Xbox Game Bar、NVIDIA、Windows のスクリーンショット フォルダーはすでに表示されているか、見つかりませんでした
+Add them	追加する
+Style	スタイル
+macOS	macOS
+No picture	画像なし
+Widget style	ウィジェットのスタイル
+Mixed — right-click a widget › Style to change just that one	混在 – ウィジェットを右クリック › スタイルでそれだけ変更
+For all widgets — or right-click one › Style to change just that one	すべてのウィジェットに – または 1 つを右クリック › スタイルでそれだけ変更
+Your desktop	あなたのデスクトップ
+Live preview	ライブプレビュー
+Updates as you change things — point at a panel to see its name	変更に合わせて更新 – パネルをポイントすると名前を表示
+Click a widget to add or remove it	ウィジェットをクリックして追加・削除
+No widget matches	一致するウィジェットはありません
+Liquid glass	リキッドグラス
+Liquid	リキッド
+Liquid: clear glass that bends the wallpaper at its edges	リキッド：縁で壁紙を曲げる透明なガラス
+Regular	レギュラー
+Liquid glass type	リキッドグラスの種類
+Regular is a little frosted and easy to read; Clear shows the most of your wallpaper	レギュラーは少しすりガラスで読みやすく、クリアは壁紙が最もよく見えます
+Melt nearby panels together	近くのパネルを溶け合わせる
+Liquid glass panels close to each other join with a liquid bridge, like drops of water	近くのリキッドグラスのパネルが水滴のように液体の橋でつながります
+Liquid glass bends and blurs your wallpaper through every panel. To do that, GlassDesk keeps extra copies of your wallpaper in memory, so it uses more RAM (about 100–200 MB more, depending on your screen size).\n\nTurn on liquid glass?	リキッドグラスはすべてのパネルで壁紙を曲げてぼかします。そのため GlassDesk は壁紙のコピーをメモリに保持し、RAM を多く使います（画面サイズにより約 100〜200 MB 増）。\n\nリキッドグラスをオンにしますか？
+Real bending, frosted glass like Apple's. Settings → Appearance → Glass style → Liquid.	本物の屈折、Apple のようなすりガラス。設定 → 外観 → ガラスのスタイル → リキッド。
+A style for each widget	ウィジェットごとのスタイル
+Right-click a widget → Style. Notes, Reminders, rings, gauges and more.	ウィジェットを右クリック → スタイル。メモ、リマインダー、リング、ゲージなど。
+See it before you add it	追加する前に見る
+Live desktop preview in Settings, and a Widgets tab in quick search (Ctrl + Alt + F).	設定にライブのデスクトッププレビュー、クイック検索 (Ctrl + Alt + F) にウィジェットタブ。
+Smarter widgets	もっと賢いウィジェット
+Online calendar, every drive in System, game screenshot fences, clipboard and 3 new languages.	オンラインカレンダー、システムに全ドライブ、ゲームのスクリーンショット フェンス、クリップボード、新しい 3 言語。
+Welcome to GlassDesk 2.0	GlassDesk 2.0 へようこそ
+Here's what's new — all made from your ideas.	新機能はこちら – すべて皆さんのアイデアから。
+My photos	自分の写真
+My clock photos	自分の時計用写真
+Pick a folder with your own pictures	自分の画像があるフォルダーを選択
+Choose a folder with your photos for the clock	時計用の写真があるフォルダーを選択
+Choose my clock photos…	時計用の写真を選択…
+Roll up all widgets	すべてのウィジェットをたたむ
+Expand all widgets	すべてのウィジェットを広げる
+Your own photos — a new one every 30 minutes	自分の写真 – 30 分ごとに新しい 1 枚
+Quick settings	クイック設定
+Game stats	ゲームの統計
+Wi-Fi	Wi-Fi
+Bluetooth	Bluetooth
+Dark mode	ダークモード
+Sound	サウンド
+Muted	ミュート
+No sound device	サウンドデバイスがありません
+This screen can't be dimmed from here	この画面はここから暗くできません
+GPU	GPU
+GPU memory	GPU メモリ
+GPU temp	GPU 温度
+Fan	ファン
+PC temp	PC 温度
+Graphics card	グラフィックカード
+Peek at desktop    Ctrl+Alt+Space	デスクトップをのぞく    Ctrl+Alt+Space
+Tidy up old files…	古いファイルを片付ける…
+Tidy up old files	古いファイルを片付ける
+Peek shortcut	のぞき見のショートカット
+Press Ctrl + Alt + Space to bring your fences and widgets over your apps	Ctrl + Alt + Space でフェンスとウィジェットをアプリの上に表示
+Double-click to hide everything	ダブルクリックですべて隠す
+Double-click an empty spot on the desktop to hide every panel and icon. Double-click again to bring them back	デスクトップの空いた場所をダブルクリックで、すべてのパネルとアイコンを隠します。もう一度ダブルクリックで元に戻ります
+Volume, brightness, Wi-Fi, Bluetooth, dark mode and mute	音量、明るさ、Wi-Fi、Bluetooth、ダークモード、ミュート
+Graphics card load, memory and temperature, CPU and PC temperature	グラフィックカードの負荷、メモリ、温度、CPU と PC の温度
+Smart cleanup	スマート片付け
+Suggest tidying old files	古いファイルの片付けを提案
+Once a week, if there's a lot to tidy. Nothing moves until you say yes	片付けるものが多いとき週に 1 回。「はい」と言うまで何も動きません
+Old screenshots	古いスクリーンショット
+Old installers	古いインストーラー
+Forgotten desktop files	忘れられたデスクトップのファイル
+Big old downloads	大きくて古いダウンロード
+Look now	今すぐ見る
+Review…	確認…
+Undo last tidy-up	最後の片付けを元に戻す
+Undo	元に戻す
+Undone	元に戻しました
+{0} files are back where they were.	{0} 個のファイルが元の場所に戻りました。
+Not now	今はしない
+Tidy	片付ける
+files	ファイル
+files ticked	個のファイルにチェック
+Nothing ticked	チェックなし
+Done	完了
+Tidied {0} files.	{0} 個のファイルを片付けました。
+{0} went to the Recycle Bin.	{0} 個をごみ箱に移動しました。
+Nothing has moved. Untick anything you want to keep, then press Tidy.	何も動いていません。残したいもののチェックを外して、片付けるを押してください。
+Files go to folders you can open any time, and Undo puts them back.	ファイルはいつでも開けるフォルダーに移動し、元に戻すで戻せます。
+Changed your mind? Undo puts every moved file back.	気が変わった？元に戻すで移動したファイルをすべて戻せます。
+Nothing to tidy	片付けるものはありません
+Your desktop, Downloads and screenshots look tidy already.	デスクトップ、ダウンロード、スクリーンショットはもう片付いています。
+GlassDesk can tidy {0} old files	GlassDesk は古いファイルを {0} 個片付けられます
+Nothing moves until you say yes. Click to see them.	「はい」と言うまで何も動きません。クリックして確認。
+{0} months old	{0} か月前
+{0} weeks old	{0} 週間前
+{0} days old	{0} 日前
+Double-click the desktop	デスクトップをダブルクリック
+GlassDesk {0} is here	GlassDesk {0} が登場
+What's new since version {0}, the one you had.	以前のバージョン {0} からの新機能。
+Got it	OK
+Welcome to GlassDesk {0}	GlassDesk {0} へようこそ
+A few things to try first.	まずはこれを試してみてください。
+Double-click to hide all	ダブルクリックですべて隠す
+Double-click an empty spot on the desktop for a clean wallpaper. Again to bring it back.	デスクトップの空いた場所をダブルクリックで壁紙だけに。もう一度で元に戻ります。
+Peek at your desktop	デスクトップをのぞく
+Ctrl + Alt + Space brings your fences and widgets over your apps. Esc puts them back.	Ctrl + Alt + Space でフェンスとウィジェットがアプリの上に。Esc で元に戻ります。
+Quick settings widget	クイック設定ウィジェット
+Volume, brightness, Wi-Fi, Bluetooth, dark mode and mute, right on the desktop.	音量、明るさ、Wi-Fi、Bluetooth、ダークモード、ミュートをデスクトップで直接。
+Game stats widget	ゲーム統計ウィジェット
+GPU load, graphics memory, temperatures and CPU. Turn it on in Settings › Widgets.	GPU 負荷、グラフィックメモリ、温度、CPU。設定 › ウィジェットでオンに。
+Tray icon › Tidy up old files. Nothing moves until you press Tidy, and Undo puts it back.	トレイアイコン › 古いファイルを片付ける。片付けるを押すまで何も動かず、元に戻すで戻せます。
+No more false virus warnings	誤ったウイルス警告はもうありません
+The music widget no longer uses a hidden script, so antivirus apps stop flagging GlassDesk.	音楽ウィジェットが隠しスクリプトを使わなくなったので、ウイルス対策アプリが GlassDesk を検出しなくなりました。
+Quick search in liquid glass	リキッドグラスのクイック検索
+Every app sits on its own little glass tile (Ctrl + Alt + F).	すべてのアプリが小さなガラスのタイルに (Ctrl + Alt + F)。
+The real album cover	本物のアルバムアート
+The music widget shows the cover of what's playing, with the record sliding out.	音楽ウィジェットに再生中の曲のジャケットが表示され、レコードがすべり出ます。
+Your own clock photos	自分の時計用写真
+Clock background › My photos. A new picture every 30 minutes.	時計の背景 › 自分の写真。30 分ごとに新しい画像。
+Roll up widgets	ウィジェットをたたむ
+Right-click a widget › Roll up to shrink it to a small bar.	ウィジェットを右クリック › たたむで小さなバーに縮めます。
+And also	そのほか
+What's new	新機能
+See what the last updates added	最近のアップデートで追加されたものを見る
+Show	表示
+Small	小
+Medium	中
+Large	大
+Custom size	カスタムサイズ
+Now	今
+No more events today	今日の予定はもうありません
+Small, Medium and Large	小、中、大
+Right-click a widget or a fence and pick a size, like widgets on an iPhone.	ウィジェットやフェンスを右クリックしてサイズを選択、iPhone のウィジェットのように。
+1 fence in the dock	Dock に 1 つのフェンス
+1 item	1 項目
+7 looks, from clear glass to aurora	クリアガラスからオーロラまで 7 種類の見た目
+A fence	フェンス
+A folder…	フォルダー…
+A thin bright line around the dock	Dock のまわりの細く明るい線
+A widget	ウィジェット
+Add a fence…	フェンスを追加…
+Add a folder…	フォルダーを追加…
+Add an app…	アプリを追加…
+Add to the dock	Dock に追加
+Add “{0}” to the dock	「{0}」を Dock に追加
+All files	すべてのファイル
+Always	常に表示
+An app…	アプリ…
+Apps and shortcuts	アプリとショートカット
+Apps and windows	アプリとウィンドウ
+Apps that are open but not in the dock appear after yours	開いているが Dock にないアプリは、あなたのアプリの後ろに表示
+Apps, open windows, fences and widgets at the bottom. Right-click it for options.	アプリ、開いているウィンドウ、フェンス、ウィジェットを下に。右クリックでオプション。
+Aurora	オーロラ
+Auto-hide	自動的に隠す
+Back to the desktop	デスクトップに戻す
+Battery	バッテリー
+Bottom	下
+Bottom is the usual place	下がいつもの場所
+Bounce	バウンス
+CPU and memory	CPU とメモリ
+Change it any time in Settings › Dock.	設定 › Dock でいつでも変更できます。
+Choose a folder for the dock	Dock 用のフォルダーを選択
+Click a folder in the dock to see its newest files	Dock のフォルダーをクリックして最新のファイルを表示
+Close all {0} windows	{0} 個のウィンドウをすべて閉じる
+Close window	ウィンドウを閉じる
+Corners	角
+Dark	ダーク
+Date	日付
+Dock	Dock
+Dock settings…	Dock の設定…
+Dots under open apps	開いているアプリの下に点
+Downloads	ダウンロード
+Drag a fence by its title onto the dock. Click it there to open it.	フェンスのタイトルを Dock にドラッグ。そこでクリックして開きます。
+Drag a fence or widget onto it	フェンスかウィジェットをここにドラッグ
+Empty — drop files here	空です – ここにファイルをドロップ
+Every fence is in the dock	すべてのフェンスが Dock にあります
+Fences in the dock	Dock 内のフェンス
+Fences tidy your desktop	フェンスでデスクトップを整理
+Focus timer — click to pause	集中タイマー – クリックで一時停止
+Focus timer — click to start	集中タイマー – クリックで開始
+Follow Windows	Windows に合わせる
+Frosted glass	すりガラス
+Glass edge	ガラスの縁
+GlassDesk settings	GlassDesk の設定
+GlassDesk: everything is back	GlassDesk：すべて元に戻りました
+Grow	拡大
+Hide until I point at the edge	端をポイントするまで隠す
+Hide when a window needs the space	ウィンドウが場所を必要とするときに隠す
+Hides the taskbar while the dock is on. Ctrl + Alt + X always brings it back	Dock がオンの間はタスクバーを隠します。Ctrl + Alt + X でいつでも戻せます
+Hover effect	ホバー効果
+Icons are sorted by type. Drag a fence's title onto the dock to keep it there.	アイコンは種類別に並んでいます。フェンスのタイトルを Dock にドラッグして置いておけます。
+If something goes wrong	うまくいかないときは
+If something looks wrong, it turns the dock off and brings the taskbar and panels back.	何かおかしいときは Dock をオフにし、タスクバーとパネルを戻します。
+It lives in the dock and opens with a click.	Dock に住んでいて、クリックで開きます。
+Keep in the dock	Dock に残す
+Keep its space free	場所を空けておく
+Left	左
+Left, bottom or right, 7 looks, auto-hide, groups.	左、下、右、7 種類の見た目、自動的に隠す、グループ。
+Light	ライト
+Light falling on the glass from above	上からガラスに当たる光
+Live window previews	ウィンドウのライブプレビュー
+Lock the dock	Dock をロック
+Look	見た目
+Magnification	拡大
+Magnify	拡大する
+Magnify: icons grow near the mouse	拡大：マウスの近くでアイコンが大きく
+Make it yours	自分好みに
+Maximized windows stop above the dock instead of going under it	最大化したウィンドウは Dock の下に潜らず、上で止まります
+Meet the GlassDesk dock	GlassDesk の Dock を紹介
+Midnight	ミッドナイト
+Minimized	最小化
+Move {0} to the Recycle Bin?	{0} をごみ箱に移動しますか？
+Names	名前
+Network speed	ネットワーク速度
+New in this update. Your apps, fences and widgets in one glass bar.	このアップデートの新機能。アプリ、フェンス、ウィジェットを 1 本のガラスのバーに。
+New window	新しいウィンドウ
+None	なし
+None yet	まだありません
+Nothing playing	再生していません
+Now playing	再生中
+One dot per window; a colored bar for the app in front	ウィンドウごとに点 1 つ。前面のアプリには色付きのバー
+Open and switch apps	アプリを開いて切り替え
+Open apps stay in the dock	開いているアプリは Dock に残ります
+Or drag a program or shortcut from File Explorer onto the dock	またはエクスプローラーからプログラムやショートカットを Dock にドラッグ
+Point at an open app in the dock to see its windows. Click one to switch to it.	Dock で開いているアプリをポイントするとウィンドウを表示。クリックで切り替え。
+Point at an open app to see its windows live.	開いているアプリをポイントすると、ウィンドウをライブで表示。
+Point at an open app to see its windows; click one to switch, Esc to close	開いているアプリをポイントしてウィンドウを表示。クリックで切り替え、Esc で閉じる
+Position on screen	画面上の位置
+Problem? Ctrl + Alt + X	問題が起きたら？ Ctrl + Alt + X
+Put back the first dock: Start, your apps, two widgets, Downloads and the Recycle Bin	最初の Dock に戻す：スタート、アプリ、ウィジェット 2 つ、ダウンロード、ごみ箱
+Put in the dock	Dock に入れる
+Remove from the dock	Dock から外す
+Rename group	グループ名を変更
+Rename group…	グループ名を変更…
+Replace the Windows taskbar	Windows のタスクバーを置き換える
+Rescue key: Ctrl + Alt + X	救出キー：Ctrl + Alt + X
+Rescue now	今すぐ救出
+Rescue: dock off, taskbar back    Ctrl+Alt+X	救出：Dock をオフ、タスクバーを戻す    Ctrl+Alt+X
+Reset dock	Dock をリセット
+Reset the dock to how it started? Fences in the dock go back to the desktop.	Dock を最初の状態に戻しますか？ Dock 内のフェンスはデスクトップに戻ります。
+Right	右
+Shine	光沢
+Show an app's name when you point at it	ポイントしたときにアプリ名を表示
+Show open apps	開いているアプリを表示
+Show the dock	Dock を表示
+Smart	スマート
+Something wrong? Ctrl + Alt + X	何かおかしい？ Ctrl + Alt + X
+Start	スタート
+Start button	スタートボタン
+Start over	やり直す
+Stop icons from being moved or removed by accident	アイコンを誤って移動・削除しないようにする
+Take out of the group	グループから出す
+The GlassDesk dock	GlassDesk の Dock
+The dock is off and the taskbar is back. Turn the dock on again in Settings › Dock.	Dock はオフになり、タスクバーが戻りました。設定 › Dock で Dock を再びオンにできます。
+Themes, liquid glass and a style for each widget. Right-click a widget → Style.	テーマ、リキッドグラス、ウィジェットごとのスタイル。ウィジェットを右クリック → スタイル。
+This widget can't go in the dock yet	このウィジェットはまだ Dock に入れられません
+To desktop	デスクトップへ
+Turn it off any time. Fences in the dock go back to the desktop	いつでもオフにできます。Dock 内のフェンスはデスクトップに戻ります
+Turn off the dock	Dock をオフ
+Turn on the dock	Dock をオン
+Turn the dock on to choose what's in it	Dock をオンにして中身を選ぶ
+Turns the dock off and brings everything back.	Dock をオフにして、すべてを元に戻します。
+Turns the dock off and brings the taskbar and every panel back on screen.	Dock をオフにして、タスクバーとすべてのパネルを画面に戻します。
+Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen	Dock をオフにし、Windows のタスクバーを戻し、すべてのフェンスとウィジェットを画面に戻します
+Ungroup	グループ解除
+What's in the dock	Dock の中身
+When to show it	表示するタイミング
+Widget in the dock	Dock 内のウィジェット
+Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	アプリ、開いているウィンドウ、フェンス、ウィジェットをガラスのバーに。設定 › Dock。
+Your apps, open windows, fences and widgets.	アプリ、開いているウィンドウ、フェンス、ウィジェット。
+Your dock is on	Dock がオンです
+battery	バッテリー
+charging	充電中
+click for Task Manager	クリックでタスク マネージャー
+or drag a fence by its title onto the dock	またはフェンスのタイトルを Dock にドラッグ
+plugged in	電源接続中
+right-click to choose a city	右クリックで都市を選択
+{0} apps	{0} 個のアプリ
+{0} fences in the dock	Dock に {0} 個のフェンス
+{0} items	{0} 項目
+{0} windows	{0} 個のウィンドウ
+Could not open "{0}".	「{0}」を開けませんでした。
+Keep	残す
+Windows taskbar	Windows のタスクバー
+While the dock is on. Ctrl + Alt + X always brings it back	Dock がオンの間。Ctrl + Alt + X でいつでも戻せます
+Taskbar apps	タスクバーのアプリ
+Put the apps pinned to your Windows taskbar in the dock	Windows のタスクバーにピン留めしたアプリを Dock に入れる
+Real blur	本物のぼかし
+Windows blurs everything behind the dock, apps too (Windows 10 and 11)	Windows が Dock の後ろのすべてをアプリも含めてぼかします (Windows 10 / 11)
+Icon pack	アイコンパック
+A folder of PNG icons named like your apps (chrome.png, spotify.png…)	アプリ名と同じ名前の PNG アイコンのフォルダー (chrome.png、spotify.png…)
+A folder of PNG icons named like your apps	アプリ名と同じ名前の PNG アイコンのフォルダー
+Stop using the icon pack	アイコンパックの使用をやめる
+Change icon…	アイコンを変更…
+Original icon	元のアイコン
+Pictures	ピクチャ
+Mac-style icons	Mac 風アイコン
+Every app icon on the same rounded tile	すべてのアプリアイコンを同じ角丸タイルに
+Menu bar	メニューバー
+A glass bar at the top: the app in front, CPU, memory, network, battery, volume and the clock	上部のガラスのバー：前面のアプリ、CPU、メモリ、ネットワーク、バッテリー、音量、時計
+CPU and memory island	CPU とメモリのアイランド
+In the middle of the menu bar; click it for Task Manager	メニューバーの中央。クリックでタスク マネージャー
+Docks for each moment	場面ごとの Dock
+Work, Study, Games… each with its own apps. Scroll on the dock to switch	仕事、勉強、ゲーム… それぞれ専用のアプリ。Dock の上でスクロールして切り替え
+Backup	バックアップ
+Save your docks to a file, or load them on another PC	Dock をファイルに保存、または別の PC で読み込む
+Load a backup	バックアップを読み込む
+Docks	Dock
+New dock…	新しい Dock…
+Rename this dock…	この Dock の名前を変更…
+Delete this dock	この Dock を削除
+Export docks…	Dock をエクスポート…
+Import docks…	Dock をインポート…
+Rename this dock	この Dock の名前を変更
+Name of the new dock (for example Work, Study or Games)	新しい Dock の名前（例：仕事、勉強、ゲーム）
+That file isn't a GlassDesk dock.	このファイルは GlassDesk の Dock ではありません。
+Volume	音量
+Charging	充電中
+Menu bar and notch	メニューバーとノッチ
+Notch	ノッチ
+Pill	ピル
+The black island in the middle of the menu bar; click it for Task Manager	メニューバー中央の黒いアイランド。クリックでタスク マネージャー
+In the notch:	ノッチの中：
+Memory	メモリ
+How to use the dock	Dock の使い方
+Drag apps or files onto it	アプリやファイルをドラッグ
+Point at an app: see its windows	アプリをポイント：ウィンドウを表示
+Right-click for options	右クリックでオプション
+Smart: hides for windows	スマート：ウィンドウを避ける
+Hidden until the edge	端まで隠す
+Ctrl + Alt + X always brings the taskbar back	Ctrl + Alt + X でいつでもタスクバーを戻せます
+Spotlight	Spotlight
+Spotlight search	Spotlight 検索
+Spotlight Search	Spotlight 検索
+Find apps, files, settings and more	アプリ、ファイル、設定などを検索
+Press {0} to find apps, files, settings and more	{0} でアプリ、ファイル、設定などを検索
+Open Spotlight now	今すぐ Spotlight を開く
+Files	ファイル
+Actions	アクション
+Nothing copied yet	まだ何もコピーしていません
+Turn on the Clipboard widget to keep what you copy	クリップボード ウィジェットをオンにするとコピーしたものを保存します
+Enter to copy again	Enter で再びコピー
+Windows setting	Windows の設定
+Display	ディスプレイ
+Windows Update	Windows Update
+Wallpaper	壁紙
+Notifications	通知
+GlassDesk	GlassDesk
+Dock settings	Dock の設定
+Peek at desktop	デスクトップをのぞく
+Switch to the {0} dock	{0} Dock に切り替え
+Enter ↵	Enter ↵
+Icon colors	アイコンの色
+Like macOS: dark icons, clear glass icons, or every icon in one color	macOS のように：ダークアイコン、クリアガラスのアイコン、またはすべて 1 色
+Default	デフォルト
+Tinted	色付き
+Blue	ブルー
+Purple	パープル
+Pink	ピンク
+Red	レッド
+Orange	オレンジ
+Yellow	イエロー
+Green	グリーン
+Graphite	グラファイト
+Pick a color…	色を選ぶ…
+Your own color	自分の色
+Top bar	トップバー
+A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it	Mac のような上部のガラスのバー：前面のアプリ、バックグラウンドアプリ、バッテリー、音量、時計。右クリックで変更
+Like the dock	Dock と同じ
+Dark glass	ダークガラス
+Light glass	ライトガラス
+Clear glass	クリアガラス
+Black	ブラック
+Show:	表示：
+App in front	前面のアプリ
+Window title	ウィンドウのタイトル
+Background apps	バックグラウンドアプリ
+Spotlight button	Spotlight ボタン
+The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it	Windows の時計の横のアプリ (Discord、Steam、OneDrive…)。クリックで開き、右クリックで隠す
+Hidden background apps	隠したバックグラウンドアプリ
+Show them again	もう一度表示
+Height	高さ
+Thin	細い
+Normal	標準
+Tall	高い
+Top bar settings…	トップバーの設定…
+GlassDesk menu	GlassDesk メニュー
+Turn off the top bar	トップバーをオフ
+More background apps	その他のバックグラウンドアプリ
+Hide from the top bar	トップバーから隠す
+Show hidden background apps again	隠したバックグラウンドアプリを再表示
+Background apps in the top bar	トップバーのバックグラウンドアプリ
+Discord, Steam, OneDrive… the apps by the Windows clock. Right-click the top bar to change it	Discord、Steam、OneDrive… Windows の時計の横のアプリ。トップバーを右クリックで変更
+Live liquid glass	ライブのリキッドグラス
+The dock, the top bar and Spotlight show what is really behind them	Dock、トップバー、Spotlight に実際に後ろにあるものが映ります
+Task Manager	タスク マネージャー
+Using the most memory	メモリ使用量が多い順
+Switch to it	切り替える
+End task	タスクの終了
+Open Task Manager	タスク マネージャーを開く
+Startup apps	スタートアップ アプリ
+End {0}? Anything not saved in it will be lost.	{0} を終了しますか？保存していない内容は失われます。
+Not available	利用できません
+Light mode for games and full screen	ゲームと全画面用のライトモード
+When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen	ゲームや全画面の動画が前面にあるとき：ガラス、ぼかし、アニメーションなしで、PC のすべてをゲームに。全画面ではトップバーが隠れます
+Good to know	知っておくと便利
+Good to know…	知っておくと便利…
+Keys and tricks for the dock, the top bar and Spotlight	Dock、トップバー、Spotlight のキーとコツ
+Something wrong? Turns the dock off and brings the Windows taskbar and your panels back.	何かおかしい？ Dock をオフにし、Windows のタスクバーとパネルを戻します。
+Spotlight: find apps, files, settings, do math or search the web.	Spotlight：アプリ、ファイル、設定の検索、計算、ウェブ検索。
+Peek at the desktop: your panels come to the front. Esc puts them back.	デスクトップをのぞく：パネルが前面に。Esc で元に戻ります。
+Hide or show all panels.	すべてのパネルを表示 / 非表示。
+Drag	ドラッグ
+Point	ポイント
+Scroll	スクロール
+Drag apps, files, fences or widgets onto the dock. Drag them off to remove them.	アプリ、ファイル、フェンス、ウィジェットを Dock にドラッグ。外へドラッグで削除。
+Point at an app to see its windows, at a fence, folder or widget to open it.	アプリをポイントでウィンドウを表示、フェンス・フォルダー・ウィジェットをポイントで開く。
+Right-click the dock or the top bar to change them: look, icon colors, what they show.	Dock やトップバーを右クリックで変更：見た目、アイコンの色、表示内容。
+Scroll on the dock to switch between your docks (Work, Games…).	Dock の上でスクロールして Dock を切り替え（仕事、ゲーム…）。
+Games, full screen, or a busy PC: no glass, no blur and no animations until it calms down.	ゲーム、全画面、または PC が忙しいとき：落ち着くまでガラス、ぼかし、アニメーションなし。
+Light mode when the PC is busy	PC が忙しいときはライトモード
+When the CPU is at {0}% or more and memory at {1}% or more for a few seconds	CPU が {0}% 以上、メモリが {1}% 以上の状態が数秒続いたとき
+Busy: CPU	忙しい：CPU
+Busy: memory	忙しい：メモリ
+Liquid glass bulge	リキッドグラスのふくらみ
+The glass swells like a lens under the icon you point at	ポイントしたアイコンの下でガラスがレンズのようにふくらみます
+Dock size	Dock のサイズ
+of the dock size	Dock サイズに対して
+A faint line around the dock	Dock のまわりのかすかな線
+Color glass	カラーガラス
+Mono	モノ
+Vivid	ビビッド
+Pastel	パステル
+Icon pack in use	使用中のアイコンパック
+Each folder in GlassDesk's icons folder is a pack (put your own there too)	GlassDesk のアイコンフォルダー内の各フォルダーがパックです（自分のパックも入れられます）
+Pictures in the icons folder	アイコンフォルダーの画像
+Windows icons	Windows のアイコン
+Open the icons folder	アイコンフォルダーを開く
+Launchpad	Launchpad
+Mission Control	Mission Control
+Control Center	コントロールセンター
+Widget panel	ウィジェットパネル
+Edit Widgets	ウィジェットを編集
+No widgets yet	ウィジェットはまだありません
+Esc to go back	Esc で戻る
+No open windows	開いているウィンドウはありません
+No Results	結果なし
+Search	検索
+Click opens Launchpad	クリックで Launchpad を開く
+Windows Start menu	Windows のスタートメニュー
+Open Launchpad now	今すぐ Launchpad を開く
+Mac features	Mac の機能
+Mac theme	Mac のテーマ
+The look of the dock and the top bar	Dock とトップバーの見た目
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe（リキッドグラス）
+Sequoia (frosted)	Sequoia（すりガラス）
+Leopard (3D shelf)	Leopard（3D の棚）
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	すべてのアプリを 1 枚のガラス画面に。Ctrl + Alt + L、または Dock のスタートをクリック（右クリックで Windows のスタートメニュー）
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	開いているすべてのウィンドウを並べて表示。Ctrl + Alt + ↑、またはホットコーナー
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi、Bluetooth、ダークモード、明るさ、サウンド、音楽。トップバーのスイッチのアイコンをクリック
+Your widgets on a glass panel at the right. Click the clock in the top bar	右側のガラスのパネルにウィジェット。トップバーの時計をクリック
+Hot corner:	ホットコーナー：
+Push the mouse into that corner of the screen. Never in games or full screen	画面のその角にマウスを押し込みます。ゲームや全画面では動作しません
+Top left	左上
+Top right	右上
+Bottom left	左下
+Bottom right	右下
+Nothing	なし
+Show desktop	デスクトップを表示
+Keep awake	スリープさせない
+Focus	集中モード
+Screenshot	スクショ
+On	オン
+Not available on this screen	この画面では利用できません
+Not playing	再生していません
+Clipboard history	クリップボードの履歴
+right-click: notifications	右クリック：通知

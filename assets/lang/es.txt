@@ -837,3 +837,45 @@ Each folder in GlassDesk's icons folder is a pack (put your own there too)	Cada 
 Pictures in the icons folder	Imágenes de la carpeta de iconos
 Windows icons	Iconos de Windows
 Open the icons folder	Abrir la carpeta de iconos
+Launchpad	Launchpad
+Mission Control	Mission Control
+Control Center	Centro de control
+Widget panel	Panel de widgets
+Edit Widgets	Editar widgets
+No widgets yet	Aún no hay widgets
+Esc to go back	Esc para volver
+No open windows	No hay ventanas abiertas
+No Results	Sin resultados
+Search	Buscar
+Click opens Launchpad	Al hacer clic se abre Launchpad
+Windows Start menu	Menú Inicio de Windows
+Open Launchpad now	Abrir Launchpad ahora
+Mac features	Funciones de Mac
+Mac theme	Tema de Mac
+The look of the dock and the top bar	El aspecto del dock y de la barra superior
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe (cristal líquido)
+Sequoia (frosted)	Sequoia (esmerilado)
+Leopard (3D shelf)	Leopard (estante 3D)
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	Todas tus apps en una pantalla de cristal. Ctrl + Alt + L, o haz clic en Inicio en el dock (clic derecho para el menú Inicio de Windows)
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	Todas las ventanas abiertas una al lado de otra. Ctrl + Alt + ↑, o una esquina activa
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi, Bluetooth, modo oscuro, brillo, sonido y música. Haz clic en el icono de interruptores de la barra superior
+Your widgets on a glass panel at the right. Click the clock in the top bar	Tus widgets en un panel de cristal a la derecha. Haz clic en el reloj de la barra superior
+Hot corner:	Esquina activa:
+Push the mouse into that corner of the screen. Never in games or full screen	Lleva el ratón a esa esquina de la pantalla. Nunca en juegos ni en pantalla completa
+Top left	Arriba a la izquierda
+Top right	Arriba a la derecha
+Bottom left	Abajo a la izquierda
+Bottom right	Abajo a la derecha
+Nothing	Nada
+Show desktop	Mostrar escritorio
+Keep awake	Mantener despierto
+Focus	Concentración
+Screenshot	Captura de pantalla
+On	Activado
+Not available on this screen	No disponible en esta pantalla
+Not playing	No se reproduce nada
+Clipboard history	Historial del portapapeles
+right-click: notifications	clic derecho: notificaciones
