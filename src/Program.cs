@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.1.1.0")]
 
 namespace GlassDesk
 {
@@ -31,6 +31,7 @@ namespace GlassDesk
             string user = Environment.UserName.Replace("\\", "_");
             bool quiet = Array.IndexOf(args, "--startup") >= 0;
             if (Array.IndexOf(args, "--exit") >= 0) return AskRunningToExit(user);
+            Watchdog.WaitForOld(args);
             using (var mutex = new Mutex(true, "GlassDesk_SingleInstance_" + user, out first))
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "GlassDesk_ShowSettings_" + user))
             using (var exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "GlassDesk_Exit_" + user))
@@ -59,6 +60,7 @@ namespace GlassDesk
                     return 1;
                 }
                 var invoker = new Control(); invoker.CreateControl();
+                Watchdog.Start(invoker);
                 ThreadPool.RegisterWaitForSingleObject(signal, delegate
                 {
                     try { invoker.BeginInvoke(new Action(delegate { app.ShowSettings(); })); } catch { }
@@ -68,6 +70,7 @@ namespace GlassDesk
                     try { invoker.BeginInvoke(new Action(delegate { app.Exit(); })); } catch { }
                 }, null, Timeout.Infinite, true);
                 Application.Run(app);
+                Watchdog.Stop();
                 App.RestoreTaskbar();
                 GC.KeepAlive(mutex);
             }

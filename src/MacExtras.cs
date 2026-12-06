@@ -196,6 +196,7 @@ namespace GlassDesk
         public void Draw()
         {
             if (!IsHandleCreated || IsDisposed) return;
+            Watchdog.Step = "drawing " + Text;
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             if (!app.Preview) { var s = Shift; canvas.Push(Handle, Left + s.X, Top + s.Y, (byte)(255 * Ease)); }
@@ -778,7 +779,7 @@ namespace GlassDesk
             var scr = MacUI.ScreenNow(app);
             int top = MacUI.BarBottom(app, scr) + (int)(8 * k);
             Bounds = new Rectangle(scr.Right - (int)(w + pad) - (int)(10 * k), top, (int)w, (int)y + 2);
-            live = new Timer { Interval = 1000 }; live.Tick += delegate { ReadQuick(); Draw(); };
+            live = new Timer { Interval = 1500 }; live.Tick += delegate { ReadQuick(); };
         }
         protected override void Closed2() { live.Dispose(); }
         protected override Point Shift { get { return new Point(0, (int)(-(1 - Ease) * 10 * k)); } }
@@ -788,9 +789,8 @@ namespace GlassDesk
             foreach (var p in parts) p.Glass = Make(p.R, p.Rad, 0.45f);
             float avg = 0; int n = 0; foreach (var p in parts) if (p.Glass != null && p.Glass.Image != null) { avg += p.Glass.Brightness; n++; }
             dark = n == 0 || avg / n < 0.6f;
-            isDark = app.Preview || DarkMode.IsDark();
-            ReadQuick();
-            if (app.Preview) { wifi = 1; bt = 1; bright = 72; vol = 0.6f; return; }
+            if (app.Preview) { isDark = true; wifi = 1; bt = 1; bright = 72; vol = 0.6f; return; }
+            try { isDark = DarkMode.IsDark(); } catch { }
             bright = -2;   // reading
             var t = new Thread(() =>
             {
@@ -800,9 +800,22 @@ namespace GlassDesk
                 try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(delegate { wifi = w2; bt = b2; bright = br; Draw(); })); } catch { }
             }) { IsBackground = true };
             t.Start();
+            ReadQuick();
             live.Start();
         }
-        void ReadQuick() { if (!app.Preview) vol = Sound.Get(out muted); DockTiles.Music.Need(app); }
+        bool reading;
+        /// <summary>Sound and music are read on another thread: a busy sound driver must never freeze GlassDesk.</summary>
+        void ReadQuick()
+        {
+            if (app.Preview || reading) return;
+            reading = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                float v = -1; bool mu = false;
+                try { v = Sound.Get(out mu); } catch { }
+                try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(delegate { vol = v; muted = mu; reading = false; try { DockTiles.Music.Need(app); } catch { } Draw(); })); else reading = false; } catch { reading = false; }
+            });
+        }
 
         protected override void Paint(Graphics g)
         {
@@ -819,7 +832,7 @@ namespace GlassDesk
                             Toggle(g, new RectangleF(p.R.X + 10 * k, p.R.Y + 10 * k + rh, p.R.Width - 20 * k, rh), "bt", Lang.L("Bluetooth"), bt, () => Radio(3), () => MacUI.Start("ms-settings:bluetooth"));
                         }
                         break;
-                    case "dark": Toggle(g, Inner(p), "dark", Lang.L("Dark mode"), isDark ? 1 : 0, () => { isDark = !isDark; DarkMode.Set(isDark); Draw(); }, null); break;
+                    case "dark": Toggle(g, Inner(p), "dark", Lang.L("Dark mode"), isDark ? 1 : 0, () => { isDark = !isDark; bool want = isDark; Draw(); ThreadPool.QueueUserWorkItem(delegate { try { DarkMode.Set(want); } catch { } }); }, null); break;
                     case "awake": Toggle(g, Inner(p), "cup", Lang.L("Keep awake"), MacUI.Awake ? 1 : 0, () => { MacUI.SetAwake(!MacUI.Awake); Draw(); }, null); break;
                     case "focus": Toggle(g, Inner(p), "moon", Lang.L("Focus"), -3, () => { Close(); MacUI.Start(Native.WinBuild >= 22000 ? "ms-settings:quiethours" : "ms-settings:quiethours"); }, null); break;
                     case "shot": Toggle(g, Inner(p), "shot", Lang.L("Screenshot"), -3, () => { Close(); MacUI.Start("ms-screenclip:"); }, null); break;
@@ -917,7 +930,7 @@ namespace GlassDesk
         {
             var p = parts.Find(q => q.Id == id); var t = Track(p.R);
             float v = Math.Max(0, Math.Min(1, (x - t.X) / t.Width));
-            if (id == "sound") { vol = v; if (!app.Preview) { Sound.Set(v); if (muted && v > 0) Sound.SetMute(false); } }
+            if (id == "sound") { vol = v; bool unmute = muted && v > 0; muted = muted && !unmute; if (!app.Preview) ThreadPool.QueueUserWorkItem(delegate { try { Sound.Set(v); if (unmute) Sound.SetMute(false); } catch { } }); }
             else if (bright >= 0)
             {
                 bright = (int)Math.Round(v * 100);
@@ -970,7 +983,7 @@ namespace GlassDesk
             int w = (int)(372 * k), h = scr.Bottom - top - (int)(12 * k);
             if (!app.Preview) { var wa = Screen.FromPoint(Cursor.Position).WorkingArea; h = Math.Min(h, wa.Bottom - top - (int)(12 * k)); }
             Bounds = new Rectangle(scr.Right - w - (int)(10 * k), top, w, Math.Max((int)(300 * k), h));
-            live = new Timer { Interval = 1000 }; live.Tick += delegate { Draw(); };
+            live = new Timer { Interval = 2000 }; live.Tick += delegate { Draw(); };
         }
         protected override void Closed2() { live.Dispose(); }
         protected override Point Shift { get { return new Point((int)((1 - Ease) * 60 * k), 0); } }
@@ -1017,8 +1030,11 @@ namespace GlassDesk
             foreach (var w in Chosen())
             {
                 Rectangle pnl;
+                // only widgets that are set up on the desktop: drawing one that never was would have to move it first
+                if (!w.IsHandleCreated || w.IsDisposed || !w.HasPanel) continue;
                 try
                 {
+                    Watchdog.Step = "widget panel: " + w.Id;
                     using (var bmp = w.RenderContent(out pnl))
                     {
                         if (pnl.Width < 10 || pnl.Height < 10) continue;

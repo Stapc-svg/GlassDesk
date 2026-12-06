@@ -109,6 +109,7 @@ namespace GlassDesk
         void Draw()
         {
             if (!IsHandleCreated || Width <= 0 || (!Visible && !app.Preview)) return;
+            Watchdog.Step = "top bar";
             if (!app.Preview && Height != H) { Place(); return; }
             if (S.DockRealBlur && !lite && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500) && (app.Preview || Environment.TickCount - canvas.PushedAt > 70 || liquid.Image == null)) UpdateLiquid();
             var bmp = canvas.Ensure(Width, Height);

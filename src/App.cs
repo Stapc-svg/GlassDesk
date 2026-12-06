@@ -51,22 +51,26 @@ namespace GlassDesk
         {
             if (launchpad != null && !launchpad.IsDisposed) { launchpad.Close(); return; }
             if (Peeking) EndPeek();
+            Watchdog.Step = "opening launchpad";
             Safe("launchpad", delegate { launchpad = new LaunchpadForm(this); launchpad.FormClosed += delegate { launchpad = null; }; launchpad.Open(); });
         }
         public void ShowMissionControl()
         {
             if (mission != null && !mission.IsDisposed) { mission.Close(); return; }
             if (Peeking) EndPeek();
+            Watchdog.Step = "opening mission control";
             Safe("mission control", delegate { mission = new MissionControlForm(this); mission.FormClosed += delegate { mission = null; }; mission.Open(); });
         }
         public void ShowControlCenter()
         {
             if (control != null && !control.IsDisposed) { control.Close(); return; }
+            Watchdog.Step = "opening control center";
             Safe("control center", delegate { control = new ControlCenterForm(this); control.FormClosed += delegate { control = null; }; control.Open(); });
         }
         public void ShowWidgetPanel()
         {
             if (widgetPanel != null && !widgetPanel.IsDisposed) { widgetPanel.Close(); return; }
+            Watchdog.Step = "opening widget panel";
             Safe("widget panel", delegate { widgetPanel = new WidgetPanelForm(this); widgetPanel.FormClosed += delegate { widgetPanel = null; }; widgetPanel.Open(); });
         }
         public void ShowTrayMenuAt(Point p) { if (tray != null && tray.ContextMenuStrip != null) tray.ContextMenuStrip.Show(p); }

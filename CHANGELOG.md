@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.1
+
+- **Fix: GlassDesk could freeze** (the dock turned into a grey box and the top bar stopped) after opening the new panels from the top bar. Control Center now reads the sound, Wi-Fi, Bluetooth, brightness and dark mode in the background, and the widget panel only shows widgets that are on your desktop.
+- **Freeze guard**: if GlassDesk ever stops responding for 12 seconds, it writes down where it was stuck in error.log, brings the Windows taskbar back and starts again by itself.
+
 ## 3.1.0
 
 More of the Mac, with ideas taken from WacOS (no code copied):

@@ -481,6 +481,7 @@ namespace GlassDesk
         void Draw()
         {
             if (!IsHandleCreated || Width <= 0 || Height <= 0) return;
+            Watchdog.Step = "dock";
             if (!Visible && !app.Preview) return;
             try
             {

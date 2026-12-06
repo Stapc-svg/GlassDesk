@@ -113,6 +113,8 @@ namespace GlassDesk
 
         int pad;                       // room for the soft shadow around the panel
         protected Rectangle Panel;     // panel rectangle inside this window
+        /// <summary>Has this widget been laid out on the desktop (so it can be drawn elsewhere as it is)?</summary>
+        public bool HasPanel { get { return Panel.Width >= 20 && Panel.Height >= 20; } }
         public bool Resizable;
         public bool Wanted = true;     // should this window be shown with current settings
         protected Size MinPanel = new Size(150, 50);
