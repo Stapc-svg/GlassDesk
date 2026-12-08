@@ -879,3 +879,7 @@ Not available on this screen	לא זמין במסך הזה
 Not playing	שום דבר לא מתנגן
 Clipboard history	היסטוריית לוח ההעתקה
 right-click: notifications	לחיצה ימנית: התראות
+Turn on	הפעלה
+Turn off	כיבוי
+GlassDesk opens by itself when you sign in	GlassDesk נפתח לבד כשנכנסים ל-Windows
+Recommended: open GlassDesk when you sign in	מומלץ: לפתוח בכניסה ל-Windows

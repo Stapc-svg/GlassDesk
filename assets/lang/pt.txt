@@ -879,3 +879,7 @@ Not available on this screen	Não disponível nesta tela
 Not playing	Nada tocando
 Clipboard history	Histórico da área de transferência
 right-click: notifications	botão direito: notificações
+Turn on	Ativar
+Turn off	Desativar
+GlassDesk opens by itself when you sign in	O GlassDesk abre sozinho quando você entra
+Recommended: open GlassDesk when you sign in	Recomendado: abrir ao entrar

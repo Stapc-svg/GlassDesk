@@ -879,3 +879,7 @@ Not available on this screen	Non disponible sur cet écran
 Not playing	Rien en lecture
 Clipboard history	Historique du presse-papiers
 right-click: notifications	clic droit : notifications
+Turn on	Activer
+Turn off	Désactiver
+GlassDesk opens by itself when you sign in	GlassDesk s'ouvre tout seul à la connexion
+Recommended: open GlassDesk when you sign in	Recommandé : ouvrir à la connexion

@@ -707,6 +707,7 @@ namespace GlassDesk
                 int fa = (int)(Math.Max(0, Math.Min(100, S.DockOpacity)) * (S.DockLook == "clear" ? 0.6f : 1.2f) * (Sequoia ? 1.7f : 1f));
                 bool darkL = DarkBar;
                 using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(Math.Min(200, fa), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillPath(b, p);
+                Frost(g, r, lr, liquid.Brightness);
                 if (S.DockLook == "aurora") using (var p = Gfx.Round(r, lr)) using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(70, T.Accent), Color.FromArgb(70, 20, 184, 166))) g.FillPath(lg, p);
                 if (S.DockLook == "midnight") using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(90, 14, 24, 56))) g.FillPath(b, p);
                 // no white outline: only a faint edge, and only if you want one (Settings › Dock › Glass edge)
@@ -773,6 +774,25 @@ namespace GlassDesk
                     if (!dark) using (var p3 = Gfx.Round(RectangleF.Inflate(r, 0.4f, 0.4f), rad + 0.4f)) using (var pen = new Pen(Color.FromArgb(28, 0, 0, 0), 1f)) g.DrawPath(pen, p3);
                 }
             }
+        }
+
+        /// <summary>What makes it read as glass on any wallpaper: a thin white frost (more over dark wallpaper),
+        /// light catching the top edge and a fine bright rim.</summary>
+        void Frost(Graphics g, RectangleF r, float rad, float behind)
+        {
+            float k = app.DpiScale;
+            int frost = behind < 0.25f ? 46 : behind < 0.45f ? 32 : 18;
+            using (var p = Gfx.Round(r, rad))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(frost, 255, 255, 255))) g.FillPath(b, p);
+                var st = g.Save(); g.SetClip(p, CombineMode.Intersect);
+                using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f), Color.FromArgb(behind < 0.45f ? 54 : 36, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                    g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
+                g.Restore(st);
+            }
+            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), rad))
+            using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(40, 255, 255, 255)))
+            using (var pen = new Pen(lg, Math.Max(1f, 1.1f * k))) g.DrawPath(pen, p);
         }
 
         // ---- 3.1: Mac themes. Tahoe = liquid glass (the usual look), Sequoia = flat frosted glass, Leopard = a 3D glass shelf ----

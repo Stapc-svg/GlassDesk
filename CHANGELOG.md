@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.3
+
+- **Glass you can see on any wallpaper**: the dock, top bar and Spotlight use a softly frosted copy of your wallpaper, and the dock gets a light frost, light on its top edge and a fine bright rim, so it looks like glass even over dark parts of the wallpaper.
+- **Start with Windows button** in Settings › General: one click puts GlassDesk in your Startup apps (a normal Startup-folder shortcut), one click takes it out.
+
 ## 3.1.2
 
 Removed the things antivirus apps flag as suspicious (issue #46):

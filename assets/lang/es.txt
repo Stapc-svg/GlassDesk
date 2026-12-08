@@ -879,3 +879,7 @@ Not available on this screen	No disponible en esta pantalla
 Not playing	No se reproduce nada
 Clipboard history	Historial del portapapeles
 right-click: notifications	clic derecho: notificaciones
+Turn on	Activar
+Turn off	Desactivar
+GlassDesk opens by itself when you sign in	GlassDesk se abre solo al iniciar sesión
+Recommended: open GlassDesk when you sign in	Recomendado: abrir GlassDesk al iniciar sesión

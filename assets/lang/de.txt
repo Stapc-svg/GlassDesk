@@ -879,3 +879,7 @@ Not available on this screen	Auf diesem Bildschirm nicht verfügbar
 Not playing	Es läuft nichts
 Clipboard history	Verlauf der Zwischenablage
 right-click: notifications	Rechtsklick: Mitteilungen
+Turn on	Einschalten
+Turn off	Ausschalten
+GlassDesk opens by itself when you sign in	GlassDesk öffnet sich beim Anmelden von selbst
+Recommended: open GlassDesk when you sign in	Empfohlen: beim Anmelden öffnen

@@ -879,3 +879,7 @@ Not available on this screen	此屏幕不支持
 Not playing	未在播放
 Clipboard history	剪贴板历史
 right-click: notifications	右键：通知
+Turn on	打开
+Turn off	关闭
+GlassDesk opens by itself when you sign in	登录时 GlassDesk 会自动打开
+Recommended: open GlassDesk when you sign in	推荐：登录时打开 GlassDesk

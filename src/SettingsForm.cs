@@ -289,7 +289,14 @@ namespace GlassDesk
             });
             Row(Lang.L("Language"), Lang.L("The language of menus, Settings and widgets"), langBtn);
             Section(Lang.L("Startup"));
-            Row(Lang.L("Start with Windows"), "Turn it on or off in Windows: Settings › Apps › Startup", Button(Lang.L("Open"), false, delegate { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true }); } catch { } }));
+            if (AutoStart.On)
+                Row(Lang.L("Start with Windows"), "GlassDesk opens by itself when you sign in", Button(Lang.L("Turn off"), false, delegate { AutoStart.Set(false); Refresh(0); }));
+            else
+                Row(Lang.L("Start with Windows"), "Recommended: open GlassDesk when you sign in", Button(Lang.L("Turn on"), true, delegate
+                {
+                    if (!AutoStart.Set(true)) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true }); } catch { }
+                    Refresh(0);
+                }));
             Row(Lang.L("Show / hide shortcut"), "Press Ctrl + Alt + G to show or hide every panel", Toggle(S.Hotkey, v => S.Hotkey = v));
             Row(Lang.L("Quick search shortcut"), "Press Ctrl + Alt + F to find anything on your desktop", Toggle(S.SearchHotkey, v => S.SearchHotkey = v));
             Row(Lang.L("Peek shortcut"), "Press Ctrl + Alt + Space to bring your fences and widgets over your apps", Toggle(S.PeekHotkey, v => S.PeekHotkey = v));

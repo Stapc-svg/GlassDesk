@@ -879,3 +879,7 @@ Not available on this screen	Недоступно на этом экране
 Not playing	Ничего не играет
 Clipboard history	История буфера обмена
 right-click: notifications	правый клик: уведомления
+Turn on	Включить
+Turn off	Выключить
+GlassDesk opens by itself when you sign in	GlassDesk открывается сам при входе в систему
+Recommended: open GlassDesk when you sign in	Рекомендуется: открывать при входе

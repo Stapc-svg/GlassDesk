@@ -31,7 +31,7 @@ namespace GlassDesk
             try
             {
                 var scr = System.Windows.Forms.Screen.FromRectangle(r).Bounds;
-                var wp = Backdrop.For(scr, -1);
+                var wp = Backdrop.For(scr, -2);   // softly frosted: reads as glass, not as a hole in the bar
                 using (var g = Graphics.FromImage(b))
                 {
                     g.Clear(Color.FromArgb(40, 44, 54));

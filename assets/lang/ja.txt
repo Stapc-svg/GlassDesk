@@ -879,3 +879,7 @@ Not available on this screen	この画面では利用できません
 Not playing	再生していません
 Clipboard history	クリップボードの履歴
 right-click: notifications	右クリック：通知
+Turn on	オンにする
+Turn off	オフにする
+GlassDesk opens by itself when you sign in	サインインすると GlassDesk が自動で開きます
+Recommended: open GlassDesk when you sign in	おすすめ：サインイン時に開く
