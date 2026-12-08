@@ -148,6 +148,48 @@ namespace GlassDesk
         }
     }
 
+    /// <summary>Real glass without taking any picture: a window that Windows itself blurs (the same blur as
+    /// the Start menu's), shaped like the panel's tiles, placed right under the panel. What's on screen
+    /// shows through it, blurred; GlassDesk never sees it.</summary>
+    internal class BlurUnder : Form
+    {
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern int CombineRgn(IntPtr dst, IntPtr a, IntPtr b, int mode);
+        public BlurUnder()
+        {
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+            BackColor = Color.Black; TopMost = true; Text = "GlassDesk glass";
+        }
+        protected override CreateParams CreateParams
+        {
+            get { var cp = base.CreateParams; cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x8 /*TOPMOST*/ | 0x20 /*TRANSPARENT*/; return cp; }
+        }
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.SetGlass(Handle, 3, 0); }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; }      // never take the focus
+            if (m.Msg == 0x84) { m.Result = new IntPtr(-1); return; }     // clicks go to the panel
+            base.WndProc(ref m);
+        }
+        protected override void OnPaintBackground(PaintEventArgs e) { e.Graphics.Clear(Color.Black); }
+
+        /// <summary>Puts it at bounds (screen), shaped as these rounded rectangles (inside bounds), just under 'above'.</summary>
+        public void Put(Rectangle bounds, IList<RectangleF> parts, IList<float> radii, IntPtr above)
+        {
+            IntPtr all = Native.CreateRoundRectRgn(0, 0, 0, 0, 0, 0);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var r = parts[i]; int d = (int)(radii[i] * 2);
+                IntPtr one = Native.CreateRoundRectRgn((int)r.X, (int)r.Y, (int)r.Right + 1, (int)r.Bottom + 1, d, d);
+                CombineRgn(all, all, one, 2 /*RGN_OR*/);
+                Native.DeleteObject(one);
+            }
+            Native.SetWindowRgn(Handle, all, true);   // Windows owns the region now
+            Native.SetWindowPos(Handle, above, bounds.X, bounds.Y, bounds.Width, bounds.Height, 0x0010 /*NOACTIVATE*/);
+            if (!Visible) { Show(); Native.SetWindowPos(Handle, above, bounds.X, bounds.Y, bounds.Width, bounds.Height, 0x0010); }
+        }
+    }
+
     /// <summary>A glass window like Spotlight: layered (we draw every pixel), takes the keyboard, closes when you click elsewhere.</summary>
     internal abstract class MacLayer : Form
     {
@@ -860,6 +902,9 @@ namespace GlassDesk
         int wifi = -1, bt = -1, bright = -1; float vol = -1; bool isDark, muted;
         string dragging; int setAt; int hotSpot = -1;
         readonly Timer live;
+        BlurUnder blur;          // Windows' own blur under the tiles (no screenshot)
+        bool UseBlur { get { return !app.Preview && Native.IsWindows; } }
+        bool ClearTiles { get { return UseBlur || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1"); } }
 
         public ControlCenterForm(App app) : base(app)
         {
@@ -882,9 +927,26 @@ namespace GlassDesk
             int top = MacUI.BarBottom(app, scr) + (int)(8 * k);
             Bounds = new Rectangle(scr.Right - (int)(w + pad) - (int)(10 * k), top, (int)w, (int)y + 2);
             live = new Timer { Interval = 1500 }; live.Tick += delegate { ReadQuick(); };
+            var settle = new Timer { Interval = 40 };
+            settle.Tick += delegate { if (IsDisposed) { settle.Dispose(); return; } SyncBlur(); if (Closing || (blur != null && blur.Visible)) { if (Closing && blur != null && blur.Visible) blur.Hide(); } };
+            Shown += delegate { settle.Start(); };
+            FormClosed += delegate { settle.Dispose(); };
         }
-        protected override void Closed2() { live.Dispose(); }
+        protected override void Closed2() { live.Dispose(); if (blur != null) { blur.Close(); blur.Dispose(); blur = null; } }
         protected override Point Shift { get { return new Point(0, (int)(-(1 - Vis) * 14 * k)); } }
+
+        /// <summary>The blur shows once the panel has settled, and goes away as soon as it starts closing.</summary>
+        void SyncBlur()
+        {
+            if (!UseBlur || IsDisposed) return;
+            bool want = !Closing && Environment.TickCount - openedAt >= AnimMs;
+            if (!want) { if (blur != null && blur.Visible) blur.Hide(); return; }
+            if (blur == null) blur = new BlurUnder();
+            if (blur.Visible) return;
+            var rects = new List<RectangleF>(); var radii = new List<float>();
+            foreach (var p in parts) { rects.Add(p.R); radii.Add(p.Rad); }
+            try { blur.Put(Bounds, rects, radii, Handle); } catch (Exception ex) { Program.Log(ex); }
+        }
         protected override float ScaleFrom { get { return 0.86f; } }
         protected override PointF Anchor { get { return new PointF(Width - 40 * k, 0); } }   // grows out of the switches icon
 
@@ -893,6 +955,7 @@ namespace GlassDesk
             foreach (var p in parts) p.Glass = Make(p.R, p.Rad, 0.45f);
             float avg = 0; int n = 0; foreach (var p in parts) if (p.Glass != null && p.Glass.Image != null) { avg += p.Glass.Brightness; n++; }
             dark = n == 0 || avg / n < 0.6f;
+            if (ClearTiles) dark = app.Theme.Dark;
             if (app.Preview) { isDark = true; wifi = 1; bt = 1; bright = 72; vol = 0.6f; return; }
             try { isDark = DarkMode.IsDark(); } catch { }
             bright = -2;   // reading
@@ -924,9 +987,11 @@ namespace GlassDesk
         protected override void Paint(Graphics g)
         {
             spots.Clear();
+            SyncBlur();
             foreach (var p in parts)
             {
-                Glass(g, p.Glass, p.R, p.Rad, 78);
+                if (ClearTiles) ClearGlass(g, p.R, p.Rad);
+                else Glass(g, p.Glass, p.R, p.Rad, 78);
                 switch (p.Id)
                 {
                     case "net":
@@ -945,6 +1010,21 @@ namespace GlassDesk
                     case "music": Music(g, p.R); break;
                 }
             }
+        }
+        /// <summary>A see-through tile over Windows' blur: a light tint, light along the top and a bright rim.</summary>
+        void ClearGlass(Graphics g, RectangleF r, float rad)
+        {
+            using (var p = Gfx.Round(r, rad))
+            {
+                using (var b = new SolidBrush(dark ? Color.FromArgb(105, 30, 30, 36) : Color.FromArgb(95, 255, 255, 255))) g.FillPath(b, p);
+                var st = g.Save(); g.SetClip(p, CombineMode.Intersect);
+                using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f), Color.FromArgb(dark ? 40 : 70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                    g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
+                g.Restore(st);
+            }
+            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), Math.Max(1f, rad - 0.5f)))
+            using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(dark ? 130 : 210, 255, 255, 255), Color.FromArgb(dark ? 35 : 80, 255, 255, 255)))
+            using (var pen = new Pen(lg, Math.Max(1f, 1f * k))) g.DrawPath(pen, p);
         }
         RectangleF Inner(Part p) { return new RectangleF(p.R.X + 10 * k, p.R.Y, p.R.Width - 20 * k, p.R.Height); }
 

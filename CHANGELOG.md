@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.8
+
+- **Control Center is real glass**: Windows itself blurs whatever is behind the tiles (the same blur as the Start menu), in exactly the tiles' shape, and GlassDesk draws a light, see-through tint, light along the top and a bright rim on top. GlassDesk never takes a picture of the screen for it. The blur appears once the panel has popped open and goes away as it closes.
+
 ## 3.2.7
 
 - **Mission Control animates in and out**: opening, the background fades in while every window flies from where it really is into the grid. Closing (Esc, a click outside, or picking a window), they all fly back to their places while the background fades away, and the window you picked comes to the front at the end.
