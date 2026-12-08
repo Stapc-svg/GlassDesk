@@ -303,10 +303,21 @@ namespace GlassDesk
                 if (app.Preview) SampleWindow(g, tr, s);
                 else if (!thumbs.ContainsKey(h))
                 {
-                    // minimized: Windows has no live picture, so show the app's icon
-                    var big = new RectangleF(tr.X + tr.Width / 2 - 24 * k, tr.Y + tr.Height / 2 - 30 * k, 48 * k, 48 * k);
-                    if (ic != null) g.DrawImage(ic, big); else DockTiles.Letter(g, big, Item.Name, null);
-                    using (var b = new SolidBrush(P.Sub)) g.DrawString(Lang.L("Minimized"), Gfx.F(T.FontName, 11.5f * k, FontStyle.Regular), b, new RectangleF(tr.X, big.Bottom + 4 * k, tr.Width, 20 * k), Gfx.Center);
+                    // minimized: Windows has no live picture, so show the last picture GlassDesk kept of it
+                    var shot = WindowShots.Get(h);
+                    if (shot != null)
+                    {
+                        float sc = Math.Min(tr.Width / shot.Width, tr.Height / shot.Height);
+                        var fit = new RectangleF(tr.X + (tr.Width - shot.Width * sc) / 2, tr.Y + (tr.Height - shot.Height * sc) / 2, shot.Width * sc, shot.Height * sc);
+                        var st = g.Save();
+                        using (var p = Gfx.Round(fit, 6 * k)) { g.SetClip(p, CombineMode.Intersect); g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.DrawImage(shot, fit); }
+                        g.Restore(st);
+                    }
+                    else
+                    {
+                        var big = new RectangleF(tr.X + tr.Width / 2 - 26 * k, tr.Y + tr.Height / 2 - 26 * k, 52 * k, 52 * k);
+                        if (ic != null) g.DrawImage(ic, big); else DockTiles.Letter(g, big, Item.Name, null);
+                    }
                 }
                 if (isHot)
                 {
@@ -385,7 +396,7 @@ namespace GlassDesk
             if (hot < 0 || first + hot >= wins.Count) return;
             IntPtr h = wins[first + hot];
             if (e.Button == MouseButtons.Middle || hotBtn == 0) { DockNative.CloseWindow(h); return; }
-            if (hotBtn == 1) { DockNative.Minimize(h); return; }
+            if (hotBtn == 1) { WindowShots.Take(h); DockNative.Minimize(h); return; }
             if (e.Button == MouseButtons.Left) { DockNative.Activate(h); dock.ClosePopups(); }
         }
     }

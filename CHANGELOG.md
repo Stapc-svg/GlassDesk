@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.4
+
+- **Minimized windows show their last picture** in the dock's window preview, instead of the icon and the word "Minimized". GlassDesk keeps a small picture of the window you are using (every 3 seconds, and right before it minimizes a window itself). It copies only that app's window, never the screen; pictures stay in memory and are never saved. Windows it never saw open still show the app's icon.
+
 ## 3.2.3
 
 - **Popups only open when you stop on something**: moving across the dock no longer opens fence, folder and widget popups (they flashed open and faded on the way). Rest the mouse on an item for about a quarter of a second to open it; window previews after about 0.4 s.

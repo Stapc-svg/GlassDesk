@@ -276,7 +276,8 @@ namespace GlassDesk
             if (!animating) { animating = true; lastFrame = Environment.TickCount; tick.Interval = 15; FineTimer(true); }
         }
 
-        int slowAt, winAt, fsAt, tbAt;
+        int slowAt, winAt, fsAt, tbAt, shotAt, forgetAt;
+        bool shownHasWindow(IntPtr h) { foreach (var it in shown) if (it.Windows.Contains(h)) return true; return false; }
         Point lastMouse; int movedAt;
         /// <summary>The mouse has stopped on the dock (not just passing over it).</summary>
         bool Resting { get { return Environment.TickCount - movedAt > 140; } }
@@ -293,6 +294,13 @@ namespace GlassDesk
             if (now - winAt > (over ? 1500 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
             // the hidden taskbar tries to slide up when the mouse is near the bottom: check often then
             if ((over || EdgeTouched(c)) && now - tbAt > 120) { tbAt = now; app.KeepTaskbarHidden(); }
+            if (!lite && now - shotAt > 3000)
+            {
+                shotAt = now;
+                IntPtr fg = DockNative.GetForegroundWindow();
+                if (fg != IntPtr.Zero && fg != Handle && shownHasWindow(fg)) WindowShots.TakeSoon(fg);
+                if (now - forgetAt > 60000) { forgetAt = now; WindowShots.Forget(); }
+            }
             if (now - fsAt > 1000)
             {
                 fsAt = now; app.KeepTaskbarHidden();
