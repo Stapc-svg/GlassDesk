@@ -887,3 +887,9 @@ Automatic (dark in dark mode)	自动（深色模式下为深色）
 Tinted from wallpaper	按壁纸着色
 Glow in each icon's color	按图标颜色发光
 The dots under open apps and the light under the icon you point at take that icon's own color	打开的应用下方的圆点和你指向的图标下方的光，都会变成该图标自己的颜色
+Dock color	程序坞颜色
+Automatic	自动
+White	白色
+Indigo	靛蓝
+Teal	青色
+The color of the dock's glass. Automatic follows light and dark mode	程序坞玻璃的颜色。自动会跟随浅色或深色模式

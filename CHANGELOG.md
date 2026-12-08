@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.6
+
+- **Dock color**: right-click the dock › Dock color, or Settings › Dock. Automatic (light or dark with Windows), 12 ready colors (black, white, blue, indigo, purple, pink, red, orange, yellow, green, teal, graphite) or any color you pick. It stays glass: the wallpaper still shows through, and the dots and labels switch to light or dark to match.
+
 ## 3.2.5
 
 - **Mission Control shows minimized windows' last picture too** (it still showed the icon and "Minimized"), sized like the window was.

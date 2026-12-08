@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.5.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.5.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.6.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.6.0")]
 
 namespace GlassDesk
 {
@@ -256,6 +256,7 @@ namespace GlassDesk
                 using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot.png"), ImageFormat.Png);
                 sb.AppendLine("spot " + sp.Left + " " + sp.Top + " " + sp.Width + " " + sp.Height);
             }
+            { string dcol = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_DOCKCOLOR"); if (!string.IsNullOrEmpty(dcol)) { S.DockColor = dcol; dock.Sample(mainAt); using (var bmp3 = dock.RenderBitmap()) bmp3.Save(Path.Combine(dir, "dock.png"), ImageFormat.Png); } }
             if (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BENCH") == "1")
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew(); int frames = 0;

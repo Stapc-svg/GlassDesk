@@ -887,3 +887,9 @@ Automatic (dark in dark mode)	אוטומטי (כהה במצב כהה)
 Tinted from wallpaper	בצבע הרקע
 Glow in each icon's color	זוהר בצבע של כל סמל
 The dots under open apps and the light under the icon you point at take that icon's own color	הנקודות מתחת לאפליקציות פתוחות והאור מתחת לסמל שמצביעים עליו מקבלים את הצבע של אותו סמל
+Dock color	צבע ה-Dock
+Automatic	אוטומטי
+White	לבן
+Indigo	אינדיגו
+Teal	טורקיז
+The color of the dock's glass. Automatic follows light and dark mode	צבע הזכוכית של ה-Dock. אוטומטי עוקב אחרי מצב בהיר או כהה

@@ -542,6 +542,7 @@ namespace GlassDesk
         {
             get
             {
+                if (S.DockColor.Length > 0) { var dc = IconLook.Parse(S.DockColor); return dc.R * 0.299 + dc.G * 0.587 + dc.B * 0.114 < 150; }
                 switch (S.DockLook) { case "dark": case "aurora": case "midnight": return true; case "light": return false; default: return T.Dark; }
             }
         }
@@ -849,7 +850,9 @@ namespace GlassDesk
                 int op = Math.Max(0, Math.Min(100, S.DockOpacity));
                 int ta = dark ? 70 + op : 92 + op;
                 if (S.DockLook == "clear") ta = (int)(ta * 0.55f);
-                using (var b = new SolidBrush(dark ? Color.FromArgb(Math.Min(235, ta), 28, 28, 32) : Color.FromArgb(Math.Min(235, ta), 250, 250, 252))) g.FillPath(b, path);
+                Color tint = dark ? Color.FromArgb(28, 28, 32) : Color.FromArgb(250, 250, 252);
+                if (S.DockColor.Length > 0) { tint = IconLook.Parse(S.DockColor); ta = Math.Min(235, ta + 40); }   // your color: a bit stronger, so it shows
+                using (var b = new SolidBrush(Color.FromArgb(Math.Min(235, ta), tint))) g.FillPath(b, path);
                 if (S.DockLook == "aurora") using (var lgb = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(60, T.Accent), Color.FromArgb(60, 20, 184, 166))) g.FillPath(lgb, path);
                 if (S.DockLook == "midnight") using (var b = new SolidBrush(Color.FromArgb(80, 14, 24, 56))) g.FillPath(b, path);
                 // 4) light from above: a bright top that fades out, and a touch of shade at the bottom
@@ -1833,6 +1836,7 @@ namespace GlassDesk
             }
             m.Items.Add(look);
             m.Items.Add(IconColorsMenu());
+            m.Items.Add(DockColorMenu());
             m.Items.Add(IconPackMenu());
             var envs = new ToolStripMenuItem(Lang.L("Docks") + "  ·  " + S.DockEnv);
             foreach (var n in Envs()) { string nn = n; envs.DropDownItems.Add(new ToolStripMenuItem(n, null, delegate { ShowEnv(nn); }) { Checked = n == S.DockEnv }); }
@@ -1884,6 +1888,39 @@ namespace GlassDesk
         }
 
         /// <summary>"Icon colors": Default, Dark, Clear, Tinted with a few colors and your own.</summary>
+        public static readonly string[][] DockColors =
+        {
+            new[] { "#1C1C20", "Black" }, new[] { "#FAFAFC", "White" }, new[] { "#0A84FF", "Blue" }, new[] { "#5E5CE6", "Indigo" },
+            new[] { "#BF5AF2", "Purple" }, new[] { "#FF375F", "Pink" }, new[] { "#FF453A", "Red" }, new[] { "#FF9F0A", "Orange" },
+            new[] { "#FFD60A", "Yellow" }, new[] { "#30D158", "Green" }, new[] { "#64D2FF", "Teal" }, new[] { "#8E8E93", "Graphite" },
+        };
+        public void SetDockColor(string hex)
+        {
+            S.DockColor = hex ?? ""; S.Save();
+            IconLook.Clear(); iconColor.Clear(); colorKey.Clear();   // light/dark icons may change with it
+            needDraw = true; Kick();
+        }
+        /// <summary>Right-click › Dock color: automatic, a ready color, or your own.</summary>
+        public ToolStripMenuItem DockColorMenu()
+        {
+            var m = new ToolStripMenuItem(Lang.L("Dock color"));
+            ((ToolStripDropDownMenu)m.DropDown).ShowImageMargin = true;
+            m.DropDownItems.Add(new ToolStripMenuItem(Lang.L("Automatic"), null, delegate { SetDockColor(""); }) { Checked = S.DockColor.Length == 0 });
+            m.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var c in DockColors)
+            {
+                string hex = c[0];
+                m.DropDownItems.Add(new ToolStripMenuItem(Lang.L(c[1]), Swatch(IconLook.Parse(hex)), delegate { SetDockColor(hex); }) { Checked = string.Equals(S.DockColor, hex, StringComparison.OrdinalIgnoreCase) });
+            }
+            m.DropDownItems.Add(new ToolStripSeparator());
+            m.DropDownItems.Add(Lang.L("Pick a color…"), S.DockColor.Length > 0 ? Swatch(IconLook.Parse(S.DockColor)) : null, delegate
+            {
+                using (var d = new ColorDialog { Color = S.DockColor.Length > 0 ? IconLook.Parse(S.DockColor) : Color.FromArgb(28, 28, 32), FullOpen = true })
+                    if (d.ShowDialog() == DialogResult.OK) SetDockColor(IconLook.Hex(d.Color));
+            });
+            return m;
+        }
+
         public ToolStripMenuItem IconColorsMenu()
         {
             var ic = new ToolStripMenuItem(Lang.L("Icon colors"));

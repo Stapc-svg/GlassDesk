@@ -887,3 +887,9 @@ Automatic (dark in dark mode)	Automático (escuro no modo escuro)
 Tinted from wallpaper	Colorido pelo papel de parede
 Glow in each icon's color	Brilho na cor de cada ícone
 The dots under open apps and the light under the icon you point at take that icon's own color	Os pontos sob os apps abertos e a luz sob o ícone apontado ficam com a cor desse ícone
+Dock color	Cor do dock
+Automatic	Automático
+White	Branco
+Indigo	Índigo
+Teal	Azul-petróleo
+The color of the dock's glass. Automatic follows light and dark mode	A cor do vidro do dock. Automático segue o modo claro ou escuro

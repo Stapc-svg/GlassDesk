@@ -887,3 +887,9 @@ Automatic (dark in dark mode)	自動（ダークモードでダーク）
 Tinted from wallpaper	壁紙の色で色付け
 Glow in each icon's color	アイコンの色で光る
 The dots under open apps and the light under the icon you point at take that icon's own color	開いているアプリの下の点と、ポイントしたアイコンの下の光が、そのアイコンの色になります
+Dock color	Dock の色
+Automatic	自動
+White	ホワイト
+Indigo	インディゴ
+Teal	ティール
+The color of the dock's glass. Automatic follows light and dark mode	Dock のガラスの色。自動はライト／ダークモードに合わせます

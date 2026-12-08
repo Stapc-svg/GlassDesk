@@ -812,6 +812,22 @@ namespace GlassDesk
                 id => { S.DockEffect = id; S.Save(); app.ApplySettings(); });
             SliderRow(Lang.L("Magnification"), "{0}%", 100, 250, 10, S.DockMag, v => S.DockMag = v);
             Row(Lang.L("Mac-style icons"), "Every app icon on the same rounded tile", Toggle(S.DockTiles, v => S.DockTiles = v));
+            Row(Lang.L("Dock color"), "The color of the dock's glass. Automatic follows light and dark mode", Button(Lang.L("Pick a color…"), false, delegate
+            {
+                using (var d = new ColorDialog { Color = S.DockColor.Length > 0 ? IconLook.Parse(S.DockColor) : Color.FromArgb(28, 28, 32), FullOpen = true })
+                    if (d.ShowDialog() == DialogResult.OK) { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetDockColor(IconLook.Hex(d.Color)); else { S.DockColor = IconLook.Hex(d.Color); S.Save(); } Refresh(0); }
+            }));
+            {
+                var ids = new List<string> { "" }; var names = new List<string> { "Automatic" };
+                foreach (var c in DockWindow.DockColors) { ids.Add(c[0]); names.Add(c[1]); }
+                Pics(ids.ToArray(), names.ToArray(), S.DockColor.ToUpperInvariant(), 7,
+                    (id, g, r) =>
+                    {
+                        if (id.Length == 0) { using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(r, Color.FromArgb(250, 250, 252), Color.FromArgb(28, 28, 32), 45f)) g.FillRectangle(lg, r); }
+                        else using (var b = new SolidBrush(IconLook.Parse(id))) g.FillRectangle(b, r);
+                    },
+                    id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetDockColor(id); else { S.DockColor = id; S.Save(); } Refresh(0); });
+            }
             Row(Lang.L("Icon colors"), "Like macOS: dark icons, clear glass icons, or every icon in one color", null);
             var styleIds = new List<string>(); var styleNames = new List<string>();
             foreach (var o in IconLook.Styles) { styleIds.Add(o[0]); styleNames.Add(o[1]); }

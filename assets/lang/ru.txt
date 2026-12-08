@@ -887,3 +887,9 @@ Automatic (dark in dark mode)	Авто (тёмные в тёмном режим�
 Tinted from wallpaper	Оттенок обоев
 Glow in each icon's color	Свечение в цвет значка
 The dots under open apps and the light under the icon you point at take that icon's own color	Точки под открытыми приложениями и свет под значком, на который вы указываете, принимают цвет этого значка
+Dock color	Цвет дока
+Automatic	Автоматически
+White	Белый
+Indigo	Индиго
+Teal	Бирюзовый
+The color of the dock's glass. Automatic follows light and dark mode	Цвет стекла дока. «Автоматически» — по светлому или тёмному режиму
