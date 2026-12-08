@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.3
+
+- **Popups only open when you stop on something**: moving across the dock no longer opens fence, folder and widget popups (they flashed open and faded on the way). Rest the mouse on an item for about a quarter of a second to open it; window previews after about 0.4 s.
+- **Popups close sooner** after the mouse leaves them (0.22 s).
+- **The hover glow is only under app icons**, not under widgets, fences or wide tiles.
+
 ## 3.2.2
 
 - **Smoother dock**: the dock looked up your wallpaper on the disk and in the registry many times per frame; now it checks at most every 2 seconds. The old liquid glass was still being rebuilt in the background every time the dock grew; now only the Leopard theme uses it. The new glass behind the dock is cut from the wallpaper once per size and then just copied.

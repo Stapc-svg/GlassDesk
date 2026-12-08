@@ -44,14 +44,14 @@ namespace GlassDesk
             {
                 bool down = (Control.MouseButtons & (MouseButtons.Left | MouseButtons.Right)) != 0;
                 bool inside = Rectangle.Inflate(stack.Bounds, 10, 10).Contains(c) || (over && hov == stack.Item);
-                if (stackable && hov != stack.Item) { OpenStack(hov); return; }   // slide along the dock: the next one opens
+                if (stackable && hov != stack.Item && Resting) { OpenStack(hov); return; }   // stop on the next one: it opens instead
                 if (inside || menuOpen || DragBusy) { leaveAt = 0; return; }
                 // the mouse left (or you clicked somewhere else): close it
                 if (down) { CloseStack(); return; }
-                if (leaveAt == 0) leaveAt = now; else if (now - leaveAt > 380) CloseStack();
+                if (leaveAt == 0) leaveAt = now; else if (now - leaveAt > 220) CloseStack();
                 return;
             }
-            if (stackable && dragItem == null && !menuOpen && now - hoverSince > 150 && hideT < 0.5f) { if (Open(preview)) ClosePreview(); OpenStack(hov); return; }
+            if (stackable && dragItem == null && !menuOpen && now - hoverSince > 260 && Resting && hideT < 0.5f) { if (Open(preview)) ClosePreview(); OpenStack(hov); return; }
             if (!S.DockPreviews || dragItem != null || menuOpen || oleDrag || panelDrag != null || hideT > 0.5f) { if (Open(preview)) ClosePreview(); return; }
             var it = over ? hoverItem : null;
             bool wants = it != null && it.Windows.Count > 0 && (it.Kind == DockKind.App || it.Kind == DockKind.Running || it.Kind == DockKind.Group);
@@ -63,7 +63,7 @@ namespace GlassDesk
                 if (leaveAt == 0) leaveAt = now;
                 else if (now - leaveAt > 320) ClosePreview();
             }
-            else if (wants && now - hoverSince > 280) OpenPreview(it);
+            else if (wants && now - hoverSince > 380 && Resting) OpenPreview(it);
         }
 
         bool DragBusy { get { return (Control.MouseButtons & MouseButtons.Left) != 0 && Open(stack) && stack.Bounds.Contains(Cursor.Position); } }

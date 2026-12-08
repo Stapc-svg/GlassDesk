@@ -277,12 +277,16 @@ namespace GlassDesk
         }
 
         int slowAt, winAt, fsAt, tbAt;
+        Point lastMouse; int movedAt;
+        /// <summary>The mouse has stopped on the dock (not just passing over it).</summary>
+        bool Resting { get { return Environment.TickCount - movedAt > 140; } }
         void Tick()
         {
             if (IsDisposed || app.Preview) return;
             int now = Environment.TickCount;
             float dt = Math.Min(0.06f, Math.Max(0.001f, (now - lastFrame) / 1000f)); lastFrame = now;
             Point c = Cursor.Position;
+            if (Math.Abs(c.X - lastMouse.X) > 2 || Math.Abs(c.Y - lastMouse.Y) > 2) { lastMouse = c; movedAt = now; }
             cursor = new Point(c.X - Left, c.Y - Top);
             bool wasOver = over;
             over = MouseOverDock(c);
@@ -585,7 +589,7 @@ namespace GlassDesk
                     float fade = it.Appear;
                     if (groupTarget == it) { using (var p = Gfx.Round(RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f)) using (var pen = new Pen(T.Accent, 2.5f * app.DpiScale)) g.DrawPath(pen, p); }
                     if (oleTarget == it || panelTarget == it) Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 90), RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f);
-                    if (it == hoverItem && over && dragItem == null && !lite && S.DockIconGlow) HoverGlow(g, it, box);
+                    if (it == hoverItem && over && dragItem == null && !lite && S.DockIconGlow && !it.Wide && (it.Kind == DockKind.App || it.Kind == DockKind.Running)) HoverGlow(g, it, box);
                     DrawItem(g, it, box, fade);
                     if (Leopard && !Vertical && !lite && !plainIcons) Reflect(g, it, box, fade, barR);
                     if (it.Running && S.DockDots) DrawDots(g, it, x + w / 2f, lift);
