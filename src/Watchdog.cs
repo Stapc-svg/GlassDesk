@@ -12,14 +12,14 @@ namespace GlassDesk
     {
         /// <summary>What GlassDesk was doing last (written to the log if it freezes).</summary>
         public static volatile string Step = "starting";
-        static Control ctl;
+        static Thread ui; static Control ctl;
         static int lastPong; static volatile bool waiting, done;
         const int HangMs = 12000;
 
         public static void Stop() { done = true; }
         public static void Start(Control c)
         {
-            ctl = c; lastPong = Environment.TickCount;
+            ui = Thread.CurrentThread; ctl = c; lastPong = Environment.TickCount;
             var t = new Thread(Loop) { IsBackground = true, Name = "GlassDesk watchdog" };
             t.Start();
         }
@@ -41,7 +41,17 @@ namespace GlassDesk
 
         static void Report()
         {
-            Program.Log(new Exception("GlassDesk stopped responding for " + HangMs / 1000 + " s. Last step: " + Step));
+            string stack;
+            try
+            {
+#pragma warning disable 618
+                ui.Suspend();
+                try { stack = new StackTrace(ui, false).ToString(); }
+                finally { ui.Resume(); }
+#pragma warning restore 618
+            }
+            catch (Exception ex) { stack = "(could not read where: " + ex.Message + ")"; }
+            Program.Log(new Exception("GlassDesk stopped responding for " + HangMs / 1000 + " s. Last step: " + Step + Environment.NewLine + stack));
             try { App.RestoreTaskbar(); } catch { }
 
             // start again, unless it already froze a moment ago (then just close, so the PC stays usable)
