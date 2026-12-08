@@ -893,3 +893,6 @@ White	白色
 Indigo	靛蓝
 Teal	青色
 The color of the dock's glass. Automatic follows light and dark mode	程序坞玻璃的颜色。自动会跟随浅色或深色模式
+Real glass	真正的玻璃
+Windows itself blurs what's behind the dock and Control Center	由 Windows 自己模糊程序坞和控制中心后面的内容
+Right-click the dock and pick a color	右键点击程序坞并选择颜色

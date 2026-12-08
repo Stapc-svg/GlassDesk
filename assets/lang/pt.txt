@@ -893,3 +893,6 @@ White	Branco
 Indigo	Índigo
 Teal	Azul-petróleo
 The color of the dock's glass. Automatic follows light and dark mode	A cor do vidro do dock. Automático segue o modo claro ou escuro
+Real glass	Vidro de verdade
+Windows itself blurs what's behind the dock and Control Center	O próprio Windows desfoca o que está atrás do dock e da Central de Controle
+Right-click the dock and pick a color	Clique com o botão direito no dock e escolha uma cor

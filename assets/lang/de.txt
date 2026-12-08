@@ -893,3 +893,6 @@ White	Weiß
 Indigo	Indigo
 Teal	Türkis
 The color of the dock's glass. Automatic follows light and dark mode	Die Farbe des Dock-Glases. Automatisch folgt hellem und dunklem Modus
+Real glass	Echtes Glas
+Windows itself blurs what's behind the dock and Control Center	Windows selbst macht unscharf, was hinter dem Dock und dem Kontrollzentrum liegt
+Right-click the dock and pick a color	Klicke mit der rechten Maustaste auf das Dock und wähle eine Farbe

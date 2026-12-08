@@ -893,3 +893,6 @@ White	Белый
 Indigo	Индиго
 Teal	Бирюзовый
 The color of the dock's glass. Automatic follows light and dark mode	Цвет стекла дока. «Автоматически» — по светлому или тёмному режиму
+Real glass	Настоящее стекло
+Windows itself blurs what's behind the dock and Control Center	Сам Windows размывает то, что за доком и Пунктом управления
+Right-click the dock and pick a color	Щёлкните правой кнопкой по доку и выберите цвет

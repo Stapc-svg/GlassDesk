@@ -893,3 +893,6 @@ White	לבן
 Indigo	אינדיגו
 Teal	טורקיז
 The color of the dock's glass. Automatic follows light and dark mode	צבע הזכוכית של ה-Dock. אוטומטי עוקב אחרי מצב בהיר או כהה
+Real glass	זכוכית אמיתית
+Windows itself blurs what's behind the dock and Control Center	Windows עצמה מטשטשת את מה שמאחורי ה-Dock ומרכז הבקרה
+Right-click the dock and pick a color	לחצו לחיצה ימנית על ה-Dock ובחרו צבע

@@ -1,94 +1,32 @@
 # Changelog
 
-## 3.2.10
+## 3.1
 
-- **Fixed: Control Center closed right after opening.** The new blur window under it (3.2.8) took the focus when it appeared, so Control Center thought you clicked somewhere else. The blur window now appears without ever taking the focus, and Control Center ignores it if it ever does.
+GlassDesk 3.1 brings the 3.1.0 – 3.2.10 test builds together in one release. More of the Mac, with ideas taken from WacOS (no code copied):
 
-## 3.2.9
+**New Mac features**
+- **Launchpad**: all your apps as big icons on frosted glass over the whole screen, page by page. Type to find one, Enter to open. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu).
+- **Mission Control**: every open window side by side as a live picture; minimized windows show their last picture. Click one to go to it, hover for a close button. Ctrl + Alt + ↑. Windows fly in from where they are and back when it closes.
+- **Control Center**: click the switches icon in the top bar for Wi-Fi and Bluetooth (real on/off), dark mode, keep awake, focus, screenshot, brightness, sound and music. It pops out of the top bar with a spring.
+- **Widget panel**: click the clock in the top bar and your widgets slide in on a glass panel at the right.
+- **Hot corners**: push the mouse into a corner for Mission Control, Launchpad, Spotlight, the desktop, the widget panel or Control Center. Off by default.
+- **Mac themes** for the dock and the top bar: Tahoe, Sequoia and Leopard (a 3D glass shelf).
+- **Five more languages**: German, French, Portuguese, Japanese and Hebrew.
 
-- **The dock is real glass too**: like Control Center, Windows itself blurs whatever is behind the dock (windows, videos, the wallpaper), in exactly the bar's shape, and GlassDesk draws a lighter see-through tint, light along the top and the rim on top. No picture of the screen is taken. It follows the bar as it grows and shrinks, and goes away while the dock hides. Your dock color still works. The "Dark" and "Light" solid looks and the Leopard shelf stay as they were.
+**A new dock**
+- **Real glass**: Windows itself blurs whatever is behind the dock and Control Center (the Start menu's blur), with a see-through tint, light along the top and a bright rim. GlassDesk never takes a picture of the screen.
+- **Dock color**: right-click the dock › Dock color, or Settings › Dock. Automatic, 12 ready colors or any color you pick.
+- **Icons that change color by themselves**: "Automatic" (dark icons when Windows is dark) and "Tinted from wallpaper".
+- **Glow in each icon's color**: the dots under open apps and the light under the icon you point at take the icon's own color.
+- **Minimized windows show their last picture** in the dock's window preview.
+- **Smoother**: icons follow the mouse closely, and popups open only when you stop on something.
+- **The Windows taskbar stays invisible** while the dock is on (Windows' own auto-hide, kept down by GlassDesk).
 
-## 3.2.8
+**Start with Windows**
+- A button in Settings › General puts GlassDesk in your Startup apps (a normal Startup-folder shortcut) or takes it out.
 
-- **Control Center is real glass**: Windows itself blurs whatever is behind the tiles (the same blur as the Start menu), in exactly the tiles' shape, and GlassDesk draws a light, see-through tint, light along the top and a bright rim on top. GlassDesk never takes a picture of the screen for it. The blur appears once the panel has popped open and goes away as it closes.
-
-## 3.2.7
-
-- **Mission Control animates in and out**: opening, the background fades in while every window flies from where it really is into the grid. Closing (Esc, a click outside, or picking a window), they all fly back to their places while the background fades away, and the window you picked comes to the front at the end.
-- **Control Center pops out of the top bar**: it grows out of the switches icon with a soft spring and fades in; closing, it shrinks back up and fades out.
-- **Launchpad and the widget panel close with an animation too**: Launchpad zooms back out, the widget panel slides back to the right.
-
-## 3.2.6
-
-- **Dock color**: right-click the dock › Dock color, or Settings › Dock. Automatic (light or dark with Windows), 12 ready colors (black, white, blue, indigo, purple, pink, red, orange, yellow, green, teal, graphite) or any color you pick. It stays glass: the wallpaper still shows through, and the dots and labels switch to light or dark to match.
-
-## 3.2.5
-
-- **Mission Control shows minimized windows' last picture too** (it still showed the icon and "Minimized"), sized like the window was.
-
-## 3.2.4
-
-- **Minimized windows show their last picture** in the dock's window preview, instead of the icon and the word "Minimized". GlassDesk keeps a small picture of the window you are using (every 3 seconds, and right before it minimizes a window itself). It copies only that app's window, never the screen; pictures stay in memory and are never saved. Windows it never saw open still show the app's icon.
-
-## 3.2.3
-
-- **Popups only open when you stop on something**: moving across the dock no longer opens fence, folder and widget popups (they flashed open and faded on the way). Rest the mouse on an item for about a quarter of a second to open it; window previews after about 0.4 s.
-- **Popups close sooner** after the mouse leaves them (0.22 s).
-- **The hover glow is only under app icons**, not under widgets, fences or wide tiles.
-
-## 3.2.2
-
-- **Smoother dock**: the dock looked up your wallpaper on the disk and in the registry many times per frame; now it checks at most every 2 seconds. The old liquid glass was still being rebuilt in the background every time the dock grew; now only the Leopard theme uses it. The new glass behind the dock is cut from the wallpaper once per size and then just copied.
-- **Icons follow the mouse closely**: magnification catches up in about 60 ms (it lagged behind the pointer).
-- **Popups open sooner**: widgets, fences and folders open after 0.15 s (was 0.3 s), window previews after 0.28 s (was 0.42 s), and they paint right away instead of showing an empty dark box first.
-- **The hidden taskbar stays down**: while the mouse is on the dock, GlassDesk checks the taskbar about 8 times a second instead of once a second, so it no longer peeks up under the dock.
-- Looking for newly opened windows while the mouse is on the dock happens every 1.5 s instead of 0.4 s.
-
-## 3.2.1
-
-- **The Windows taskbar is invisible again while the dock is on**: Windows' own "Automatically hide the taskbar" is switched on (so Windows still thinks the taskbar is there), and GlassDesk keeps it from sliding up over the dock. When the dock is turned off, the taskbar comes back exactly as it was. Change it in Settings › Dock › Windows taskbar; Ctrl + Alt + X always brings it back.
-
-## 3.2.0
-
-- **New dock glass, rebuilt from scratch** the way macOS draws its dock: your wallpaper frosted strongly and made a little more colorful, a light tint in light mode and smoky glass in dark mode, light along the top edge, a hairline rim and a soft shadow. It never copies the screen.
-- **Icons that change color by themselves**: "Automatic" turns icons dark when Windows is dark; "Tinted from wallpaper" colors every icon in your wallpaper's main color and follows a new wallpaper.
-- **Glow in each icon's color**: the dots under open apps and the light under the icon you point at take that icon's own color (Settings › Dock › Icon colors).
-
-## 3.1.3
-
-- **Glass you can see on any wallpaper**: the dock, top bar and Spotlight use a softly frosted copy of your wallpaper, and the dock gets a light frost, light on its top edge and a fine bright rim, so it looks like glass even over dark parts of the wallpaper.
-- **Start with Windows button** in Settings › General: one click puts GlassDesk in your Startup apps (a normal Startup-folder shortcut), one click takes it out.
-
-## 3.1.2
-
-Removed the things antivirus apps flag as suspicious (issue #46):
-
-- **No more screenshots**: the glass of the dock, top bar, Spotlight, Launchpad, Mission Control and popups now shows your wallpaper instead of what's on screen.
-- **Clipboard widget removed**: GlassDesk no longer reads the clipboard in the background (it also left Spotlight and the notch). Ctrl + V in search boxes still pastes.
-- **The Windows taskbar is never hidden** any more; if an older version hid it, it comes back.
-- **No registry Run key**: the installer puts a normal shortcut in the Startup folder. Turn it on or off in Windows Settings › Apps › Startup.
-- **Double-click the desktop to hide everything removed** (it had to watch the mouse buttons all the time).
-- **Music buttons** send Windows media commands instead of pretending to press keys.
-- **"End task" removed** from the top bar's Task Manager menu.
-- **Freeze guard removed** (it paused threads and closed itself).
-
-## 3.1.1
-
-- **Fix: GlassDesk could freeze** (the dock turned into a grey box and the top bar stopped) after opening the new panels from the top bar. Control Center now reads the sound, Wi-Fi, Bluetooth, brightness and dark mode in the background, and the widget panel only shows widgets that are on your desktop.
-- **Freeze guard**: if GlassDesk ever stops responding for 12 seconds, it writes down where it was stuck in error.log, brings the Windows taskbar back and starts again by itself.
-
-## 3.1.0
-
-More of the Mac, with ideas taken from WacOS (no code copied):
-
-- **Launchpad**: all your apps as big icons on frosted glass over the whole screen, page by page. Type to find one, Enter to open. Ctrl + Alt + L, or click Start in the dock (right-click Start for the Windows Start menu, or turn this off in Settings › Dock).
-- **Mission Control**: every open window side by side as a live picture. Click one to go to it, hover for a close button. Ctrl + Alt + ↑.
-- **Hot corners**: push the mouse into a corner of the screen for Mission Control, Launchpad, Spotlight, the desktop, the widget panel or Control Center. Off by default, never in games or full screen. Settings › Dock › Mac features.
-- **Control Center**: click the switches icon in the top bar for Wi-Fi and Bluetooth (real on/off), dark mode, keep awake, focus, screenshot, brightness and sound sliders and what's playing.
-- **Widget panel**: click the clock in the top bar and your widgets slide in on a tall glass panel at the right, live and clickable. "Edit Widgets" picks which ones. Right-click the clock for Windows notifications.
-- **Clipboard in the notch**: add "Clipboard" to the notch to see what you copied last; click it for your recent copies. Right-click the notch any time for the list.
-- **Mac themes** for the dock and the top bar: Tahoe (liquid glass, as before), Sequoia (flat frosted glass) and Leopard (a 3D glass shelf with reflections, blue lights under open apps and a glossy light top bar).
-- **Five more languages**: German, French, Portuguese, Japanese and Hebrew (Hebrew text; the layout stays left-to-right). New text is also translated into Spanish, Russian and Chinese.
+**Safer for antivirus apps (issue #46)**
+- No screenshots, no reading the clipboard in the background, no registry Run key, no watching the mouse buttons, no pretending to press keys (music buttons send Windows media commands), and "End task" is gone from the top bar.
 
 ## 3.0.0
 

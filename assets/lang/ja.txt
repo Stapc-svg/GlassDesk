@@ -893,3 +893,6 @@ White	ホワイト
 Indigo	インディゴ
 Teal	ティール
 The color of the dock's glass. Automatic follows light and dark mode	Dock のガラスの色。自動はライト／ダークモードに合わせます
+Real glass	本物のガラス
+Windows itself blurs what's behind the dock and Control Center	Dock とコントロールセンターの後ろを Windows 自身がぼかします
+Right-click the dock and pick a color	Dock を右クリックして色を選びます

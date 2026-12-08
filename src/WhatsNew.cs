@@ -21,6 +21,8 @@ namespace GlassDesk
                     new WelcomeForm.Tip("sliders", Lang.L("Control Center"), Lang.L("Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar")),
                     new WelcomeForm.Tip("sizes", Lang.L("Widget panel"), Lang.L("Your widgets on a glass panel at the right. Click the clock in the top bar")),
                     new WelcomeForm.Tip("dock", Lang.L("Mac theme") + ": Tahoe · Sequoia · Leopard", Lang.L("The look of the dock and the top bar")),
+                    new WelcomeForm.Tip("dock", Lang.L("Real glass"), Lang.L("Windows itself blurs what's behind the dock and Control Center")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Dock color"), Lang.L("Right-click the dock and pick a color")),
                     new WelcomeForm.Tip("search", Lang.L("Language"), "Deutsch · Français · Português · 日本語 · עברית"),
                 }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 0, 0), new[]
