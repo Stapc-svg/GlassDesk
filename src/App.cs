@@ -48,24 +48,24 @@ namespace GlassDesk
         LaunchpadForm launchpad; MissionControlForm mission; ControlCenterForm control; WidgetPanelForm widgetPanel; HotCorners corners;
         public void ShowLaunchpad()
         {
-            if (launchpad != null && !launchpad.IsDisposed) { launchpad.Close(); return; }
+            if (launchpad != null && !launchpad.IsDisposed) { launchpad.CloseAnimated(); return; }
             if (Peeking) EndPeek();
             Safe("launchpad", delegate { launchpad = new LaunchpadForm(this); launchpad.FormClosed += delegate { launchpad = null; }; launchpad.Open(); });
         }
         public void ShowMissionControl()
         {
-            if (mission != null && !mission.IsDisposed) { mission.Close(); return; }
+            if (mission != null && !mission.IsDisposed) { mission.CloseAnimated(IntPtr.Zero); return; }
             if (Peeking) EndPeek();
             Safe("mission control", delegate { mission = new MissionControlForm(this); mission.FormClosed += delegate { mission = null; }; mission.Open(); });
         }
         public void ShowControlCenter()
         {
-            if (control != null && !control.IsDisposed) { control.Close(); return; }
+            if (control != null && !control.IsDisposed) { control.CloseAnimated(); return; }
             Safe("control center", delegate { control = new ControlCenterForm(this); control.FormClosed += delegate { control = null; }; control.Open(); });
         }
         public void ShowWidgetPanel()
         {
-            if (widgetPanel != null && !widgetPanel.IsDisposed) { widgetPanel.Close(); return; }
+            if (widgetPanel != null && !widgetPanel.IsDisposed) { widgetPanel.CloseAnimated(); return; }
             Safe("widget panel", delegate { widgetPanel = new WidgetPanelForm(this); widgetPanel.FormClosed += delegate { widgetPanel = null; }; widgetPanel.Open(); });
         }
         public void ShowTrayMenuAt(Point p) { if (tray != null && tray.ContextMenuStrip != null) tray.ContextMenuStrip.Show(p); }

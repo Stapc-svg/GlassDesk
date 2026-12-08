@@ -195,7 +195,8 @@ namespace GlassDesk
             try { PSIZE s; if (DwmQueryThumbnailSourceSize(t, out s) == 0) return new System.Drawing.Size(s.x, s.y); } catch { }
             return System.Drawing.Size.Empty;
         }
-        public static void ThumbPlace(IntPtr t, System.Drawing.Rectangle r, bool visible)
+        public static void ThumbPlace(IntPtr t, System.Drawing.Rectangle r, bool visible) { ThumbPlace(t, r, visible, 255); }
+        public static void ThumbPlace(IntPtr t, System.Drawing.Rectangle r, bool visible, byte alpha)
         {
             try
             {
@@ -203,7 +204,7 @@ namespace GlassDesk
                 {
                     dwFlags = 0x1 | 0x4 | 0x8 | 0x10,   // destination, opacity, visible, client area only
                     rcDestination = new RECT { Left = r.Left, Top = r.Top, Right = r.Right, Bottom = r.Bottom },
-                    opacity = 255, fVisible = visible, fSourceClientAreaOnly = false
+                    opacity = alpha, fVisible = visible, fSourceClientAreaOnly = false
                 };
                 DwmUpdateThumbnailProperties(t, ref p);
             }

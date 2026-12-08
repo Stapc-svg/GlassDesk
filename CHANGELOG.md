@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.7
+
+- **Mission Control animates in and out**: opening, the background fades in while every window flies from where it really is into the grid. Closing (Esc, a click outside, or picking a window), they all fly back to their places while the background fades away, and the window you picked comes to the front at the end.
+- **Control Center pops out of the top bar**: it grows out of the switches icon with a soft spring and fades in; closing, it shrinks back up and fades out.
+- **Launchpad and the widget panel close with an animation too**: Launchpad zooms back out, the widget panel slides back to the right.
+
 ## 3.2.6
 
 - **Dock color**: right-click the dock › Dock color, or Settings › Dock. Automatic (light or dark with Windows), 12 ready colors (black, white, blue, indigo, purple, pink, red, orange, yellow, green, teal, graphite) or any color you pick. It stays glass: the wallpaper still shows through, and the dots and labels switch to light or dark to match.

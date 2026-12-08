@@ -168,8 +168,13 @@ namespace GlassDesk
             this.app = app; k = app.DpiScale;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; KeyPreview = true;
             anim = new Timer { Interval = 15 };
-            anim.Tick += delegate { if (Environment.TickCount - openedAt > AnimMs + 30 && !Animating) anim.Stop(); Draw(); };
-            Deactivate += delegate { if (!app.Preview && !keepOpen && Environment.TickCount - openedAt > 150) Close(); };
+            anim.Tick += delegate
+            {
+                if (closingAt != 0 && Environment.TickCount - closingAt >= CloseMs) { anim.Stop(); Close(); return; }
+                if (closingAt == 0 && Environment.TickCount - openedAt > AnimMs + 30 && !Animating) anim.Stop();
+                Draw();
+            };
+            Deactivate += delegate { if (!app.Preview && !keepOpen && Environment.TickCount - openedAt > 150) CloseAnimated(); };
             FormClosed += delegate { anim.Dispose(); canvas.Dispose(); foreach (var s in made) s.Dispose(); if (back != null) back.Dispose(); Closed2(); };
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x80 /*LAYERED, TOOLWINDOW*/; return cp; } }
@@ -191,14 +196,67 @@ namespace GlassDesk
         }
 
         protected float Ease { get { if (app.Preview) return 1f; float t = Math.Min(1f, (Environment.TickCount - openedAt) / (float)AnimMs); return 1 - (float)Math.Pow(1 - t, 3); } }
+        /// <summary>How "open" it is right now: 0 → 1 while opening (with a tiny overshoot where Bouncy), 1 → 0 while closing.</summary>
+        /// <summary>For screenshots of the animation: how far it is (0..1), or -1.</summary>
+        public static float PreviewAt = -1f;
+        protected float Vis
+        {
+            get
+            {
+                if (app.Preview) return PreviewAt >= 0 ? 1 - (float)Math.Pow(1 - PreviewAt, 3) : 1f;
+                if (closingAt != 0) { float t = Math.Min(1f, (Environment.TickCount - closingAt) / (float)CloseMs); return 1f - t * t; }
+                return Ease;
+            }
+        }
+        /// <summary>The same, with a soft spring on the way in (goes a hair past 1 and settles), for the size.</summary>
+        protected float Spring
+        {
+            get
+            {
+                if (app.Preview && PreviewAt < 0) return 1f;
+                if (closingAt != 0) return Vis;
+                if (app.Preview) { float u = PreviewAt; const float d1 = 1.4f, d3 = d1 + 1; return 1 + d3 * (float)Math.Pow(u - 1, 3) + d1 * (float)Math.Pow(u - 1, 2); }
+                float t = Math.Min(1f, (Environment.TickCount - openedAt) / (float)AnimMs);
+                const float c1 = 1.4f, c3 = c1 + 1;
+                return 1 + c3 * (float)Math.Pow(t - 1, 3) + c1 * (float)Math.Pow(t - 1, 2);   // ease-out-back
+            }
+        }
+        public float LastAlpha = 1f; public Point LastShift;
+        protected int CloseMs = 170;
+        int closingAt;
+        protected bool Closing { get { return closingAt != 0; } }
+        /// <summary>Plays the closing animation, then closes.</summary>
+        public void CloseAnimated()
+        {
+            if (closingAt != 0 || IsDisposed) return;
+            if (app.Preview || !Visible) { Close(); return; }
+            closingAt = Environment.TickCount;
+            if (closingAt == 0) closingAt = 1;
+            anim.Start();
+        }
         protected virtual Point Shift { get { return Point.Empty; } }
+        /// <summary>Grows from this size (1 = no growing) around the Anchor point.</summary>
+        protected virtual float ScaleFrom { get { return 1f; } }
+        protected virtual PointF Anchor { get { return new PointF(Width / 2f, Height / 2f); } }
 
         public void Draw()
         {
             if (!IsHandleCreated || IsDisposed) return;
             var bmp = canvas.Ensure(Width, Height);
-            using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
-            if (!app.Preview) { var s = Shift; canvas.Push(Handle, Left + s.X, Top + s.Y, (byte)(255 * Ease)); }
+            using (var g = Graphics.FromImage(bmp))
+            {
+                Gfx.Setup(g); g.Clear(Color.Transparent);
+                float from = ScaleFrom;
+                if (from < 0.999f && (!app.Preview || PreviewAt >= 0))
+                {
+                    float sc = from + (1f - from) * Spring;
+                    var a = Anchor;
+                    g.TranslateTransform(a.X, a.Y); g.ScaleTransform(sc, sc); g.TranslateTransform(-a.X, -a.Y);
+                }
+                Paint(g);
+            }
+            if (app.Preview && PreviewAt >= 0) { LastAlpha = Math.Max(0f, Math.Min(1f, Vis)); LastShift = Shift; }
+            if (!app.Preview) { var s = Shift; canvas.Push(Handle, Left + s.X, Top + s.Y, (byte)(255 * Math.Max(0f, Math.Min(1f, Vis)))); }
         }
         public Bitmap Render() { Draw(); return (Bitmap)canvas.Bmp.Clone(); }
 
@@ -330,7 +388,7 @@ namespace GlassDesk
         {
             if (Animating) pageX += (page - pageX) * 0.28f; else pageX = page;
             g.DrawImageUnscaled(bg, 0, 0);
-            float e = Ease;
+            float e = Vis;
             // the search field
             var pr = PillRect;
             Glass(g, pill, pr, pr.Height / 2, 70);
@@ -413,7 +471,7 @@ namespace GlassDesk
             base.OnKeyDown(e);
             switch (e.KeyCode)
             {
-                case Keys.Escape: if (query.Length > 0) { query = ""; Filter(); } else Close(); e.Handled = true; break;
+                case Keys.Escape: if (query.Length > 0) { query = ""; Filter(); } else CloseAnimated(); e.Handled = true; break;
                 case Keys.Enter: Launch(sel >= 0 ? sel : (list.Count > 0 && query.Length > 0 ? 0 : -1)); e.Handled = true; break;
                 case Keys.Back: if (query.Length > 0) { query = e.Control ? "" : query.Substring(0, query.Length - 1); Filter(); } e.Handled = true; break;
                 case Keys.PageDown: GoPage(page + 1); e.Handled = true; break;
@@ -445,11 +503,11 @@ namespace GlassDesk
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            if (e.Button != MouseButtons.Left) { Close(); return; }
+            if (e.Button != MouseButtons.Left) { CloseAnimated(); return; }
             foreach (var d in dots) if (d.Key.Contains(e.Location)) { GoPage(d.Value); return; }
             if (RectangleF.Inflate(PillRect, 8 * k, 8 * k).Contains(e.Location)) return;
             int c = HitCell(e.Location);
-            if (c >= 0) Launch(c); else Close();
+            if (c >= 0) Launch(c); else CloseAnimated();
         }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
@@ -482,12 +540,40 @@ namespace GlassDesk
             Text = "Mission Control"; DoubleBuffered = true; BackColor = Color.Black;
             Bounds = MacUI.ScreenNow(app);
             anim = new Timer { Interval = 15 };
-            anim.Tick += delegate { float t = T; PlaceThumbs(); if (t >= 1f) anim.Stop(); };
-            Deactivate += delegate { if (!app.Preview && Environment.TickCount - openedAt > 200) Close(); };
+            anim.Tick += delegate
+            {
+                if (closingAt != 0)
+                {
+                    float c = CloseT;
+                    if (!IsDisposed) Opacity = Math.Max(0.0, 1.0 - c);
+                    PlaceThumbs();
+                    if (c >= 1f) { anim.Stop(); var go = goTo; Close(); if (go != IntPtr.Zero) DockNative.Activate(go); }
+                    return;
+                }
+                float t = T;
+                Opacity = Math.Min(1.0, 0.05 + t * 0.95);
+                PlaceThumbs();
+                if (t >= 1f) anim.Stop();
+            };
+            Deactivate += delegate { if (!app.Preview && Environment.TickCount - openedAt > 200) CloseAnimated(IntPtr.Zero); };
             FormClosing += delegate { closing = true; foreach (var w in wins) DockNative.ThumbStop(w.Thumb); };
             FormClosed += delegate { anim.Dispose(); if (bg != null) bg.Dispose(); };
         }
-        float T { get { return app.Preview ? 1f : Math.Min(1f, (Environment.TickCount - openedAt) / 230f); } }
+        float T { get { return app.Preview ? 1f : Math.Min(1f, (Environment.TickCount - openedAt) / 260f); } }
+        int closingAt; IntPtr goTo;
+        const float CloseMs = 220f;
+        float CloseT { get { return closingAt == 0 ? 0f : Math.Min(1f, (Environment.TickCount - closingAt) / CloseMs); } }
+        /// <summary>Every window flies back to where it really is while the background fades away; then the one
+        /// you picked (if any) comes to the front.</summary>
+        public void CloseAnimated(IntPtr pick)
+        {
+            if (closingAt != 0 || IsDisposed) return;
+            if (app.Preview || !Visible) { Close(); if (pick != IntPtr.Zero) DockNative.Activate(pick); return; }
+            goTo = pick; hot = -1;
+            closingAt = Environment.TickCount; if (closingAt == 0) closingAt = 1;
+            Invalidate();
+            anim.Start();
+        }
 
         public void Open()
         {
@@ -503,6 +589,7 @@ namespace GlassDesk
             Layout2();
             if (!app.Preview)
             {
+                Opacity = 0.05;
                 Show(); Activate(); DockNative.Activate(Handle);
                 foreach (var w in wins) if (!w.Min) { w.Thumb = DockNative.ThumbStart(Handle, w.H); if (w.Thumb != IntPtr.Zero) { var s = DockNative.ThumbSource(w.Thumb); if (s.Width > 0) w.Src = s; } }
                 Layout2();
@@ -572,14 +659,19 @@ namespace GlassDesk
         RectangleF Now(Win w)
         {
             float t = T, e = 1 - (float)Math.Pow(1 - t, 3);
+            if (closingAt != 0)
+            {
+                float c = CloseT; e = 1f - c * c * (3 - 2 * c);   // smooth back to where it lives
+            }
             if (e >= 1f || w.From.Width < 10) return w.Pic;
             return new RectangleF(w.From.X + (w.Pic.X - w.From.X) * e, w.From.Y + (w.Pic.Y - w.From.Y) * e, w.From.Width + (w.Pic.Width - w.From.Width) * e, w.From.Height + (w.Pic.Height - w.From.Height) * e);
         }
         void PlaceThumbs()
         {
             if (closing) return;
-            foreach (var w in wins) if (w.Thumb != IntPtr.Zero) DockNative.ThumbPlace(w.Thumb, Rectangle.Round(Now(w)), true);
-            if (T >= 1f) Invalidate();
+            byte a = (byte)(closingAt != 0 ? 255 * Math.Max(0.15f, 1f - CloseT * 0.85f) : 255 * Math.Min(1f, 0.3f + T));
+            foreach (var w in wins) if (w.Thumb != IntPtr.Zero) DockNative.ThumbPlace(w.Thumb, Rectangle.Round(Now(w)), true, w.H == goTo && closingAt != 0 ? (byte)255 : a);
+            if (T >= 1f && closingAt == 0) Invalidate();
         }
 
         protected override void OnPaintBackground(PaintEventArgs e) { }
@@ -594,7 +686,8 @@ namespace GlassDesk
                 using (var b = new SolidBrush(Color.FromArgb(210, 255, 255, 255))) g.DrawString(Lang.L("No open windows"), Gfx.F("Segoe UI", 20 * k, FontStyle.Regular), b, new RectangleF(0, 0, Width, Height), Gfx.Center);
                 return;
             }
-            bool settled = T >= 1f;
+            bool settled = T >= 1f && closingAt == 0;
+            if (closingAt != 0) return;
             for (int i = 0; i < wins.Count; i++)
             {
                 var w = wins[i]; var r = w.Pic;
@@ -659,8 +752,9 @@ namespace GlassDesk
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (closingAt != 0) return;
             int i = Hit(e.Location);
-            if (i < 0 || e.Button != MouseButtons.Left) { Close(); return; }
+            if (i < 0 || e.Button != MouseButtons.Left) { CloseAnimated(IntPtr.Zero); return; }
             var w = wins[i];
             if (w.CloseBtn.Contains(e.Location))
             {
@@ -668,14 +762,14 @@ namespace GlassDesk
                 Layout2(); PlaceThumbs(); Invalidate();
                 return;
             }
-            Close();
-            if (w.H != IntPtr.Zero) DockNative.Activate(w.H);
+            CloseAnimated(w.H);
         }
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
-            if (e.KeyCode == Keys.Escape) { Close(); e.Handled = true; }
-            else if (e.KeyCode == Keys.Enter && hot >= 0 && hot < wins.Count) { var w = wins[hot]; Close(); DockNative.Activate(w.H); }
+            if (closingAt != 0) return;
+            if (e.KeyCode == Keys.Escape) { CloseAnimated(IntPtr.Zero); e.Handled = true; }
+            else if (e.KeyCode == Keys.Enter && hot >= 0 && hot < wins.Count) { CloseAnimated(wins[hot].H); }
             else if (e.KeyCode == Keys.Right || e.KeyCode == Keys.Tab) { hot = wins.Count == 0 ? -1 : (hot + 1) % wins.Count; Invalidate(); }
             else if (e.KeyCode == Keys.Left) { hot = wins.Count == 0 ? -1 : (hot - 1 + wins.Count) % wins.Count; Invalidate(); }
         }
@@ -790,7 +884,9 @@ namespace GlassDesk
             live = new Timer { Interval = 1500 }; live.Tick += delegate { ReadQuick(); };
         }
         protected override void Closed2() { live.Dispose(); }
-        protected override Point Shift { get { return new Point(0, (int)(-(1 - Ease) * 10 * k)); } }
+        protected override Point Shift { get { return new Point(0, (int)(-(1 - Vis) * 14 * k)); } }
+        protected override float ScaleFrom { get { return 0.86f; } }
+        protected override PointF Anchor { get { return new PointF(Width - 40 * k, 0); } }   // grows out of the switches icon
 
         protected override void Prepare()
         {
@@ -967,7 +1063,7 @@ namespace GlassDesk
             if (e.Button != MouseButtons.Left) return;
             foreach (var s in spots) if (s.Key.Contains(e.Location)) { s.Value(); return; }
         }
-        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) Close(); }
+        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) CloseAnimated(); }
     }
 
     // =====================================================================================================
@@ -994,7 +1090,7 @@ namespace GlassDesk
             live = new Timer { Interval = 2000 }; live.Tick += delegate { Draw(); };
         }
         protected override void Closed2() { live.Dispose(); }
-        protected override Point Shift { get { return new Point((int)((1 - Ease) * 60 * k), 0); } }
+        protected override Point Shift { get { return new Point((int)((1 - Vis) * 70 * k), 0); } }
 
         protected override void Prepare()
         {
@@ -1122,6 +1218,6 @@ namespace GlassDesk
             scroll = Math.Max(0, Math.Min(Math.Max(0, contentH - view), scroll - e.Delta / 120f * 60 * k));
             Draw();
         }
-        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) Close(); }
+        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) CloseAnimated(); }
     }
 }

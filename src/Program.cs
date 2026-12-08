@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.6.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.7.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.7.0")]
 
 namespace GlassDesk
 {
@@ -276,6 +276,17 @@ namespace GlassDesk
                 app.Dock = dock; var mc = new MissionControlForm(app); mc.CreateControl(); mc.Open(); mc.SampleHot(0);
                 using (var b = mc.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
                 sb.AppendLine("full 0 0 1920 1080");
+            }
+            if (extra.Contains("ccanim"))
+            {
+                app.Dock = dock; var ca = new ControlCenterForm(app); ca.CreateControl(); ca.Open();
+                for (int f = 0; f <= 12; f++)
+                {
+                    MacLayer.PreviewAt = f / 12f;
+                    using (var b = ca.Render()) b.Save(Path.Combine(dir, "cc" + f.ToString("00") + ".png"), ImageFormat.Png);
+                    sb.AppendLine("ccframe " + f + " " + (ca.Left + ca.LastShift.X) + " " + (ca.Top + ca.LastShift.Y) + " " + ca.LastAlpha.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+                MacLayer.PreviewAt = -1f;
             }
             if (extra.Contains("cc"))
             {
