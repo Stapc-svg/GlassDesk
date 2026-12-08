@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.10
+
+- **Fixed: Control Center closed right after opening.** The new blur window under it (3.2.8) took the focus when it appeared, so Control Center thought you clicked somewhere else. The blur window now appears without ever taking the focus, and Control Center ignores it if it ever does.
+
 ## 3.2.9
 
 - **The dock is real glass too**: like Control Center, Windows itself blurs whatever is behind the dock (windows, videos, the wallpaper), in exactly the bar's shape, and GlassDesk draws a lighter see-through tint, light along the top and the rim on top. No picture of the screen is taken. It follows the bar as it grows and shrinks, and goes away while the dock hides. Your dock color still works. The "Dark" and "Light" solid looks and the Leopard shelf stay as they were.

@@ -738,13 +738,13 @@ namespace GlassDesk
                 var at = new Rectangle(Left + (int)r.X, Top + (int)r.Y, (int)r.Width, (int)r.Height);
                 int rad = (int)BarRadius(r.Height, r.Width);
                 if (blur == null) blur = new BlurUnder();
-                if (at == blurAt && rad == blurRad && blur.Visible) return;
+                if (at == blurAt && rad == blurRad && blur.On) return;
                 blurAt = at; blurRad = rad;
                 blur.Put(at, new[] { new RectangleF(0, 0, at.Width, at.Height) }, new[] { (float)rad }, Handle);
             }
             catch (Exception ex) { Program.Log(ex); }
         }
-        void HideDockBlur() { if (blur != null && blur.Visible) { blur.Hide(); blurAt = Rectangle.Empty; } }
+        void HideDockBlur() { if (blur != null && blur.On) { blur.Off(); blurAt = Rectangle.Empty; } }
         protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) HideDockBlur(); }
         protected override void OnFormClosed(FormClosedEventArgs e) { if (blur != null) { blur.Dispose(); blur = null; } base.OnFormClosed(e); }
 

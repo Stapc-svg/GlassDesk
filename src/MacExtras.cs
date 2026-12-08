@@ -154,6 +154,15 @@ namespace GlassDesk
     internal class BlurUnder : Form
     {
         [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern int CombineRgn(IntPtr dst, IntPtr a, IntPtr b, int mode);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        static readonly HashSet<IntPtr> all = new HashSet<IntPtr>();
+        /// <summary>True when one of our blur windows is the active window (then a panel must not think you clicked away).</summary>
+        public static bool IsForeground() { try { return all.Contains(GetForegroundWindow()); } catch { return false; } }
+        bool on;
+        /// <summary>Shown without ever taking the focus (Form.Show would make it the active window).</summary>
+        public bool On { get { return on; } }
+        public void Off() { if (!on || !IsHandleCreated) return; on = false; Native.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0080 /*HIDE*/ | 0x0010 | 0x0001 | 0x0002 | 0x0004); }
+        protected override void OnHandleDestroyed(EventArgs e) { all.Remove(Handle); base.OnHandleDestroyed(e); }
         public BlurUnder()
         {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
@@ -164,7 +173,7 @@ namespace GlassDesk
             get { var cp = base.CreateParams; cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x8 /*TOPMOST*/ | 0x20 /*TRANSPARENT*/; return cp; }
         }
         protected override bool ShowWithoutActivation { get { return true; } }
-        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.SetGlass(Handle, 3, 0); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); all.Add(Handle); Native.SetGlass(Handle, 3, 0); }
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; }      // never take the focus
@@ -185,8 +194,9 @@ namespace GlassDesk
                 Native.DeleteObject(one);
             }
             Native.SetWindowRgn(Handle, all, true);   // Windows owns the region now
-            Native.SetWindowPos(Handle, above, bounds.X, bounds.Y, bounds.Width, bounds.Height, 0x0010 /*NOACTIVATE*/);
-            if (!Visible) { Show(); Native.SetWindowPos(Handle, above, bounds.X, bounds.Y, bounds.Width, bounds.Height, 0x0010); }
+            // SHOWWINDOW + NOACTIVATE: appears without taking the focus from the panel above it
+            Native.SetWindowPos(Handle, above, bounds.X, bounds.Y, bounds.Width, bounds.Height, 0x0010 /*NOACTIVATE*/ | (on ? 0 : 0x0040u /*SHOWWINDOW*/));
+            on = true;
         }
     }
 
@@ -216,7 +226,13 @@ namespace GlassDesk
                 if (closingAt == 0 && Environment.TickCount - openedAt > AnimMs + 30 && !Animating) anim.Stop();
                 Draw();
             };
-            Deactivate += delegate { if (!app.Preview && !keepOpen && Environment.TickCount - openedAt > 150) CloseAnimated(); };
+            Deactivate += delegate
+            {
+                if (app.Preview || keepOpen || Environment.TickCount - openedAt <= 150) return;
+                // our own blur window under the panel is not "you clicked somewhere else": take the focus back
+                if (BlurUnder.IsForeground()) { try { Activate(); } catch { } return; }
+                CloseAnimated();
+            };
             FormClosed += delegate { anim.Dispose(); canvas.Dispose(); foreach (var s in made) s.Dispose(); if (back != null) back.Dispose(); Closed2(); };
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x80 /*LAYERED, TOOLWINDOW*/; return cp; } }
@@ -928,7 +944,7 @@ namespace GlassDesk
             Bounds = new Rectangle(scr.Right - (int)(w + pad) - (int)(10 * k), top, (int)w, (int)y + 2);
             live = new Timer { Interval = 1500 }; live.Tick += delegate { ReadQuick(); };
             var settle = new Timer { Interval = 40 };
-            settle.Tick += delegate { if (IsDisposed) { settle.Dispose(); return; } SyncBlur(); if (Closing || (blur != null && blur.Visible)) { if (Closing && blur != null && blur.Visible) blur.Hide(); } };
+            settle.Tick += delegate { if (IsDisposed) { settle.Dispose(); return; } SyncBlur(); if (Closing || (blur != null && blur.On)) { if (Closing && blur != null && blur.On) blur.Off(); } };
             Shown += delegate { settle.Start(); };
             FormClosed += delegate { settle.Dispose(); };
         }
@@ -940,9 +956,9 @@ namespace GlassDesk
         {
             if (!UseBlur || IsDisposed) return;
             bool want = !Closing && Environment.TickCount - openedAt >= AnimMs;
-            if (!want) { if (blur != null && blur.Visible) blur.Hide(); return; }
+            if (!want) { if (blur != null && blur.On) blur.Off(); return; }
             if (blur == null) blur = new BlurUnder();
-            if (blur.Visible) return;
+            if (blur.On) return;
             var rects = new List<RectangleF>(); var radii = new List<float>();
             foreach (var p in parts) { rects.Add(p.R); radii.Add(p.Rad); }
             try { blur.Put(Bounds, rects, radii, Handle); } catch (Exception ex) { Program.Log(ex); }
