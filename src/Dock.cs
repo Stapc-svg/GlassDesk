@@ -481,7 +481,6 @@ namespace GlassDesk
         void Draw()
         {
             if (!IsHandleCreated || Width <= 0 || Height <= 0) return;
-            Watchdog.Step = "dock";
             if (!Visible && !app.Preview) return;
             try
             {
@@ -648,7 +647,7 @@ namespace GlassDesk
                     back = new Bitmap(src.Width, src.Height);
                     using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(screen, -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel);
                 }
-                else { back = LiquidSurface.Capture(src); canvas.Clean(back, src, screen); }
+                else back = LiquidSurface.Capture(src);
                 liquid.Bend = Sequoia ? 0f : 1f;
                 bool changed; using (back) changed = liquid.Update(back, m, bar.Width, bar.Height, BarRadius(bar.Height, bar.Width), S.DockLook == "clear" ? 1f : S.DockLook == "glass" ? 0.15f : 0.55f);
                 liquidFor = bar;

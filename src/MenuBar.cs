@@ -109,7 +109,6 @@ namespace GlassDesk
         void Draw()
         {
             if (!IsHandleCreated || Width <= 0 || (!Visible && !app.Preview)) return;
-            Watchdog.Step = "top bar";
             if (!app.Preview && Height != H) { Place(); return; }
             if (S.DockRealBlur && !lite && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500) && (app.Preview || Environment.TickCount - canvas.PushedAt > 70 || liquid.Image == null)) UpdateLiquid();
             var bmp = canvas.Ensure(Width, Height);
@@ -130,7 +129,7 @@ namespace GlassDesk
                 var src = new Rectangle(Left - m, Top - m, Width + 2 * m, Height + 2 * m);
                 Bitmap back;
                 if (app.Preview) { back = new Bitmap(src.Width, src.Height); using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(new Rectangle(0, 0, 1920, 1080), -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel); }
-                else { back = LiquidSurface.Capture(src); canvas.Clean(back, src, Screen.FromHandle(Handle).Bounds); }
+                else back = LiquidSurface.Capture(src);
                 using (back) liquid.Update(back, m, Width, Height, 0, 0.4f);
             }
             catch (Exception ex) { Program.Log(ex); }
@@ -336,7 +335,6 @@ namespace GlassDesk
                     foreach (var h in DockNative.AppWindows()) if (string.Equals(System.IO.Path.GetFileNameWithoutExtension(DockNative.ExeOf(h)), pn, StringComparison.OrdinalIgnoreCase)) { DockNative.Activate(h); return; }
                     if (!string.IsNullOrEmpty(pp)) Open(pp);
                 });
-                item.DropDownItems.Add(Lang.L("End task"), null, delegate { EndTask(pn, nn); });
                 m.Items.Add(item);
             }
             m.Items.Add(new ToolStripSeparator());
@@ -345,11 +343,6 @@ namespace GlassDesk
             m.Show(new Point(Cursor.Position.X, Bottom + (int)(4 * k)));
         }
         static string Gb(long bytes) { double g = bytes / 1073741824.0; return g >= 1 ? g.ToString("0.0", CultureInfo.CurrentCulture) + " GB" : (bytes >> 20) + " MB"; }
-        void EndTask(string process, string name)
-        {
-            if (MessageBox.Show(string.Format(Lang.L("End {0}? Anything not saved in it will be lost."), name), "GlassDesk", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-            foreach (var p in Process.GetProcessesByName(process)) try { p.Kill(); } catch { } finally { p.Dispose(); }
-        }
 
         // ---- right-click on the bar: change it right here ----
         public static readonly string[][] Looks = { new[] { "auto", "Like the dock" }, new[] { "dark", "Dark glass" }, new[] { "light", "Light glass" }, new[] { "clear", "Clear glass" }, new[] { "black", "Black" } };
@@ -428,42 +421,12 @@ namespace GlassDesk
                     case "music":
                         { var m = DockTiles.Music; m.Need(app); using (var b = new SolidBrush(Color.White)) g.DrawString(m.Has ? "♪ " + m.Title : "♪", Gfx.F("Segoe UI", 11.5f * k, FontStyle.Regular), b, new RectangleF(x, 0, 100 * k, Height), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }); }
                         break;
-                    case "clip":
-                        {
-                            var h = app.ClipW != null ? app.ClipW.History : null;
-                            string last = h != null && h.Count > 0 ? h[0].Replace("\r", " ").Replace("\n", " ").Trim() : Lang.L("Clipboard");
-                            using (var b = new SolidBrush(Color.White)) g.DrawString("⎘ " + last, Gfx.F("Segoe UI", 11.5f * k, FontStyle.Regular), b, new RectangleF(x, 0, 100 * k, Height), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
-                        }
-                        break;
                     default: continue;
                 }
                 x += 104 * k;
             }
             if (!app.Preview) DockTiles.SampleNet();
-            bool clipIn = ("," + S.MenuBarIslandShows + ",").Contains(",clip,");
-            rights[spots.Count] = delegate { ClipMenu(); };
-            Spot(isl, clipIn ? (Action)delegate { ClipMenu(); } : delegate { Open("taskmgr.exe"); });
-        }
-
-        /// <summary>The notch's clipboard: what you copied lately; click one to copy it again.</summary>
-        void ClipMenu()
-        {
-            var m = app.NewMenu();
-            var h = app.ClipW != null ? app.ClipW.History : new List<string>();
-            m.Items.Add(new ToolStripMenuItem(Lang.L("Clipboard history")) { Enabled = false });
-            m.Items.Add(new ToolStripSeparator());
-            if (h.Count == 0) m.Items.Add(new ToolStripMenuItem(Lang.L("Turn on the Clipboard widget to keep what you copy")) { Enabled = false });
-            int n = 0;
-            foreach (var c in h)
-            {
-                if (n++ >= 12) break;
-                string c2 = c, t = c.Replace("\r", " ").Replace("\n", " ").Trim();
-                if (t.Length > 60) t = t.Substring(0, 57) + "…";
-                m.Items.Add(t, null, delegate { try { Clipboard.SetText(c2); } catch { } });
-            }
-            m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(Lang.L("Task Manager"), null, delegate { Open("taskmgr.exe"); });
-            m.Show(new Point(Left + Width / 2 - (int)(80 * k), Bottom + (int)(4 * k)));
+            Spot(isl, delegate { Open("taskmgr.exe"); });
         }
 
         float Icon(Graphics g, float right, Color ink, Action<Graphics, RectangleF> draw, Action click, int w = 18, string tipText = null, Action right2 = null)

@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.1.2
+
+Removed the things antivirus apps flag as suspicious (issue #46):
+
+- **No more screenshots**: the glass of the dock, top bar, Spotlight, Launchpad, Mission Control and popups now shows your wallpaper instead of what's on screen.
+- **Clipboard widget removed**: GlassDesk no longer reads the clipboard in the background (it also left Spotlight and the notch). Ctrl + V in search boxes still pastes.
+- **The Windows taskbar is never hidden** any more; if an older version hid it, it comes back.
+- **No registry Run key**: the installer puts a normal shortcut in the Startup folder. Turn it on or off in Windows Settings › Apps › Startup.
+- **Double-click the desktop to hide everything removed** (it had to watch the mouse buttons all the time).
+- **Music buttons** send Windows media commands instead of pretending to press keys.
+- **"End task" removed** from the top bar's Task Manager menu.
+- **Freeze guard removed** (it paused threads and closed itself).
+
 ## 3.1.1
 
 - **Fix: GlassDesk could freeze** (the dock turned into a grey box and the top bar stopped) after opening the new panels from the top bar. Control Center now reads the sound, Wi-Fi, Bluetooth, brightness and dark mode in the background, and the widget panel only shows widgets that are on your desktop.

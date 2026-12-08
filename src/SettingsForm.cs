@@ -289,12 +289,11 @@ namespace GlassDesk
             });
             Row(Lang.L("Language"), Lang.L("The language of menus, Settings and widgets"), langBtn);
             Section(Lang.L("Startup"));
-            Row(Lang.L("Start with Windows"), "Launch GlassDesk automatically when you sign in", Toggle(S.StartWithWindows, v => S.StartWithWindows = v));
+            Row(Lang.L("Start with Windows"), "Turn it on or off in Windows: Settings › Apps › Startup", Button(Lang.L("Open"), false, delegate { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true }); } catch { } }));
             Row(Lang.L("Show / hide shortcut"), "Press Ctrl + Alt + G to show or hide every panel", Toggle(S.Hotkey, v => S.Hotkey = v));
             Row(Lang.L("Quick search shortcut"), "Press Ctrl + Alt + F to find anything on your desktop", Toggle(S.SearchHotkey, v => S.SearchHotkey = v));
             Row(Lang.L("Peek shortcut"), "Press Ctrl + Alt + Space to bring your fences and widgets over your apps", Toggle(S.PeekHotkey, v => S.PeekHotkey = v));
             Section(Lang.L("Behavior"));
-            Row(Lang.L("Double-click to hide everything"), "Double-click an empty spot on the desktop to hide every panel and icon. Double-click again to bring them back", Toggle(S.DoubleClickHide, v => S.DoubleClickHide = v));
             Row(Lang.L("Lock positions"), "Stop panels from being moved or resized by accident", Toggle(S.LockPositions, v => S.LockPositions = v));
             Row(Lang.L("Keep behind windows"), "Panels stay on the desktop, underneath your apps", Toggle(S.KeepBehindWindows, v => S.KeepBehindWindows = v));
             Row(Lang.L("Open with a single click"), "Open fence items with one click instead of a double-click", Toggle(S.SingleClickOpen, v => S.SingleClickOpen = v));
@@ -457,7 +456,6 @@ namespace GlassDesk
             thumbFor = "notes"; Row(Lang.L("Notes"), "A sticky note — double-click it to write", Toggle(S.ShowNotes, v => S.ShowNotes = v));
             thumbFor = "todo"; Row(Lang.L("To-do list"), "Tick tasks off right on the desktop — double-click to edit the list", Toggle(S.ShowTodo, v => S.ShowTodo = v));
             thumbFor = "day"; Row(Lang.L("Today"), "Rings for how much of the day, week, month and year has passed", Toggle(S.ShowDay, v => S.ShowDay = v));
-            thumbFor = "clip"; Row(Lang.L("Clipboard"), "The last things you copied; click one to copy it again. Kept in memory only, never saved", Toggle(S.ShowClip, v => S.ShowClip = v));
             thumbFor = "music"; Row(Lang.L("Music"), "The song that's playing — or the last one you listened to", Toggle(S.ShowMusic, v => S.ShowMusic = v));
             thumbFor = "quote"; Row(Lang.L("Quote of the day"), "A new quote every morning — double-click for another", Toggle(S.ShowQuote, v => S.ShowQuote = v));
             thumbFor = "github"; Row(Lang.L("GitHub stats"), "Stars, followers, repos and your last 14 days" + (string.IsNullOrEmpty(S.GitHubUser) ? "" : " — @" + S.GitHubUser), Toggle(S.ShowGitHub, v => S.ShowGitHub = v));
@@ -707,17 +705,6 @@ namespace GlassDesk
                 },
                 id => { S.DockShow = id; S.Save(); app.ApplySettings(); Refresh(0); });
             if (S.DockShow == "always") Row(Lang.L("Keep its space free"), "Maximized windows stop above the dock instead of going under it", Toggle(S.DockReserve, v => S.DockReserve = v));
-            Section(Lang.L("Windows taskbar"));
-            Pics(new[] { "autohide", "hide", "keep" }, new[] { "Auto-hide", "Hide", "Keep" }, S.DockTaskbar, 3,
-                (id, g, r) =>
-                {
-                    Sketch.Wall(g, r);
-                    var tbr = new RectangleF(r.X, r.Bottom - r.Height * 0.14f, r.Width, r.Height * 0.14f);
-                    if (id == "keep") { using (var b = new SolidBrush(Color.FromArgb(230, 30, 32, 40))) g.FillRectangle(b, tbr); Sketch.Dock(g, new RectangleF(r.X, r.Y, r.Width, r.Height - tbr.Height), "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
-                    else { if (id == "autohide") using (var b = new SolidBrush(Color.FromArgb(70, 30, 32, 40))) g.FillRectangle(b, tbr.X, r.Bottom - 3, tbr.Width, 3); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
-                },
-                id => { S.DockTaskbar = id; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); });
-            Row(Lang.L("Ctrl + Alt + X always brings the taskbar back"), "", null);
 
 
             Section(Lang.L("Top bar"));
@@ -743,7 +730,7 @@ namespace GlassDesk
                     (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, id); },
                     id => { S.MenuBarIsland = id; S.Save(); app.ApplySettings(); Refresh(0); });
                 if (S.MenuBarIsland != "off")
-                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" }, new[] { "clip", "Clipboard" } })
+                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" } })
                     {
                         string id = o[0];
                         var have = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
@@ -751,7 +738,7 @@ namespace GlassDesk
                         {
                             var l = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
                             l.Remove(id); if (v) l.Add(id);
-                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music", "clip" };
+                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music" };
                             l.Sort((a, b) => order.IndexOf(a).CompareTo(order.IndexOf(b)));
                             S.MenuBarIslandShows = string.Join(",", l.ToArray());
                         }));

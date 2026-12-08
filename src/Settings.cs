@@ -181,7 +181,7 @@ namespace GlassDesk
             if (s.anyKey && !s.lookSeen) s.Look = "classic";   // 1.8: people updating keep the look they had
             if (Themes.Find(s.Look) == null) s.Look = "glassdesk";
             s.DockItems.RemoveAll(x => string.IsNullOrEmpty(x));
-            if (!s.dockTaskbarSeen && s.DockHideTaskbar) s.DockTaskbar = "hide";
+            s.DockTaskbar = "keep"; s.DockHideTaskbar = false;   // (3.1.2) GlassDesk no longer hides the taskbar
             // 2.3: people who update keep their desktop as it was and are asked about the dock once
             if (s.anyKey && !s.dockAskedSeen) { s.DockAsked = false; if (!s.dockOnSeen) s.DockOn = false; }
             return s;

@@ -1,5 +1,5 @@
 // GlassDesk 2.5 - Spotlight (Win + Space): a liquid glass search pill in the middle of the screen with four round
-// buttons next to it (Apps, Files, Actions, Clipboard). Type to find apps, files on your desktop and recent files,
+// buttons next to it (Apps, Files, Actions). Type to find apps, files on your desktop and recent files,
 // Windows settings and GlassDesk commands, do quick math, or search the web. Enter opens the top result.
 using System;
 using System.Collections.Generic;
@@ -33,7 +33,7 @@ namespace GlassDesk
         List<DesktopItem> apps, files; List<string> clips;
         int panelBuiltFor = -1;
 
-        static readonly string[] Buttons = { "apps", "files", "actions", "clip" };
+        static readonly string[] Buttons = { "apps", "files", "actions" };
         const int MaxRows = 7;
 
         public SpotlightForm(App app)
@@ -55,7 +55,7 @@ namespace GlassDesk
         float PillH { get { return 64 * k; } }
         float RowH { get { return 50 * k; } }
         float Circle { get { return PillH * 0.94f; } }
-        RectangleF PillRect { get { float cw = 4 * (Circle + 12 * k); return new RectangleF(0, 0, Width - cw - 4 * k, PillH); } }
+        RectangleF PillRect { get { float cw = Buttons.Length * (Circle + 12 * k); return new RectangleF(0, 0, Width - cw - 4 * k, PillH); } }
         RectangleF BtnRect(int i) { var p = PillRect; float c = Circle; return new RectangleF(p.Right + 14 * k + i * (c + 12 * k), (PillH - c) / 2, c, c); }
         int Shown { get { return Math.Min(MaxRows, hits.Count); } }
         RectangleF PanelRect { get { return new RectangleF(0, PillH + 14 * k, Width, Shown == 0 ? 0 : Shown * RowH + 22 * k + (hits.Count > MaxRows ? 0 : 0)); } }
@@ -71,7 +71,7 @@ namespace GlassDesk
             back = TakeBack(backAt);
             var pr = PillRect;
             Make(pill, pr, pr.Height / 2, 0.45f);
-            for (int i = 0; i < 4; i++) Make(circles[i], BtnRect(i), Circle / 2, 0.45f);
+            for (int i = 0; i < Buttons.Length; i++) Make(circles[i], BtnRect(i), Circle / 2, 0.45f);
             dark = pill.Brightness < 0.58f;
             Search();
             if (!app.Preview) { Show(); Activate(); DockNative.Activate(Handle); caret.Start(); anim.Start(); }
@@ -124,18 +124,7 @@ namespace GlassDesk
             }
             if (filter == "" || filter == "actions")
                 foreach (var a in Actions()) { float s = Score(a.Title, ql); if (s > 0 || (filter == "actions" && ql.Length == 0)) { a.Score = s + 2; hits.Add(a); } }
-            if (filter == "clip")
-            {
-                if (clips == null) clips = app.ClipW != null ? app.ClipW.History : new List<string>();
-                if (clips.Count == 0) hits.Add(new Hit { Title = Lang.L("Nothing copied yet"), Sub = Lang.L("Turn on the Clipboard widget to keep what you copy"), Glyph = "⎘", Kind = "info", Run = delegate { } });
-                foreach (var c in clips)
-                {
-                    if (ql.Length > 0 && c.ToLowerInvariant().IndexOf(ql, StringComparison.Ordinal) < 0) continue;
-                    string c2 = c;
-                    hits.Add(new Hit { Title = c.Replace("\r", " ").Replace("\n", " "), Sub = Lang.L("Enter to copy again"), Glyph = "⎘", Kind = "clip", Run = delegate { try { Clipboard.SetText(c2); } catch { } } });
-                }
-            }
-            if (filter != "clip") hits.Sort((a, b) => b.Score.CompareTo(a.Score));
+            hits.Sort((a, b) => b.Score.CompareTo(a.Score));
             if (q.Length > 0 && filter == "")
                 hits.Add(new Hit { Title = string.Format(Lang.L("Search the web for \"{0}\""), q), Sub = "Google", Glyph = "⌕", Kind = "web", Run = delegate { Start("https://www.google.com/search?q=" + Uri.EscapeDataString(q)); } });
             if (hits.Count > 60) hits.RemoveRange(60, hits.Count - 60);
@@ -248,7 +237,7 @@ namespace GlassDesk
 
         // ---------------------------------------------------------------- mouse
         int HitRow(Point p) { for (int i = 0; i < Shown; i++) if (RowRect(i).Contains(p)) return scroll + i; return -1; }
-        int HitBtn(Point p) { for (int i = 0; i < 4; i++) if (BtnRect(i).Contains(p)) return i; return -1; }
+        int HitBtn(Point p) { for (int i = 0; i < Buttons.Length; i++) if (BtnRect(i).Contains(p)) return i; return -1; }
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); int h = HitRow(e.Location), b = HitBtn(e.Location); if (h != hot || b != hotBtn) { hot = h; hotBtn = b; Draw(); } }
         protected override void OnMouseUp(MouseEventArgs e)
         {
@@ -319,7 +308,7 @@ namespace GlassDesk
                 using (var pen = new Pen(Ink, 2f * k)) g.DrawLine(pen, tx + cw + 2 * k, my - 14 * k, tx + cw + 2 * k, my + 14 * k);
             }
             // the four round buttons
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < Buttons.Length; i++)
             {
                 var br = BtnRect(i);
                 bool on = filter == Buttons[i];

@@ -196,7 +196,6 @@ namespace GlassDesk
         public void Draw()
         {
             if (!IsHandleCreated || IsDisposed) return;
-            Watchdog.Step = "drawing " + Text;
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             if (!app.Preview) { var s = Shift; canvas.Push(Handle, Left + s.X, Top + s.Y, (byte)(255 * Ease)); }
@@ -1034,7 +1033,6 @@ namespace GlassDesk
                 if (!w.IsHandleCreated || w.IsDisposed || !w.HasPanel) continue;
                 try
                 {
-                    Watchdog.Step = "widget panel: " + w.Id;
                     using (var bmp = w.RenderContent(out pnl))
                     {
                         if (pnl.Width < 10 || pnl.Height < 10) continue;
