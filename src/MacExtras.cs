@@ -529,7 +529,8 @@ namespace GlassDesk
                 var w = new Win { H = h, Title = DockNative.Title(h), Exe = DockNative.ExeOf(h), Min = DockNative.IsIconic(h) };
                 var b = DockNative.Bounds(h);
                 w.From = new Rectangle(b.X - Left, b.Y - Top, b.Width, b.Height);
-                w.Src = w.Min || b.Width < 50 ? new Size(1200, 780) : b.Size;
+                var shot = w.Min ? WindowShots.Get(h) : null;
+                w.Src = shot != null ? shot.Size : w.Min || b.Width < 50 ? new Size(1200, 780) : b.Size;
                 w.Look = MacUI.Look(app, w.Exe, null);
                 wins.Add(w);
                 if (wins.Count >= 30) break;
@@ -639,10 +640,18 @@ namespace GlassDesk
                     Gfx.FillRound(g, Color.FromArgb(40, 0, 0, 0), new RectangleF(body.X, body.Bottom + 12 * k + i * r.Height * 0.09f, body.Width * (i % 2 == 0 ? 0.9f : 0.6f), Math.Max(4, r.Height * 0.035f)), 3 * k);
                 return;
             }
+            var shot = w.H != IntPtr.Zero ? WindowShots.Get(w.H) : null;
+            if (shot != null)
+            {
+                // the last picture GlassDesk kept of it before it was minimized
+                var st = g.Save();
+                using (var p = Gfx.Round(r, rad)) { g.SetClip(p, CombineMode.Intersect); g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.DrawImage(shot, r); }
+                g.Restore(st);
+                return;
+            }
             using (var p = Gfx.Round(r, rad)) using (var b = new SolidBrush(Color.FromArgb(120, 255, 255, 255))) g.FillPath(b, p);
             float s = Math.Min(r.Width, r.Height) * 0.4f;
             if (w.Look != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; MacUI.DrawLook(g, w.Look, true, new RectangleF(r.X + (r.Width - s) / 2, r.Y + (r.Height - s) / 2, s, s)); }
-            if (w.Min) using (var b = new SolidBrush(Color.FromArgb(170, 20, 20, 24))) g.DrawString(Lang.L("Minimized"), Gfx.F("Segoe UI", 11 * k, FontStyle.Regular), b, new RectangleF(r.X, r.Bottom - 26 * k, r.Width, 22 * k), Gfx.Center);
         }
 
         int Hit(Point p) { for (int i = 0; i < wins.Count; i++) { var w = wins[i]; if (RectangleF.Inflate(w.Pic, 6 * k, 6 * k).Contains(p) || w.CloseBtn.Contains(p) || new RectangleF(w.Pic.X, w.Pic.Bottom, w.Pic.Width, 40 * k).Contains(p)) return i; } return -1; }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.5
+
+- **Mission Control shows minimized windows' last picture too** (it still showed the icon and "Minimized"), sized like the window was.
+
 ## 3.2.4
 
 - **Minimized windows show their last picture** in the dock's window preview, instead of the icon and the word "Minimized". GlassDesk keeps a small picture of the window you are using (every 3 seconds, and right before it minimizes a window itself). It copies only that app's window, never the screen; pictures stay in memory and are never saved. Windows it never saw open still show the app's icon.
