@@ -276,7 +276,7 @@ namespace GlassDesk
             if (!animating) { animating = true; lastFrame = Environment.TickCount; tick.Interval = 15; FineTimer(true); }
         }
 
-        int slowAt, winAt, fsAt;
+        int slowAt, winAt, fsAt, tbAt;
         void Tick()
         {
             if (IsDisposed || app.Preview) return;
@@ -286,7 +286,9 @@ namespace GlassDesk
             cursor = new Point(c.X - Left, c.Y - Top);
             bool wasOver = over;
             over = MouseOverDock(c);
-            if (now - winAt > (over ? 400 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
+            if (now - winAt > (over ? 1500 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
+            // the hidden taskbar tries to slide up when the mouse is near the bottom: check often then
+            if ((over || EdgeTouched(c)) && now - tbAt > 120) { tbAt = now; app.KeepTaskbarHidden(); }
             if (now - fsAt > 1000)
             {
                 fsAt = now; app.KeepTaskbarHidden();
@@ -349,6 +351,7 @@ namespace GlassDesk
         {
             bool moving = false;
             float k = 1f - (float)Math.Pow(0.0008, dt);   // smooth spring-like follow, the same speed at any frame rate
+            float kMag = lite ? 1f : 1f - (float)Math.Pow(0.0000001, dt);   // the icons under the mouse: tight, like macOS (about 60 ms)
             float ht = hideTarget;
             if (lite) k = 1f;   // light mode: everything jumps straight to where it goes
             if (Math.Abs(hideT - ht) > 0.002f) { hideT += (ht - hideT) * Math.Min(1f, k * 1.1f); moving = true; } else hideT = ht;
@@ -370,7 +373,7 @@ namespace GlassDesk
                     if (S.DockEffect == "magnify" && !it.Wide) { float d = Math.Abs(mx - c); if (d < R) target = 1f + (mag - 1f) * (float)(Math.Cos(Math.PI * d / R) + 1) / 2f; }
                     else if (S.DockEffect == "grow" && it == hoverItem && !it.Wide) target = mag;
                 }
-                if (Math.Abs(it.Scale - target) > 0.002f) { it.Scale += (target - it.Scale) * k; moving = true; } else it.Scale = target;
+                if (Math.Abs(it.Scale - target) > 0.002f) { it.Scale += (target - it.Scale) * kMag; moving = true; } else it.Scale = target;
                 if (it.Appear < 1f) { it.Appear = lite ? 1f : Math.Min(1f, it.Appear + dt * 4f); moving = true; }
                 float pre = it == dropBefore ? I + gap : 0f;
                 if (Math.Abs(it.Pre - pre) > 0.3f) { it.Pre += (pre - it.Pre) * k; moving = true; } else it.Pre = pre;
@@ -630,7 +633,7 @@ namespace GlassDesk
         /// <summary>Copies what's behind the bar (at its resting size) and turns it into glass.</summary>
         void UpdateLiquid(bool force)
         {
-            if (!Live || (!Visible && !app.Preview) || hideT > 0.05f || fullscreenHidden) return;
+            if (!Live || !Leopard || (!Visible && !app.Preview) || hideT > 0.05f || fullscreenHidden) return;
             int now = Environment.TickCount;
             if (!force && now - liquidAt < (S.LowPower ? 1500 : 120)) return;
             // only when the dock has stood still for a moment, so the copy shows its newest picture
@@ -803,6 +806,7 @@ namespace GlassDesk
             return v;
         }
 
+        Bitmap barBack; Rectangle barBackAt; object barBackFrom;
         void AppleGlass(Graphics g, RectangleF r)
         {
             float k = app.DpiScale;
@@ -819,10 +823,15 @@ namespace GlassDesk
                 var v = Vibrant(scr);
                 if (v != null)
                 {
-                    var src = new RectangleF(Left + r.X - scr.X, Top + r.Y - scr.Y, r.Width, r.Height);
-                    var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.Bilinear;
-                    g.DrawImage(v, r, src, GraphicsUnit.Pixel);
-                    g.InterpolationMode = im;
+                    var src = new Rectangle((int)(Left + r.X - scr.X), (int)(Top + r.Y - scr.Y), (int)Math.Ceiling(r.Width) + 1, (int)Math.Ceiling(r.Height) + 1);
+                    if (barBack == null || barBackAt != src || !ReferenceEquals(barBackFrom, v))
+                    {
+                        if (barBack != null) barBack.Dispose();
+                        barBack = new Bitmap(Math.Max(1, src.Width), Math.Max(1, src.Height), PixelFormat.Format32bppPArgb);
+                        using (var bg = Graphics.FromImage(barBack)) { bg.CompositingMode = CompositingMode.SourceCopy; bg.DrawImage(v, new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel); }
+                        barBackAt = src; barBackFrom = v;
+                    }
+                    g.DrawImageUnscaled(barBack, (int)r.X, (int)r.Y);
                 }
                 // 3) the tint: light glass in light mode, smoky glass in dark mode (more if you raise the opacity)
                 int op = Math.Max(0, Math.Min(100, S.DockOpacity));

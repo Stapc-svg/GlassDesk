@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.2
+
+- **Smoother dock**: the dock looked up your wallpaper on the disk and in the registry many times per frame; now it checks at most every 2 seconds. The old liquid glass was still being rebuilt in the background every time the dock grew; now only the Leopard theme uses it. The new glass behind the dock is cut from the wallpaper once per size and then just copied.
+- **Icons follow the mouse closely**: magnification catches up in about 60 ms (it lagged behind the pointer).
+- **Popups open sooner**: widgets, fences and folders open after 0.15 s (was 0.3 s), window previews after 0.28 s (was 0.42 s), and they paint right away instead of showing an empty dark box first.
+- **The hidden taskbar stays down**: while the mouse is on the dock, GlassDesk checks the taskbar about 8 times a second instead of once a second, so it no longer peeks up under the dock.
+- Looking for newly opened windows while the mouse is on the dock happens every 1.5 s instead of 0.4 s.
+
 ## 3.2.1
 
 - **The Windows taskbar is invisible again while the dock is on**: Windows' own "Automatically hide the taskbar" is switched on (so Windows still thinks the taskbar is there), and GlassDesk keeps it from sliding up over the dock. When the dock is turned off, the taskbar comes back exactly as it was. Change it in Settings › Dock › Windows taskbar; Ctrl + Alt + X always brings it back.

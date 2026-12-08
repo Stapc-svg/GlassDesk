@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.2.0")]
 
 namespace GlassDesk
 {
@@ -255,6 +255,12 @@ namespace GlassDesk
                 sp.Open(); sp.SampleQuery(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY") ?? "s", "");
                 using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot.png"), ImageFormat.Png);
                 sb.AppendLine("spot " + sp.Left + " " + sp.Top + " " + sp.Width + " " + sp.Height);
+            }
+            if (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BENCH") == "1")
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew(); int frames = 0;
+                for (int i = 0; i < 120; i++) { dock.Sample(200 + (i * 7) % 700); using (dock.RenderBitmap()) { } frames++; }
+                sw.Stop(); Console.WriteLine("BENCH ms/frame " + (sw.Elapsed.TotalMilliseconds / frames).ToString("0.0"));
             }
             { string th = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_THEME"); if (!string.IsNullOrEmpty(th)) { S.DockTheme = th; dock.Sample(mainAt); using (var bmp2 = dock.RenderBitmap()) bmp2.Save(Path.Combine(dir, "dock.png"), ImageFormat.Png); } }
             if (extra.Contains("launchpad"))

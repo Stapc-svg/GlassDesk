@@ -51,7 +51,7 @@ namespace GlassDesk
                 if (leaveAt == 0) leaveAt = now; else if (now - leaveAt > 380) CloseStack();
                 return;
             }
-            if (stackable && dragItem == null && !menuOpen && now - hoverSince > 300 && hideT < 0.5f) { if (Open(preview)) ClosePreview(); OpenStack(hov); return; }
+            if (stackable && dragItem == null && !menuOpen && now - hoverSince > 150 && hideT < 0.5f) { if (Open(preview)) ClosePreview(); OpenStack(hov); return; }
             if (!S.DockPreviews || dragItem != null || menuOpen || oleDrag || panelDrag != null || hideT > 0.5f) { if (Open(preview)) ClosePreview(); return; }
             var it = over ? hoverItem : null;
             bool wants = it != null && it.Windows.Count > 0 && (it.Kind == DockKind.App || it.Kind == DockKind.Running || it.Kind == DockKind.Group);
@@ -63,7 +63,7 @@ namespace GlassDesk
                 if (leaveAt == 0) leaveAt = now;
                 else if (now - leaveAt > 320) ClosePreview();
             }
-            else if (wants && now - hoverSince > 420) OpenPreview(it);
+            else if (wants && now - hoverSince > 280) OpenPreview(it);
         }
 
         bool DragBusy { get { return (Control.MouseButtons & MouseButtons.Left) != 0 && Open(stack) && stack.Bounds.Contains(Cursor.Position); } }
@@ -92,6 +92,7 @@ namespace GlassDesk
                 preview = new DockPreviewForm(app, this, it);
                 preview.Place(ScreenBox(it), edge);
                 preview.Show();
+                preview.Update();
                 leaveAt = 0;
                 app.SetEscape(ClosePopups);
                 Kick();
@@ -109,6 +110,7 @@ namespace GlassDesk
                 stack = new DockStackForm(app, this, it);
                 stack.Place(ScreenBox(it), edge);
                 stack.Show();
+                stack.Update();   // paint now, so it never shows up as an empty dark box first
                 app.SetEscape(ClosePopups);
                 Kick();
             }
