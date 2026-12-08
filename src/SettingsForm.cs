@@ -714,6 +714,18 @@ namespace GlassDesk
             if (S.DockShow == "always") Row(Lang.L("Keep its space free"), "Maximized windows stop above the dock instead of going under it", Toggle(S.DockReserve, v => S.DockReserve = v));
 
 
+            Section(Lang.L("Windows taskbar"));
+            Pics(new[] { "autohide", "hide", "keep" }, new[] { "Auto-hide", "Hide", "Keep" }, S.DockTaskbar, 3,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    var tbr = new RectangleF(r.X, r.Bottom - r.Height * 0.14f, r.Width, r.Height * 0.14f);
+                    if (id == "keep") { using (var b = new SolidBrush(Color.FromArgb(230, 30, 32, 40))) g.FillRectangle(b, tbr); Sketch.Dock(g, new RectangleF(r.X, r.Y, r.Width, r.Height - tbr.Height), "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
+                    else { if (id == "autohide") using (var b = new SolidBrush(Color.FromArgb(70, 30, 32, 40))) g.FillRectangle(b, tbr.X, r.Bottom - 3, tbr.Width, 3); Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); }
+                },
+                id => { S.DockTaskbar = id; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); });
+            Row(Lang.L("Ctrl + Alt + X always brings the taskbar back"), "", null);
+
             Section(Lang.L("Top bar"));
             Row(Lang.L("Top bar"), "A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); Refresh(0); }));
             if (S.MenuBarOn)

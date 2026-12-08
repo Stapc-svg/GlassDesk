@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.1
+
+- **The Windows taskbar is invisible again while the dock is on**: Windows' own "Automatically hide the taskbar" is switched on (so Windows still thinks the taskbar is there), and GlassDesk keeps it from sliding up over the dock. When the dock is turned off, the taskbar comes back exactly as it was. Change it in Settings › Dock › Windows taskbar; Ctrl + Alt + X always brings it back.
+
 ## 3.2.0
 
 - **New dock glass, rebuilt from scratch** the way macOS draws its dock: your wallpaper frosted strongly and made a little more colorful, a light tint in light mode and smoky glass in dark mode, light along the top edge, a hairline rim and a soft shadow. It never copies the screen.

@@ -271,11 +271,34 @@ namespace GlassDesk
         bool dockStarting, taskbarFirst;
         public void ApplyTaskbar()
         {
-            // GlassDesk no longer hides the Windows taskbar; this only undoes it if an older version did
             if (preview || !Native.IsWindows) return;
-            RestoreTaskbar();
+            string mode = Settings.DockOn && (Dock != null || taskbarFirst) ? Settings.DockTaskbar : "keep";
+            if (mode != "keep")
+            {
+                if (!File.Exists(TaskbarMark))
+                {
+                    // remember how the taskbar was, so it can always be put back exactly
+                    try { Directory.CreateDirectory(Settings.Folder); File.WriteAllText(TaskbarMark, DockNative.TaskbarAutoHidden() ? "auto" : "normal"); } catch { }
+                }
+                DockNative.TaskbarAutoHide(true);     // windows get the whole screen; the dock takes the taskbar's place
+                DockNative.ShowTaskbar(mode != "hide");
+            }
+            else RestoreTaskbar();
         }
-        public void KeepTaskbarHidden() { }
+        /// <summary>Windows 11 brings its taskbar back by itself now and then (Start, notifications, a new monitor);
+        /// once a second this puts it away again while the dock replaces it.</summary>
+        public void KeepTaskbarHidden()
+        {
+            if (preview || !Native.IsWindows || !Settings.DockOn || Dock == null) return;
+            string mode = Settings.DockTaskbar;
+            if (mode == "keep") return;
+            if (!DockNative.TaskbarAutoHidden()) DockNative.TaskbarAutoHide(true);
+            if (mode == "hide")
+            {
+                IntPtr t = DockNative.Taskbar();
+                if (t != IntPtr.Zero && Native.IsWindowVisible(t)) DockNative.ShowTaskbar(false);
+            }
+        }
 
         /// <summary>Brings the taskbar back the way it was before GlassDesk hid it.</summary>
         public static void RestoreTaskbar()
