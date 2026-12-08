@@ -883,3 +883,7 @@ Turn on	Ativar
 Turn off	Desativar
 GlassDesk opens by itself when you sign in	O GlassDesk abre sozinho quando você entra
 Recommended: open GlassDesk when you sign in	Recomendado: abrir ao entrar
+Automatic (dark in dark mode)	Automático (escuro no modo escuro)
+Tinted from wallpaper	Colorido pelo papel de parede
+Glow in each icon's color	Brilho na cor de cada ícone
+The dots under open apps and the light under the icon you point at take that icon's own color	Os pontos sob os apps abertos e a luz sob o ícone apontado ficam com a cor desse ícone

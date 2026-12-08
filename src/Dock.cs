@@ -582,6 +582,7 @@ namespace GlassDesk
                     float fade = it.Appear;
                     if (groupTarget == it) { using (var p = Gfx.Round(RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f)) using (var pen = new Pen(T.Accent, 2.5f * app.DpiScale)) g.DrawPath(pen, p); }
                     if (oleTarget == it || panelTarget == it) Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 90), RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f);
+                    if (it == hoverItem && over && dragItem == null && !lite && S.DockIconGlow) HoverGlow(g, it, box);
                     DrawItem(g, it, box, fade);
                     if (Leopard && !Vertical && !lite && !plainIcons) Reflect(g, it, box, fade, barR);
                     if (it.Running && S.DockDots) DrawDots(g, it, x + w / 2f, lift);
@@ -698,82 +699,7 @@ namespace GlassDesk
                 return;
             }
             if (Leopard) { DrawShelf(g, r); return; }
-            if (Live && liquid.Image != null)
-            {
-                float lr = BarRadius(r.Height, r.Width);
-                LiquidSurface.Shadow(g, r, lr, app.DpiScale);
-                using (var clip = Gfx.Round(r, lr)) { var stl = g.Save(); g.SetClip(clip, CombineMode.Intersect); liquid.Draw(g, r, lr); g.Restore(stl); }
-                // a light fill keeps icons readable on busy backgrounds (Apple: regular glass)
-                int fa = (int)(Math.Max(0, Math.Min(100, S.DockOpacity)) * (S.DockLook == "clear" ? 0.6f : 1.2f) * (Sequoia ? 1.7f : 1f));
-                bool darkL = DarkBar;
-                using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(Math.Min(200, fa), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillPath(b, p);
-                Frost(g, r, lr, liquid.Brightness);
-                if (S.DockLook == "aurora") using (var p = Gfx.Round(r, lr)) using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(70, T.Accent), Color.FromArgb(70, 20, 184, 166))) g.FillPath(lg, p);
-                if (S.DockLook == "midnight") using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(90, 14, 24, 56))) g.FillPath(b, p);
-                // no white outline: only a faint edge, and only if you want one (Settings › Dock › Glass edge)
-                if (S.DockBorder) LiquidSurface.SoftRim(g, r, lr, darkL, app.DpiScale);
-                if (S.DockBulge) Bulge(g, r, lr, darkL, fa);
-                return;
-            }
-            bool real = RealBlur && glass != null && glass.Visible;
-            float rad = Math.Min(r.Height / 2f, Math.Min(r.Width / 2f, S.DockRadius * app.DpiScale));
-            bool dark = DarkBar;
-            int op = Math.Max(0, Math.Min(100, S.DockOpacity));
-            using (var path = Gfx.Round(r, rad))
-            {
-                // soft shadow
-                for (int i = 6; i >= 1; i--)
-                    using (var pp = Gfx.Round(RectangleF.Inflate(r, i, i), rad + i)) using (var pen = new Pen(Color.FromArgb((int)(10 * (7 - i) / 6f * (dark ? 1.4f : 1f)), 0, 0, 0), 1.3f)) g.DrawPath(pen, pp);
-                var st = g.Save();
-                g.SetClip(path, CombineMode.Intersect);
-                // the blurred wallpaper behind it: real glass
-                if (!real && (S.DockLook != "dark" && S.DockLook != "light" || op < 100))
-                    try
-                    {
-                        Bitmap blur = Backdrop.For(screen, S.DockLook == "clear" ? 1 : 3);
-                        if (blur != null)
-                        {
-                            var src = new Rectangle((int)(Left + r.X - screen.X), (int)(Top + r.Y - screen.Y), (int)r.Width, (int)r.Height);
-                            g.InterpolationMode = InterpolationMode.Bilinear;
-                            g.DrawImage(blur, Rectangle.Round(r), src, GraphicsUnit.Pixel);
-                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                        }
-                    }
-                    catch { }
-                int a = (int)(255 * op / 100f * (real ? 0.75f : 1f));
-                if (real && (S.DockLook == "clear")) a = a / 2;
-                Color tint;
-                switch (S.DockLook)
-                {
-                    case "clear": tint = Color.FromArgb(a / 4, dark ? 10 : 255, dark ? 12 : 255, dark ? 18 : 255); break;
-                    case "light": tint = Color.FromArgb(Math.Max(a, 140), 246, 247, 250); break;
-                    case "dark": tint = Color.FromArgb(Math.Max(a, 150), 22, 24, 32); break;
-                    case "midnight": tint = Color.FromArgb(Math.Max(a, 120), 14, 24, 48); break;
-                    default: tint = dark ? Color.FromArgb(a, 20, 22, 30) : Color.FromArgb(a, 250, 251, 254); break;
-                }
-                using (var b = new SolidBrush(tint)) g.FillPath(b, path);
-                if (S.DockLook == "aurora")
-                {
-                    var cb = new ColorBlend(4);
-                    cb.Colors = new[] { Color.FromArgb(120, T.Accent), Color.FromArgb(105, 168, 85, 247), Color.FromArgb(100, 236, 72, 153), Color.FromArgb(110, 20, 184, 166) };
-                    cb.Positions = new[] { 0f, 0.35f, 0.7f, 1f };
-                    using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.Black, Color.Black) { InterpolationColors = cb }) g.FillPath(lg, path);
-                }
-                if (S.DockLook == "midnight") Gfx.Glow(g, new PointF(r.X + r.Width * 0.8f, r.Y), Math.Max(r.Width, r.Height) * 0.5f, Color.FromArgb(70, T.Accent));
-                // light from above
-                if (S.DockShine)
-                    using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f), Color.FromArgb(dark ? 34 : 90, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
-                        g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
-                g.Restore(st);
-                if (S.DockBorder)
-                {
-                    var br = RectangleF.Inflate(r, -0.6f, -0.6f);
-                    using (var p2 = Gfx.Round(br, Math.Max(0, rad - 0.6f)))
-                    using (var lg = new LinearGradientBrush(new PointF(br.X, br.Y - 1), new PointF(br.X, br.Bottom + 1), Color.FromArgb(dark ? 90 : 180, 255, 255, 255), Color.FromArgb(dark ? 26 : 60, 255, 255, 255)))
-                    using (var pen = new Pen(lg, 1.1f * app.DpiScale)) g.DrawPath(pen, p2);
-                    if (!dark) using (var p3 = Gfx.Round(RectangleF.Inflate(r, 0.4f, 0.4f), rad + 0.4f)) using (var pen = new Pen(Color.FromArgb(28, 0, 0, 0), 1f)) g.DrawPath(pen, p3);
-                }
-            }
+            AppleGlass(g, r);
         }
 
         /// <summary>What makes it read as glass on any wallpaper: a thin white frost (more over dark wallpaper),
@@ -850,6 +776,144 @@ namespace GlassDesk
             g.Restore(st);
         }
 
+        // =================== 3.2: the dock's glass, rebuilt from scratch, the way macOS draws its dock ===================
+        // Your wallpaper, frosted strongly and made a little more colorful (Apple calls it vibrancy), under a thin
+        // light or dark tint, with light catching the top edge and a hairline rim. No screen capture.
+        static Bitmap vibrant; static object vibrantFrom;
+        static Bitmap Vibrant(Rectangle scr)
+        {
+            var fr = Backdrop.For(scr, 3);
+            if (fr == null) return null;
+            if (vibrant != null && ReferenceEquals(vibrantFrom, fr)) return vibrant;
+            var v = new Bitmap(fr.Width, fr.Height, PixelFormat.Format32bppPArgb);
+            const float s = 1.6f, lr = 0.2126f, lg = 0.7152f, lb = 0.0722f;   // saturation 160 %
+            float a = (1 - s) * lr, b = (1 - s) * lg, c = (1 - s) * lb;
+            var cm = new ColorMatrix(new[]
+            {
+                new[] { a + s, a, a, 0f, 0f }, new[] { b, b + s, b, 0f, 0f }, new[] { c, c, c + s, 0f, 0f },
+                new[] { 0f, 0f, 0f, 1f, 0f }, new[] { 0.02f, 0.02f, 0.02f, 0f, 1f },
+            });
+            using (var g = Graphics.FromImage(v)) using (var ia = new ImageAttributes())
+            {
+                ia.SetColorMatrix(cm);
+                g.DrawImage(fr, new Rectangle(0, 0, v.Width, v.Height), 0, 0, fr.Width, fr.Height, GraphicsUnit.Pixel, ia);
+            }
+            if (vibrant != null) vibrant.Dispose();
+            vibrant = v; vibrantFrom = fr;
+            return v;
+        }
+
+        void AppleGlass(Graphics g, RectangleF r)
+        {
+            float k = app.DpiScale;
+            float rad = BarRadius(r.Height, r.Width);
+            bool dark = DarkBar;
+            // 1) a soft shadow under it
+            LiquidSurface.Shadow(g, r, rad, k);
+            using (var path = Gfx.Round(r, rad))
+            {
+                var st = g.Save();
+                g.SetClip(path, CombineMode.Intersect);
+                // 2) the frosted, colorful wallpaper right behind it
+                var scr = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.FromHandle(Handle).Bounds;
+                var v = Vibrant(scr);
+                if (v != null)
+                {
+                    var src = new RectangleF(Left + r.X - scr.X, Top + r.Y - scr.Y, r.Width, r.Height);
+                    var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.Bilinear;
+                    g.DrawImage(v, r, src, GraphicsUnit.Pixel);
+                    g.InterpolationMode = im;
+                }
+                // 3) the tint: light glass in light mode, smoky glass in dark mode (more if you raise the opacity)
+                int op = Math.Max(0, Math.Min(100, S.DockOpacity));
+                int ta = dark ? 70 + op : 92 + op;
+                if (S.DockLook == "clear") ta = (int)(ta * 0.55f);
+                using (var b = new SolidBrush(dark ? Color.FromArgb(Math.Min(235, ta), 28, 28, 32) : Color.FromArgb(Math.Min(235, ta), 250, 250, 252))) g.FillPath(b, path);
+                if (S.DockLook == "aurora") using (var lgb = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(60, T.Accent), Color.FromArgb(60, 20, 184, 166))) g.FillPath(lgb, path);
+                if (S.DockLook == "midnight") using (var b = new SolidBrush(Color.FromArgb(80, 14, 24, 56))) g.FillPath(b, path);
+                // 4) light from above: a bright top that fades out, and a touch of shade at the bottom
+                using (var lgb = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.6f), Color.FromArgb(dark ? 34 : 70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                    g.FillRectangle(lgb, r.X, r.Y, r.Width, r.Height * 0.6f);
+                using (var lgb = new LinearGradientBrush(new PointF(0, r.Bottom - r.Height * 0.35f), new PointF(0, r.Bottom + 1), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(dark ? 30 : 14, 0, 0, 0)))
+                    g.FillRectangle(lgb, r.X, r.Bottom - r.Height * 0.35f, r.Width, r.Height * 0.35f);
+                g.Restore(st);
+            }
+            // 5) the rim: a hairline that is brightest along the top, and a faint dark line outside it
+            using (var p = Gfx.Round(RectangleF.Inflate(r, 0.5f, 0.5f), rad + 0.5f)) using (var pen = new Pen(Color.FromArgb(dark ? 70 : 34, 0, 0, 0), 1f)) g.DrawPath(pen, p);
+            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), Math.Max(1f, rad - 0.5f)))
+            using (var lgb = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(dark ? 120 : 200, 255, 255, 255), Color.FromArgb(dark ? 30 : 70, 255, 255, 255)))
+            using (var pen = new Pen(lgb, Math.Max(1f, 1f * k))) g.DrawPath(pen, p);
+        }
+
+        // ---- 3.2: every icon's own color (for the dots and the glow under the icon you point at) ----
+        readonly Dictionary<DockItem, Color> iconColor = new Dictionary<DockItem, Color>();
+        readonly Dictionary<DockItem, string> colorKey = new Dictionary<DockItem, string>();
+        Color wallAccent; object wallAccentFrom;
+
+        // ---- 3.2: icons that change color by themselves, like macOS ----
+        // "auto": dark icons when Windows is dark, normal icons when it is light.
+        // "wallpaper": every icon tinted in the main color of your wallpaper (macOS 26 "Tinted"), and it follows a new wallpaper.
+        string IconStyleNow
+        {
+            get
+            {
+                if (S.DockIconStyle == "auto") return T.Dark ? "dark" : "default";
+                if (S.DockIconStyle == "wallpaper") return "tinted";
+                return S.DockIconStyle;
+            }
+        }
+        Color IconTintNow
+        {
+            get
+            {
+                if (S.DockIconStyle != "wallpaper") return IconLook.Parse(S.DockIconTint);
+                try
+                {
+                    var scr = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.FromHandle(Handle).Bounds;
+                    var wp = Backdrop.For(scr, 1);   // cached; a new picture means a new wallpaper
+                    if (!ReferenceEquals(wp, wallAccentFrom)) { wallAccentFrom = wp; wallAccent = Backdrop.Accent(scr); }
+                    if (!wallAccent.IsEmpty) return wallAccent;
+                }
+                catch { }
+                return IconLook.Parse(S.DockIconTint);
+            }
+        }
+        /// <summary>The icon's main color: the most common strong, bright color in it.</summary>
+        static Color MainColor(Bitmap b)
+        {
+            if (b == null) return Color.Empty;
+            var score = new double[24]; var sr = new double[24]; var sg = new double[24]; var sb = new double[24];
+            int step = Math.Max(1, Math.Min(b.Width, b.Height) / 24);
+            try
+            {
+                for (int y = step / 2; y < b.Height; y += step)
+                    for (int x = step / 2; x < b.Width; x += step)
+                    {
+                        var c = b.GetPixel(x, y);
+                        if (c.A < 160) continue;
+                        float sat = c.GetSaturation(), bri = c.GetBrightness();
+                        if (sat < 0.28f || bri < 0.2f || bri > 0.92f) continue;
+                        int h = (int)(c.GetHue() / 15f) % 24;
+                        double w = sat * (1 - Math.Abs(bri - 0.55f));
+                        score[h] += w; sr[h] += c.R * w; sg[h] += c.G * w; sb[h] += c.B * w;
+                    }
+            }
+            catch { return Color.Empty; }
+            int best = 0; for (int i = 1; i < 24; i++) if (score[i] > score[best]) best = i;
+            if (score[best] <= 0.5) return Color.Empty;   // a grey or black icon: no color of its own
+            return Color.FromArgb(255, (int)(sr[best] / score[best]), (int)(sg[best] / score[best]), (int)(sb[best] / score[best]));
+        }
+        Color ColorOf(DockItem it) { Color c; return iconColor.TryGetValue(it, out c) ? c : Color.Empty; }
+
+        /// <summary>The soft light under the icon you point at, in that icon's own color.</summary>
+        void HoverGlow(Graphics g, DockItem it, RectangleF box)
+        {
+            var c = ColorOf(it);
+            if (c.IsEmpty) c = DarkBar ? Color.White : Color.FromArgb(120, 140, 160);
+            var cp = new PointF(box.X + box.Width / 2, box.Y + box.Height * 0.62f);
+            Gfx.Glow(g, cp, Math.Max(box.Width, box.Height) * 0.78f, Color.FromArgb(DarkBar ? 120 : 95, c));
+        }
+
         void DrawDots(Graphics g, DockItem it, float centerMain, float lift)
         {
             float d = Math.Max(3f, I * 0.085f);
@@ -866,10 +930,14 @@ namespace GlassDesk
                 using (var b = new SolidBrush(Color.FromArgb(255, 255, 255, 255))) g.FillEllipse(b, RectangleF.Inflate(c0, -c0.Width * 0.3f, -c0.Height * 0.3f));
                 return;
             }
+            var own = S.DockIconGlow ? ColorOf(it) : Color.Empty;
+            if (!own.IsEmpty) c = it.Active ? own : Color.FromArgb(220, own);
             if (it.Active)
             {
                 var r = Map(centerMain - d * 1.6f, cross, d * 3.2f, d);
-                Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 255), r, d / 2f);
+                var ac = own.IsEmpty ? Gfx.WithAlpha(T.Accent, 255) : own;
+                if (!lite) Gfx.Glow(g, new PointF(r.X + r.Width / 2, r.Y + r.Height / 2), d * 2.2f, Color.FromArgb(110, ac));
+                Gfx.FillRound(g, ac, r, d / 2f);
                 return;
             }
             float span = n * d + (n - 1) * d * 0.7f;
@@ -952,14 +1020,20 @@ namespace GlassDesk
         {
             var ic = it.Icon;
             bool live = it.Kind == DockKind.Widget || it.Kind == DockKind.Group || it.Kind == DockKind.Fence;
-            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null || live ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + S.DockIconStyle + "|" + S.DockIconTint + "|" + DarkBar + S.DockTiles + it.CustomIcon + "|" + (int)I;
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null || live ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + IconStyleNow + "|" + IconLook.Hex(IconTintNow) + "|" + DarkBar + S.DockTiles + it.CustomIcon + "|" + (int)I;
             long stamp = it.Kind == DockKind.Widget ? Environment.TickCount / 1000 : live ? LabelOf(it).GetHashCode() : 0;
             float aspect = Math.Max(0.4f, SlotOf(it) / SizeOf(it));
             // a picture a little bigger than it shows right now (a few fixed sizes, so growing icons reuse them):
             // then a quick bilinear copy looks sharp. The slow "high quality" filters are what made frames take long.
             float now = r.Height / Math.Max(0.01f, fade);
             int unit = 48; foreach (int u in Units) { unit = u; if (u >= now) break; }
-            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, S.DockIconStyle, IconLook.Parse(S.DockIconTint), DarkBar, aspect, stamp, unit, S.DockShine);
+            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, IconStyleNow, IconTintNow, DarkBar, aspect, stamp, unit, S.DockShine);
+            // remember the icon's own color once (from the original icon, before any tint)
+            string ck; if (!colorKey.TryGetValue(it, out ck) || ck != key)
+            {
+                colorKey[it] = key;
+                iconColor[it] = MainColor(ic != null && !live ? ic : pic);
+            }
             var st = g.Save();
             if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
             float sc = r.Height / (float)unit;

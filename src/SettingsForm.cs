@@ -815,6 +815,7 @@ namespace GlassDesk
                     }
                 },
                 id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle(id, null); else { S.DockIconStyle = id; S.Save(); } Refresh(0); });
+            Row(Lang.L("Glow in each icon's color"), "The dots under open apps and the light under the icon you point at take that icon's own color", Toggle(S.DockIconGlow, v => { S.DockIconGlow = v; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
             if (S.DockIconStyle == "tinted")
             {
                 var tintIds = new List<string>(); var tintNames = new List<string>();

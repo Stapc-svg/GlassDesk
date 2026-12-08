@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0
+
+- **New dock glass, rebuilt from scratch** the way macOS draws its dock: your wallpaper frosted strongly and made a little more colorful, a light tint in light mode and smoky glass in dark mode, light along the top edge, a hairline rim and a soft shadow. It never copies the screen.
+- **Icons that change color by themselves**: "Automatic" turns icons dark when Windows is dark; "Tinted from wallpaper" colors every icon in your wallpaper's main color and follows a new wallpaper.
+- **Glow in each icon's color**: the dots under open apps and the light under the icon you point at take that icon's own color (Settings › Dock › Icon colors).
+
 ## 3.1.3
 
 - **Glass you can see on any wallpaper**: the dock, top bar and Spotlight use a softly frosted copy of your wallpaper, and the dock gets a light frost, light on its top edge and a fine bright rim, so it looks like glass even over dark parts of the wallpaper.

@@ -883,3 +883,7 @@ Turn on	オンにする
 Turn off	オフにする
 GlassDesk opens by itself when you sign in	サインインすると GlassDesk が自動で開きます
 Recommended: open GlassDesk when you sign in	おすすめ：サインイン時に開く
+Automatic (dark in dark mode)	自動（ダークモードでダーク）
+Tinted from wallpaper	壁紙の色で色付け
+Glow in each icon's color	アイコンの色で光る
+The dots under open apps and the light under the icon you point at take that icon's own color	開いているアプリの下の点と、ポイントしたアイコンの下の光が、そのアイコンの色になります

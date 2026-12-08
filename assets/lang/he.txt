@@ -883,3 +883,7 @@ Turn on	הפעלה
 Turn off	כיבוי
 GlassDesk opens by itself when you sign in	GlassDesk נפתח לבד כשנכנסים ל-Windows
 Recommended: open GlassDesk when you sign in	מומלץ: לפתוח בכניסה ל-Windows
+Automatic (dark in dark mode)	אוטומטי (כהה במצב כהה)
+Tinted from wallpaper	בצבע הרקע
+Glow in each icon's color	זוהר בצבע של כל סמל
+The dots under open apps and the light under the icon you point at take that icon's own color	הנקודות מתחת לאפליקציות פתוחות והאור מתחת לסמל שמצביעים עליו מקבלים את הצבע של אותו סמל

@@ -883,3 +883,7 @@ Turn on	Включить
 Turn off	Выключить
 GlassDesk opens by itself when you sign in	GlassDesk открывается сам при входе в систему
 Recommended: open GlassDesk when you sign in	Рекомендуется: открывать при входе
+Automatic (dark in dark mode)	Авто (тёмные в тёмном режиме)
+Tinted from wallpaper	Оттенок обоев
+Glow in each icon's color	Свечение в цвет значка
+The dots under open apps and the light under the icon you point at take that icon's own color	Точки под открытыми приложениями и свет под значком, на который вы указываете, принимают цвет этого значка
