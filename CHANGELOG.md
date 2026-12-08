@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.9
+
+- **The dock is real glass too**: like Control Center, Windows itself blurs whatever is behind the dock (windows, videos, the wallpaper), in exactly the bar's shape, and GlassDesk draws a lighter see-through tint, light along the top and the rim on top. No picture of the screen is taken. It follows the bar as it grows and shrinks, and goes away while the dock hides. Your dock color still works. The "Dark" and "Light" solid looks and the Leopard shelf stay as they were.
+
 ## 3.2.8
 
 - **Control Center is real glass**: Windows itself blurs whatever is behind the tiles (the same blur as the Start menu), in exactly the tiles' shape, and GlassDesk draws a light, see-through tint, light along the top and a bright rim on top. GlassDesk never takes a picture of the screen for it. The blur appears once the panel has popped open and goes away as it closes.

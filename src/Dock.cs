@@ -500,8 +500,10 @@ namespace GlassDesk
             try
             {
                 var bmp = canvas.Ensure(Width, Height);
+                barDrawn = RectangleF.Empty;
                 using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
                 canvas.Push(Handle, Left, Top, alpha);
+                SyncDockBlur();
             }
             catch (Exception ex) { Program.Log(ex); }
         }
@@ -715,8 +717,36 @@ namespace GlassDesk
                 return;
             }
             if (Leopard) { DrawShelf(g, r); return; }
+            if (!rendering) barDrawn = r;
             AppleGlass(g, r);
         }
+
+        // ---- 3.2.9: real glass. Windows itself blurs what is behind the bar (the Start menu's blur), in a window
+        // shaped like the bar just under the dock. GlassDesk never takes a picture of the screen for it. ----
+        BlurUnder blur; Rectangle blurAt; int blurRad; RectangleF barDrawn;
+        bool DockBlur { get { return !lite && !Leopard && !app.Preview && Native.IsWindows && S.DockLook != "dark" && S.DockLook != "light"; } }
+        bool ClearBar { get { return DockBlur || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1"); } }
+        void SyncDockBlur()
+        {
+            if (!DockBlur || IsDisposed) { HideDockBlur(); return; }
+            try
+            {
+                bool show = Visible && !fullscreenHidden && alpha > 200 && hideT < 0.02f && barDrawn.Width > 8 && barDrawn.Height > 8;
+                if (!show) { HideDockBlur(); return; }
+                // 1px inside the bar, so while it grows or shrinks the blur never peeks out past the rim
+                var r = RectangleF.Inflate(barDrawn, -1, -1);
+                var at = new Rectangle(Left + (int)r.X, Top + (int)r.Y, (int)r.Width, (int)r.Height);
+                int rad = (int)BarRadius(r.Height, r.Width);
+                if (blur == null) blur = new BlurUnder();
+                if (at == blurAt && rad == blurRad && blur.Visible) return;
+                blurAt = at; blurRad = rad;
+                blur.Put(at, new[] { new RectangleF(0, 0, at.Width, at.Height) }, new[] { (float)rad }, Handle);
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+        void HideDockBlur() { if (blur != null && blur.Visible) { blur.Hide(); blurAt = Rectangle.Empty; } }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) HideDockBlur(); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { if (blur != null) { blur.Dispose(); blur = null; } base.OnFormClosed(e); }
 
         /// <summary>What makes it read as glass on any wallpaper: a thin white frost (more over dark wallpaper),
         /// light catching the top edge and a fine bright rim.</summary>
@@ -833,7 +863,7 @@ namespace GlassDesk
                 g.SetClip(path, CombineMode.Intersect);
                 // 2) the frosted, colorful wallpaper right behind it
                 var scr = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.FromHandle(Handle).Bounds;
-                var v = Vibrant(scr);
+                var v = ClearBar ? null : Vibrant(scr);   // with Windows' blur, what's behind already shows through
                 if (v != null)
                 {
                     var src = new Rectangle((int)(Left + r.X - scr.X), (int)(Top + r.Y - scr.Y), (int)Math.Ceiling(r.Width) + 1, (int)Math.Ceiling(r.Height) + 1);
@@ -850,6 +880,7 @@ namespace GlassDesk
                 int op = Math.Max(0, Math.Min(100, S.DockOpacity));
                 int ta = dark ? 70 + op : 92 + op;
                 if (S.DockLook == "clear") ta = (int)(ta * 0.55f);
+                if (ClearBar) ta = (int)(ta * 0.62f);
                 Color tint = dark ? Color.FromArgb(28, 28, 32) : Color.FromArgb(250, 250, 252);
                 if (S.DockColor.Length > 0) { tint = IconLook.Parse(S.DockColor); ta = Math.Min(235, ta + 40); }   // your color: a bit stronger, so it shows
                 using (var b = new SolidBrush(Color.FromArgb(Math.Min(235, ta), tint))) g.FillPath(b, path);
