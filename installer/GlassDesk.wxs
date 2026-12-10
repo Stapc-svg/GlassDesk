@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- GlassDesk installer: per-user (no admin prompt), starts with Windows, Start menu shortcut -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="GlassDesk" Language="1033" Version="3.1.0" Manufacturer="GlassDesk"
+  <Product Id="*" Name="GlassDesk" Language="1033" Version="3.1.1" Manufacturer="GlassDesk"
            UpgradeCode="792e2b05-a71e-4aa8-821c-740870d15968">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
              Description="GlassDesk - glass desktop organizer and widgets" Comments="Desktop organizer and widgets" />
@@ -56,11 +56,14 @@
 
     <!-- Close a running GlassDesk before upgrading / uninstalling (asks it to exit cleanly) -->
     <CustomAction Id="CloseRunningApp" FileKey="GlassDeskExe" ExeCommand="--exit" Return="ignore" Execute="immediate" />
+    <!-- Uninstalling: turn the Windows desktop icons back on and put the taskbar back (even if GlassDesk wasn't running) -->
+    <CustomAction Id="RestoreWindows" FileKey="GlassDeskExe" ExeCommand="--restore" Return="ignore" Execute="immediate" />
     <!-- Start GlassDesk right after installing -->
     <CustomAction Id="LaunchApp" FileKey="GlassDeskExe" ExeCommand="" Return="asyncNoWait" Execute="immediate" />
 
     <InstallExecuteSequence>
       <Custom Action="CloseRunningApp" After="CostFinalize">Installed</Custom>
+      <Custom Action="RestoreWindows" After="CloseRunningApp">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <RemoveExistingProducts After="InstallInitialize" />
       <Custom Action="LaunchApp" After="InstallFinalize">NOT REMOVE</Custom>
     </InstallExecuteSequence>

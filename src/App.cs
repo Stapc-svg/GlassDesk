@@ -139,6 +139,9 @@ namespace GlassDesk
             again.Start();
             SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
             SystemEvents.UserPreferenceChanged += OnUserPrefChanged;
+            // Windows shutting down or restarting closes GlassDesk without Exit(): give the desktop icons and the
+            // taskbar back first, so they're never left hidden (GlassDesk hides them again when it starts)
+            SystemEvents.SessionEnding += delegate { try { if (iconsHiddenByUs) { Native.SetDesktopIconsVisible(true); iconsHiddenByUs = false; } RestoreTaskbar(); } catch { } };
             Updates = new Updater(this);
             Updates.Start();
             Wallpaper = new WallpaperChanger(this);

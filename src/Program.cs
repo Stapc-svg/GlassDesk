@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.1.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.1.1.0")]
 
 namespace GlassDesk
 {
@@ -31,6 +31,9 @@ namespace GlassDesk
             string user = Environment.UserName.Replace("\\", "_");
             bool quiet = Array.IndexOf(args, "--startup") >= 0;
             if (Array.IndexOf(args, "--exit") >= 0) return AskRunningToExit(user);
+            // --restore: close GlassDesk and give Windows back its desktop icons and taskbar
+            // (the uninstaller runs this, and anyone can run it by hand)
+            if (Array.IndexOf(args, "--restore") >= 0) { AskRunningToExit(user); RestoreWindows(); return 0; }
             using (var mutex = new Mutex(true, "GlassDesk_SingleInstance_" + user, out first))
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "GlassDesk_ShowSettings_" + user))
             using (var exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "GlassDesk_Exit_" + user))
@@ -75,6 +78,13 @@ namespace GlassDesk
         }
 
         /// <summary>Used by the uninstaller / upgrades: closes a running GlassDesk cleanly.</summary>
+        /// <summary>Turns the Windows desktop icons back on and puts the taskbar back the way it was.</summary>
+        internal static void RestoreWindows()
+        {
+            try { Native.SetDesktopIconsVisible(true); } catch (Exception ex) { Log(ex); }
+            try { App.RestoreTaskbar(); } catch (Exception ex) { Log(ex); }
+        }
+
         static int AskRunningToExit(string user)
         {
             try

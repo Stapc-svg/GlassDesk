@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.1
+
+- **Fixed: desktop icons missing after uninstalling GlassDesk (issue #48).** GlassDesk hides the normal Windows desktop icons (its fences replace them) using Windows' own "Show desktop icons" switch, which Windows remembers. If GlassDesk was closed by a restart or shutdown, or wasn't running when you uninstalled it, the switch could stay off. Now:
+  - Uninstalling turns the desktop icons back on and puts the taskbar back, whether GlassDesk is running or not.
+  - When Windows shuts down or restarts, GlassDesk gives the icons and the taskbar back first (it hides them again when it starts).
+  - `GlassDesk.exe --restore` does the same by hand.
+
 ## 3.1
 
 GlassDesk 3.1 brings the 3.1.0 – 3.2.10 test builds together in one release. More of the Mac, with ideas taken from WacOS (no code copied):
