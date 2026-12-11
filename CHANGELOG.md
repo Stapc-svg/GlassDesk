@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.4
+
+- **New Settings, like macOS System Settings**: a search field at the top, GlassDesk's card, and a sidebar of pages with colored icons, in groups. Back and forward buttons at the top of every page.
+  - **General**, **Appearance**, **Glass**
+  - **Widgets**, **Organizer**
+  - **Dock**, **Menu Bar**, **Spotlight & Launchpad**, **Desktop & Windows**
+  - **Energy**, **About**
+  The Dock page used to hold almost everything; now each thing has its own page.
+- **Search**: type any word (dock, battery, Wi-Fi, glass…) and every matching setting is listed, with a button to go there.
+- **One glass look for everything** (Settings › Glass): Liquid glass, Frosted, Dark glass, Leopard or Solid changes the dock, the top bar, Control Center, Spotlight, Launchpad and your desktop widgets together. Real glass, DirectX glass and Transparency are on the same page.
+- **Appearance**: Auto, Light and Dark as pictures, like the Mac.
+
 ## 3.2.3
 
 - **The Windows key opens Launchpad** instead of the Start menu, like a Mac. Press it again to close Launchpad. GlassDesk notices the Start menu coming up (the same window notice screen readers use, no keyboard hook) and puts Launchpad in front of it, so the Start menu may flash for a moment. Turn it off in Settings › Dock › "Windows key opens Launchpad". The real Start menu is still there: right-click Start in the dock.

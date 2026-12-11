@@ -935,3 +935,29 @@ Wi-Fi in the top bar	WLAN in der oberen Leiste
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Klick auf das WLAN-Symbol für die Netzwerke in der Nähe. Scrolle auf dem Lautsprecher für die Lautstärke
 Windows key opens Launchpad	Windows-Taste öffnet Launchpad
 Instead of the Start menu. The Start menu is still in the dock: right-click Start	Statt des Startmenüs. Das Startmenü ist weiter im Dock: Rechtsklick auf Start
+Solid	Deckend
+Menu Bar	Menüleiste
+Spotlight & Launchpad	Spotlight & Launchpad
+Desktop & Windows	Schreibtisch & Fenster
+Energy	Energie
+Light or dark, your accent color, themes and size.	Hell oder dunkel, deine Akzentfarbe, Themen und Größe.
+Auto	Automatisch
+The look of everything	Der Look von allem
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	Ändert Dock, obere Leiste, Kontrollzentrum, Spotlight, Launchpad und deine Widgets zusammen
+Settings that match “{0}”	Einstellungen zu “{0}”
+No results	Keine Ergebnisse
+Nothing matches	Nichts passt
+Try another word, like dock, glass, battery or Wi-Fi	Versuch ein anderes Wort, z. B. Dock, Glas, Akku oder WLAN
+Find anything, see all your apps, and every open window at once.	Alles finden, alle Apps sehen und jedes offene Fenster auf einmal.
+Mission Control and panels	Mission Control und Panels
+Hot corners, screen corners, windows and wallpapers.	Aktive Ecken, Bildschirmecken, Fenster und Hintergrundbilder.
+Hot corners	Aktive Ecken
+Screen and windows	Bildschirm und Fenster
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	Die Glasleiste oben: die App im Vordergrund, Hintergrund-Apps, WLAN, Akku, Ton und die Uhr.
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	Ein Glas-Look für alles: Dock, obere Leiste, Kontrollzentrum, Spotlight, Launchpad und deine Widgets.
+Glass look	Glas-Look
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	Windows selbst macht unscharf, was hinter jeder Glasfläche liegt, auch deine Fenster. Aus: eine mattierte Kopie deines Hintergrundbilds
+Details	Details
+Transparency	Transparenz
+Desktop widgets	Schreibtisch-Widgets
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  für obere Leiste, Kontrollzentrum, Spotlight, Launchpad und das Widget-Panel

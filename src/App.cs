@@ -961,6 +961,7 @@ namespace GlassDesk
 
         public void ApplySettings()
         {
+            GlassBehind.Look = Settings.GlassLook; GlassBehind.Amount = Settings.GlassAmount;
             if (!preview) { ScreenCorners.Apply(this); DynamicWallpaper.Check(this); StartKey.Start(this); }
             if (Settings.DockGpuGlass && GpuGlass.CheckLastRun()) { Settings.DockGpuGlass = false; Settings.Save(); }   // it crashed GlassDesk last time
             if (GpuGlass.Wanted != Settings.DockGpuGlass) { GpuGlass.Wanted = Settings.DockGpuGlass; GpuGlass.Gen++; }
@@ -1558,7 +1559,7 @@ namespace GlassDesk
                 Settings.Save(); ApplySettings();
             });
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(Lang.L("Settings…"), null, delegate { ShowSettings(2); });
+            m.Items.Add(Lang.L("Settings…"), null, delegate { ShowSettings(SettingsForm.WidgetsPage); });
             m.Show(Cursor.Position);
         }
 

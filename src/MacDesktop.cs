@@ -206,9 +206,11 @@ namespace GlassDesk
     {
         BlurUnder blur; string key = "";
         /// <summary>Can it run here? (Windows only; screenshots of the look use GLASSDESK_PREVIEW_CLEARGLASS=1.)</summary>
-        public static bool Available(App app) { return !app.Preview && Native.IsWindows; }
+        public static bool Available(App app) { return !app.Preview && Native.IsWindows && app.Settings.RealGlass && app.Settings.GlassLook != "solid"; }
+        /// <summary>The shared glass look and transparency (set from the settings by App.ApplySettings).</summary>
+        public static string Look = ""; public static int Amount = 50;
         /// <summary>Draw the see-through look? True on Windows, and in screenshots when asked for.</summary>
-        public static bool ClearLook(App app) { return Available(app) || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1"); }
+        public static bool ClearLook(App app) { return Available(app) || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1" && app.Settings.GlassLook != "solid"); }
         public bool On { get { return blur != null && blur.On; } }
 
         public void Sync(Form owner, bool want, Rectangle bounds, IList<RectangleF> parts, IList<float> radii)
@@ -237,6 +239,13 @@ namespace GlassDesk
         /// <summary>The look on top of the blur: a light see-through tint, light along the top and a bright rim.</summary>
         public static void Paint(Graphics g, RectangleF r, float rad, bool dark, float k, int extra)
         {
+            // the one glass look: liquid is clearer, frosted and Leopard milkier, dark glass always dark;
+            // the Transparency slider (50 = normal) moves all of them
+            if (Look == "dark") { dark = true; extra += 25; }
+            else if (Look == "liquid") extra -= 35;
+            else if (Look == "frosted" || Look == "leopard") extra += 45;
+            extra += (int)((50 - Amount) * 1.4f);
+            extra = Math.Max(-90, Math.Min(140, extra));
             using (var p = Gfx.Round(r, rad))
             {
                 using (var b = new SolidBrush(dark ? Color.FromArgb(Math.Min(255, 105 + extra), 30, 30, 36) : Color.FromArgb(Math.Min(255, 95 + extra), 255, 255, 255))) g.FillPath(b, p);
@@ -303,6 +312,43 @@ namespace GlassDesk
                 app.LaunchpadInsteadOfStart(hwnd);
             }
             catch (Exception ex) { Program.Log(ex); }
+        }
+    }
+}
+
+namespace GlassDesk
+{
+    /// <summary>(3.2) One glass look for everything: the dock, the top bar, the panels and the desktop widgets.</summary>
+    internal static class GlassLooks
+    {
+        public static readonly string[][] All =
+        {
+            new[] { "liquid", "Liquid glass" }, new[] { "frosted", "Frosted" }, new[] { "dark", "Dark glass" },
+            new[] { "leopard", "Leopard" }, new[] { "solid", "Solid" },
+        };
+        /// <summary>Sets every surface's look at once.</summary>
+        public static void Apply(Settings S, string id, bool darkMode)
+        {
+            S.GlassLook = id;
+            switch (id)
+            {
+                case "liquid":
+                    S.DockTheme = "tahoe"; S.DockLook = "clear"; S.MenuBarLook = "clear"; S.GlassStyle = "clear"; S.LiquidKind = "clear";
+                    S.Opacity = 30; S.DockOpacity = 25; S.DockColor = ""; S.RealGlass = true; S.DockRealBlur = true; S.GlassAmount = 70; break;
+                case "frosted":
+                    S.DockTheme = "sequoia"; S.DockLook = "glass"; S.MenuBarLook = "auto"; S.GlassStyle = "frosted";
+                    S.Opacity = 60; S.DockOpacity = 55; S.DockColor = ""; S.RealGlass = true; S.DockRealBlur = true; S.GlassAmount = 40; break;
+                case "dark":
+                    S.DockTheme = "tahoe"; S.DockLook = "glass"; S.MenuBarLook = "dark"; S.GlassStyle = "blur";
+                    S.Opacity = 70; S.DockOpacity = 65; S.DockColor = "#1C1C22"; S.RealGlass = true; S.DockRealBlur = true; S.GlassAmount = 45; break;
+                case "leopard":
+                    S.DockTheme = "leopard"; S.DockLook = "glass"; S.MenuBarLook = "auto"; S.GlassStyle = "frosted";
+                    S.Opacity = 60; S.DockOpacity = 55; S.DockColor = ""; S.RealGlass = true; S.DockRealBlur = true; S.GlassAmount = 45; break;
+                default: // solid: nothing see-through
+                    S.GlassLook = "solid";
+                    S.DockTheme = "tahoe"; S.DockLook = darkMode ? "dark" : "light"; S.MenuBarLook = darkMode ? "black" : "light"; S.GlassStyle = "frosted";
+                    S.Opacity = 92; S.DockOpacity = 95; S.DockColor = ""; S.RealGlass = false; S.DockRealBlur = false; S.GlassAmount = 0; break;
+            }
         }
     }
 }

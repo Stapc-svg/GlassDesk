@@ -427,7 +427,7 @@ namespace GlassDesk
             m.Items.Add(Lang.L("Launchpad") + "    Ctrl+Alt+L", null, delegate { app.ShowLaunchpad(); });
             m.Items.Add(Lang.L("Mission Control") + "    Ctrl+Alt+↑", null, delegate { app.ShowMissionControl(); });
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(Lang.L("Top bar settings…"), null, delegate { app.ShowSettings(SettingsForm.DockPage); });
+            m.Items.Add(Lang.L("Top bar settings…"), null, delegate { app.ShowSettings(SettingsForm.MenuBarPage); });
             m.Items.Add(Lang.L("Good to know…"), null, delegate { GoodToKnowForm.Show(app); });
             m.Items.Add(Lang.L("GlassDesk menu"), null, delegate { app.ShowTrayMenuAt(Cursor.Position); });
             m.Items.Add(Lang.L("Turn off the top bar"), null, delegate { S.MenuBarOn = false; S.Save(); app.ApplyDock(); });

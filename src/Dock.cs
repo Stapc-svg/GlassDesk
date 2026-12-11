@@ -724,7 +724,7 @@ namespace GlassDesk
         // ---- 3.2.9: real glass. Windows itself blurs what is behind the bar (the Start menu's blur), in a window
         // shaped like the bar just under the dock. GlassDesk never takes a picture of the screen for it. ----
         BlurUnder blur; Rectangle blurAt; int blurRad; RectangleF barDrawn;
-        bool DockBlur { get { return !lite && !Leopard && !app.Preview && Native.IsWindows && S.DockLook != "dark" && S.DockLook != "light"; } }
+        bool DockBlur { get { return !lite && !Leopard && GlassBehind.Available(app) && S.DockLook != "dark" && S.DockLook != "light"; } }
         bool ClearBar { get { return DockBlur || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1"); } }
         void SyncDockBlur()
         {

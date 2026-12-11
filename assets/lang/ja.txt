@@ -935,3 +935,29 @@ Wi-Fi in the top bar	上部バーの Wi-Fi
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Wi-Fi アイコンをクリックすると周りのネットワークが表示されます。サウンドアイコンの上でスクロールすると音量が変わります
 Windows key opens Launchpad	Windows キーで Launchpad を開く
 Instead of the Start menu. The Start menu is still in the dock: right-click Start	スタートメニューの代わりに開きます。スタートメニューは Dock の「スタート」を右クリックすると使えます
+Solid	不透明
+Menu Bar	メニューバー
+Spotlight & Launchpad	Spotlight と Launchpad
+Desktop & Windows	デスクトップとウインドウ
+Energy	エネルギー
+Light or dark, your accent color, themes and size.	ライトかダーク、アクセントカラー、テーマ、サイズ。
+Auto	自動
+The look of everything	すべての見た目
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	Dock、上部バー、コントロールセンター、Spotlight、Launchpad、ウィジェットをまとめて変えます
+Settings that match “{0}”	“{0}”に一致する設定
+No results	結果なし
+Nothing matches	一致するものがありません
+Try another word, like dock, glass, battery or Wi-Fi	Dock、ガラス、バッテリー、Wi-Fi などほかの言葉で試してください
+Find anything, see all your apps, and every open window at once.	何でも探せて、すべてのアプリと開いているウインドウを一度に見られます。
+Mission Control and panels	Mission Control とパネル
+Hot corners, screen corners, windows and wallpapers.	ホットコーナー、画面の角、ウインドウ、壁紙。
+Hot corners	ホットコーナー
+Screen and windows	画面とウインドウ
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	上部のガラスバー：手前のアプリ、バックグラウンドのアプリ、Wi-Fi、バッテリー、サウンド、時計。
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	すべてに 1 つのガラスの見た目：Dock、上部バー、コントロールセンター、Spotlight、Launchpad、ウィジェット。
+Glass look	ガラスの見た目
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	すべてのガラス面の後ろを Windows 自身がぼかします。ウインドウも対象です。オフ：壁紙のすりガラス風コピー
+Details	詳細
+Transparency	透明度
+Desktop widgets	デスクトップのウィジェット
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  上部バー、コントロールセンター、Spotlight、Launchpad、ウィジェットパネル用

@@ -28,13 +28,21 @@ namespace GlassDesk
         Label perfRam, perfCpu, perfInfo;
         TimeSpan lastCpu; DateTime lastAt;
 
+        /// <summary>(3.2) The pages, like macOS System Settings: icon, name, icon color, and the group they sit in.</summary>
         static readonly string[][] Pages =
         {
-            new[] { "", "General" }, new[] { "", "Appearance" }, new[] { "", "Widgets" },
-            new[] { "", "Organizer" }, new[] { "", "Dock" }, new[] { "", "Performance" }, new[] { "", "About" },
+            new[] { "general", "General", "#8E8E93", "0" }, new[] { "appearance", "Appearance", "#3A3A40", "0" }, new[] { "glass", "Glass", "#30A8F0", "0" },
+            new[] { "widgets", "Widgets", "#5E5CE6", "1" }, new[] { "organizer", "Organizer", "#FF9F0A", "1" },
+            new[] { "dock", "Dock", "#0A84FF", "2" }, new[] { "menubar", "Menu Bar", "#64646E", "2" }, new[] { "spotlight", "Spotlight & Launchpad", "#BF5AF2", "2" }, new[] { "desktop", "Desktop & Windows", "#30B0C7", "2" },
+            new[] { "energy", "Energy", "#34C759", "3" }, new[] { "about", "About", "#8E8E93", "3" },
         };
-        /// <summary>The Dock page (2.3).</summary>
-        public const int DockPage = 4;
+        public const int GeneralPage = 0, AppearancePage = 1, GlassPage = 2, WidgetsPage = 3, OrganizerPage = 4, DockPage = 5, MenuBarPage = 6, SpotlightPage = 7, DesktopPage = 8, EnergyPage = 9, AboutPage = 10;
+        const int SearchPage = 99;
+        // back and forward, like macOS
+        readonly List<int> history = new List<int>(); int historyAt = -1; bool navigating;
+        SearchField search; string searchText = "";
+        // search: every page is built once, quietly, to learn the names of its settings
+        List<string[]> collecting; string collectSection; List<string[]> searchIndex;
 
         Settings S { get { return app.Settings; } }
 
@@ -57,6 +65,8 @@ namespace GlassDesk
         }
 
         public int CurrentPage { get { return page; } }
+        /// <summary>For screenshots: type into the search field.</summary>
+        public void SetSearch(string q) { search.Box.Visible = true; search.Box.Text = q; }
 
         /// <summary>Rebuild colors after the theme or accent changed (deferred so the clicked control is not disposed mid-click).</summary>
         public void RestyleSoon()
@@ -82,8 +92,8 @@ namespace GlassDesk
             fGlyph = glyph.Length > 0 ? Gfx.SafeFont(glyph, 16 * k, FontStyle.Regular) : null;
             Font = fBody;
             BackColor = P.Bg; ForeColor = P.Text;
-            ClientSize = new Size((int)(860 * k), (int)(600 * k));
-            MinimumSize = new Size((int)(700 * k), (int)(460 * k));
+            ClientSize = new Size((int)(920 * k), (int)(660 * k));
+            MinimumSize = new Size((int)(760 * k), (int)(520 * k));
 
             glass = !app.Theme.Solid;
             // The page scrolls inside "host". The panel is a scroll-bar's width wider than host so Windows'
@@ -93,28 +103,40 @@ namespace GlassDesk
             bar = new GlassScrollBar(content, P, k) { Dock = DockStyle.Right, Width = (int)(12 * k), BackColor = Color.Transparent };
             host.Controls.Add(content); host.Controls.Add(bar); bar.BringToFront();
             host.Resize += delegate { content.Size = new Size(host.ClientSize.Width + SystemInformation.VerticalScrollBarWidth, host.ClientSize.Height); };
-            content.Size = new Size(Math.Max(1, ClientSize.Width - (int)(226 * k)) + SystemInformation.VerticalScrollBarWidth, ClientSize.Height);
-            side = new GlowPanel(P) { Dock = DockStyle.Left, Width = (int)(226 * k), BackColor = P.Side, Back = glass ? (Action<Graphics, Control>)PaintBack : null };
+            content.Size = new Size(Math.Max(1, ClientSize.Width - (int)(248 * k)) + SystemInformation.VerticalScrollBarWidth, ClientSize.Height);
+            side = new GlowPanel(P) { Dock = DockStyle.Left, Width = (int)(248 * k), BackColor = P.Side, Back = glass ? (Action<Graphics, Control>)PaintBack : null };
             Controls.Add(host); Controls.Add(side);
 
-            var logo = new LogoBox(app, k) { Location = new Point((int)(18 * k), (int)(20 * k)), BackColor = Color.Transparent };
-            side.Controls.Add(logo);
-            var name = new Label { Text = "GlassDesk", Font = Gfx.SafeFont(semi, 17 * k, FontStyle.Regular), ForeColor = P.Text, AutoSize = true, Location = new Point((int)(60 * k), (int)(22 * k)), BackColor = Color.Transparent };
-            var ver = new Label { Text = Lang.L("Desktop organizer"), Font = fSmall, ForeColor = P.Sub, AutoSize = true, Location = new Point((int)(61 * k), (int)(45 * k)), BackColor = Color.Transparent };
-            side.Controls.Add(name); side.Controls.Add(ver);
-            int y = (int)(92 * k);
+            // search, like macOS: type to find any setting
+            search = new SearchField(P, k, Lang.L("Search"), fBody) { Location = new Point((int)(16 * k), (int)(16 * k)), Width = (int)(214 * k), BackColor = Color.Transparent };
+            search.Box.Text = searchText;
+            if (searchText.Length > 0) search.Box.Visible = true;
+            search.Box.TextChanged += delegate
+            {
+                searchText = search.Box.Text;
+                if (searchText.Trim().Length > 0) { forceRebuild = true; ShowPage(SearchPage); }
+                else if (page == SearchPage) { forceRebuild = true; navigating = true; ShowPage(historyAt >= 0 ? history[historyAt] : 0); navigating = false; }
+            };
+            search.Box.KeyDown += (s2, e2) => { if (e2.KeyCode == Keys.Escape) { search.Box.Text = ""; e2.SuppressKeyPress = true; } };
+            side.Controls.Add(search);
+            // GlassDesk itself at the top, like the account card in macOS
+            var head = new Panel { Location = new Point((int)(16 * k), (int)(58 * k)), Size = new Size((int)(214 * k), (int)(58 * k)), BackColor = Color.Transparent, Cursor = Cursors.Hand };
+            var logo = new LogoBox(app, k) { Location = new Point((int)(6 * k), (int)(8 * k)), BackColor = Color.Transparent };
+            var name = new Label { Text = "GlassDesk", Font = Gfx.SafeFont(semi, 15 * k, FontStyle.Regular), ForeColor = P.Text, AutoSize = true, Location = new Point((int)(50 * k), (int)(9 * k)), BackColor = Color.Transparent };
+            var ver = new Label { Text = Lang.L("Version") + " " + App.Version, Font = fSmall, ForeColor = P.Sub, AutoSize = true, Location = new Point((int)(51 * k), (int)(31 * k)), BackColor = Color.Transparent };
+            head.Controls.Add(logo); head.Controls.Add(name); head.Controls.Add(ver);
+            foreach (Control c in new Control[] { head, logo, name, ver }) c.Click += delegate { ShowPage(AboutPage); };
+            side.Controls.Add(head);
+            int y = (int)(128 * k);
             for (int i = 0; i < Pages.Length; i++)
             {
-                var n = new NavItem(P, k, Pages[i][0], Lang.L(Pages[i][1]), fGlyph) { Location = new Point((int)(16 * k), y), Font = fBody, BackColor = Color.Transparent };
+                if (i > 0 && Pages[i][3] != Pages[i - 1][3]) y += (int)(14 * k);   // a little gap between groups
+                var n = new NavItem(P, k, Pages[i][0], Lang.L(Pages[i][1]), ColorTranslator.FromHtml(Pages[i][2])) { Location = new Point((int)(16 * k), y), Font = fBody, BackColor = Color.Transparent };
                 int idx = i;
-                n.Click += delegate { ShowPage(idx); };
+                n.Click += delegate { if (search.Box.Text.Length > 0) { searchText = ""; search.Box.Text = ""; } ShowPage(idx); };
                 navs.Add(n); side.Controls.Add(n);
-                y += (int)(44 * k);
+                y += (int)(36 * k);
             }
-            var hint = new Label { Text = "Ctrl + Alt + G\n" + Lang.L("show / hide panels"), Font = fSmall, ForeColor = P.Sub, AutoSize = true, BackColor = Color.Transparent };
-            hint.Location = new Point((int)(30 * k), ClientSize.Height - (int)(64 * k));
-            hint.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-            side.Controls.Add(hint);
             ResumeLayout();
             ShowPage(page);
             content.Resize += delegate { if (!rebuilding) { rebuilding = true; ShowPage(page); rebuilding = false; } };
@@ -132,6 +154,11 @@ namespace GlassDesk
             lastWidth = w;
             page = i;
             for (int n = 0; n < navs.Count; n++) { navs[n].Selected = n == i; navs[n].Invalidate(); }
+            if (i != SearchPage && !navigating && (historyAt < 0 || history[historyAt] != i))
+            {
+                if (historyAt < history.Count - 1) history.RemoveRange(historyAt + 1, history.Count - historyAt - 1);
+                history.Add(i); historyAt = history.Count - 1;
+            }
             content.SuspendLayout();
             int scroll = content.VerticalScroll.Value;
             foreach (Control c in content.Controls) c.Dispose();
@@ -141,12 +168,17 @@ namespace GlassDesk
             y = (int)(28 * k);
             switch (i)
             {
-                case 0: PageGeneral(); break;
-                case 1: PageAppearance(); break;
-                case 2: PageWidgets(); break;
-                case 3: PageOrganizer(); break;
-                case 4: PageDock(); break;
-                case 5: PagePerformance(); break;
+                case GeneralPage: PageGeneral(); break;
+                case AppearancePage: PageAppearance(); break;
+                case GlassPage: PageGlass(); break;
+                case WidgetsPage: PageWidgets(); break;
+                case OrganizerPage: PageOrganizer(); break;
+                case DockPage: PageDock(); break;
+                case MenuBarPage: PageMenuBar(); break;
+                case SpotlightPage: PageSpotlight(); break;
+                case DesktopPage: PageDesktop(); break;
+                case EnergyPage: PagePerformance(); break;
+                case SearchPage: PageSearch(); break;
                 default: PageAbout(); break;
             }
             EndCard();
@@ -166,10 +198,13 @@ namespace GlassDesk
         void H1(string title, string sub)
         {
             title = Lang.L(title); sub = Lang.L(sub);
-            var hero = new HeroBanner(P, k, title, sub, Pages[page][0], fH1, fBody, fGlyph)
-            { Location = new Point((int)(28 * k), y), Size = new Size(CardWidth, (int)(112 * k)), BackColor = Color.Transparent };
-            content.Controls.Add(hero);
-            y += hero.Height + (int)(14 * k);
+            if (collecting != null) return;
+            var hd = new PageHeader(P, k, title, sub, Gfx.SafeFont(fSection.FontFamily.Name, 19 * k, FontStyle.Bold), fBody)
+            { Location = new Point((int)(28 * k), y - (int)(8 * k)), Size = new Size(CardWidth, (int)(74 * k)), BackColor = Color.Transparent, CanBack = historyAt > 0, CanForward = historyAt >= 0 && historyAt < history.Count - 1 };
+            hd.Back += delegate { if (historyAt > 0) { historyAt--; navigating = true; ShowPage(history[historyAt]); navigating = false; } };
+            hd.Forward += delegate { if (historyAt < history.Count - 1) { historyAt++; navigating = true; ShowPage(history[historyAt]); navigating = false; } };
+            content.Controls.Add(hd);
+            y += hd.Height + (int)(6 * k);
         }
 
         void Section(string title)
@@ -177,7 +212,8 @@ namespace GlassDesk
             title = Lang.L(title);
             EndCard();
             y += (int)(12 * k);
-            content.Controls.Add(new Label { UseMnemonic = false, Text = title.ToUpperInvariant(), Font = fSection, ForeColor = P.Sub, AutoSize = true, Location = new Point((int)(30 * k), y + (int)(2 * k)) });
+            if (collecting != null) collectSection = title;
+            content.Controls.Add(new Label { UseMnemonic = false, Text = title, Font = Gfx.SafeFont(fSection.FontFamily.Name, 14 * k, FontStyle.Bold), ForeColor = P.Text, AutoSize = true, Location = new Point((int)(30 * k), y + (int)(2 * k)) });
             y += (int)(28 * k);
             card = new Card(P, k) { Location = new Point((int)(28 * k), y), Width = CardWidth, Height = 10, Alpha = glass ? (P.Dark ? 175 : 190) : 255 };
             if (glass) card.BackColor = Color.Transparent;
@@ -210,6 +246,7 @@ namespace GlassDesk
         Label Row(string title, string sub, Control right)
         {
             title = Lang.L(title); sub = Lang.L(sub);
+            if (collecting != null) collecting.Add(new[] { title, sub ?? "", collectSection ?? "" });
             int h = (int)((string.IsNullOrEmpty(sub) ? 56 : 68) * k);
             int pad = (int)(18 * k);
             string tid = thumbFor; thumbFor = null;
@@ -308,7 +345,28 @@ namespace GlassDesk
 
         void PageAppearance()
         {
-            H1(Lang.L("Appearance"), "Glass, colors and size of everything on your desktop.");
+            H1(Lang.L("Appearance"), "Light or dark, your accent color, themes and size.");
+            Section(Lang.L("Appearance"));
+            Pics(new[] { "Auto", "Light", "Dark" }, new[] { "Auto", "Light", "Dark" }, S.Theme, 3,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    Action<RectangleF, bool> win = (wr, dk) =>
+                    {
+                        Gfx.FillRound(g, dk ? Color.FromArgb(240, 30, 30, 36) : Color.FromArgb(245, 250, 250, 252), wr, 5);
+                        Gfx.FillRound(g, Color.FromArgb(255, 70, 120, 240), new RectangleF(wr.X + 6, wr.Y + 8, wr.Width * 0.55f, 5), 2);
+                        Gfx.FillRound(g, dk ? Color.FromArgb(255, 70, 70, 80) : Color.FromArgb(255, 215, 215, 222), new RectangleF(wr.X + 6, wr.Y + 17, wr.Width * 0.75f, 4), 2);
+                        float dx = wr.X + 6; foreach (var c in new[] { Color.FromArgb(255, 255, 95, 87), Color.FromArgb(255, 254, 188, 46), Color.FromArgb(255, 40, 200, 64) }) { using (var b = new SolidBrush(c)) g.FillEllipse(b, dx, wr.Bottom - 9, 5, 5); dx += 8; }
+                    };
+                    var w0 = new RectangleF(r.X + r.Width * 0.14f, r.Y + r.Height * 0.2f, r.Width * 0.72f, r.Height * 0.66f);
+                    if (id == "Auto")
+                    {
+                        var st = g.Save(); g.SetClip(new RectangleF(r.X, r.Y, r.Width / 2, r.Height)); win(w0, false); g.Restore(st);
+                        st = g.Save(); g.SetClip(new RectangleF(r.X + r.Width / 2, r.Y, r.Width / 2, r.Height)); win(w0, true); g.Restore(st);
+                    }
+                    else win(w0, id == "Dark");
+                },
+                id => { S.Theme = id; S.Save(); app.ApplySettings(); });
             DesktopPreviewCard();
             Section(Lang.L("Themes"));
             Block(ThemeGallery(Themes.All));
@@ -316,11 +374,7 @@ namespace GlassDesk
             Section(Lang.L("Windows themes"));
             Block(ThemeGallery(Themes.Windows));
 
-            Section(Lang.L("Theme"));
-            string[] modes = { "Auto", "Dark", "Light" };
-            var seg = new Segmented(P, k, modes, Math.Max(0, Array.IndexOf(modes, S.Theme))) { Font = fSmall };
-            seg.SelectionChanged += delegate { S.Theme = modes[seg.SelectedIndex]; S.Save(); app.ApplySettings(); };
-            Row(Lang.L("Mode"), "Auto follows Windows", seg);
+            Section(Lang.L("Color"));
 
             Color[] colors = { Color.FromArgb(124, 156, 255), Color.FromArgb(0, 120, 212), Color.FromArgb(138, 99, 255), Color.FromArgb(236, 72, 153),
                                Color.FromArgb(255, 122, 69), Color.FromArgb(234, 170, 30), Color.FromArgb(34, 190, 130), Color.FromArgb(20, 176, 196) };
@@ -346,7 +400,15 @@ namespace GlassDesk
             Row(Lang.L("Accent color"), "Highlights and bars", sw);
             Row(Lang.L("Match my wallpaper"), "Picks the accent color from your wallpaper, and changes with it", Toggle(S.WallAccent, v => S.WallAccent = v));
 
-            Section(Lang.L("Glass"));
+            Section(Lang.L("Size"));
+            SliderRow(Lang.L("Corner radius"), "{0} px", 0, 28, 2, S.Radius, v => S.Radius = v);
+            SliderRow(Lang.L("Panel size"), "{0}%  ·  scales text, icons and widgets", 80, 150, 5, S.UiScale, v => S.UiScale = v);
+
+        }
+
+        /// <summary>The widgets' own glass (desktop widgets and fences), on the Glass page.</summary>
+        void WidgetGlassRows()
+        {
             string[] styles = { "frosted", "blur", "clear", "transparent", "liquid" };
             var gs = new Segmented(P, k, new[] { Lang.L("Frosted"), Lang.L("Blur"), Lang.L("Clear"), Lang.L("See-through"), Lang.L("Liquid") }, Math.Max(0, Array.IndexOf(styles, S.GlassStyle))) { Font = fSmall };
             gs.SelectionChanged += delegate
@@ -356,9 +418,11 @@ namespace GlassDesk
             Row(Lang.L("Glass style"), S.GlassStyle == "liquid" ? "Liquid: clear glass that bends the wallpaper at its edges" : Native.AcrylicSupported || !Native.IsWindows ? "Real blurred glass, like the Start menu" : "Frosted needs Windows 10 1803+", gs);
             LiquidRows();
             SliderRow(Lang.L("Glass tint"), "{0}%  ·  lower is clearer glass", 5, 95, 5, S.Opacity, v => S.Opacity = v);
-            SliderRow(Lang.L("Corner radius"), "{0} px", 0, 28, 2, S.Radius, v => S.Radius = v);
-            SliderRow(Lang.L("Panel size"), "{0}%  ·  scales text, icons and widgets", 80, 150, 5, S.UiScale, v => S.UiScale = v);
+        }
 
+        /// <summary>The wallpaper changer, on the Desktop &amp; Windows page.</summary>
+        void WallpaperChanger()
+        {
             Section(Lang.L("Wallpaper changer"));
             Row(Lang.L("Change my wallpaper"), "Rotates your desktop background from a folder of pictures", Toggle(S.WallpaperOn, v => S.WallpaperOn = v));
             Row(Lang.L("Folder"), app.Wallpaper != null ? app.Wallpaper.Folder : "", Button(Lang.L("Choose…"), false, delegate
@@ -368,6 +432,91 @@ namespace GlassDesk
             }));
             SliderRow(Lang.L("Change every"), "{0} minutes", 1, 120, 1, S.WallpaperMinutes, v => S.WallpaperMinutes = v);
             Row(Lang.L("Next wallpaper"), "Skip to the next picture now", Button(Lang.L("Next"), false, delegate { if (app.Wallpaper == null || !app.Wallpaper.Next()) MessageBox.Show("No pictures found in that folder (JPG, PNG or BMP).", "GlassDesk"); }));
+        }
+
+        /// <summary>One glass look for everything (3.2): the dock, the top bar, the panels and the widgets together.</summary>
+        void GlassLookPics()
+        {
+            var ids = new List<string>(); var names = new List<string>();
+            foreach (var o in GlassLooks.All) { ids.Add(o[0]); names.Add(o[1]); }
+            Pics(ids.ToArray(), names.ToArray(), S.GlassLook, 5,
+                (id, g, r) =>
+                {
+                    Sketch.Wall(g, r);
+                    bool solid = id == "solid", dk = id == "dark" || (solid && P.Dark);
+                    Color tint = solid ? (dk ? Color.FromArgb(245, 30, 30, 36) : Color.FromArgb(245, 246, 246, 248)) : id == "liquid" ? Color.FromArgb(45, 255, 255, 255) : id == "dark" ? Color.FromArgb(150, 22, 22, 28) : Color.FromArgb(150, 245, 245, 248);
+                    using (var b = new SolidBrush(tint)) g.FillRectangle(b, r.X, r.Y, r.Width, r.Height * 0.09f);
+                    var pnl = new RectangleF(r.Right - r.Width * 0.36f, r.Y + r.Height * 0.15f, r.Width * 0.3f, r.Height * 0.42f);
+                    Gfx.FillRound(g, tint, pnl, 4);
+                    using (var p2 = Gfx.Round(pnl, 4)) using (var pen = new Pen(Color.FromArgb(solid ? 40 : 140, 255, 255, 255))) g.DrawPath(pen, p2);
+                    if (id == "leopard")
+                    {
+                        float sw = r.Width * 0.62f, sx = r.X + (r.Width - sw) / 2, sy = r.Bottom - r.Height * 0.16f;
+                        using (var b = new SolidBrush(Color.FromArgb(200, 225, 230, 240))) g.FillPolygon(b, new[] { new PointF(sx + 10, sy), new PointF(sx + sw - 10, sy), new PointF(sx + sw, r.Bottom - 5), new PointF(sx, r.Bottom - 5) });
+                        for (int i = 0; i < 5; i++) { var ic = new RectangleF(sx + 10 + i * (sw - 20) / 5f + 2, sy - 12, (sw - 20) / 5f - 4, (sw - 20) / 5f - 4); Gfx.FillRound(g, Color.FromArgb(255, 80 + i * 30, 140, 230 - i * 25), ic, 4); }
+                    }
+                    else Sketch.Dock(g, r, "bottom", Sketch.Flat(5), null, tint, Color.FromArgb(solid ? 60 : 200, 255, 255, 255), 1f);
+                },
+                id =>
+                {
+                    GlassLooks.Apply(S, id, app.Theme.Dark); S.Save(); app.ApplySettings();
+                    if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick();
+                    if (app.Bar != null) app.Bar.Refresh();
+                    Refresh(0);
+                });
+            Row(Lang.L("The look of everything"), "Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together", null);
+        }
+
+        void BuildSearchIndex()
+        {
+            if (searchIndex != null) return;
+            searchIndex = new List<string[]>();
+            var realContent = content; int realY = y; var realCard = card; int realRowY = rowY;
+            for (int i = 0; i < Pages.Length; i++)
+            {
+                collecting = new List<string[]>(); collectSection = "";
+                var temp = new Panel { Size = realContent.Size };
+                content = temp; y = 0; card = null; rowY = 0;
+                try
+                {
+                    switch (i)
+                    {
+                        case GeneralPage: PageGeneral(); break; case AppearancePage: PageAppearance(); break; case GlassPage: PageGlass(); break;
+                        case WidgetsPage: PageWidgets(); break; case OrganizerPage: PageOrganizer(); break; case DockPage: PageDock(); break;
+                        case MenuBarPage: PageMenuBar(); break; case SpotlightPage: PageSpotlight(); break; case DesktopPage: PageDesktop(); break;
+                        case EnergyPage: PagePerformance(); break; default: PageAbout(); break;
+                    }
+                    EndCard();
+                }
+                catch (Exception ex) { Program.Log(ex); }
+                perfTimer.Stop();
+                searchIndex.Add(new[] { Lang.L(Pages[i][1]), "", "", i.ToString() });
+                foreach (var e in collecting) if (e[0].Trim().Length > 0) searchIndex.Add(new[] { e[0], e[1], e[2], i.ToString() });
+                temp.Dispose();
+            }
+            collecting = null; content = realContent; y = realY; card = realCard; rowY = realRowY;
+        }
+
+        /// <summary>Search results: every setting whose name, line or section has what you typed. Click to go there.</summary>
+        void PageSearch()
+        {
+            BuildSearchIndex();
+            string q = searchText.Trim().ToLowerInvariant();
+            var hd = new PageHeader(P, k, Lang.L("Search"), string.Format(Lang.L("Settings that match \u201C{0}\u201D"), searchText.Trim()), Gfx.SafeFont(fSection.FontFamily.Name, 19 * k, FontStyle.Bold), fBody)
+            { Location = new Point((int)(28 * k), y - (int)(8 * k)), Size = new Size(CardWidth, (int)(74 * k)), BackColor = Color.Transparent };
+            content.Controls.Add(hd); y += hd.Height + (int)(6 * k);
+            int shown = 0, lastPage = -1;
+            foreach (var e in searchIndex)
+            {
+                string all = (e[0] + " " + e[1] + " " + e[2] + " " + Lang.L(Pages[int.Parse(e[3])][1])).ToLowerInvariant();
+                if (!all.Contains(q)) continue;
+                int pg = int.Parse(e[3]);
+                if (pg != lastPage) { Section(Pages[pg][1]); lastPage = pg; }
+                string where = e[2].Length > 0 ? e[2] : Lang.L(Pages[pg][1]);
+                Row(e[0], where + (e[1].Length > 0 ? "  ·  " + e[1] : ""), Button(Lang.L("Show") + "  \u203A", false, delegate { searchText = ""; search.Box.Text = ""; ShowPage(pg); }));
+                if (++shown >= 60) break;
+            }
+            if (shown == 0) { Section(Lang.L("No results")); Row(Lang.L("Nothing matches"), "Try another word, like dock, glass, battery or Wi-Fi", null); }
         }
 
         /// <summary>Every theme as a little live preview card. One click applies it.</summary>
@@ -647,83 +796,6 @@ namespace GlassDesk
             Section(Lang.L("Dock"));
             Row(Lang.L("Show the dock"), "Turn it off any time. Fences in the dock go back to the desktop", Toggle(S.DockOn, v => { S.DockOn = v; S.DockAsked = true; app.ApplyDock(); }));
             HowTo();
-            Section(Lang.L("Spotlight"));
-            Row(Lang.L("Spotlight search"), string.IsNullOrEmpty(app.SpotlightKey) ? "Find apps, files, settings and more" : string.Format(Lang.L("Press {0} to find apps, files, settings and more"), app.SpotlightKey), Toggle(S.SpotlightOn, v => S.SpotlightOn = v));
-            Row(Lang.L("Open Spotlight now"), "", Button(Lang.L("Open"), false, delegate { app.ShowSpotlight(); }));
-            Section(Lang.L("Mac features"));
-            Row(Lang.L("Mac theme"), "The look of the dock and the top bar", null);
-            Pics(new[] { "tahoe", "sequoia", "leopard" }, new[] { "Tahoe", "Sequoia", "Leopard" }, S.DockTheme, 3,
-                (id, g, r) =>
-                {
-                    Sketch.Wall(g, r);
-                    var bar = new RectangleF(r.X, r.Y, r.Width, r.Height * 0.09f);
-                    if (id == "leopard")
-                    {
-                        using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(bar, Color.FromArgb(250, 248, 248, 250), Color.FromArgb(250, 205, 210, 220), 90f)) g.FillRectangle(lg, bar);
-                        float sw = r.Width * 0.62f, sx = r.X + (r.Width - sw) / 2, sy = r.Bottom - r.Height * 0.16f;
-                        g.FillPolygon(new SolidBrush(Color.FromArgb(200, 225, 230, 240)), new[] { new PointF(sx + 10, sy), new PointF(sx + sw - 10, sy), new PointF(sx + sw, r.Bottom - 5), new PointF(sx, r.Bottom - 5) });
-                        g.FillRectangle(new SolidBrush(Color.FromArgb(230, 110, 118, 134)), sx, r.Bottom - 5, sw, 2);
-                        for (int i = 0; i < 5; i++) { var ic = new RectangleF(sx + 10 + i * (sw - 20) / 5f + 2, sy - 12, (sw - 20) / 5f - 4, (sw - 20) / 5f - 4); Gfx.FillRound(g, Color.FromArgb(255, 80 + i * 30, 140, 230 - i * 25), ic, 4); }
-                    }
-                    else
-                    {
-                        using (var b = new SolidBrush(id == "sequoia" ? Color.FromArgb(200, 40, 40, 48) : Color.FromArgb(110, 30, 30, 36))) g.FillRectangle(b, bar);
-                        Sketch.Dock(g, r, "bottom", Sketch.Flat(5), null, id == "sequoia" ? Color.FromArgb(205, 236, 236, 240) : Color.FromArgb(120, 255, 255, 255), id == "sequoia" ? Color.FromArgb(90, 255, 255, 255) : Color.FromArgb(230, 255, 255, 255), 1f);
-                    }
-                },
-                id => { MenuBar.SetTheme(app, id); Refresh(0); });
-            Row(Lang.L("Launchpad"), "All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)", Toggle(S.LaunchpadOn, v => S.LaunchpadOn = v));
-            Row(Lang.L("Open Launchpad now"), "", Button(Lang.L("Open"), false, delegate { app.ShowLaunchpad(); }));
-            Row(Lang.L("Windows key opens Launchpad"), "Instead of the Start menu. The Start menu is still in the dock: right-click Start", Toggle(S.WinKeyLaunchpad, v => S.WinKeyLaunchpad = v));
-            Row(Lang.L("Mission Control"), "Every open window side by side. Ctrl + Alt + ↑, or a hot corner", Button(Lang.L("Open"), false, delegate { app.ShowMissionControl(); }));
-            Row(Lang.L("Control Center"), "Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowControlCenter(); }));
-            Row(Lang.L("Widget panel"), "Your widgets on a glass panel at the right. Click the clock in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowWidgetPanel(); }));
-            {
-                var hc = HotCorners.Get(S);
-                for (int c = 0; c < 4; c++)
-                {
-                    int corner = c;
-                    FlatBtn hb = null;
-                    hb = Button(Lang.L(HotCorners.NameOf(hc[c])) + "  \u25BE", false, delegate
-                    {
-                        var m = app.NewMenu();
-                        foreach (var a in HotCorners.Actions)
-                        {
-                            string id = a[0];
-                            m.Items.Add(new ToolStripMenuItem(Lang.L(a[1]), null, delegate { HotCorners.Set(S, corner, id); app.ApplySettings(); Refresh(0); }) { Checked = HotCorners.Get(S)[corner] == id });
-                        }
-                        m.Show(hb, new Point(0, hb.Height));
-                    });
-                    Row(Lang.L("Hot corner:") + " " + Lang.L(HotCorners.CornerNames[c]), c == 0 ? "Push the mouse into that corner of the screen. Never in games or full screen" : "", hb);
-                }
-            }
-            // (3.2) more of the Mac on the desktop
-            {
-                var sizes = new[] { new object[] { 0, "Off" }, new object[] { 10, "Small" }, new object[] { 16, "Medium" }, new object[] { 24, "Large" } };
-                string now = "Off"; foreach (var o in sizes) if ((int)o[0] == S.ScreenCorners) now = (string)o[1];
-                FlatBtn cb = null;
-                cb = Button(Lang.L(now) + "  \u25BE", false, delegate
-                {
-                    var m = app.NewMenu();
-                    foreach (var o in sizes) { int v = (int)o[0]; m.Items.Add(new ToolStripMenuItem(Lang.L((string)o[1]), null, delegate { S.ScreenCorners = v; S.Save(); app.ApplySettings(); Refresh(0); }) { Checked = S.ScreenCorners == v }); }
-                    m.Show(cb, new Point(0, cb.Height));
-                });
-                Row(Lang.L("Rounded screen corners"), "Round corners on every screen, like a Mac's display. Not in screenshots", cb);
-            }
-            Row(Lang.L("Win + ` switches windows"), "Goes to the next window of the app in front, like Cmd + ` on a Mac", Toggle(S.CycleKey, v => { S.CycleKey = v; app.ApplySettings(); }));
-            Row(Lang.L("Game Mode banner"), "A small \"Game Mode on\" note for a few seconds when a game comes to the front", Toggle(S.GameBanner, v => S.GameBanner = v));
-            {
-                Func<string, string> nm = p => string.IsNullOrEmpty(p) ? Lang.L("Choose…") : System.IO.Path.GetFileNameWithoutExtension(p);
-                Action<bool> pick = dark =>
-                {
-                    using (var d = new OpenFileDialog { Filter = Lang.L("Pictures") + "|*.jpg;*.jpeg;*.png;*.bmp", Title = Lang.L(dark ? "Dark wallpaper" : "Light wallpaper") })
-                        if (d.ShowDialog(this) == DialogResult.OK) { if (dark) S.WallpaperDark = d.FileName; else S.WallpaperLight = d.FileName; S.Save(); DynamicWallpaper.Reset(); app.ApplySettings(); Refresh(0); }
-                };
-                Row(Lang.L("Light wallpaper"), "With a dark one too, Windows' wallpaper follows light and dark mode by itself", Button(nm(S.WallpaperLight), false, delegate { pick(false); }));
-                Row(Lang.L("Dark wallpaper"), "", Button(nm(S.WallpaperDark), false, delegate { pick(true); }));
-                if (S.WallpaperLight.Length > 0 || S.WallpaperDark.Length > 0)
-                    Row(Lang.L("Stop switching wallpapers"), "", Button(Lang.L("Clear"), false, delegate { S.WallpaperLight = ""; S.WallpaperDark = ""; S.Save(); DynamicWallpaper.Reset(); Refresh(0); }));
-            }
             Section(Lang.L("Position on screen"));
             Pics(new[] { "left", "bottom", "right" }, new[] { "Left", "Bottom", "Right" }, S.DockEdge, 3,
                 (id, g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, id, Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); },
@@ -754,43 +826,6 @@ namespace GlassDesk
                 id => { S.DockTaskbar = id; S.Save(); app.ApplyTaskbar(); app.ApplySettings(); });
             Row(Lang.L("Ctrl + Alt + X always brings the taskbar back"), "", null);
 
-            Section(Lang.L("Top bar"));
-            Row(Lang.L("Top bar"), "A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); Refresh(0); }));
-            if (S.MenuBarOn)
-            {
-                var barLooks = new List<string>(); var barNames = new List<string>();
-                foreach (var o in MenuBar.Looks) { barLooks.Add(o[0]); barNames.Add(o[1]); }
-                Pics(barLooks.ToArray(), barNames.ToArray(), S.MenuBarLook, 5,
-                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, "off", id == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : "dark") : id); },
-                    id => { S.MenuBarLook = id; S.Save(); if (app.Bar != null) app.Bar.Refresh(); });
-                foreach (var o in MenuBar.Parts)
-                {
-                    string id = o[0];
-                    Row(Lang.L("Show:") + " " + Lang.L(o[1]), id == "tray" ? "The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it" : "",
-                        Toggle(MenuBar.Shows(S, id), v => { MenuBar.TogglePart(S, id, v); if (app.Bar != null) app.Bar.Refresh(); }));
-                }
-                if (S.MenuBarTrayHidden.Length > 0)
-                    Row(Lang.L("Hidden background apps"), S.MenuBarTrayHidden.Replace(",", ", "), Button(Lang.L("Show them again"), false, delegate { S.MenuBarTrayHidden = ""; S.Save(); TrayApps.Forget(); if (app.Bar != null) app.Bar.Refresh(); Refresh(0); }));
-                SliderRow(Lang.L("Height"), "{0} px", 22, 40, 2, S.MenuBarHeight, v => { S.MenuBarHeight = v; if (app.Bar != null) app.Bar.Refresh(); });
-                Row(Lang.L("Notch"), "The black island in the middle of the menu bar; click it for Task Manager", null);
-                Pics(new[] { "notch", "pill", "off" }, new[] { "Notch", "Pill", "Off" }, S.MenuBarIsland, 3,
-                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, id); },
-                    id => { S.MenuBarIsland = id; S.Save(); app.ApplySettings(); Refresh(0); });
-                if (S.MenuBarIsland != "off")
-                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" } })
-                    {
-                        string id = o[0];
-                        var have = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
-                        Row(Lang.L("In the notch:") + " " + Lang.L(o[1]), "", Toggle(have.Contains(id), v =>
-                        {
-                            var l = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
-                            l.Remove(id); if (v) l.Add(id);
-                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music" };
-                            l.Sort((a, b) => order.IndexOf(a).CompareTo(order.IndexOf(b)));
-                            S.MenuBarIslandShows = string.Join(",", l.ToArray());
-                        }));
-                    }
-            }
             Section(Lang.L("Docks"));
             var dk = app.Dock != null && !app.Dock.IsDisposed ? app.Dock : null;
             if (dk != null)
@@ -871,7 +906,6 @@ namespace GlassDesk
                     }
                 },
                 id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle(id, null); else { S.DockIconStyle = id; S.Save(); } Refresh(0); });
-            Row(Lang.L("DirectX glass (for strong PCs)"), "Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card", Toggle(S.DockGpuGlass, v => { S.DockGpuGlass = v; GpuGlass.Wanted = v; GpuGlass.Gen++; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
             Row(Lang.L("Glow in each icon's color"), "The dots under open apps and the light under the icon you point at take that icon's own color", Toggle(S.DockIconGlow, v => { S.DockIconGlow = v; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
             if (S.DockIconStyle == "tinted")
             {
@@ -893,10 +927,8 @@ namespace GlassDesk
                 SliderRow(Lang.L("Busy: CPU"), "{0}%", 10, 90, 5, S.DockLiteCpu, v => S.DockLiteCpu = v);
                 SliderRow(Lang.L("Busy: memory"), "{0}%", 20, 95, 5, S.DockLiteRam, v => S.DockLiteRam = v);
             }
-            Row(Lang.L("Liquid glass bulge"), "The glass swells like a lens under the icon you point at", Toggle(S.DockBulge, v => S.DockBulge = v));
             Row(Lang.L("Good to know"), "Keys and tricks for the dock, the top bar and Spotlight", Button(Lang.L("Open"), false, delegate { GoodToKnowForm.Show(app); }));
             Row(Lang.L("Light mode for games and full screen"), "When a game or a full screen video is in front: no glass, no blur and no animations, so the game gets the whole PC. The top bar hides in full screen", Toggle(S.DockLiteGames, v => S.DockLiteGames = v));
-            Row(Lang.L("Real blur"), "Windows blurs everything behind the dock, apps too (Windows 10 and 11)", Toggle(S.DockRealBlur, v => S.DockRealBlur = v));
             if (app.Dock != null && !app.Dock.IsDisposed)
             {
                 var dk2 = app.Dock; string curName = "";
@@ -916,8 +948,6 @@ namespace GlassDesk
                     if (d.ShowDialog() == DialogResult.OK) { S.DockIconFolder = d.SelectedPath; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }
             }));
             if (!string.IsNullOrEmpty(S.DockIconFolder)) Row(Lang.L("Stop using the icon pack"), "", Button(Lang.L("Remove"), false, delegate { S.DockIconFolder = ""; S.Save(); if (app.Dock != null) app.Dock.ReloadIcons(); Refresh(0); }));
-            Row(Lang.L("Glass edge"), "A faint line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
-            Row(Lang.L("Shine"), "Light falling on the glass from above", Toggle(S.DockShine, v => S.DockShine = v));
 
             Section(Lang.L("Apps and windows"));
             Row(Lang.L("Show open apps"), "Apps that are open but not in the dock appear after yours", Toggle(S.DockRunning, v => S.DockRunning = v));
@@ -957,6 +987,142 @@ namespace GlassDesk
 
             Section(Lang.L("If something goes wrong"));
             Row(Lang.L("Rescue key: Ctrl + Alt + X"), "Turns the dock off, brings the Windows taskbar back and puts every fence and widget back on the screen", Button(Lang.L("Rescue now"), false, delegate { app.Rescue(); Refresh(0); }));
+        }
+
+        void PageSpotlight()
+        {
+            H1(Lang.L("Spotlight & Launchpad"), "Find anything, see all your apps, and every open window at once.");
+            Section(Lang.L("Spotlight"));
+            Row(Lang.L("Spotlight search"), string.IsNullOrEmpty(app.SpotlightKey) ? "Find apps, files, settings and more" : string.Format(Lang.L("Press {0} to find apps, files, settings and more"), app.SpotlightKey), Toggle(S.SpotlightOn, v => S.SpotlightOn = v));
+            Row(Lang.L("Open Spotlight now"), "", Button(Lang.L("Open"), false, delegate { app.ShowSpotlight(); }));
+            Section(Lang.L("Launchpad"));
+            Row(Lang.L("Launchpad"), "All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)", Toggle(S.LaunchpadOn, v => S.LaunchpadOn = v));
+            Row(Lang.L("Open Launchpad now"), "", Button(Lang.L("Open"), false, delegate { app.ShowLaunchpad(); }));
+            Row(Lang.L("Windows key opens Launchpad"), "Instead of the Start menu. The Start menu is still in the dock: right-click Start", Toggle(S.WinKeyLaunchpad, v => S.WinKeyLaunchpad = v));
+            Section(Lang.L("Mission Control and panels"));
+            Row(Lang.L("Mission Control"), "Every open window side by side. Ctrl + Alt + ↑, or a hot corner", Button(Lang.L("Open"), false, delegate { app.ShowMissionControl(); }));
+            Row(Lang.L("Control Center"), "Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowControlCenter(); }));
+            Row(Lang.L("Widget panel"), "Your widgets on a glass panel at the right. Click the clock in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowWidgetPanel(); }));
+        }
+
+        void PageDesktop()
+        {
+            H1(Lang.L("Desktop & Windows"), "Hot corners, screen corners, windows and wallpapers.");
+            Section(Lang.L("Hot corners"));
+            {
+                var hc = HotCorners.Get(S);
+                for (int c = 0; c < 4; c++)
+                {
+                    int corner = c;
+                    FlatBtn hb = null;
+                    hb = Button(Lang.L(HotCorners.NameOf(hc[c])) + "  \u25BE", false, delegate
+                    {
+                        var m = app.NewMenu();
+                        foreach (var a in HotCorners.Actions)
+                        {
+                            string id = a[0];
+                            m.Items.Add(new ToolStripMenuItem(Lang.L(a[1]), null, delegate { HotCorners.Set(S, corner, id); app.ApplySettings(); Refresh(0); }) { Checked = HotCorners.Get(S)[corner] == id });
+                        }
+                        m.Show(hb, new Point(0, hb.Height));
+                    });
+                    Row(Lang.L("Hot corner:") + " " + Lang.L(HotCorners.CornerNames[c]), c == 0 ? "Push the mouse into that corner of the screen. Never in games or full screen" : "", hb);
+                }
+            }
+            Section(Lang.L("Screen and windows"));
+            // (3.2) more of the Mac on the desktop
+            {
+                var sizes = new[] { new object[] { 0, "Off" }, new object[] { 10, "Small" }, new object[] { 16, "Medium" }, new object[] { 24, "Large" } };
+                string now = "Off"; foreach (var o in sizes) if ((int)o[0] == S.ScreenCorners) now = (string)o[1];
+                FlatBtn cb = null;
+                cb = Button(Lang.L(now) + "  \u25BE", false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var o in sizes) { int v = (int)o[0]; m.Items.Add(new ToolStripMenuItem(Lang.L((string)o[1]), null, delegate { S.ScreenCorners = v; S.Save(); app.ApplySettings(); Refresh(0); }) { Checked = S.ScreenCorners == v }); }
+                    m.Show(cb, new Point(0, cb.Height));
+                });
+                Row(Lang.L("Rounded screen corners"), "Round corners on every screen, like a Mac's display. Not in screenshots", cb);
+            }
+            Row(Lang.L("Win + ` switches windows"), "Goes to the next window of the app in front, like Cmd + ` on a Mac", Toggle(S.CycleKey, v => { S.CycleKey = v; app.ApplySettings(); }));
+            Row(Lang.L("Game Mode banner"), "A small \"Game Mode on\" note for a few seconds when a game comes to the front", Toggle(S.GameBanner, v => S.GameBanner = v));
+            {
+                Func<string, string> nm = p => string.IsNullOrEmpty(p) ? Lang.L("Choose…") : System.IO.Path.GetFileNameWithoutExtension(p);
+                Action<bool> pick = dark =>
+                {
+                    using (var d = new OpenFileDialog { Filter = Lang.L("Pictures") + "|*.jpg;*.jpeg;*.png;*.bmp", Title = Lang.L(dark ? "Dark wallpaper" : "Light wallpaper") })
+                        if (d.ShowDialog(this) == DialogResult.OK) { if (dark) S.WallpaperDark = d.FileName; else S.WallpaperLight = d.FileName; S.Save(); DynamicWallpaper.Reset(); app.ApplySettings(); Refresh(0); }
+                };
+                Row(Lang.L("Light wallpaper"), "With a dark one too, Windows' wallpaper follows light and dark mode by itself", Button(nm(S.WallpaperLight), false, delegate { pick(false); }));
+                Row(Lang.L("Dark wallpaper"), "", Button(nm(S.WallpaperDark), false, delegate { pick(true); }));
+                if (S.WallpaperLight.Length > 0 || S.WallpaperDark.Length > 0)
+                    Row(Lang.L("Stop switching wallpapers"), "", Button(Lang.L("Clear"), false, delegate { S.WallpaperLight = ""; S.WallpaperDark = ""; S.Save(); DynamicWallpaper.Reset(); Refresh(0); }));
+            }
+            WallpaperChanger();
+        }
+
+        void PageMenuBar()
+        {
+            H1(Lang.L("Menu Bar"), "The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.");
+            Section(Lang.L("Top bar"));
+            Row(Lang.L("Top bar"), "A glass bar at the top like a Mac: the app in front, your background apps, battery, volume and the clock. Right-click it to change it", Toggle(S.MenuBarOn, v => { S.MenuBarOn = v; app.ApplyDock(); Refresh(0); }));
+            if (S.MenuBarOn)
+            {
+                var barLooks = new List<string>(); var barNames = new List<string>();
+                foreach (var o in MenuBar.Looks) { barLooks.Add(o[0]); barNames.Add(o[1]); }
+                Pics(barLooks.ToArray(), barNames.ToArray(), S.MenuBarLook, 5,
+                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, "off", id == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : "dark") : id); },
+                    id => { S.MenuBarLook = id; S.Save(); if (app.Bar != null) app.Bar.Refresh(); });
+                foreach (var o in MenuBar.Parts)
+                {
+                    string id = o[0];
+                    Row(Lang.L("Show:") + " " + Lang.L(o[1]), id == "tray" ? "The apps by the Windows clock (Discord, Steam, OneDrive…). Click one to open it, right-click to hide it" : "",
+                        Toggle(MenuBar.Shows(S, id), v => { MenuBar.TogglePart(S, id, v); if (app.Bar != null) app.Bar.Refresh(); }));
+                }
+                if (S.MenuBarTrayHidden.Length > 0)
+                    Row(Lang.L("Hidden background apps"), S.MenuBarTrayHidden.Replace(",", ", "), Button(Lang.L("Show them again"), false, delegate { S.MenuBarTrayHidden = ""; S.Save(); TrayApps.Forget(); if (app.Bar != null) app.Bar.Refresh(); Refresh(0); }));
+                SliderRow(Lang.L("Height"), "{0} px", 22, 40, 2, S.MenuBarHeight, v => { S.MenuBarHeight = v; if (app.Bar != null) app.Bar.Refresh(); });
+                Row(Lang.L("Notch"), "The black island in the middle of the menu bar; click it for Task Manager", null);
+                Pics(new[] { "notch", "pill", "off" }, new[] { "Notch", "Pill", "Off" }, S.MenuBarIsland, 3,
+                    (id, g, r) => { Sketch.Wall(g, r); Sketch.TopBar(g, r, id); },
+                    id => { S.MenuBarIsland = id; S.Save(); app.ApplySettings(); Refresh(0); });
+                if (S.MenuBarIsland != "off")
+                    foreach (var o in new[] { new[] { "cpu", "CPU" }, new[] { "ram", "Memory" }, new[] { "net", "Network speed" }, new[] { "music", "Now playing" } })
+                    {
+                        string id = o[0];
+                        var have = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                        Row(Lang.L("In the notch:") + " " + Lang.L(o[1]), "", Toggle(have.Contains(id), v =>
+                        {
+                            var l = new System.Collections.Generic.List<string>(S.MenuBarIslandShows.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                            l.Remove(id); if (v) l.Add(id);
+                            var order = new System.Collections.Generic.List<string> { "cpu", "ram", "net", "music" };
+                            l.Sort((a, b) => order.IndexOf(a).CompareTo(order.IndexOf(b)));
+                            S.MenuBarIslandShows = string.Join(",", l.ToArray());
+                        }));
+                    }
+            }
+            if (S.MenuBarOn)
+            {
+                Section(Lang.L("Battery"));
+                Pics(new[] { "percent", "icon", "inside" }, new[] { "Icon and number", "Icon only", "Number inside" }, S.MenuBarBattery, 3,
+                    (id, g, r) => { Sketch.Wall(g, r); var br = new RectangleF(r.X + r.Width * 0.3f, r.Y + r.Height * 0.32f, r.Width * 0.4f, r.Height * 0.36f); Glyph.Battery(g, br, Color.White, 72, false, id == "inside"); if (id == "percent") using (var b = new SolidBrush(Color.White)) g.DrawString("72%", fSmall, b, new PointF(r.X + 4, br.Y)); },
+                    id => { S.MenuBarBattery = id; S.Save(); if (app.Bar != null) app.Bar.Refresh(); Refresh(0); });
+            }
+        }
+
+        void PageGlass()
+        {
+            H1(Lang.L("Glass"), "One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.");
+            Section(Lang.L("Glass look"));
+            GlassLookPics();
+            Section(Lang.L("Real glass"));
+            Row(Lang.L("Real glass"), "Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper", Toggle(S.RealGlass, v => { S.RealGlass = v; S.DockRealBlur = v; }));
+            Row(Lang.L("DirectX glass (for strong PCs)"), "Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card", Toggle(S.DockGpuGlass, v => { S.DockGpuGlass = v; GpuGlass.Wanted = v; GpuGlass.Gen++; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
+            Section(Lang.L("Details"));
+            SliderRow(Lang.L("Transparency"), "{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel", 0, 100, 5, S.GlassAmount, v => S.GlassAmount = v);
+            Row(Lang.L("Liquid glass bulge"), "The glass swells like a lens under the icon you point at", Toggle(S.DockBulge, v => S.DockBulge = v));
+            Row(Lang.L("Glass edge"), "A faint line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
+            Row(Lang.L("Shine"), "Light falling on the glass from above", Toggle(S.DockShine, v => S.DockShine = v));
+            Section(Lang.L("Desktop widgets"));
+            WidgetGlassRows();
         }
 
         void PagePerformance()

@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.3.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.4.0")]
 
 namespace GlassDesk
 {
@@ -343,13 +343,22 @@ namespace GlassDesk
             f.Show();
             string tall = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_HEIGHT");
             if (tall != null) f.Height = int.Parse(tall);
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 11; i++)
             {
                 f.ShowPage(i);
                 var until = DateTime.Now.AddMilliseconds(700);
                 while (DateTime.Now < until) { Application.DoEvents(); Thread.Sleep(20); }
                 var psi = new System.Diagnostics.ProcessStartInfo("import", "-window root -crop " + f.Width + "x" + f.Height + "+" + f.Left + "+" + f.Top + " " + Path.Combine(dir, "settings" + i + ".png")) { UseShellExecute = false };
                 using (var pr = System.Diagnostics.Process.Start(psi)) pr.WaitForExit();
+            }
+            string sq = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_SEARCH");
+            if (!string.IsNullOrEmpty(sq))
+            {
+                f.SetSearch(sq);
+                var until2 = DateTime.Now.AddMilliseconds(900);
+                while (DateTime.Now < until2) { Application.DoEvents(); Thread.Sleep(20); }
+                var psi2 = new System.Diagnostics.ProcessStartInfo("import", "-window root -crop " + f.Width + "x" + f.Height + "+" + f.Left + "+" + f.Top + " " + Path.Combine(dir, "search.png")) { UseShellExecute = false };
+                using (var pr = System.Diagnostics.Process.Start(psi2)) pr.WaitForExit();
             }
             return 0;
         }

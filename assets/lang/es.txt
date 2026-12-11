@@ -935,3 +935,29 @@ Wi-Fi in the top bar	Wi-Fi en la barra superior
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Haz clic en el icono de Wi-Fi para ver las redes cercanas. Desplázate sobre el icono de sonido para el volumen
 Windows key opens Launchpad	La tecla Windows abre Launchpad
 Instead of the Start menu. The Start menu is still in the dock: right-click Start	En lugar del menú Inicio. El menú Inicio sigue en el dock: clic derecho en Inicio
+Solid	Sólido
+Menu Bar	Barra de menús
+Spotlight & Launchpad	Spotlight y Launchpad
+Desktop & Windows	Escritorio y ventanas
+Energy	Energía
+Light or dark, your accent color, themes and size.	Claro u oscuro, tu color de acento, temas y tamaño.
+Auto	Automático
+The look of everything	El aspecto de todo
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	Cambia a la vez el dock, la barra superior, el Centro de control, Spotlight, Launchpad y tus widgets
+Settings that match “{0}”	Ajustes que coinciden con “{0}”
+No results	Sin resultados
+Nothing matches	Nada coincide
+Try another word, like dock, glass, battery or Wi-Fi	Prueba otra palabra, como dock, cristal, batería o Wi-Fi
+Find anything, see all your apps, and every open window at once.	Encuentra lo que sea, ve todas tus apps y todas las ventanas abiertas a la vez.
+Mission Control and panels	Mission Control y paneles
+Hot corners, screen corners, windows and wallpapers.	Esquinas activas, esquinas de pantalla, ventanas y fondos.
+Hot corners	Esquinas activas
+Screen and windows	Pantalla y ventanas
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	La barra de cristal de arriba: la app al frente, apps en segundo plano, Wi-Fi, batería, sonido y el reloj.
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	Un solo aspecto de cristal para todo: el dock, la barra superior, el Centro de control, Spotlight, Launchpad y tus widgets.
+Glass look	Aspecto del cristal
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	El propio Windows desenfoca lo que hay detrás de cada superficie de cristal, también tus ventanas. Desactivado: una copia esmerilada de tu fondo
+Details	Detalles
+Transparency	Transparencia
+Desktop widgets	Widgets del escritorio
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  para la barra superior, el Centro de control, Spotlight, Launchpad y el panel de widgets

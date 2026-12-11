@@ -935,3 +935,29 @@ Wi-Fi in the top bar	Wi-Fi в верхней панели
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Нажмите значок Wi-Fi, чтобы увидеть сети рядом. Прокрутка над значком звука меняет громкость
 Windows key opens Launchpad	Клавиша Windows открывает Launchpad
 Instead of the Start menu. The Start menu is still in the dock: right-click Start	Вместо меню «Пуск». Меню «Пуск» по-прежнему в доке: щёлкните правой кнопкой по «Пуск»
+Solid	Сплошной
+Menu Bar	Строка меню
+Spotlight & Launchpad	Spotlight и Launchpad
+Desktop & Windows	Рабочий стол и окна
+Energy	Энергия
+Light or dark, your accent color, themes and size.	Светлая или тёмная тема, цвет акцента, темы и размер.
+Auto	Авто
+The look of everything	Вид всего
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	Меняет сразу док, верхнюю панель, Пункт управления, Spotlight, Launchpad и виджеты
+Settings that match “{0}”	Настройки по запросу “{0}”
+No results	Ничего не найдено
+Nothing matches	Ничего не подходит
+Try another word, like dock, glass, battery or Wi-Fi	Попробуйте другое слово, например док, стекло, батарея или Wi-Fi
+Find anything, see all your apps, and every open window at once.	Найдите что угодно, все приложения и все открытые окна сразу.
+Mission Control and panels	Mission Control и панели
+Hot corners, screen corners, windows and wallpapers.	Активные углы, углы экрана, окна и обои.
+Hot corners	Активные углы
+Screen and windows	Экран и окна
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	Стеклянная панель сверху: активное приложение, фоновые приложения, Wi-Fi, батарея, звук и часы.
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	Один вид стекла для всего: док, верхняя панель, Пункт управления, Spotlight, Launchpad и виджеты.
+Glass look	Вид стекла
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	Сам Windows размывает то, что за каждой стеклянной поверхностью, и ваши окна тоже. Выкл.: матовая копия обоев
+Details	Подробности
+Transparency	Прозрачность
+Desktop widgets	Виджеты рабочего стола
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  для верхней панели, Пункта управления, Spotlight, Launchpad и панели виджетов

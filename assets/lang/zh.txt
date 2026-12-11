@@ -935,3 +935,29 @@ Wi-Fi in the top bar	顶栏中的 Wi-Fi
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	点击 Wi-Fi 图标查看附近的网络。在声音图标上滚动即可调整音量
 Windows key opens Launchpad	Windows 键打开 Launchpad
 Instead of the Start menu. The Start menu is still in the dock: right-click Start	代替“开始”菜单。“开始”菜单仍在程序坞中：右键点击“开始”
+Solid	实心
+Menu Bar	菜单栏
+Spotlight & Launchpad	聚焦搜索与启动台
+Desktop & Windows	桌面与窗口
+Energy	能源
+Light or dark, your accent color, themes and size.	浅色或深色、强调色、主题和大小。
+Auto	自动
+The look of everything	所有界面的外观
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	同时改变程序坞、顶栏、控制中心、聚焦搜索、启动台和小组件
+Settings that match “{0}”	与“{0}”匹配的设置
+No results	没有结果
+Nothing matches	没有匹配项
+Try another word, like dock, glass, battery or Wi-Fi	换个词试试，例如程序坞、玻璃、电池或 Wi-Fi
+Find anything, see all your apps, and every open window at once.	查找任何内容，查看所有应用和所有打开的窗口。
+Mission Control and panels	调度中心与面板
+Hot corners, screen corners, windows and wallpapers.	触发角、屏幕圆角、窗口和壁纸。
+Hot corners	触发角
+Screen and windows	屏幕与窗口
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	顶部的玻璃栏：前台应用、后台应用、Wi-Fi、电池、声音和时钟。
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	一种玻璃外观用于所有界面：程序坞、顶栏、控制中心、聚焦搜索、启动台和小组件。
+Glass look	玻璃外观
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	由 Windows 自己模糊每个玻璃表面后面的内容，包括你的窗口。关闭时：使用壁纸的磨砂副本
+Details	细节
+Transparency	透明度
+Desktop widgets	桌面小组件
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  用于顶栏、控制中心、聚焦搜索、启动台和小组件面板

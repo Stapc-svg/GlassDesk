@@ -935,3 +935,29 @@ Wi-Fi in the top bar	Wi-Fi בסרגל העליון
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	לחצו על סמל ה-Wi-Fi כדי לראות את הרשתות סביבכם. גללו על סמל הצליל כדי לשנות עוצמה
 Windows key opens Launchpad	מקש Windows פותח את Launchpad
 Instead of the Start menu. The Start menu is still in the dock: right-click Start	במקום תפריט התחל. תפריט התחל עדיין ב-Dock: לחיצה ימנית על התחל
+Solid	אטום
+Menu Bar	שורת התפריטים
+Spotlight & Launchpad	Spotlight ו-Launchpad
+Desktop & Windows	שולחן עבודה וחלונות
+Energy	אנרגיה
+Light or dark, your accent color, themes and size.	בהיר או כהה, צבע ההדגשה, ערכות נושא וגודל.
+Auto	אוטומטי
+The look of everything	המראה של הכול
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	משנה יחד את ה-Dock, הסרגל העליון, מרכז הבקרה, Spotlight, Launchpad והווידג'טים
+Settings that match “{0}”	הגדרות שמתאימות ל-“{0}”
+No results	אין תוצאות
+Nothing matches	שום דבר לא מתאים
+Try another word, like dock, glass, battery or Wi-Fi	נסו מילה אחרת, כמו Dock, זכוכית, סוללה או Wi-Fi
+Find anything, see all your apps, and every open window at once.	מוצאים כל דבר, רואים את כל האפליקציות וכל החלונות הפתוחים בבת אחת.
+Mission Control and panels	Mission Control ופאנלים
+Hot corners, screen corners, windows and wallpapers.	פינות פעילות, פינות מסך, חלונות וטפטים.
+Hot corners	פינות פעילות
+Screen and windows	מסך וחלונות
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	סרגל הזכוכית למעלה: האפליקציה שבחזית, אפליקציות ברקע, Wi-Fi, סוללה, צליל והשעון.
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	מראה זכוכית אחד להכול: ה-Dock, הסרגל העליון, מרכז הבקרה, Spotlight, Launchpad והווידג'טים.
+Glass look	מראה הזכוכית
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	Windows עצמה מטשטשת את מה שמאחורי כל משטח זכוכית, גם את החלונות שלכם. כבוי: עותק מט של הטפט
+Details	פרטים
+Transparency	שקיפות
+Desktop widgets	וידג'טים בשולחן העבודה
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  לסרגל העליון, מרכז הבקרה, Spotlight, Launchpad ופאנל הווידג'טים
