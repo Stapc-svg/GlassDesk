@@ -696,6 +696,33 @@ namespace GlassDesk
                     Row(Lang.L("Hot corner:") + " " + Lang.L(HotCorners.CornerNames[c]), c == 0 ? "Push the mouse into that corner of the screen. Never in games or full screen" : "", hb);
                 }
             }
+            // (3.2) more of the Mac on the desktop
+            {
+                var sizes = new[] { new object[] { 0, "Off" }, new object[] { 10, "Small" }, new object[] { 16, "Medium" }, new object[] { 24, "Large" } };
+                string now = "Off"; foreach (var o in sizes) if ((int)o[0] == S.ScreenCorners) now = (string)o[1];
+                FlatBtn cb = null;
+                cb = Button(Lang.L(now) + "  \u25BE", false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var o in sizes) { int v = (int)o[0]; m.Items.Add(new ToolStripMenuItem(Lang.L((string)o[1]), null, delegate { S.ScreenCorners = v; S.Save(); app.ApplySettings(); Refresh(0); }) { Checked = S.ScreenCorners == v }); }
+                    m.Show(cb, new Point(0, cb.Height));
+                });
+                Row(Lang.L("Rounded screen corners"), "Round corners on every screen, like a Mac's display. Not in screenshots", cb);
+            }
+            Row(Lang.L("Win + ` switches windows"), "Goes to the next window of the app in front, like Cmd + ` on a Mac", Toggle(S.CycleKey, v => { S.CycleKey = v; app.ApplySettings(); }));
+            Row(Lang.L("Game Mode banner"), "A small \"Game Mode on\" note for a few seconds when a game comes to the front", Toggle(S.GameBanner, v => S.GameBanner = v));
+            {
+                Func<string, string> nm = p => string.IsNullOrEmpty(p) ? Lang.L("Choose…") : System.IO.Path.GetFileNameWithoutExtension(p);
+                Action<bool> pick = dark =>
+                {
+                    using (var d = new OpenFileDialog { Filter = Lang.L("Pictures") + "|*.jpg;*.jpeg;*.png;*.bmp", Title = Lang.L(dark ? "Dark wallpaper" : "Light wallpaper") })
+                        if (d.ShowDialog(this) == DialogResult.OK) { if (dark) S.WallpaperDark = d.FileName; else S.WallpaperLight = d.FileName; S.Save(); DynamicWallpaper.Reset(); app.ApplySettings(); Refresh(0); }
+                };
+                Row(Lang.L("Light wallpaper"), "With a dark one too, Windows' wallpaper follows light and dark mode by itself", Button(nm(S.WallpaperLight), false, delegate { pick(false); }));
+                Row(Lang.L("Dark wallpaper"), "", Button(nm(S.WallpaperDark), false, delegate { pick(true); }));
+                if (S.WallpaperLight.Length > 0 || S.WallpaperDark.Length > 0)
+                    Row(Lang.L("Stop switching wallpapers"), "", Button(Lang.L("Clear"), false, delegate { S.WallpaperLight = ""; S.WallpaperDark = ""; S.Save(); DynamicWallpaper.Reset(); Refresh(0); }));
+            }
             Section(Lang.L("Position on screen"));
             Pics(new[] { "left", "bottom", "right" }, new[] { "Left", "Bottom", "Right" }, S.DockEdge, 3,
                 (id, g, r) => { Sketch.Wall(g, r); Sketch.Dock(g, r, id, Sketch.Flat(4), null, Color.FromArgb(150, 255, 255, 255), Color.FromArgb(200, 255, 255, 255), 1f); },

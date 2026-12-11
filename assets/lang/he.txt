@@ -898,3 +898,38 @@ Windows itself blurs what's behind the dock and Control Center	Windows עצמה 
 Right-click the dock and pick a color	לחצו לחיצה ימנית על ה-Dock ובחרו צבע
 DirectX glass (for strong PCs)	זכוכית DirectX (למחשבים חזקים)
 Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	כרטיס המסך מטשטש יותר את מה שמאחורי ה-Dock ומרכז הבקרה ונותן לו צבעים עשירים יותר, כמו ב-Mac. משתמש יותר בכרטיס המסך
+scroll to change it	גללו כדי לשנות
+No networks found	לא נמצאו רשתות
+Other networks…	רשתות אחרות…
+Wi-Fi settings…	הגדרות Wi-Fi…
+Icon and number	סמל ומספר
+Icon only	סמל בלבד
+Number inside	מספר בפנים
+Restart GlassDesk	הפעלה מחדש של GlassDesk
+Remove separator	הסרת קו מפריד
+Add separator after this	הוספת קו מפריד אחרי זה
+Recent	אחרונים
+Drop here to keep it in the dock	שחררו כאן כדי להשאיר ב-Dock
+{0} is in the dock	{0} נמצא ב-Dock
+Added to {0}	נוסף אל {0}
+Folder made · right-click it to rename	נוצרה תיקייה · לחיצה ימנית לשינוי השם
+Take out of the folder	הוצאה מהתיקייה
+Rename folder…	שינוי שם התיקייה…
+Rename folder	שינוי שם התיקייה
+Sort A to Z (keep folders)	מיון מ-A עד Z (התיקיות נשארות)
+Game Mode on	מצב משחק פועל
+GlassDesk is resting while you play	GlassDesk נח בזמן שאתם משחקים
+Rounded screen corners	פינות מסך מעוגלות
+Round corners on every screen, like a Mac's display. Not in screenshots	פינות מעוגלות בכל מסך, כמו במסך של Mac. לא מופיעות בצילומי מסך
+Win + ` switches windows	Win + ` מחליף חלונות
+Goes to the next window of the app in front, like Cmd + ` on a Mac	עובר לחלון הבא של האפליקציה שבחזית, כמו Cmd + ` ב-Mac
+Game Mode banner	הודעת מצב משחק
+A small "Game Mode on" note for a few seconds when a game comes to the front	הודעה קטנה "מצב משחק פועל" לכמה שניות כשמשחק עולה לחזית
+Dark wallpaper	טפט כהה
+Light wallpaper	טפט בהיר
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	עם טפט כהה גם, הטפט של Windows עובר לבד בין מצב בהיר לכהה
+Stop switching wallpapers	הפסקת החלפת הטפטים
+Launchpad folders	תיקיות ב-Launchpad
+Drag an app onto another to make a folder, or onto the dock to keep it there	גררו אפליקציה על אחרת כדי ליצור תיקייה, או אל ה-Dock כדי להשאיר אותה שם
+Wi-Fi in the top bar	Wi-Fi בסרגל העליון
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	לחצו על סמל ה-Wi-Fi כדי לראות את הרשתות סביבכם. גללו על סמל הצליל כדי לשנות עוצמה

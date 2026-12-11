@@ -898,3 +898,38 @@ Windows itself blurs what's behind the dock and Control Center	由 Windows 自�
 Right-click the dock and pick a color	右键点击程序坞并选择颜色
 DirectX glass (for strong PCs)	DirectX 玻璃（适合高性能电脑）
 Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	由显卡更强地模糊程序坞和控制中心后面的内容，并让颜色更鲜艳，就像 Mac 一样。会更多地使用显卡
+scroll to change it	滚动即可调整
+No networks found	未找到网络
+Other networks…	其他网络…
+Wi-Fi settings…	Wi-Fi 设置…
+Icon and number	图标和数字
+Icon only	仅图标
+Number inside	数字在内
+Restart GlassDesk	重新启动 GlassDesk
+Remove separator	移除分隔线
+Add separator after this	在此后添加分隔线
+Recent	最近
+Drop here to keep it in the dock	拖到这里以保留在程序坞中
+{0} is in the dock	{0} 已在程序坞中
+Added to {0}	已添加到 {0}
+Folder made · right-click it to rename	已创建文件夹 · 右键点击即可重命名
+Take out of the folder	移出文件夹
+Rename folder…	重命名文件夹…
+Rename folder	重命名文件夹
+Sort A to Z (keep folders)	按 A 到 Z 排序（保留文件夹）
+Game Mode on	游戏模式已开启
+GlassDesk is resting while you play	你玩游戏时 GlassDesk 会休息
+Rounded screen corners	圆角屏幕
+Round corners on every screen, like a Mac's display. Not in screenshots	每个屏幕都有圆角，就像 Mac 的屏幕。截图中不会出现
+Win + ` switches windows	Win + ` 切换窗口
+Goes to the next window of the app in front, like Cmd + ` on a Mac	切换到前台应用的下一个窗口，就像 Mac 上的 Cmd + `
+Game Mode banner	游戏模式横幅
+A small "Game Mode on" note for a few seconds when a game comes to the front	游戏切到前台时显示几秒“游戏模式已开启”的小提示
+Dark wallpaper	深色壁纸
+Light wallpaper	浅色壁纸
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	再选一张深色壁纸，Windows 壁纸就会自动跟随浅色和深色模式
+Stop switching wallpapers	停止切换壁纸
+Launchpad folders	Launchpad 文件夹
+Drag an app onto another to make a folder, or onto the dock to keep it there	把一个应用拖到另一个上即可创建文件夹，拖到程序坞上即可保留在那里
+Wi-Fi in the top bar	顶栏中的 Wi-Fi
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	点击 Wi-Fi 图标查看附近的网络。在声音图标上滚动即可调整音量

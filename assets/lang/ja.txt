@@ -898,3 +898,38 @@ Windows itself blurs what's behind the dock and Control Center	Dock とコント
 Right-click the dock and pick a color	Dock を右クリックして色を選びます
 DirectX glass (for strong PCs)	DirectX ガラス（高性能 PC 向け）
 Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Dock とコントロールセンターの後ろをグラフィックカードがより強くぼかし、Mac のように色を鮮やかにします。グラフィックカードをより多く使います
+scroll to change it	スクロールで変更
+No networks found	ネットワークが見つかりません
+Other networks…	ほかのネットワーク…
+Wi-Fi settings…	Wi-Fi の設定…
+Icon and number	アイコンと数字
+Icon only	アイコンのみ
+Number inside	数字を中に
+Restart GlassDesk	GlassDesk を再起動
+Remove separator	区切り線を削除
+Add separator after this	この後に区切り線を追加
+Recent	最近使った項目
+Drop here to keep it in the dock	ここにドロップして Dock に残す
+{0} is in the dock	{0} を Dock に追加しました
+Added to {0}	{0} に追加しました
+Folder made · right-click it to rename	フォルダを作成しました · 右クリックで名前を変更
+Take out of the folder	フォルダから出す
+Rename folder…	フォルダ名を変更…
+Rename folder	フォルダ名を変更
+Sort A to Z (keep folders)	A から Z の順に並べる（フォルダはそのまま）
+Game Mode on	ゲームモード オン
+GlassDesk is resting while you play	プレイ中は GlassDesk がお休みします
+Rounded screen corners	画面の角を丸くする
+Round corners on every screen, like a Mac's display. Not in screenshots	Mac の画面のように、すべての画面の角を丸くします。スクリーンショットには写りません
+Win + ` switches windows	Win + ` でウインドウを切り替え
+Goes to the next window of the app in front, like Cmd + ` on a Mac	Mac の Cmd + ` のように、手前のアプリの次のウインドウに移ります
+Game Mode banner	ゲームモードのお知らせ
+A small "Game Mode on" note for a few seconds when a game comes to the front	ゲームが手前に来たとき、数秒間「ゲームモード オン」と小さく表示します
+Dark wallpaper	ダーク用の壁紙
+Light wallpaper	ライト用の壁紙
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	ダーク用も選ぶと、Windows の壁紙がライトとダークのモードに合わせて自動で切り替わります
+Stop switching wallpapers	壁紙の切り替えをやめる
+Launchpad folders	Launchpad のフォルダ
+Drag an app onto another to make a folder, or onto the dock to keep it there	アプリを別のアプリに重ねるとフォルダに、Dock にドラッグすると Dock に残せます
+Wi-Fi in the top bar	上部バーの Wi-Fi
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Wi-Fi アイコンをクリックすると周りのネットワークが表示されます。サウンドアイコンの上でスクロールすると音量が変わります

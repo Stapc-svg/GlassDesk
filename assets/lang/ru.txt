@@ -898,3 +898,38 @@ Windows itself blurs what's behind the dock and Control Center	Сам Windows р
 Right-click the dock and pick a color	Щёлкните правой кнопкой по доку и выберите цвет
 DirectX glass (for strong PCs)	Стекло DirectX (для мощных ПК)
 Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Видеокарта сильнее размывает то, что за доком и Пунктом управления, и делает цвета насыщеннее, как на Mac. Больше нагружает видеокарту
+scroll to change it	прокрутите, чтобы изменить
+No networks found	Сети не найдены
+Other networks…	Другие сети…
+Wi-Fi settings…	Настройки Wi-Fi…
+Icon and number	Значок и число
+Icon only	Только значок
+Number inside	Число внутри
+Restart GlassDesk	Перезапустить GlassDesk
+Remove separator	Убрать разделитель
+Add separator after this	Добавить разделитель после
+Recent	Недавние
+Drop here to keep it in the dock	Отпустите здесь, чтобы оставить в доке
+{0} is in the dock	{0} теперь в доке
+Added to {0}	Добавлено в {0}
+Folder made · right-click it to rename	Папка создана · щёлкните правой кнопкой, чтобы переименовать
+Take out of the folder	Вынуть из папки
+Rename folder…	Переименовать папку…
+Rename folder	Переименовать папку
+Sort A to Z (keep folders)	Сортировать от А до Я (папки остаются)
+Game Mode on	Игровой режим включён
+GlassDesk is resting while you play	GlassDesk отдыхает, пока вы играете
+Rounded screen corners	Скруглённые углы экрана
+Round corners on every screen, like a Mac's display. Not in screenshots	Скруглённые углы на каждом экране, как у Mac. Не видны на снимках экрана
+Win + ` switches windows	Win + ` переключает окна
+Goes to the next window of the app in front, like Cmd + ` on a Mac	Переходит к следующему окну активного приложения, как Cmd + ` на Mac
+Game Mode banner	Баннер игрового режима
+A small "Game Mode on" note for a few seconds when a game comes to the front	Небольшая надпись "Игровой режим включён" на несколько секунд, когда игра выходит на передний план
+Dark wallpaper	Тёмные обои
+Light wallpaper	Светлые обои
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	Вместе с тёмными обои Windows сами следуют светлой и тёмной теме
+Stop switching wallpapers	Не менять обои
+Launchpad folders	Папки в Launchpad
+Drag an app onto another to make a folder, or onto the dock to keep it there	Перетащите приложение на другое, чтобы создать папку, или на док, чтобы оставить его там
+Wi-Fi in the top bar	Wi-Fi в верхней панели
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Нажмите значок Wi-Fi, чтобы увидеть сети рядом. Прокрутка над значком звука меняет громкость

@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.2
+
+More of the Mac, with ideas from WacOS build-69 (no WacOS code, and nothing that brings the antivirus warnings back).
+
+**Menu bar and Control Center**
+- **Restart GlassDesk**: in the GlassDesk menu (click the logo at the top left). Restarts only GlassDesk (dock, top bar, desktop), not the PC.
+- **Wi-Fi list**: click the Wi-Fi icon for the networks around you, strongest first, with signal and lock. Click a saved one to connect; for a new one Windows asks for the password. Right-click for Wi-Fi settings.
+- **Network speed** next to the other icons: upload and download. Off by default (right-click the top bar › Show › Network speed).
+- **Battery styles**: icon and number, icon only, or the number inside a bigger battery that fills in proportion (right-click the top bar › Battery).
+- **Scroll over the sound icon** to change the volume.
+
+**Dock and Launchpad**
+- **Your own separators**: right-click any app in the dock › Add separator after this.
+- **Launchpad: drag an app onto the dock** to keep it there.
+- **Launchpad folders**: drag an app onto another app to make a folder (with a 2 × 2 preview of its apps). Click it to open, right-click to rename or ungroup. Drag apps between others to put them in your own order. Right-click › Sort A to Z puts the order back.
+- **Recent files**: right-click a folder in the dock (like Downloads) and its newest files are at the top.
+
+**Windows and desktop**
+- **Rounded screen corners**: small, medium or large, on every screen, like a Mac's display. They don't show up in screenshots. Off by default.
+- **Win + `** goes to the next window of the app in front, like Cmd + ` on a Mac.
+- **Light and dark wallpapers**: pick one of each and Windows' wallpaper follows light and dark mode by itself.
+- **Game Mode banner**: a small "Game Mode on" note for a few seconds when a game comes to the front (can be turned off).
+
+The window and desktop ones are in Settings › Dock › Mac features.
+
 ## 3.1.2
 
 - **DirectX glass (for strong PCs)**: a new switch in Settings › Dock. Windows' composition engine, which runs on DirectX on your graphics card, takes what is behind the dock and Control Center, blurs it more and makes its colors much richer, like the glass on a Mac. GlassDesk still never sees what's behind it (no screenshots). Off by default because it uses more of the graphics card.

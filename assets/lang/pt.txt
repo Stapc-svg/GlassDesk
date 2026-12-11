@@ -898,3 +898,38 @@ Windows itself blurs what's behind the dock and Control Center	O próprio Window
 Right-click the dock and pick a color	Clique com o botão direito no dock e escolha uma cor
 DirectX glass (for strong PCs)	Vidro DirectX (para PCs potentes)
 Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	A sua placa de vídeo desfoca mais o que está atrás do dock e da Central de Controle e deixa as cores mais vivas, como num Mac. Usa mais a placa de vídeo
+scroll to change it	role para mudar
+No networks found	Nenhuma rede encontrada
+Other networks…	Outras redes…
+Wi-Fi settings…	Configurações de Wi-Fi…
+Icon and number	Ícone e número
+Icon only	Só o ícone
+Number inside	Número dentro
+Restart GlassDesk	Reiniciar o GlassDesk
+Remove separator	Remover separador
+Add separator after this	Adicionar separador depois
+Recent	Recentes
+Drop here to keep it in the dock	Solte aqui para manter no dock
+{0} is in the dock	{0} está no dock
+Added to {0}	Adicionado a {0}
+Folder made · right-click it to rename	Pasta criada · clique com o botão direito para renomear
+Take out of the folder	Tirar da pasta
+Rename folder…	Renomear pasta…
+Rename folder	Renomear pasta
+Sort A to Z (keep folders)	Ordenar de A a Z (manter pastas)
+Game Mode on	Modo de jogo ativado
+GlassDesk is resting while you play	O GlassDesk descansa enquanto você joga
+Rounded screen corners	Cantos arredondados na tela
+Round corners on every screen, like a Mac's display. Not in screenshots	Cantos arredondados em cada tela, como no Mac. Não aparecem em capturas de tela
+Win + ` switches windows	Win + ` troca de janela
+Goes to the next window of the app in front, like Cmd + ` on a Mac	Vai para a próxima janela do app em primeiro plano, como Cmd + ` no Mac
+Game Mode banner	Aviso do Modo de jogo
+A small "Game Mode on" note for a few seconds when a game comes to the front	Uma pequena nota "Modo de jogo ativado" por alguns segundos quando um jogo vem para a frente
+Dark wallpaper	Papel de parede escuro
+Light wallpaper	Papel de parede claro
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	Com um escuro também, o papel de parede do Windows segue sozinho o modo claro e escuro
+Stop switching wallpapers	Parar de trocar papéis de parede
+Launchpad folders	Pastas no Launchpad
+Drag an app onto another to make a folder, or onto the dock to keep it there	Arraste um app sobre outro para criar uma pasta, ou para o dock para mantê-lo lá
+Wi-Fi in the top bar	Wi-Fi na barra superior
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Clique no ícone de Wi-Fi para ver as redes por perto. Role sobre o ícone de som para o volume

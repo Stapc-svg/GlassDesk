@@ -219,13 +219,31 @@ namespace GlassDesk
             if (Has("search")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Search(gg, r, ink), delegate { app.ShowSpotlight(); });
             if (Has("taskmgr")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Activity(gg, r, ink, app.Stats.Cpu), delegate { TaskMenu(); }, 20, Lang.L("Task Manager"), delegate { Open("taskmgr.exe"); });
             bool muted; float vol = app.Preview ? 0.6f : Sound.Get(out muted);
-            if (vol >= 0 && Has("volume")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Speaker(gg, r, ink, vol), delegate { Open("ms-settings:sound"); });
-            if (Has("wifi")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Wifi(gg, r, ink, app.Preview || System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()), delegate { Open("ms-availablenetworks:"); });
+            volumeSpot = RectangleF.Empty;
+            if (vol >= 0 && Has("volume")) { int at = spots.Count; rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Speaker(gg, r, ink, vol), delegate { Open("ms-settings:sound"); }); if (spots.Count > at) { volumeSpot = spots[at].Key; tips[at] = Lang.L("Volume") + " " + (int)Math.Round(vol * 100) + "%  ·  " + Lang.L("scroll to change it"); } }
+            if (Has("wifi")) rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Wifi(gg, r, ink, app.Preview || System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable()), delegate { WifiMenu(); }, 18, Lang.L("Wi-Fi"), delegate { Open("ms-settings:network-wifi"); });
             int bat = app.Stats.Battery;
             if (bat >= 0 && Has("battery"))
             {
-                rx = Right(g, bat + "%", f, ink, rx - 8 * k, delegate { Open("ms-settings:batterysaver"); });
-                rx = Icon(g, rx - 4 * k, ink, (gg, r) => Glyph.Battery(gg, r, ink, bat, app.Stats.Charging), delegate { Open("ms-settings:batterysaver"); }, 26);
+                // three styles: icon + number (default), icon only, number inside a bigger battery
+                string bs = S.MenuBarBattery;
+                if (bs == "inside") rx = Icon(g, rx - 8 * k, ink, (gg, r) => Glyph.Battery(gg, r, ink, bat, app.Stats.Charging, true), delegate { Open("ms-settings:batterysaver"); }, 34);
+                else
+                {
+                    if (bs != "icon") rx = Right(g, bat + "%", f, ink, rx - 8 * k, delegate { Open("ms-settings:batterysaver"); });
+                    rx = Icon(g, rx - (bs == "icon" ? 8 : 4) * k, ink, (gg, r) => Glyph.Battery(gg, r, ink, bat, app.Stats.Charging), delegate { Open("ms-settings:batterysaver"); }, 26);
+                }
+            }
+            if (Has("net"))
+            {
+                if (!app.Preview) DockTiles.SampleNet(); else { DockTiles.Down = 1.2 * 1048576; DockTiles.Up = 86 * 1024; }
+                var fs = Gfx.F("Segoe UI", 9.5f * k * hs, FontStyle.Bold);
+                string dn = "↓ " + DockTiles.Speed(DockTiles.Down), up = "↑ " + DockTiles.Speed(DockTiles.Up);
+                float w = Math.Max(g.MeasureString(dn, fs).Width, g.MeasureString(up, fs).Width);
+                float nx = rx - 10 * k - w;
+                using (var b = new SolidBrush(ink)) { g.DrawString(up, fs, b, new PointF(nx, cy - fs.Height + 1 * k)); g.DrawString(dn, fs, b, new PointF(nx, cy - 1 * k)); }
+                Spot(new RectangleF(nx - 4 * k, 0, w + 8 * k, Height), delegate { TaskMenu(); });
+                rx = nx;
             }
             if (Has("tray")) rx = Tray(g, rx - 14 * k, ink);
             Island(g, cy, f);
@@ -348,7 +366,7 @@ namespace GlassDesk
         public static readonly string[][] Looks = { new[] { "auto", "Like the dock" }, new[] { "dark", "Dark glass" }, new[] { "light", "Light glass" }, new[] { "clear", "Clear glass" }, new[] { "black", "Black" } };
         public static readonly string[][] Parts =
         {
-            new[] { "app", "App in front" }, new[] { "title", "Window title" }, new[] { "tray", "Background apps" }, new[] { "battery", "Battery" }, new[] { "wifi", "Wi-Fi" },
+            new[] { "app", "App in front" }, new[] { "title", "Window title" }, new[] { "tray", "Background apps" }, new[] { "battery", "Battery" }, new[] { "net", "Network speed" }, new[] { "wifi", "Wi-Fi" },
             new[] { "volume", "Volume" }, new[] { "taskmgr", "Task Manager" }, new[] { "search", "Spotlight button" }, new[] { "control", "Quick settings" }, new[] { "date", "Date" },
         };
         public static readonly string[][] Themes = { new[] { "tahoe", "Tahoe (liquid glass)" }, new[] { "sequoia", "Sequoia (frosted)" }, new[] { "leopard", "Leopard (3D shelf)" } };
@@ -379,6 +397,9 @@ namespace GlassDesk
                 show.DropDownItems.Add(Lang.L("Show hidden background apps again"), null, delegate { S.MenuBarTrayHidden = ""; S.Save(); TrayApps.Forget(); Draw(); });
             }
             m.Items.Add(show);
+            var batt = new ToolStripMenuItem(Lang.L("Battery"));
+            foreach (var o in new[] { new[] { "percent", "Icon and number" }, new[] { "icon", "Icon only" }, new[] { "inside", "Number inside" } }) { string v = o[0]; batt.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.MenuBarBattery = v; S.Save(); Draw(); }) { Checked = S.MenuBarBattery == v }); }
+            m.Items.Add(batt);
             var notch = new ToolStripMenuItem(Lang.L("Notch"));
             foreach (var o in new[] { new[] { "notch", "Notch" }, new[] { "pill", "Pill" }, new[] { "off", "Off" } }) { string v = o[0]; notch.DropDownItems.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.MenuBarIsland = v; S.Save(); Draw(); }) { Checked = S.MenuBarIsland == v }); }
             m.Items.Add(notch);
@@ -485,6 +506,47 @@ namespace GlassDesk
 
         static void Open(string what) { try { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true }); } catch { } }
 
+        // ---- scroll over the sound icon to change the volume, like a Mac ----
+        RectangleF volumeSpot;
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (volumeSpot.IsEmpty || !volumeSpot.Contains(e.Location)) return;
+            bool muted; float v = Sound.Get(out muted); if (v < 0) return;
+            v = Math.Max(0, Math.Min(1, (float)Math.Round((v + (e.Delta > 0 ? 0.04f : -0.04f)) * 50) / 50f));
+            Sound.Set(v); if (muted && v > 0) Sound.SetMute(false);
+            Draw();
+            tip.Show(Lang.L("Volume") + " " + (int)Math.Round(v * 100) + "%", this, (int)volumeSpot.X, Height + (int)(6 * k), 900);
+        }
+
+        // ---- Wi-Fi: the networks around you, right in the menu bar ----
+        void WifiMenu()
+        {
+            var m = app.NewMenu();
+            List<Wlan.Net> nets = app.Preview ? Wlan.Sample() : Wlan.List();
+            if (nets == null) { Open("ms-availablenetworks:"); return; }   // no Wi-Fi card, or Windows said no: Windows' own list
+            m.Items.Add(new ToolStripMenuItem(Lang.L("Wi-Fi")) { Enabled = false, Font = Gfx.F("Segoe UI Semibold", 9.5f, FontStyle.Bold) });
+            if (nets.Count == 0) m.Items.Add(new ToolStripMenuItem(Lang.L("No networks found")) { Enabled = false });
+            foreach (var n in nets)
+            {
+                var net = n;
+                string bars = net.Signal >= 75 ? "▂▄▆█" : net.Signal >= 50 ? "▂▄▆" : net.Signal >= 25 ? "▂▄" : "▂";
+                var it = new ToolStripMenuItem((net.Connected ? "✓  " : "     ") + net.Ssid + (net.Secured ? "  🔒" : "") + "     " + bars);
+                if (net.Connected) it.Font = Gfx.F("Segoe UI Semibold", 9f, FontStyle.Bold);
+                it.Click += delegate
+                {
+                    if (net.Connected) return;
+                    if (net.Profile.Length == 0 || !Wlan.Connect(net)) Open("ms-availablenetworks:");   // new network: Windows asks for the password
+                };
+                m.Items.Add(it);
+            }
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Other networks…"), null, delegate { Open("ms-availablenetworks:"); });
+            m.Items.Add(Lang.L("Wi-Fi settings…"), null, delegate { Open("ms-settings:network-wifi"); });
+            m.Show(new Point(Cursor.Position.X - (int)(120 * k), Bottom + (int)(4 * k)));
+            if (!app.Preview) Wlan.Scan();   // look again in the background, so the list is fresh next time
+        }
+
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
@@ -528,8 +590,21 @@ namespace GlassDesk
             }
             using (var b = new SolidBrush(Color.FromArgb(on ? 255 : 90, c))) g.FillEllipse(b, cx - w, by - w * 1.6f, w * 2, w * 2);
         }
-        public static void Battery(Graphics g, RectangleF r, Color c, int pct, bool charging)
+        public static void Battery(Graphics g, RectangleF r, Color c, int pct, bool charging) { Battery(g, r, c, pct, charging, false); }
+        public static void Battery(Graphics g, RectangleF r, Color c, int pct, bool charging, bool inside)
         {
+            if (inside)
+            {
+                // the number inside a bigger battery, filled in proportion behind it
+                var bd = new RectangleF(r.X, r.Y + r.Height * 0.08f, r.Width * 0.9f, r.Height * 0.84f);
+                using (var p = Gfx.Round(bd, bd.Height * 0.28f)) using (var pen = new Pen(Color.FromArgb(150, c), Math.Max(1f, r.Height * 0.07f))) g.DrawPath(pen, p);
+                Gfx.FillRound(g, Color.FromArgb(150, c), new RectangleF(bd.Right + r.Width * 0.02f, bd.Y + bd.Height * 0.32f, r.Width * 0.05f, bd.Height * 0.36f), r.Width * 0.02f);
+                float pad = r.Height * 0.1f;
+                Color fl = charging ? Color.FromArgb(255, 52, 199, 89) : pct <= 15 ? Color.FromArgb(255, 255, 69, 58) : Color.FromArgb(110, c);
+                Gfx.FillRound(g, fl, new RectangleF(bd.X + pad, bd.Y + pad, Math.Max(1f, (bd.Width - 2 * pad) * Math.Max(0, Math.Min(100, pct)) / 100f), bd.Height - 2 * pad), bd.Height * 0.18f);
+                using (var b = new SolidBrush(c)) g.DrawString(pct.ToString(CultureInfo.InvariantCulture), Gfx.F("Segoe UI", bd.Height * 0.5f, FontStyle.Bold), b, bd, Gfx.Center);
+                return;
+            }
             var body = new RectangleF(r.X, r.Y + r.Height * 0.2f, r.Width * 0.86f, r.Height * 0.6f);
             using (var p = Gfx.Round(body, body.Height * 0.3f)) using (var pen = new Pen(Color.FromArgb(150, c), Math.Max(1f, r.Height * 0.07f))) g.DrawPath(pen, p);
             Gfx.FillRound(g, Color.FromArgb(150, c), new RectangleF(body.Right + r.Width * 0.03f, body.Y + body.Height * 0.32f, r.Width * 0.07f, body.Height * 0.36f), r.Width * 0.03f);

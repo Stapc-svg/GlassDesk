@@ -358,7 +358,16 @@ namespace GlassDesk
     /// <summary>Launchpad: every app you have, as big icons on frosted glass over the whole screen. Type to find one.</summary>
     internal class LaunchpadForm : MacLayer
     {
-        List<DesktopItem> all = new List<DesktopItem>(), list = new List<DesktopItem>();
+        /// <summary>One spot in the grid: an app, or a folder of apps (3.2).</summary>
+        class Entry
+        {
+            public DesktopItem App; public string Folder; public List<DesktopItem> Members;
+            public bool IsFolder { get { return Folder != null; } }
+            public string Name { get { return IsFolder ? Folder : App.Name; } }
+            public string Key { get { return IsFolder ? "folder:" + Folder : App.Path; } }
+        }
+        List<DesktopItem> apps = new List<DesktopItem>();
+        List<Entry> entries = new List<Entry>(), list = new List<Entry>();
         string query = "";
         int page, sel = -1, hot = -1, wheelAt;
         float pageX;                       // follows page smoothly
@@ -367,9 +376,15 @@ namespace GlassDesk
         readonly Dictionary<string, Bitmap> icons = new Dictionary<string, Bitmap>();
         readonly List<KeyValuePair<RectangleF, int>> cells = new List<KeyValuePair<RectangleF, int>>();
         readonly List<KeyValuePair<RectangleF, int>> dots = new List<KeyValuePair<RectangleF, int>>();
+        // an open folder, and dragging
+        Entry openFolder; RectangleF folderPanel; int folderHot = -1;
+        readonly List<KeyValuePair<RectangleF, int>> folderCells = new List<KeyValuePair<RectangleF, int>>();
+        int downIdx = -1, dropTarget = -1, edgeAt; Point downPt, dragPos; bool dragging, dropMerge, overDock;
+        string toast = ""; int toastUntil;
         const int Cols = 7, Rows = 5;
         int PerPage { get { return Cols * Rows; } }
         int Pages { get { return Math.Max(1, (list.Count + PerPage - 1) / PerPage); } }
+        Settings S { get { return app.Settings; } }
 
         public LaunchpadForm(App app) : base(app)
         {
@@ -377,13 +392,14 @@ namespace GlassDesk
             Bounds = MacUI.ScreenNow(app);
             FormClosed += delegate { if (bg != null) bg.Dispose(); foreach (var b in icons.Values) b.Dispose(); };
         }
-        protected override bool Animating { get { return Math.Abs(pageX - page) > 0.002f; } }
+        protected override bool Animating { get { return Math.Abs(pageX - page) > 0.002f || dragging || Environment.TickCount < toastUntil; } }
 
         protected override void Prepare()
         {
-            all = new List<DesktopItem>(app.InstalledApps());
-            all.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
-            list = all;
+            apps = new List<DesktopItem>(app.InstalledApps());
+            apps.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
+            BuildEntries();
+            list = entries;
             using (var fr = MacUI.Frost(back, 26))
             {
                 bg = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb);
@@ -396,6 +412,38 @@ namespace GlassDesk
             }
             pill = Make(PillRect, PillRect.Height / 2, 0.5f);
             dark = true;
+        }
+
+        // ---- your own order and folders (saved in the settings) ----
+        void BuildEntries()
+        {
+            var byPath = new Dictionary<string, DesktopItem>(StringComparer.OrdinalIgnoreCase);
+            foreach (var a in apps) if (!byPath.ContainsKey(a.Path)) byPath[a.Path] = a;
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var made = new List<Entry>();
+            foreach (var f in (S.LaunchpadFolders ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var p = f.Split('*'); if (p.Length < 2) continue;
+                var e = new Entry { Folder = p[0], Members = new List<DesktopItem>() };
+                for (int i = 1; i < p.Length; i++) { DesktopItem a; if (byPath.TryGetValue(p[i], out a) && used.Add(a.Path)) e.Members.Add(a); }
+                if (e.Members.Count >= 2) made.Add(e); else foreach (var a in e.Members) used.Remove(a.Path);   // a folder needs two apps
+            }
+            foreach (var a in apps) if (!used.Contains(a.Path)) made.Add(new Entry { App = a });
+            var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var keys = (S.LaunchpadOrder ?? "").Split(new[] { '*' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < keys.Length; i++) if (!order.ContainsKey(keys[i])) order[keys[i]] = i;
+            // apps you placed keep their spot; new ones come after them, A to Z
+            var withIndex = made.ConvertAll(e => { int o; return new KeyValuePair<Entry, int>(e, order.TryGetValue(e.Key, out o) ? o : int.MaxValue); });
+            withIndex.Sort((a, b) => a.Value != b.Value ? a.Value.CompareTo(b.Value) : string.Compare(a.Key.Name, b.Key.Name, StringComparison.CurrentCultureIgnoreCase));
+            entries = withIndex.ConvertAll(x => x.Key);
+        }
+        void SaveLayout()
+        {
+            S.LaunchpadOrder = string.Join("*", entries.ConvertAll(e => e.Key).ToArray());
+            var fs = new List<string>();
+            foreach (var e in entries) if (e.IsFolder) fs.Add(e.Folder.Replace("|", " ").Replace("*", " ") + "*" + string.Join("*", e.Members.ConvertAll(m => m.Path).ToArray()));
+            S.LaunchpadFolders = string.Join("|", fs.ToArray());
+            S.Save();
         }
 
         RectangleF PillRect { get { float w = 260 * k, h = 34 * k; return new RectangleF((Width - w) / 2, 56 * k, w, h); } }
@@ -412,13 +460,15 @@ namespace GlassDesk
         void Filter()
         {
             string q = query.Trim().ToLowerInvariant();
-            if (q.Length == 0) list = all;
+            if (q.Length == 0) list = entries;
             else
             {
-                list = all.FindAll(a => (a.Name ?? "").ToLowerInvariant().Contains(q) || Initials(a.Name).StartsWith(q));
-                list.Sort((a, b) => Rank(b.Name, q).CompareTo(Rank(a.Name, q)));
+                // searching looks inside folders too
+                var found = apps.FindAll(a => (a.Name ?? "").ToLowerInvariant().Contains(q) || Initials(a.Name).StartsWith(q));
+                found.Sort((a, b) => Rank(b.Name, q).CompareTo(Rank(a.Name, q)));
+                list = found.ConvertAll(a => new Entry { App = a });
             }
-            page = 0; pageX = 0; sel = q.Length > 0 && list.Count > 0 ? 0 : -1; hot = -1;
+            page = 0; pageX = 0; sel = q.Length > 0 && list.Count > 0 ? 0 : -1; hot = -1; openFolder = null;
             Draw();
         }
         static string Initials(string n) { string s = ""; foreach (var w in (n ?? "").ToLowerInvariant().Split(' ')) if (w.Length > 0) s += w[0]; return s; }
@@ -449,10 +499,28 @@ namespace GlassDesk
             icons[key] = b;
             return b;
         }
+        /// <summary>A folder: a frosted square with its first four apps, 2 × 2.</summary>
+        void DrawFolder(Graphics g, Entry e, RectangleF ir)
+        {
+            float inner = ir.Width / 1.125f;
+            var r = new RectangleF(ir.X + (ir.Width - inner) / 2, ir.Y + (ir.Height - inner) / 2 - ir.Width * 0.02f, inner, inner);
+            Gfx.FillRound(g, Color.FromArgb(70, 255, 255, 255), r, inner * 0.225f);
+            using (var p = Gfx.Round(r, inner * 0.225f)) using (var pen = new Pen(Color.FromArgb(90, 255, 255, 255), Math.Max(1f, k))) g.DrawPath(pen, p);
+            float pad = inner * 0.12f, gap = inner * 0.07f, cell = (inner - 2 * pad - gap) / 2;
+            for (int i = 0; i < Math.Min(4, e.Members.Count); i++)
+            {
+                var cr = new RectangleF(r.X + pad + (i % 2) * (cell + gap), r.Y + pad + (i / 2) * (cell + gap), cell, cell);
+                g.DrawImage(IconFor(e.Members[i], Math.Max(16, (int)(cell * 1.125f))), RectangleF.Inflate(cr, cell * 0.06f, cell * 0.06f));
+            }
+        }
+        void DrawEntry(Graphics g, Entry e, RectangleF ir, int px)
+        {
+            if (e.IsFolder) DrawFolder(g, e, ir); else g.DrawImage(IconFor(e.App, px), ir);
+        }
 
         protected override void Paint(Graphics g)
         {
-            if (Animating) pageX += (page - pageX) * 0.28f; else pageX = page;
+            if (Math.Abs(pageX - page) > 0.002f) pageX += (page - pageX) * 0.28f; else pageX = page;
             g.DrawImageUnscaled(bg, 0, 0);
             float e = Vis;
             // the search field
@@ -495,8 +563,18 @@ namespace GlassDesk
                     var cell = new RectangleF(gr.X + ox + col * cw2, gr.Y + row * ch, cw2, ch);
                     if (cell.Right < 0 || cell.X > Width) continue;
                     var ir = new RectangleF(cell.X + (cw2 - ipx) / 2, cell.Y + (ch - ipx - 22 * k) / 2, ipx, ipx);
-                    if (idx == sel || idx == hot) Gfx.FillRound(g, Color.FromArgb(idx == sel ? 70 : 38, 255, 255, 255), RectangleF.Inflate(new RectangleF(ir.X, ir.Y, ir.Width, ir.Height + 24 * k), 10 * k, 8 * k), 18 * k);
-                    g.DrawImage(IconFor(a, ipx), ir);
+                    if (dragging && idx == dropTarget && idx != downIdx)
+                    {
+                        if (dropMerge) Gfx.FillRound(g, Color.FromArgb(80, 255, 255, 255), RectangleF.Inflate(ir, 8 * k, 8 * k), 22 * k);   // drop here: make a folder
+                        else using (var b = new SolidBrush(Color.FromArgb(200, 255, 255, 255))) g.FillRectangle(b, cell.X + 2 * k, ir.Y, 3 * k, ipx);   // drop here: goes in front
+                    }
+                    else if (!dragging && (idx == sel || idx == hot)) Gfx.FillRound(g, Color.FromArgb(idx == sel ? 70 : 38, 255, 255, 255), RectangleF.Inflate(new RectangleF(ir.X, ir.Y, ir.Width, ir.Height + 24 * k), 10 * k, 8 * k), 18 * k);
+                    if (dragging && idx == downIdx)
+                    {
+                        // the one you're dragging leaves a faint copy behind
+                        using (var ia = new ImageAttributes()) { ia.SetColorMatrix(new ColorMatrix { Matrix33 = 0.3f }); if (!a.IsFolder) g.DrawImage(IconFor(a.App, ipx), Rectangle.Round(ir), 0, 0, ipx, ipx, GraphicsUnit.Pixel, ia); }
+                    }
+                    else DrawEntry(g, a, ir, ipx);
                     var lr = new RectangleF(cell.X + 4 * k, ir.Bottom + 4 * k, cw2 - 8 * k, 20 * k);
                     var sf = new StringFormat(Gfx.Center) { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter };
                     using (var sh = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.DrawString(a.Name, lf, sh, new RectangleF(lr.X, lr.Y + 1 * k, lr.Width, lr.Height), sf);
@@ -520,16 +598,196 @@ namespace GlassDesk
                     dots.Add(new KeyValuePair<RectangleF, int>(RectangleF.Inflate(r, 6 * k, 8 * k), i));
                 }
             }
+
+            if (openFolder != null) PaintFolder(g, ipx);
+            if (dragging) PaintDrag(g, ipx);
+            if (Environment.TickCount < toastUntil && toast.Length > 0)
+            {
+                var tf = Gfx.F("Segoe UI Semibold", 13 * k, FontStyle.Bold);
+                var sz = g.MeasureString(toast, tf);
+                var r = new RectangleF((Width - sz.Width) / 2 - 18 * k, Height - 140 * k, sz.Width + 36 * k, sz.Height + 14 * k);
+                Gfx.FillRound(g, Color.FromArgb(200, 30, 30, 36), r, r.Height / 2);
+                using (var b = new SolidBrush(Color.White)) g.DrawString(toast, tf, b, r, Gfx.Center);
+            }
         }
+
+        // ---- an open folder: its apps on a glass panel in the middle ----
+        void PaintFolder(Graphics g, int ipx)
+        {
+            using (var b = new SolidBrush(Color.FromArgb(110, 0, 0, 0))) g.FillRectangle(b, 0, 0, Width, Height);
+            int n = openFolder.Members.Count, cols = Math.Min(5, Math.Max(3, n)), rows = (n + cols - 1) / cols;
+            float cell = 132 * k, pw = cols * cell + 48 * k, ph = rows * cell + 84 * k;
+            folderPanel = new RectangleF((Width - pw) / 2, (Height - ph) / 2, pw, ph);
+            Gfx.FillRound(g, Color.FromArgb(150, 52, 52, 62), folderPanel, 30 * k);
+            using (var p = Gfx.Round(folderPanel, 30 * k)) using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255), Math.Max(1f, k))) g.DrawPath(pen, p);
+            using (var b = new SolidBrush(Color.White)) g.DrawString(openFolder.Folder, Gfx.F("Segoe UI Semibold", 20 * k, FontStyle.Bold), b, new RectangleF(folderPanel.X, folderPanel.Y + 14 * k, pw, 40 * k), Gfx.Center);
+            folderCells.Clear();
+            var lf = Gfx.F("Segoe UI", 12f * k, FontStyle.Regular);
+            int px = (int)Math.Min(ipx, 84 * k);
+            for (int i = 0; i < n; i++)
+            {
+                var c = new RectangleF(folderPanel.X + 24 * k + (i % cols) * cell, folderPanel.Y + 62 * k + (i / cols) * cell, cell, cell);
+                var ir = new RectangleF(c.X + (cell - px) / 2, c.Y + 6 * k, px, px);
+                if (i == folderHot) Gfx.FillRound(g, Color.FromArgb(40, 255, 255, 255), RectangleF.Inflate(new RectangleF(ir.X, ir.Y, ir.Width, ir.Height + 24 * k), 10 * k, 6 * k), 16 * k);
+                g.DrawImage(IconFor(openFolder.Members[i], px), ir);
+                using (var b = new SolidBrush(Color.White)) g.DrawString(openFolder.Members[i].Name, lf, b, new RectangleF(c.X + 4 * k, ir.Bottom + 4 * k, cell - 8 * k, 20 * k), new StringFormat(Gfx.Center) { FormatFlags = StringFormatFlags.NoWrap, Trimming = StringTrimming.EllipsisCharacter });
+                folderCells.Add(new KeyValuePair<RectangleF, int>(new RectangleF(ir.X - 10 * k, ir.Y - 6 * k, ir.Width + 20 * k, ir.Height + 30 * k), i));
+            }
+        }
+
+        // ---- dragging an app: onto the dock to keep it there, onto another app to make a folder, between apps to move it ----
+        Rectangle DockRect()
+        {
+            try
+            {
+                if (app.Dock == null || app.Dock.IsDisposed || !app.Dock.Visible) return Rectangle.Empty;
+                var r = RectangleToClient(app.Dock.BarScreenRect(0));
+                return Rectangle.Inflate(r, (int)(14 * k), (int)(14 * k));
+            }
+            catch { return Rectangle.Empty; }
+        }
+        void PaintDrag(Graphics g, int ipx)
+        {
+            var dr = DockRect();
+            if (!dr.IsEmpty && !list[downIdx].IsFolder)
+            {
+                using (var p = Gfx.Round(dr, Math.Min(dr.Height / 2f, 26 * k)))
+                {
+                    using (var b = new SolidBrush(Color.FromArgb(overDock ? 90 : 40, 255, 255, 255))) g.FillPath(b, p);
+                    using (var pen = new Pen(Color.FromArgb(overDock ? 230 : 120, 255, 255, 255), 2f * k) { DashStyle = overDock ? DashStyle.Solid : DashStyle.Dash }) g.DrawPath(pen, p);
+                }
+                var hf = Gfx.F("Segoe UI Semibold", 12.5f * k, FontStyle.Bold);
+                using (var b = new SolidBrush(Color.White)) g.DrawString(Lang.L("Drop here to keep it in the dock"), hf, b, new RectangleF(dr.X, dr.Y - 30 * k, dr.Width, 26 * k), Gfx.Center);
+            }
+            var a = list[downIdx];
+            float s = ipx * 1.1f;
+            var ir = new RectangleF(dragPos.X - s / 2, dragPos.Y - s / 2, s, s);
+            DrawEntry(g, a, ir, ipx);
+        }
+        void UpdateDrag(Point p)
+        {
+            dragPos = p;
+            var dr = DockRect();
+            overDock = !dr.IsEmpty && dr.Contains(p) && !list[downIdx].IsFolder;
+            dropTarget = overDock ? -1 : HitCell(p);
+            dropMerge = false;
+            if (dropTarget >= 0 && dropTarget != downIdx && query.Length == 0 && !list[downIdx].IsFolder)
+            {
+                foreach (var c in cells) if (c.Value == dropTarget)
+                    {
+                        // the middle of an icon makes a folder; its edges move the app in front of it
+                        var mid = RectangleF.Inflate(c.Key, -c.Key.Width * 0.28f, -c.Key.Height * 0.28f);
+                        dropMerge = mid.Contains(p);
+                    }
+            }
+            // at the screen's edge, go to the next page
+            if (Environment.TickCount - edgeAt > 700 && query.Length == 0)
+            {
+                if (p.X < 30 * k && page > 0) { edgeAt = Environment.TickCount; GoPage(page - 1); }
+                else if (p.X > Width - 30 * k) { edgeAt = Environment.TickCount; if (page + 1 >= Pages && downIdx >= 0) { } else GoPage(page + 1); }
+            }
+            anim.Start(); Draw();
+        }
+        void Drop()
+        {
+            if (downIdx < 0 || downIdx >= list.Count) return;
+            var src = list[downIdx];
+            if (overDock && !src.IsFolder)
+            {
+                if (app.Dock != null && !app.Dock.IsDisposed)
+                {
+                    var it = DockItem.App(src.App.Path); it.Name = src.App.Name;
+                    app.Dock.AddItem(it, null);
+                    Toast(string.Format(Lang.L("{0} is in the dock"), src.App.Name));
+                }
+                return;
+            }
+            if (query.Length > 0 || dropTarget < 0 || dropTarget == downIdx || dropTarget >= entries.Count) return;
+            var target = entries[dropTarget];
+            if (dropMerge && !src.IsFolder)
+            {
+                if (target.IsFolder) { target.Members.Add(src.App); entries.Remove(src); Toast(string.Format(Lang.L("Added to {0}"), target.Folder)); }
+                else
+                {
+                    var folder = new Entry { Folder = Lang.L("Folder"), Members = new List<DesktopItem> { target.App, src.App } };
+                    int at = entries.IndexOf(target);
+                    entries[at] = folder; entries.Remove(src);
+                    Toast(Lang.L("Folder made · right-click it to rename"));
+                }
+            }
+            else
+            {
+                entries.Remove(src);
+                int at = Math.Min(entries.Count, dropTarget > downIdx ? dropTarget - 1 : dropTarget);
+                entries.Insert(Math.Max(0, at), src);
+            }
+            list = entries;
+            SaveLayout();
+        }
+        void Toast(string t) { toast = t; toastUntil = Environment.TickCount + 1800; anim.Start(); }
 
         void GoPage(int p) { p = Math.Max(0, Math.Min(Pages - 1, p)); if (p == page) return; page = p; hot = -1; anim.Start(); Draw(); }
         void Launch(int idx)
         {
             if (idx < 0 || idx >= list.Count) return;
-            string path = list[idx].Path;
-            Hide();
-            MacUI.Start(path);
-            Close();
+            if (list[idx].IsFolder) { openFolder = list[idx]; folderHot = -1; Draw(); return; }
+            Start(list[idx].App.Path);
+        }
+        void Start(string path) { Hide(); MacUI.Start(path); Close(); }
+
+        // ---- right-click menus ----
+        void CellMenu(int idx, int member)
+        {
+            var m = app.NewMenu();
+            if (member >= 0)
+            {
+                var f = openFolder; var a = f.Members[member];
+                m.Items.Add(Lang.L("Keep in the dock"), null, delegate { if (app.Dock != null) { var it = DockItem.App(a.Path); it.Name = a.Name; app.Dock.AddItem(it, null); } });
+                m.Items.Add(Lang.L("Take out of the folder"), null, delegate
+                {
+                    f.Members.Remove(a);
+                    int at = entries.IndexOf(f);
+                    entries.Insert(at + 1, new Entry { App = a });
+                    if (f.Members.Count < 2) { entries[at] = new Entry { App = f.Members[0] }; openFolder = null; }
+                    list = entries; SaveLayout(); Draw();
+                });
+            }
+            else
+            {
+                var e = list[idx];
+                if (e.IsFolder)
+                {
+                    m.Items.Add(Lang.L("Rename folder…"), null, delegate
+                    {
+                        string n = InputBox.Ask(Lang.L("Rename folder"), e.Folder, app.Theme);
+                        if (!string.IsNullOrEmpty(n) && n.Trim().Length > 0) { e.Folder = n.Trim().Replace("|", " ").Replace("*", " "); SaveLayout(); Draw(); }
+                    });
+                    m.Items.Add(Lang.L("Ungroup"), null, delegate
+                    {
+                        int at = entries.IndexOf(e); entries.RemoveAt(at);
+                        entries.InsertRange(at, e.Members.ConvertAll(x => new Entry { App = x }));
+                        list = entries; SaveLayout(); Draw();
+                    });
+                }
+                else
+                {
+                    m.Items.Add(Lang.L("Open"), null, delegate { Start(e.App.Path); });
+                    m.Items.Add(Lang.L("Keep in the dock"), null, delegate { if (app.Dock != null) { var it = DockItem.App(e.App.Path); it.Name = e.App.Name; app.Dock.AddItem(it, null); Toast(string.Format(Lang.L("{0} is in the dock"), e.App.Name)); } });
+                }
+                if (query.Length == 0 && (S.LaunchpadOrder.Length > 0 || S.LaunchpadFolders.Length > 0))
+                {
+                    m.Items.Add(new ToolStripSeparator());
+                    m.Items.Add(Lang.L("Sort A to Z (keep folders)"), null, delegate
+                    {
+                        entries.Sort((x, y) => string.Compare(x.Name, y.Name, StringComparison.CurrentCultureIgnoreCase));
+                        list = entries; SaveLayout(); Draw();
+                    });
+                }
+            }
+            keepOpen = true;
+            m.Closed += delegate { keepOpen = false; if (!IsDisposed) { Activate(); DockNative.Activate(Handle); } };
+            m.Opened += delegate { try { Native.SetWindowPos(m.Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE); } catch { } };
+            m.Show(Cursor.Position);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -537,14 +795,14 @@ namespace GlassDesk
             base.OnKeyDown(e);
             switch (e.KeyCode)
             {
-                case Keys.Escape: if (query.Length > 0) { query = ""; Filter(); } else CloseAnimated(); e.Handled = true; break;
+                case Keys.Escape: if (openFolder != null) { openFolder = null; Draw(); } else if (query.Length > 0) { query = ""; Filter(); } else CloseAnimated(); e.Handled = true; break;
                 case Keys.Enter: Launch(sel >= 0 ? sel : (list.Count > 0 && query.Length > 0 ? 0 : -1)); e.Handled = true; break;
                 case Keys.Back: if (query.Length > 0) { query = e.Control ? "" : query.Substring(0, query.Length - 1); Filter(); } e.Handled = true; break;
                 case Keys.PageDown: GoPage(page + 1); e.Handled = true; break;
                 case Keys.PageUp: GoPage(page - 1); e.Handled = true; break;
                 case Keys.Left: case Keys.Right: case Keys.Up: case Keys.Down:
                     {
-                        if (list.Count == 0) break;
+                        if (list.Count == 0 || openFolder != null) break;
                         if (sel < 0) sel = page * PerPage;
                         else
                         {
@@ -565,26 +823,62 @@ namespace GlassDesk
             query += e.KeyChar; Filter();
         }
         int HitCell(Point p) { foreach (var c in cells) if (c.Key.Contains(p)) return c.Value; return -1; }
-        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); int h = HitCell(e.Location); if (h != hot) { hot = h; Draw(); } }
+        int HitFolder(Point p) { foreach (var c in folderCells) if (c.Key.Contains(p)) return c.Value; return -1; }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left && openFolder == null) { downIdx = HitCell(e.Location); downPt = e.Location; }
+        }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (downIdx >= 0 && (e.Button & MouseButtons.Left) != 0)
+            {
+                if (!dragging && (Math.Abs(e.X - downPt.X) > 8 * k || Math.Abs(e.Y - downPt.Y) > 8 * k)) { dragging = true; sel = -1; hot = -1; }
+                if (dragging) { UpdateDrag(e.Location); return; }
+            }
+            if (openFolder != null) { int fh = HitFolder(e.Location); if (fh != folderHot) { folderHot = fh; Draw(); } return; }
+            int h = HitCell(e.Location); if (h != hot) { hot = h; Draw(); }
+        }
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (dragging) { dragging = false; Drop(); downIdx = -1; dropTarget = -1; overDock = false; Draw(); return; }
+            downIdx = -1;
+            if (openFolder != null)
+            {
+                int fm = HitFolder(e.Location);
+                if (e.Button == MouseButtons.Right) { if (fm >= 0) CellMenu(-1, fm); return; }
+                if (fm >= 0) Start(openFolder.Members[fm].Path);
+                else if (!folderPanel.Contains(e.Location)) { openFolder = null; Draw(); }
+                return;
+            }
+            int c = HitCell(e.Location);
+            if (e.Button == MouseButtons.Right) { if (c >= 0) CellMenu(c, -1); else CloseAnimated(); return; }
             if (e.Button != MouseButtons.Left) { CloseAnimated(); return; }
             foreach (var d in dots) if (d.Key.Contains(e.Location)) { GoPage(d.Value); return; }
             if (RectangleF.Inflate(PillRect, 8 * k, 8 * k).Contains(e.Location)) return;
-            int c = HitCell(e.Location);
             if (c >= 0) Launch(c); else CloseAnimated();
         }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
-            if (Environment.TickCount - wheelAt < 280) return;
+            if (openFolder != null || Environment.TickCount - wheelAt < 280) return;
             wheelAt = Environment.TickCount;
             GoPage(page + (e.Delta > 0 ? -1 : 1));
         }
 
         /// <summary>For screenshots.</summary>
         public void SampleQuery(string q) { query = q ?? ""; Filter(); }
+        /// <summary>For screenshots: a folder made of the first apps, opened or not.</summary>
+        public void SampleFolder(bool open)
+        {
+            if (entries.Count < 6) return;
+            var f = new Entry { Folder = "Utilities", Members = new List<DesktopItem> { entries[1].App, entries[2].App, entries[3].App, entries[4].App } };
+            entries.RemoveRange(1, 4); entries.Insert(1, f); list = entries;
+            if (open) openFolder = f;
+            Draw();
+        }
     }
 
     // =====================================================================================================

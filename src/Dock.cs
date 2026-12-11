@@ -242,7 +242,7 @@ namespace GlassDesk
         }
         static bool Separated(DockItem a, DockItem b)
         {
-            if (a.AppLike != b.AppLike) return true;
+            if (a.SepAfter || a.AppLike != b.AppLike) return true;
             return a.Kind != DockKind.Running && b.Kind == DockKind.Running || a.Kind == DockKind.Running && b.Kind != DockKind.Running;
         }
 
@@ -467,7 +467,7 @@ namespace GlassDesk
         }
 
         /// <summary>The bar's rectangle on screen as it is when showing.</summary>
-        Rectangle BarScreenRect(float extra)
+        internal Rectangle BarScreenRect(float extra)
         {
             float len = BaseLength(I);
             float st = (winMain - len) / 2f;
@@ -1721,6 +1721,13 @@ namespace GlassDesk
             menuOpen = true;
             m.Closed += delegate { menuOpen = false; Kick(); };
             if (it != null) ItemMenu(m, it);
+            // (3.2) your own separator lines, anywhere in the dock
+            if (it != null && it.Kind != DockKind.Running && Items.Contains(it) && Items.IndexOf(it) < Items.Count - 1)
+            {
+                var item = it;
+                m.Items.Add(new ToolStripSeparator());
+                m.Items.Add(item.SepAfter ? Lang.L("Remove separator") : Lang.L("Add separator after this"), null, delegate { item.SepAfter = !item.SepAfter; SaveItems(); Relayout(); Kick(); });
+            }
             if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
             DockMenu(m);
             // open the menu next to the dock, never on top of it, and keep it above the dock
@@ -1765,6 +1772,26 @@ namespace GlassDesk
                     m.Items.Add(Lang.L("Back to the desktop"), null, delegate { RemoveItem(it, false); });
                     break;
                 case DockKind.Folder:
+                    // (3.2) the newest files first, like a Mac stack's right-click
+                    try
+                    {
+                        var di = new DirectoryInfo(it.Path);
+                        var recent = new List<FileSystemInfo>(di.GetFileSystemInfos());
+                        recent.RemoveAll(x => (x.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || x.Name.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase) || x.Name.EndsWith(".part", StringComparison.OrdinalIgnoreCase) || x.Name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
+                        recent.Sort((a, b) => b.LastWriteTime.CompareTo(a.LastWriteTime));
+                        if (recent.Count > 0)
+                        {
+                            m.Items.Add(new ToolStripMenuItem(Lang.L("Recent")) { Enabled = false });
+                            for (int i = 0; i < Math.Min(8, recent.Count); i++)
+                            {
+                                string fp = recent[i].FullName, nm = recent[i].Name;
+                                if (nm.Length > 48) nm = nm.Substring(0, 45) + "…";
+                                m.Items.Add(nm, null, delegate { try { Process.Start(new ProcessStartInfo(fp) { UseShellExecute = true }); } catch { } });
+                            }
+                            m.Items.Add(new ToolStripSeparator());
+                        }
+                    }
+                    catch { }
                     IconItems(m, it);
                     m.Items.Add(Lang.L("Open folder"), null, delegate { try { Process.Start("explorer.exe", "\"" + it.Path + "\""); } catch { } });
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });

@@ -942,6 +942,7 @@ namespace GlassDesk
 
         public void ApplySettings()
         {
+            if (!preview) { ScreenCorners.Apply(this); DynamicWallpaper.Check(this); }
             if (Settings.DockGpuGlass && GpuGlass.CheckLastRun()) { Settings.DockGpuGlass = false; Settings.Save(); }   // it crashed GlassDesk last time
             if (GpuGlass.Wanted != Settings.DockGpuGlass) { GpuGlass.Wanted = Settings.DockGpuGlass; GpuGlass.Gen++; }
             PickWallpaperAccent();
@@ -974,6 +975,7 @@ namespace GlassDesk
             // hotkey
             if (hotkey == null && Native.IsWindows) hotkey = new HotkeyWindow(this);
             if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X); hotkey.Set(8, true, Keys.L); hotkey.Set(9, true, Keys.Up);
+                hotkey.Set(10, Settings.CycleKey, Keys.Oemtilde, 0x8 /*WIN*/);   // (3.2) Win + ` : the app's next window
                 // Spotlight: Win + Space, or Ctrl + Shift + Space when Windows keeps Win + Space for itself
                 if (Settings.SpotlightOn) { if (spotKeySet) { } else if (!hotkey.Set(7, true, Keys.Space, 0x8 /*WIN*/)) { hotkey.Set(7, false, Keys.Space, 0); SpotlightKey = hotkey.Set(7, true, Keys.Space, 0x2 | 0x4) ? "Ctrl + Shift + Space" : ""; } else SpotlightKey = "Win + Space"; spotKeySet = true; }
                 else { hotkey.Set(7, false, Keys.Space, 0); spotKeySet = false; } }
@@ -1070,6 +1072,7 @@ namespace GlassDesk
         void StatsTick()
         {
             CheckPause();
+            if (!preview) { GameBanner.Check(this); DynamicWallpaper.Check(this); if (Settings.ScreenCorners > 0) ScreenCorners.KeepOnTop(); }
             if (!Paused && !hiddenByUser) CheckRecycleBin();
             bool dockStats = Dock != null && !Dock.IsDisposed && Dock.WantsStats;
             if (Paused || (hiddenByUser || !system.Visible) && !dockStats) return;
@@ -1168,7 +1171,7 @@ namespace GlassDesk
 
         void OnDisplayChanged(object s, EventArgs e)
         {
-            try { invoker.BeginInvoke(new Action(delegate { Theme = Theme.From(Settings, DpiScale); Gfx.ClearFonts(); SwitchDisplayLayout(); PlaceAll(); if (Dock != null && !Dock.IsDisposed) Dock.Relayout(); })); } catch { }
+            try { invoker.BeginInvoke(new Action(delegate { Theme = Theme.From(Settings, DpiScale); Gfx.ClearFonts(); SwitchDisplayLayout(); PlaceAll(); if (!preview) ScreenCorners.Apply(this); if (Dock != null && !Dock.IsDisposed) Dock.Relayout(); })); } catch { }
         }
 
         /// <summary>A short name for the monitors plugged in right now (their sizes and places).</summary>
@@ -1442,6 +1445,7 @@ namespace GlassDesk
             m.Items.Add(Lang.L("Rescan desktop"), null, delegate { Rebuild(); });
             m.Items.Add(Lang.L("Check for updates"), null, delegate { Updates.Check(true); });
             m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Restart GlassDesk"), null, delegate { Restart(); });
             m.Items.Add(Lang.L("Exit GlassDesk"), null, delegate { Exit(); });
             var old = tray.ContextMenuStrip;
             tray.ContextMenuStrip = m;
@@ -1539,6 +1543,14 @@ namespace GlassDesk
             m.Show(Cursor.Position);
         }
 
+        /// <summary>(3.2) Restarts only GlassDesk (dock, top bar, desktop), not the PC: a fresh copy starts once this one has closed.</summary>
+        public void Restart()
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); }
+            catch (Exception ex) { Program.Log(ex); return; }
+            Exit();
+        }
+
         // =============================================================== exit
         public void Exit()
         {
@@ -1552,9 +1564,10 @@ namespace GlassDesk
                 if (Dock != null) { Dock.Shutdown(); Dock.Close(); Dock = null; }
                 if (Bar != null) { Bar.Shutdown(); Bar.Close(); Bar = null; }
                 RestoreTaskbar();
+                ScreenCorners.Close();
                 DockTiles.Music.Stop();
                 if (corners != null) { corners.Stop(); corners = null; } if (MacUI.Awake) MacUI.SetAwake(false);
-                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Set(8, false, Keys.L); hotkey.Set(9, false, Keys.Up); hotkey.Destroy(); }
+                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Set(8, false, Keys.L); hotkey.Set(9, false, Keys.Up); hotkey.Set(10, false, Keys.Oemtilde, 0); hotkey.Destroy(); }
                 foreach (var w in watchers) w.Dispose();
                 tray.Visible = false; tray.Dispose();
                 if (settingsForm != null) settingsForm.Close();
@@ -1632,6 +1645,7 @@ namespace GlassDesk
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 7) app.ShowSpotlight();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 8) app.ShowLaunchpad();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 9) app.ShowMissionControl();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 10) WindowCycle.Next();
                 base.WndProc(ref m);
             }
         }

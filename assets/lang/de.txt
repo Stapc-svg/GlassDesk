@@ -898,3 +898,38 @@ Windows itself blurs what's behind the dock and Control Center	Windows selbst ma
 Right-click the dock and pick a color	Klicke mit der rechten Maustaste auf das Dock und wähle eine Farbe
 DirectX glass (for strong PCs)	DirectX-Glas (für starke PCs)
 Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Deine Grafikkarte macht das, was hinter dem Dock und dem Kontrollzentrum liegt, stärker unscharf und farbiger, wie auf einem Mac. Nutzt die Grafikkarte stärker
+scroll to change it	scrollen zum Ändern
+No networks found	Keine Netzwerke gefunden
+Other networks…	Andere Netzwerke…
+Wi-Fi settings…	WLAN-Einstellungen…
+Icon and number	Symbol und Zahl
+Icon only	Nur Symbol
+Number inside	Zahl im Symbol
+Restart GlassDesk	GlassDesk neu starten
+Remove separator	Trennlinie entfernen
+Add separator after this	Trennlinie danach einfügen
+Recent	Zuletzt
+Drop here to keep it in the dock	Hier loslassen, um sie im Dock zu behalten
+{0} is in the dock	{0} ist im Dock
+Added to {0}	Zu {0} hinzugefügt
+Folder made · right-click it to rename	Ordner erstellt · Rechtsklick zum Umbenennen
+Take out of the folder	Aus dem Ordner nehmen
+Rename folder…	Ordner umbenennen…
+Rename folder	Ordner umbenennen
+Sort A to Z (keep folders)	A bis Z sortieren (Ordner bleiben)
+Game Mode on	Spielmodus an
+GlassDesk is resting while you play	GlassDesk ruht, während du spielst
+Rounded screen corners	Abgerundete Bildschirmecken
+Round corners on every screen, like a Mac's display. Not in screenshots	Abgerundete Ecken auf jedem Bildschirm, wie bei einem Mac. Nicht auf Screenshots
+Win + ` switches windows	Win + ` wechselt Fenster
+Goes to the next window of the app in front, like Cmd + ` on a Mac	Wechselt zum nächsten Fenster der App im Vordergrund, wie Cmd + ` auf einem Mac
+Game Mode banner	Spielmodus-Hinweis
+A small "Game Mode on" note for a few seconds when a game comes to the front	Ein kleiner Hinweis "Spielmodus an" für ein paar Sekunden, wenn ein Spiel in den Vordergrund kommt
+Dark wallpaper	Dunkles Hintergrundbild
+Light wallpaper	Helles Hintergrundbild
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	Mit einem dunklen dazu folgt das Windows-Hintergrundbild von selbst dem hellen und dunklen Modus
+Stop switching wallpapers	Hintergrundbilder nicht mehr wechseln
+Launchpad folders	Ordner im Launchpad
+Drag an app onto another to make a folder, or onto the dock to keep it there	Zieh eine App auf eine andere, um einen Ordner zu machen, oder aufs Dock, um sie dort zu behalten
+Wi-Fi in the top bar	WLAN in der oberen Leiste
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Klick auf das WLAN-Symbol für die Netzwerke in der Nähe. Scrolle auf dem Lautsprecher für die Lautstärke

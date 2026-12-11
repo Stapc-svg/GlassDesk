@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.1.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.1.2.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.0.0")]
 
 namespace GlassDesk
 {
@@ -29,7 +29,14 @@ namespace GlassDesk
 
             bool first;
             string user = Environment.UserName.Replace("\\", "_");
-            bool quiet = Array.IndexOf(args, "--startup") >= 0;
+            bool quiet = Array.IndexOf(args, "--startup") >= 0 || Array.IndexOf(args, "--restart") >= 0;
+            if (Array.IndexOf(args, "--restart") >= 0)   // "Restart GlassDesk": wait (up to 10 s) for the old copy to close
+                for (int i = 0; i < 100; i++)
+                {
+                    Mutex old;
+                    if (!Mutex.TryOpenExisting("GlassDesk_SingleInstance_" + user, out old)) break;
+                    old.Dispose(); Thread.Sleep(100);
+                }
             if (Array.IndexOf(args, "--exit") >= 0) return AskRunningToExit(user);
             // --restore: close GlassDesk and give Windows back its desktop icons and taskbar
             // (the uninstaller runs this, and anyone can run it by hand)
@@ -278,6 +285,7 @@ namespace GlassDesk
             {
                 app.Dock = dock; var lp = new LaunchpadForm(app); lp.CreateControl(); lp.Open();
                 string q = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY"); if (!string.IsNullOrEmpty(q)) lp.SampleQuery(q);
+                string lf = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPFOLDER"); if (!string.IsNullOrEmpty(lf)) lp.SampleFolder(lf == "open");
                 using (var b = lp.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
                 sb.AppendLine("full 0 0 1920 1080");
             }
@@ -310,8 +318,11 @@ namespace GlassDesk
                 using (var b = wp.Render()) b.Save(Path.Combine(dir, "panel.png"), ImageFormat.Png);
                 sb.AppendLine("panel " + wp.Left + " " + wp.Top + " " + wp.Width + " " + wp.Height);
             }
+            if (extra.Contains("game")) using (var b = GameBanner.Sample(app)) b.Save(Path.Combine(dir, "game.png"), ImageFormat.Png);
             if (extra.Contains("bar"))
             {
+                string bs = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BARSHOWS"); if (!string.IsNullOrEmpty(bs)) app.Settings.MenuBarShows = bs;
+                string bb = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BATTERY"); if (!string.IsNullOrEmpty(bb)) app.Settings.MenuBarBattery = bb;
                 var mb = new MenuBar(app); mb.CreateControl(); mb.Bounds = new System.Drawing.Rectangle(0, 0, 1920, (int)(30 * app.DpiScale));
                 using (var b = mb.Render()) b.Save(Path.Combine(dir, "bar.png"), ImageFormat.Png);
                 sb.AppendLine("bar 0 0 1920 " + mb.Height);
