@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.4.0")]
 
 namespace GlassDesk
 {
@@ -29,8 +29,18 @@ namespace GlassDesk
 
             bool first;
             string user = Environment.UserName.Replace("\\", "_");
-            bool quiet = Array.IndexOf(args, "--startup") >= 0;
+            bool quiet = Array.IndexOf(args, "--startup") >= 0 || Array.IndexOf(args, "--restart") >= 0;
+            if (Array.IndexOf(args, "--restart") >= 0)   // "Restart GlassDesk": wait (up to 10 s) for the old copy to close
+                for (int i = 0; i < 100; i++)
+                {
+                    Mutex old;
+                    if (!Mutex.TryOpenExisting("GlassDesk_SingleInstance_" + user, out old)) break;
+                    old.Dispose(); Thread.Sleep(100);
+                }
             if (Array.IndexOf(args, "--exit") >= 0) return AskRunningToExit(user);
+            // --restore: close GlassDesk and give Windows back its desktop icons and taskbar
+            // (the uninstaller runs this, and anyone can run it by hand)
+            if (Array.IndexOf(args, "--restore") >= 0) { AskRunningToExit(user); RestoreWindows(); return 0; }
             using (var mutex = new Mutex(true, "GlassDesk_SingleInstance_" + user, out first))
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "GlassDesk_ShowSettings_" + user))
             using (var exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "GlassDesk_Exit_" + user))
@@ -75,6 +85,13 @@ namespace GlassDesk
         }
 
         /// <summary>Used by the uninstaller / upgrades: closes a running GlassDesk cleanly.</summary>
+        /// <summary>Turns the Windows desktop icons back on and puts the taskbar back the way it was.</summary>
+        internal static void RestoreWindows()
+        {
+            try { Native.SetDesktopIconsVisible(true); } catch (Exception ex) { Log(ex); }
+            try { App.RestoreTaskbar(); } catch (Exception ex) { Log(ex); }
+        }
+
         static int AskRunningToExit(string user)
         {
             try
@@ -256,8 +273,56 @@ namespace GlassDesk
                 using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot.png"), ImageFormat.Png);
                 sb.AppendLine("spot " + sp.Left + " " + sp.Top + " " + sp.Width + " " + sp.Height);
             }
+            { string dcol = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_DOCKCOLOR"); if (!string.IsNullOrEmpty(dcol)) { S.DockColor = dcol; dock.Sample(mainAt); using (var bmp3 = dock.RenderBitmap()) bmp3.Save(Path.Combine(dir, "dock.png"), ImageFormat.Png); } }
+            if (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BENCH") == "1")
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew(); int frames = 0;
+                for (int i = 0; i < 120; i++) { dock.Sample(200 + (i * 7) % 700); using (dock.RenderBitmap()) { } frames++; }
+                sw.Stop(); Console.WriteLine("BENCH ms/frame " + (sw.Elapsed.TotalMilliseconds / frames).ToString("0.0"));
+            }
+            { string th = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_THEME"); if (!string.IsNullOrEmpty(th)) { S.DockTheme = th; dock.Sample(mainAt); using (var bmp2 = dock.RenderBitmap()) bmp2.Save(Path.Combine(dir, "dock.png"), ImageFormat.Png); } }
+            if (extra.Contains("launchpad"))
+            {
+                app.Dock = dock; var lp = new LaunchpadForm(app); lp.CreateControl(); lp.Open();
+                string q = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY"); if (!string.IsNullOrEmpty(q)) lp.SampleQuery(q);
+                string lf = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPFOLDER"); if (!string.IsNullOrEmpty(lf)) lp.SampleFolder(lf == "open");
+                using (var b = lp.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
+                sb.AppendLine("full 0 0 1920 1080");
+            }
+            if (extra.Contains("mission"))
+            {
+                app.Dock = dock; var mc = new MissionControlForm(app); mc.CreateControl(); mc.Open(); mc.SampleHot(0);
+                using (var b = mc.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
+                sb.AppendLine("full 0 0 1920 1080");
+            }
+            if (extra.Contains("ccanim"))
+            {
+                app.Dock = dock; var ca = new ControlCenterForm(app); ca.CreateControl(); ca.Open();
+                for (int f = 0; f <= 12; f++)
+                {
+                    MacLayer.PreviewAt = f / 12f;
+                    using (var b = ca.Render()) b.Save(Path.Combine(dir, "cc" + f.ToString("00") + ".png"), ImageFormat.Png);
+                    sb.AppendLine("ccframe " + f + " " + (ca.Left + ca.LastShift.X) + " " + (ca.Top + ca.LastShift.Y) + " " + ca.LastAlpha.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+                MacLayer.PreviewAt = -1f;
+            }
+            if (extra.Contains("cc"))
+            {
+                app.Dock = dock; var cc = new ControlCenterForm(app); cc.CreateControl(); cc.Open();
+                using (var b = cc.Render()) b.Save(Path.Combine(dir, "cc.png"), ImageFormat.Png);
+                sb.AppendLine("cc " + cc.Left + " " + cc.Top + " " + cc.Width + " " + cc.Height);
+            }
+            if (extra.Contains("panel"))
+            {
+                app.Dock = dock; var wp = new WidgetPanelForm(app); wp.CreateControl(); wp.Open();
+                using (var b = wp.Render()) b.Save(Path.Combine(dir, "panel.png"), ImageFormat.Png);
+                sb.AppendLine("panel " + wp.Left + " " + wp.Top + " " + wp.Width + " " + wp.Height);
+            }
+            if (extra.Contains("game")) using (var b = GameBanner.Sample(app)) b.Save(Path.Combine(dir, "game.png"), ImageFormat.Png);
             if (extra.Contains("bar"))
             {
+                string bs = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BARSHOWS"); if (!string.IsNullOrEmpty(bs)) app.Settings.MenuBarShows = bs;
+                string bb = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BATTERY"); if (!string.IsNullOrEmpty(bb)) app.Settings.MenuBarBattery = bb;
                 var mb = new MenuBar(app); mb.CreateControl(); mb.Bounds = new System.Drawing.Rectangle(0, 0, 1920, (int)(30 * app.DpiScale));
                 using (var b = mb.Render()) b.Save(Path.Combine(dir, "bar.png"), ImageFormat.Png);
                 sb.AppendLine("bar 0 0 1920 " + mb.Height);
@@ -278,13 +343,22 @@ namespace GlassDesk
             f.Show();
             string tall = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_HEIGHT");
             if (tall != null) f.Height = int.Parse(tall);
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 11; i++)
             {
                 f.ShowPage(i);
                 var until = DateTime.Now.AddMilliseconds(700);
                 while (DateTime.Now < until) { Application.DoEvents(); Thread.Sleep(20); }
                 var psi = new System.Diagnostics.ProcessStartInfo("import", "-window root -crop " + f.Width + "x" + f.Height + "+" + f.Left + "+" + f.Top + " " + Path.Combine(dir, "settings" + i + ".png")) { UseShellExecute = false };
                 using (var pr = System.Diagnostics.Process.Start(psi)) pr.WaitForExit();
+            }
+            string sq = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_SEARCH");
+            if (!string.IsNullOrEmpty(sq))
+            {
+                f.SetSearch(sq);
+                var until2 = DateTime.Now.AddMilliseconds(900);
+                while (DateTime.Now < until2) { Application.DoEvents(); Thread.Sleep(20); }
+                var psi2 = new System.Diagnostics.ProcessStartInfo("import", "-window root -crop " + f.Width + "x" + f.Height + "+" + f.Left + "+" + f.Top + " " + Path.Combine(dir, "search.png")) { UseShellExecute = false };
+                using (var pr = System.Diagnostics.Process.Start(psi2)) pr.WaitForExit();
             }
             return 0;
         }

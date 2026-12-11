@@ -1,5 +1,104 @@
 # Changelog
 
+## 3.2.4
+
+- **New Settings, like macOS System Settings**: a search field at the top, GlassDesk's card, and a sidebar of pages with colored icons, in groups. Back and forward buttons at the top of every page.
+  - **General**, **Appearance**, **Glass**
+  - **Widgets**, **Organizer**
+  - **Dock**, **Menu Bar**, **Spotlight & Launchpad**, **Desktop & Windows**
+  - **Energy**, **About**
+  The Dock page used to hold almost everything; now each thing has its own page.
+- **Search**: type any word (dock, battery, Wi-Fi, glass…) and every matching setting is listed, with a button to go there.
+- **One glass look for everything** (Settings › Glass): Liquid glass, Frosted, Dark glass, Leopard or Solid changes the dock, the top bar, Control Center, Spotlight, Launchpad and your desktop widgets together. Real glass, DirectX glass and Transparency are on the same page.
+- **Appearance**: Auto, Light and Dark as pictures, like the Mac.
+
+## 3.2.3
+
+- **The Windows key opens Launchpad** instead of the Start menu, like a Mac. Press it again to close Launchpad. GlassDesk notices the Start menu coming up (the same window notice screen readers use, no keyboard hook) and puts Launchpad in front of it, so the Start menu may flash for a moment. Turn it off in Settings › Dock › "Windows key opens Launchpad". The real Start menu is still there: right-click Start in the dock.
+
+## 3.2.2
+
+- **Fixed: Spotlight, Launchpad, Control Center and the widget panel closed right after opening.** The glass window under them was made "always on top" in a way that also made it the active window for a moment, and every panel thinks another active window means you clicked somewhere else. Now:
+  - the glass windows (and the Game Mode banner and screen corners) stay on top without ever becoming the active window;
+  - panels close only when another program really comes to the front, never because of one of GlassDesk's own windows;
+  - a glass window that was closed is made again instead of failing over and over.
+
+## 3.2.1
+
+- **Everything is real glass**: like the dock and Control Center, Windows itself now blurs what's behind (your windows too, not just the wallpaper) under:
+  - the **top bar**
+  - **Spotlight** (the search field, its buttons and the results)
+  - the **widget panel**
+  - **Launchpad** (the whole screen, like a Mac)
+  - the **Game Mode** banner
+  With DirectX glass on (Settings › Dock), all of them get it. GlassDesk still never takes a picture of the screen. The Black look and the Leopard theme stay solid.
+
+## 3.2
+
+More of the Mac, with ideas from WacOS build-69 (no WacOS code, and nothing that brings the antivirus warnings back).
+
+**Menu bar and Control Center**
+- **Restart GlassDesk**: in the GlassDesk menu (click the logo at the top left). Restarts only GlassDesk (dock, top bar, desktop), not the PC.
+- **Wi-Fi list**: click the Wi-Fi icon for the networks around you, strongest first, with signal and lock. Click a saved one to connect; for a new one Windows asks for the password. Right-click for Wi-Fi settings.
+- **Network speed** next to the other icons: upload and download. Off by default (right-click the top bar › Show › Network speed).
+- **Battery styles**: icon and number, icon only, or the number inside a bigger battery that fills in proportion (right-click the top bar › Battery).
+- **Scroll over the sound icon** to change the volume.
+
+**Dock and Launchpad**
+- **Your own separators**: right-click any app in the dock › Add separator after this.
+- **Launchpad: drag an app onto the dock** to keep it there.
+- **Launchpad folders**: drag an app onto another app to make a folder (with a 2 × 2 preview of its apps). Click it to open, right-click to rename or ungroup. Drag apps between others to put them in your own order. Right-click › Sort A to Z puts the order back.
+- **Recent files**: right-click a folder in the dock (like Downloads) and its newest files are at the top.
+
+**Windows and desktop**
+- **Rounded screen corners**: small, medium or large, on every screen, like a Mac's display. They don't show up in screenshots. Off by default.
+- **Win + `** goes to the next window of the app in front, like Cmd + ` on a Mac.
+- **Light and dark wallpapers**: pick one of each and Windows' wallpaper follows light and dark mode by itself.
+- **Game Mode banner**: a small "Game Mode on" note for a few seconds when a game comes to the front (can be turned off).
+
+The window and desktop ones are in Settings › Dock › Mac features.
+
+## 3.1.2
+
+- **DirectX glass (for strong PCs)**: a new switch in Settings › Dock. Windows' composition engine, which runs on DirectX on your graphics card, takes what is behind the dock and Control Center, blurs it more and makes its colors much richer, like the glass on a Mac. GlassDesk still never sees what's behind it (no screenshots). Off by default because it uses more of the graphics card.
+  - If it can't run on your PC (older Windows 10, for example), the normal Windows blur is used instead.
+  - If it ever makes GlassDesk close, it turns itself off the next time GlassDesk starts.
+
+## 3.1.1
+
+- **Fixed: desktop icons missing after uninstalling GlassDesk (issue #48).** GlassDesk hides the normal Windows desktop icons (its fences replace them) using Windows' own "Show desktop icons" switch, which Windows remembers. If GlassDesk was closed by a restart or shutdown, or wasn't running when you uninstalled it, the switch could stay off. Now:
+  - Uninstalling turns the desktop icons back on and puts the taskbar back, whether GlassDesk is running or not.
+  - When Windows shuts down or restarts, GlassDesk gives the icons and the taskbar back first (it hides them again when it starts).
+  - `GlassDesk.exe --restore` does the same by hand.
+
+## 3.1
+
+GlassDesk 3.1 brings the 3.1.0 – 3.2.10 test builds together in one release. More of the Mac, with ideas taken from WacOS (no code copied):
+
+**New Mac features**
+- **Launchpad**: all your apps as big icons on frosted glass over the whole screen, page by page. Type to find one, Enter to open. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu).
+- **Mission Control**: every open window side by side as a live picture; minimized windows show their last picture. Click one to go to it, hover for a close button. Ctrl + Alt + ↑. Windows fly in from where they are and back when it closes.
+- **Control Center**: click the switches icon in the top bar for Wi-Fi and Bluetooth (real on/off), dark mode, keep awake, focus, screenshot, brightness, sound and music. It pops out of the top bar with a spring.
+- **Widget panel**: click the clock in the top bar and your widgets slide in on a glass panel at the right.
+- **Hot corners**: push the mouse into a corner for Mission Control, Launchpad, Spotlight, the desktop, the widget panel or Control Center. Off by default.
+- **Mac themes** for the dock and the top bar: Tahoe, Sequoia and Leopard (a 3D glass shelf).
+- **Five more languages**: German, French, Portuguese, Japanese and Hebrew.
+
+**A new dock**
+- **Real glass**: Windows itself blurs whatever is behind the dock and Control Center (the Start menu's blur), with a see-through tint, light along the top and a bright rim. GlassDesk never takes a picture of the screen.
+- **Dock color**: right-click the dock › Dock color, or Settings › Dock. Automatic, 12 ready colors or any color you pick.
+- **Icons that change color by themselves**: "Automatic" (dark icons when Windows is dark) and "Tinted from wallpaper".
+- **Glow in each icon's color**: the dots under open apps and the light under the icon you point at take the icon's own color.
+- **Minimized windows show their last picture** in the dock's window preview.
+- **Smoother**: icons follow the mouse closely, and popups open only when you stop on something.
+- **The Windows taskbar stays invisible** while the dock is on (Windows' own auto-hide, kept down by GlassDesk).
+
+**Start with Windows**
+- A button in Settings › General puts GlassDesk in your Startup apps (a normal Startup-folder shortcut) or takes it out.
+
+**Safer for antivirus apps (issue #46)**
+- No screenshots, no reading the clipboard in the background, no registry Run key, no watching the mouse buttons, no pretending to press keys (music buttons send Windows media commands), and "End task" is gone from the top bar.
+
 ## 3.0.0
 
 GlassDesk 3.0 brings everything built in the 2.3 – 2.5.9 test builds together in one release:

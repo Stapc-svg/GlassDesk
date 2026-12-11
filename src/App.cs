@@ -32,7 +32,6 @@ namespace GlassDesk
         public CleanupWatch Cleanup;
         public WeatherWidget WeatherW { get { return weather; } }
         public DockWindow Dock;
-        public ClipWidget ClipW { get { return clip; } }
         SpotlightForm spotlight;
         /// <summary>The key that opens Spotlight on this PC ("Win + Space", or another one when Windows keeps that one).</summary>
         public string SpotlightKey = "Win + Space"; bool spotKeySet;
@@ -45,6 +44,49 @@ namespace GlassDesk
             spotlight.Open();
         }
         public MenuBar Bar;
+        // ---- 3.1: Launchpad, Mission Control, Control Center, the widget panel, hot corners ----
+        LaunchpadForm launchpad; MissionControlForm mission; ControlCenterForm control; WidgetPanelForm widgetPanel; HotCorners corners;
+        public void ShowLaunchpad()
+        {
+            if (launchpad != null && !launchpad.IsDisposed) { launchpad.CloseAnimated(); return; }
+            if (Peeking) EndPeek();
+            Safe("launchpad", delegate { launchpad = new LaunchpadForm(this); launchpad.FormClosed += delegate { launchpad = null; }; launchpad.Open(); });
+        }
+        /// <summary>(3.2) The Start menu came up (Windows key): Launchpad instead. Bringing Launchpad to the front closes
+        /// the Start menu; if Windows doesn't let it come forward at once, it tries again a moment later.
+        /// Pressed again while Launchpad is open: Launchpad closes, like on a Mac.</summary>
+        public void LaunchpadInsteadOfStart(IntPtr startWindow)
+        {
+            if (launchpad != null && !launchpad.IsDisposed) { launchpad.CloseAnimated(); return; }
+            ShowLaunchpad();
+            foreach (int ms in new[] { 120, 350 })
+            {
+                var t = new Timer { Interval = ms };
+                t.Tick += delegate
+                {
+                    t.Stop(); t.Dispose();
+                    if (launchpad == null || launchpad.IsDisposed) return;
+                    if (DockNative.GetForegroundWindow() == startWindow) { try { launchpad.Activate(); DockNative.Activate(launchpad.Handle); } catch { } }
+                };
+                t.Start();
+            }
+        }
+        public void ShowMissionControl()
+        {
+            if (mission != null && !mission.IsDisposed) { mission.CloseAnimated(IntPtr.Zero); return; }
+            if (Peeking) EndPeek();
+            Safe("mission control", delegate { mission = new MissionControlForm(this); mission.FormClosed += delegate { mission = null; }; mission.Open(); });
+        }
+        public void ShowControlCenter()
+        {
+            if (control != null && !control.IsDisposed) { control.CloseAnimated(); return; }
+            Safe("control center", delegate { control = new ControlCenterForm(this); control.FormClosed += delegate { control = null; }; control.Open(); });
+        }
+        public void ShowWidgetPanel()
+        {
+            if (widgetPanel != null && !widgetPanel.IsDisposed) { widgetPanel.CloseAnimated(); return; }
+            Safe("widget panel", delegate { widgetPanel = new WidgetPanelForm(this); widgetPanel.FormClosed += delegate { widgetPanel = null; }; widgetPanel.Open(); });
+        }
         public void ShowTrayMenuAt(Point p) { if (tray != null && tray.ContextMenuStrip != null) tray.ContextMenuStrip.Show(p); }
         public PhotoWidget PhotosW { get { return photos; } }
         public TodoWidget TodoW { get { return todo; } }
@@ -57,7 +99,7 @@ namespace GlassDesk
 
         ClockWidget clock; SystemWidget system; CalendarWidget calendar; NotesWidget notes;
         WeatherWidget weather; TodoWidget todo; PhotoWidget photos;
-        CountdownWidget countdown; QuoteWidget quote; GitHubWidget github; NetworkWidget network; FocusWidget focus; MusicWidget music; DayWidget day; ClipWidget clip; QuickWidget quick; GameWidget game;
+        CountdownWidget countdown; QuoteWidget quote; GitHubWidget github; NetworkWidget network; FocusWidget focus; MusicWidget music; DayWidget day; QuickWidget quick; GameWidget game;
         internal GitHubWidget GitHubW { get { return github; } } internal FocusWidget FocusW { get { return focus; } }
         public WallpaperChanger Wallpaper;
         readonly Dictionary<string, FenceWindow> fences = new Dictionary<string, FenceWindow>();
@@ -116,6 +158,9 @@ namespace GlassDesk
             again.Start();
             SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
             SystemEvents.UserPreferenceChanged += OnUserPrefChanged;
+            // Windows shutting down or restarting closes GlassDesk without Exit(): give the desktop icons and the
+            // taskbar back first, so they're never left hidden (GlassDesk hides them again when it starts)
+            SystemEvents.SessionEnding += delegate { try { if (iconsHiddenByUs) { Native.SetDesktopIconsVisible(true); iconsHiddenByUs = false; } RestoreTaskbar(); } catch { } };
             Updates = new Updater(this);
             Updates.Start();
             Wallpaper = new WallpaperChanger(this);
@@ -170,7 +215,6 @@ namespace GlassDesk
             Windows.Add(github); Windows.Add(network); Windows.Add(focus);
             music = new MusicWidget(this); Windows.Add(music);
             day = new DayWidget(this); Windows.Add(day);
-            clip = new ClipWidget(this); Windows.Add(clip);
             quick = new QuickWidget(this); Windows.Add(quick);
             game = new GameWidget(this); Windows.Add(game);
         }
@@ -628,7 +672,7 @@ namespace GlassDesk
             clock.Wanted = Settings.ShowClock; system.Wanted = Settings.ShowSystem;
             calendar.Wanted = Settings.ShowCalendar; notes.Wanted = Settings.ShowNotes;
             weather.Wanted = Settings.ShowWeather; todo.Wanted = Settings.ShowTodo; photos.Wanted = Settings.ShowPhotos;
-            countdown.Wanted = Settings.ShowCountdown; quote.Wanted = Settings.ShowQuote; github.Wanted = Settings.ShowGitHub; network.Wanted = Settings.ShowNetwork; focus.Wanted = Settings.ShowFocus; music.Wanted = Settings.ShowMusic; day.Wanted = Settings.ShowDay; clip.Wanted = Settings.ShowClip; quick.Wanted = Settings.ShowQuick; game.Wanted = Settings.ShowGame;
+            countdown.Wanted = Settings.ShowCountdown; quote.Wanted = Settings.ShowQuote; github.Wanted = Settings.ShowGitHub; network.Wanted = Settings.ShowNetwork; focus.Wanted = Settings.ShowFocus; music.Wanted = Settings.ShowMusic; day.Wanted = Settings.ShowDay; quick.Wanted = Settings.ShowQuick; game.Wanted = Settings.ShowGame;
             ApplyGroups();
             if (!preview) UpdateWatchers();
             PlaceAll();
@@ -913,10 +957,14 @@ namespace GlassDesk
             else Settings.WidgetStyles[id] = style;
             Settings.Save(); ApplySettings();
         }
-        public string[] AllWidgetIds() { return new[] { "clock", "system", "calendar", "notes", "todo", "countdown", "quote", "github", "network", "focus", "music", "day", "clip", "quick", "game", "weather", "photos" }; }
+        public string[] AllWidgetIds() { return new[] { "clock", "system", "calendar", "notes", "todo", "countdown", "quote", "github", "network", "focus", "music", "day", "quick", "game", "weather", "photos" }; }
 
         public void ApplySettings()
         {
+            GlassBehind.Look = Settings.GlassLook; GlassBehind.Amount = Settings.GlassAmount;
+            if (!preview) { ScreenCorners.Apply(this); DynamicWallpaper.Check(this); StartKey.Start(this); }
+            if (Settings.DockGpuGlass && GpuGlass.CheckLastRun()) { Settings.DockGpuGlass = false; Settings.Save(); }   // it crashed GlassDesk last time
+            if (GpuGlass.Wanted != Settings.DockGpuGlass) { GpuGlass.Wanted = Settings.DockGpuGlass; GpuGlass.Gen++; }
             PickWallpaperAccent();
             bool wasDark = Theme.Dark; Color oldAccent = Theme.Accent; float oldScale = Theme.Scale;
             Theme = Theme.From(Settings, DpiScale);
@@ -944,28 +992,17 @@ namespace GlassDesk
 
         void ApplySystemSettings()
         {
-            // start with Windows
-            try
-            {
-                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
-                {
-                    if (k != null)
-                    {
-                        if (Settings.StartWithWindows) k.SetValue("GlassDesk", "\"" + Application.ExecutablePath + "\" --startup");
-                        else if (k.GetValue("GlassDesk") != null) k.DeleteValue("GlassDesk", false);
-                    }
-                }
-            }
-            catch { }
             // hotkey
             if (hotkey == null && Native.IsWindows) hotkey = new HotkeyWindow(this);
-            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X);
+            if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X); hotkey.Set(8, true, Keys.L); hotkey.Set(9, true, Keys.Up);
+                hotkey.Set(10, Settings.CycleKey, Keys.Oemtilde, 0x8 /*WIN*/);   // (3.2) Win + ` : the app's next window
                 // Spotlight: Win + Space, or Ctrl + Shift + Space when Windows keeps Win + Space for itself
                 if (Settings.SpotlightOn) { if (spotKeySet) { } else if (!hotkey.Set(7, true, Keys.Space, 0x8 /*WIN*/)) { hotkey.Set(7, false, Keys.Space, 0); SpotlightKey = hotkey.Set(7, true, Keys.Space, 0x2 | 0x4) ? "Ctrl + Shift + Space" : ""; } else SpotlightKey = "Win + Space"; spotKeySet = true; }
                 else { hotkey.Set(7, false, Keys.Space, 0); spotKeySet = false; } }
+            // hot corners
+            if (corners == null && !preview) corners = new HotCorners(this);
+            if (corners != null) corners.Apply();
             // double-click the desktop to hide everything
-            if (dblClick == null && Native.IsWindows && !preview) dblClick = new DesktopDoubleClick(this);
-            if (dblClick != null) dblClick.Enabled = Settings.DoubleClickHide;
             // desktop icons
             if (Settings.HideDesktopIcons) { Native.SetDesktopIconsVisible(false); iconsHiddenByUs = true; }
             else if (iconsHiddenByUs) { Native.SetDesktopIconsVisible(true); iconsHiddenByUs = false; }
@@ -1055,6 +1092,7 @@ namespace GlassDesk
         void StatsTick()
         {
             CheckPause();
+            if (!preview) { GameBanner.Check(this); DynamicWallpaper.Check(this); if (Settings.ScreenCorners > 0) ScreenCorners.KeepOnTop(); }
             if (!Paused && !hiddenByUser) CheckRecycleBin();
             bool dockStats = Dock != null && !Dock.IsDisposed && Dock.WantsStats;
             if (Paused || (hiddenByUser || !system.Visible) && !dockStats) return;
@@ -1078,7 +1116,6 @@ namespace GlassDesk
         public void MarkDirty(GlassWindow w) { dirty.Add(w); }
 
         bool cleanRequest, cleanHidIcons;
-        DesktopDoubleClick dblClick;
         /// <summary>Double-click on the desktop: hide (or bring back) every panel and the desktop icons.</summary>
         public void ToggleClean()
         {
@@ -1154,7 +1191,7 @@ namespace GlassDesk
 
         void OnDisplayChanged(object s, EventArgs e)
         {
-            try { invoker.BeginInvoke(new Action(delegate { Theme = Theme.From(Settings, DpiScale); Gfx.ClearFonts(); SwitchDisplayLayout(); PlaceAll(); if (Dock != null && !Dock.IsDisposed) Dock.Relayout(); })); } catch { }
+            try { invoker.BeginInvoke(new Action(delegate { Theme = Theme.From(Settings, DpiScale); Gfx.ClearFonts(); SwitchDisplayLayout(); PlaceAll(); if (!preview) ScreenCorners.Apply(this); if (Dock != null && !Dock.IsDisposed) Dock.Relayout(); })); } catch { }
         }
 
         /// <summary>A short name for the monitors plugged in right now (their sizes and places).</summary>
@@ -1188,7 +1225,7 @@ namespace GlassDesk
         {
             { "clock", "Clock" }, { "system", "System" }, { "calendar", "Calendar" }, { "notes", "Notes" }, { "weather", "Weather" },
             { "todo", "To-do" }, { "photos", "Photos" }, { "countdown", "Countdown" }, { "quote", "Quote" }, { "github", "GitHub" },
-            { "network", "Network" }, { "focus", "Focus timer" }, { "music", "Music" }, { "day", "Today" }, { "clip", "Clipboard" }, { "quick", "Quick settings" }, { "game", "Game stats" },
+            { "network", "Network" }, { "focus", "Focus timer" }, { "music", "Music" }, { "day", "Today" }, { "quick", "Quick settings" }, { "game", "Game stats" },
         };
         public static string WidgetName(string id) { string n; return widgetNames.TryGetValue(id, out n) ? n : id; }
 
@@ -1240,7 +1277,7 @@ namespace GlassDesk
             var S = Settings;
             if (w == clock) return S.ShowClock; if (w == system) return S.ShowSystem; if (w == calendar) return S.ShowCalendar; if (w == notes) return S.ShowNotes;
             if (w == countdown) return S.ShowCountdown; if (w == quote) return S.ShowQuote; if (w == github) return S.ShowGitHub; if (w == network) return S.ShowNetwork;
-            if (w == focus) return S.ShowFocus; if (w == music) return S.ShowMusic; if (w == day) return S.ShowDay; if (w == clip) return S.ShowClip; if (w == quick) return S.ShowQuick; if (w == game) return S.ShowGame;
+            if (w == focus) return S.ShowFocus; if (w == music) return S.ShowMusic; if (w == day) return S.ShowDay; if (w == quick) return S.ShowQuick; if (w == game) return S.ShowGame;
             if (w == weather) return S.ShowWeather; if (w == todo) return S.ShowTodo; if (w == photos) return S.ShowPhotos;
             return w.Visible;
         }
@@ -1250,7 +1287,7 @@ namespace GlassDesk
             var S = Settings;
             if (w == clock) S.ShowClock = on; else if (w == system) S.ShowSystem = on; else if (w == calendar) S.ShowCalendar = on; else if (w == notes) S.ShowNotes = on;
             else if (w == countdown) S.ShowCountdown = on; else if (w == quote) S.ShowQuote = on; else if (w == github) S.ShowGitHub = on; else if (w == network) S.ShowNetwork = on;
-            else if (w == focus) S.ShowFocus = on; else if (w == music) S.ShowMusic = on; else if (w == day) S.ShowDay = on; else if (w == clip) S.ShowClip = on; else if (w == quick) S.ShowQuick = on; else if (w == game) S.ShowGame = on;
+            else if (w == focus) S.ShowFocus = on; else if (w == music) S.ShowMusic = on; else if (w == day) S.ShowDay = on; else if (w == quick) S.ShowQuick = on; else if (w == game) S.ShowGame = on;
             else if (w == weather) S.ShowWeather = on; else if (w == todo) S.ShowTodo = on; else if (w == photos) S.ShowPhotos = on;
             else return;
             S.Save(); ApplySettings();
@@ -1428,6 +1465,7 @@ namespace GlassDesk
             m.Items.Add(Lang.L("Rescan desktop"), null, delegate { Rebuild(); });
             m.Items.Add(Lang.L("Check for updates"), null, delegate { Updates.Check(true); });
             m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Restart GlassDesk"), null, delegate { Restart(); });
             m.Items.Add(Lang.L("Exit GlassDesk"), null, delegate { Exit(); });
             var old = tray.ContextMenuStrip;
             tray.ContextMenuStrip = m;
@@ -1451,7 +1489,6 @@ namespace GlassDesk
             m.Items.Add(Lang.L("Expand all widgets"), null, delegate { RollAll(false); });
             AddGroupItems(m, w);
             if (w == music) { m.Items.Add(Lang.L("Play / pause"), null, delegate { music.PlayPause(); }); m.Items.Add(Lang.L("Next song"), null, delegate { music.Next(); }); m.Items.Add(Lang.L("Previous song"), null, delegate { music.Previous(); }); m.Items.Add(Lang.L("Volume mixer"), null, delegate { music.OpenMixer(); }); }
-            if (w == clip) { m.Items.Add(clip.Paused ? "Resume" : "Pause (don't remember copies)", null, delegate { clip.TogglePause(); }); m.Items.Add(Lang.L("Clear history"), null, delegate { clip.Clear(); }); }
             if (w == focus) { m.Items.Add(Lang.L("Start / pause"), null, delegate { focus.Toggle(); }); m.Items.Add(Lang.L("Reset"), null, delegate { focus.Reset(); }); }
             if (w == todo) { m.Items.Add(Lang.L("Edit list"), null, delegate { todo.Edit(); }); m.Items.Add(Lang.L("Clear finished tasks"), null, delegate { todo.ClearDone(); }); }
             if (w == weather)
@@ -1517,13 +1554,21 @@ namespace GlassDesk
             {
                 if (w == clock) Settings.ShowClock = false; else if (w == system) Settings.ShowSystem = false;
                 else if (w == calendar) Settings.ShowCalendar = false; else if (w == notes) Settings.ShowNotes = false;
-                else if (w == countdown) Settings.ShowCountdown = false; else if (w == quote) Settings.ShowQuote = false; else if (w == github) Settings.ShowGitHub = false; else if (w == network) Settings.ShowNetwork = false; else if (w == focus) Settings.ShowFocus = false; else if (w == music) Settings.ShowMusic = false; else if (w == day) Settings.ShowDay = false; else if (w == clip) Settings.ShowClip = false; else if (w == quick) Settings.ShowQuick = false; else if (w == game) Settings.ShowGame = false;
+                else if (w == countdown) Settings.ShowCountdown = false; else if (w == quote) Settings.ShowQuote = false; else if (w == github) Settings.ShowGitHub = false; else if (w == network) Settings.ShowNetwork = false; else if (w == focus) Settings.ShowFocus = false; else if (w == music) Settings.ShowMusic = false; else if (w == day) Settings.ShowDay = false; else if (w == quick) Settings.ShowQuick = false; else if (w == game) Settings.ShowGame = false;
                 else if (w == weather) Settings.ShowWeather = false; else if (w == todo) Settings.ShowTodo = false; else if (w == photos) Settings.ShowPhotos = false;
                 Settings.Save(); ApplySettings();
             });
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(Lang.L("Settings…"), null, delegate { ShowSettings(2); });
+            m.Items.Add(Lang.L("Settings…"), null, delegate { ShowSettings(SettingsForm.WidgetsPage); });
             m.Show(Cursor.Position);
+        }
+
+        /// <summary>(3.2) Restarts only GlassDesk (dock, top bar, desktop), not the PC: a fresh copy starts once this one has closed.</summary>
+        public void Restart()
+        {
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath, "--restart") { UseShellExecute = false }); }
+            catch (Exception ex) { Program.Log(ex); return; }
+            Exit();
         }
 
         // =============================================================== exit
@@ -1539,9 +1584,10 @@ namespace GlassDesk
                 if (Dock != null) { Dock.Shutdown(); Dock.Close(); Dock = null; }
                 if (Bar != null) { Bar.Shutdown(); Bar.Close(); Bar = null; }
                 RestoreTaskbar();
+                ScreenCorners.Close(); StartKey.Stop();
                 DockTiles.Music.Stop();
-                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Destroy(); }
-                if (dblClick != null) dblClick.Dispose();
+                if (corners != null) { corners.Stop(); corners = null; } if (MacUI.Awake) MacUI.SetAwake(false);
+                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Set(8, false, Keys.L); hotkey.Set(9, false, Keys.Up); hotkey.Set(10, false, Keys.Oemtilde, 0); hotkey.Destroy(); }
                 foreach (var w in watchers) w.Dispose();
                 tray.Visible = false; tray.Dispose();
                 if (settingsForm != null) settingsForm.Close();
@@ -1597,7 +1643,7 @@ namespace GlassDesk
             readonly App app;
             public HotkeyWindow(App app) { this.app = app; CreateControl(); }
             public void Destroy() { Dispose(); }
-            readonly bool[] on = new bool[8];
+            readonly bool[] on = new bool[12];
             /// <summary>Turns Ctrl + Alt + key on or off for the given id.</summary>
             public void Set(int id, bool want, Keys key) { Set(id, want, key, (uint)(0x1 | 0x2)); }
             public bool Set(int id, bool want, Keys key, uint mods)
@@ -1617,6 +1663,9 @@ namespace GlassDesk
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 5) app.Rescue();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 6) app.OnEscape();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 7) app.ShowSpotlight();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 8) app.ShowLaunchpad();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 9) app.ShowMissionControl();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 10) WindowCycle.Next();
                 base.WndProc(ref m);
             }
         }
@@ -1665,7 +1714,7 @@ namespace GlassDesk
             string grp = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_GROUP");   // e.g. music,quote
             if (!string.IsNullOrEmpty(grp)) Settings.Groups.Add(new List<string>(grp.Split(',')));
             CreateWidgets();
-            weather.SetSample(); clip.SetSample(); calendar.SetSample(); github.SetSample(); network.SetSample(); focus.SetSample(); music.SetSample(); quick.SetSample(); game.SetSample();
+            weather.SetSample(); calendar.SetSample(); github.SetSample(); network.SetSample(); focus.SetSample(); music.SetSample(); quick.SetSample(); game.SetSample();
             Rebuild();
             string sample = Environment.GetEnvironmentVariable("GLASSDESK_SAMPLE_PHOTO");
             if (!string.IsNullOrEmpty(sample) && File.Exists(sample)) photos.SetSampleFile(sample);

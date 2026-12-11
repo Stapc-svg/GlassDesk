@@ -242,7 +242,7 @@ namespace GlassDesk
         }
         static bool Separated(DockItem a, DockItem b)
         {
-            if (a.AppLike != b.AppLike) return true;
+            if (a.SepAfter || a.AppLike != b.AppLike) return true;
             return a.Kind != DockKind.Running && b.Kind == DockKind.Running || a.Kind == DockKind.Running && b.Kind != DockKind.Running;
         }
 
@@ -276,17 +276,31 @@ namespace GlassDesk
             if (!animating) { animating = true; lastFrame = Environment.TickCount; tick.Interval = 15; FineTimer(true); }
         }
 
-        int slowAt, winAt, fsAt;
+        int slowAt, winAt, fsAt, tbAt, shotAt, forgetAt;
+        bool shownHasWindow(IntPtr h) { foreach (var it in shown) if (it.Windows.Contains(h)) return true; return false; }
+        Point lastMouse; int movedAt;
+        /// <summary>The mouse has stopped on the dock (not just passing over it).</summary>
+        bool Resting { get { return Environment.TickCount - movedAt > 140; } }
         void Tick()
         {
             if (IsDisposed || app.Preview) return;
             int now = Environment.TickCount;
             float dt = Math.Min(0.06f, Math.Max(0.001f, (now - lastFrame) / 1000f)); lastFrame = now;
             Point c = Cursor.Position;
+            if (Math.Abs(c.X - lastMouse.X) > 2 || Math.Abs(c.Y - lastMouse.Y) > 2) { lastMouse = c; movedAt = now; }
             cursor = new Point(c.X - Left, c.Y - Top);
             bool wasOver = over;
             over = MouseOverDock(c);
-            if (now - winAt > (over ? 400 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
+            if (now - winAt > (over ? 1500 : 900)) { winAt = now; int before = shown.Count; RefreshWindows(); if (shown.Count != before) { Relayout(); Kick(); } }
+            // the hidden taskbar tries to slide up when the mouse is near the bottom: check often then
+            if ((over || EdgeTouched(c)) && now - tbAt > 120) { tbAt = now; app.KeepTaskbarHidden(); }
+            if (!lite && now - shotAt > 3000)
+            {
+                shotAt = now;
+                IntPtr fg = DockNative.GetForegroundWindow();
+                if (fg != IntPtr.Zero && fg != Handle && shownHasWindow(fg)) WindowShots.TakeSoon(fg);
+                if (now - forgetAt > 60000) { forgetAt = now; WindowShots.Forget(); }
+            }
             if (now - fsAt > 1000)
             {
                 fsAt = now; app.KeepTaskbarHidden();
@@ -349,6 +363,7 @@ namespace GlassDesk
         {
             bool moving = false;
             float k = 1f - (float)Math.Pow(0.0008, dt);   // smooth spring-like follow, the same speed at any frame rate
+            float kMag = lite ? 1f : 1f - (float)Math.Pow(0.0000001, dt);   // the icons under the mouse: tight, like macOS (about 60 ms)
             float ht = hideTarget;
             if (lite) k = 1f;   // light mode: everything jumps straight to where it goes
             if (Math.Abs(hideT - ht) > 0.002f) { hideT += (ht - hideT) * Math.Min(1f, k * 1.1f); moving = true; } else hideT = ht;
@@ -370,7 +385,7 @@ namespace GlassDesk
                     if (S.DockEffect == "magnify" && !it.Wide) { float d = Math.Abs(mx - c); if (d < R) target = 1f + (mag - 1f) * (float)(Math.Cos(Math.PI * d / R) + 1) / 2f; }
                     else if (S.DockEffect == "grow" && it == hoverItem && !it.Wide) target = mag;
                 }
-                if (Math.Abs(it.Scale - target) > 0.002f) { it.Scale += (target - it.Scale) * k; moving = true; } else it.Scale = target;
+                if (Math.Abs(it.Scale - target) > 0.002f) { it.Scale += (target - it.Scale) * kMag; moving = true; } else it.Scale = target;
                 if (it.Appear < 1f) { it.Appear = lite ? 1f : Math.Min(1f, it.Appear + dt * 4f); moving = true; }
                 float pre = it == dropBefore ? I + gap : 0f;
                 if (Math.Abs(it.Pre - pre) > 0.3f) { it.Pre += (pre - it.Pre) * k; moving = true; } else it.Pre = pre;
@@ -452,7 +467,7 @@ namespace GlassDesk
         }
 
         /// <summary>The bar's rectangle on screen as it is when showing.</summary>
-        Rectangle BarScreenRect(float extra)
+        internal Rectangle BarScreenRect(float extra)
         {
             float len = BaseLength(I);
             float st = (winMain - len) / 2f;
@@ -485,8 +500,10 @@ namespace GlassDesk
             try
             {
                 var bmp = canvas.Ensure(Width, Height);
+                barDrawn = RectangleF.Empty;
                 using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
                 canvas.Push(Handle, Left, Top, alpha);
+                SyncDockBlur();
             }
             catch (Exception ex) { Program.Log(ex); }
         }
@@ -527,6 +544,7 @@ namespace GlassDesk
         {
             get
             {
+                if (S.DockColor.Length > 0) { var dc = IconLook.Parse(S.DockColor); return dc.R * 0.299 + dc.G * 0.587 + dc.B * 0.114 < 150; }
                 switch (S.DockLook) { case "dark": case "aurora": case "midnight": return true; case "light": return false; default: return T.Dark; }
             }
         }
@@ -582,7 +600,9 @@ namespace GlassDesk
                     float fade = it.Appear;
                     if (groupTarget == it) { using (var p = Gfx.Round(RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f)) using (var pen = new Pen(T.Accent, 2.5f * app.DpiScale)) g.DrawPath(pen, p); }
                     if (oleTarget == it || panelTarget == it) Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 90), RectangleF.Inflate(box, I * 0.08f, I * 0.08f), I * 0.3f);
+                    if (it == hoverItem && over && dragItem == null && !lite && S.DockIconGlow && !it.Wide && (it.Kind == DockKind.App || it.Kind == DockKind.Running)) HoverGlow(g, it, box);
                     DrawItem(g, it, box, fade);
+                    if (Leopard && !Vertical && !lite && !plainIcons) Reflect(g, it, box, fade, barR);
                     if (it.Running && S.DockDots) DrawDots(g, it, x + w / 2f, lift);
                     if (it == hoverItem && over && !menuOpen && dragItem == null && S.DockLabels && !PopupFor(it)) { label = it; labelBox = box; }
                 }
@@ -628,7 +648,7 @@ namespace GlassDesk
         /// <summary>Copies what's behind the bar (at its resting size) and turns it into glass.</summary>
         void UpdateLiquid(bool force)
         {
-            if (!Live || (!Visible && !app.Preview) || hideT > 0.05f || fullscreenHidden) return;
+            if (!Live || !Leopard || (!Visible && !app.Preview) || hideT > 0.05f || fullscreenHidden) return;
             int now = Environment.TickCount;
             if (!force && now - liquidAt < (S.LowPower ? 1500 : 120)) return;
             // only when the dock has stood still for a moment, so the copy shows its newest picture
@@ -646,7 +666,8 @@ namespace GlassDesk
                     back = new Bitmap(src.Width, src.Height);
                     using (var g = Graphics.FromImage(back)) g.DrawImage(Backdrop.For(screen, -1), new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel);
                 }
-                else { back = LiquidSurface.Capture(src); canvas.Clean(back, src, screen); }
+                else back = LiquidSurface.Capture(src);
+                liquid.Bend = Sequoia ? 0f : 1f;
                 bool changed; using (back) changed = liquid.Update(back, m, bar.Width, bar.Height, BarRadius(bar.Height, bar.Width), S.DockLook == "clear" ? 1f : S.DockLook == "glass" ? 0.15f : 0.55f);
                 liquidFor = bar;
                 if (changed && !rendering) needDraw = true;
@@ -695,81 +716,258 @@ namespace GlassDesk
                 using (var p = Gfx.Round(r, lr)) using (var pen = new Pen(DarkBar ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(40, 0, 0, 0), 1f)) g.DrawPath(pen, p);
                 return;
             }
-            if (Live && liquid.Image != null)
+            if (Leopard) { DrawShelf(g, r); return; }
+            if (!rendering) barDrawn = r;
+            AppleGlass(g, r);
+        }
+
+        // ---- 3.2.9: real glass. Windows itself blurs what is behind the bar (the Start menu's blur), in a window
+        // shaped like the bar just under the dock. GlassDesk never takes a picture of the screen for it. ----
+        BlurUnder blur; Rectangle blurAt; int blurRad; RectangleF barDrawn;
+        bool DockBlur { get { return !lite && !Leopard && GlassBehind.Available(app) && S.DockLook != "dark" && S.DockLook != "light"; } }
+        bool ClearBar { get { return DockBlur || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1"); } }
+        void SyncDockBlur()
+        {
+            if (!DockBlur || IsDisposed) { HideDockBlur(); return; }
+            try
             {
-                float lr = BarRadius(r.Height, r.Width);
-                LiquidSurface.Shadow(g, r, lr, app.DpiScale);
-                using (var clip = Gfx.Round(r, lr)) { var stl = g.Save(); g.SetClip(clip, CombineMode.Intersect); liquid.Draw(g, r, lr); g.Restore(stl); }
-                // a light fill keeps icons readable on busy backgrounds (Apple: regular glass)
-                int fa = (int)(Math.Max(0, Math.Min(100, S.DockOpacity)) * (S.DockLook == "clear" ? 0.6f : 1.2f));
-                bool darkL = DarkBar;
-                using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(Math.Min(200, fa), darkL ? 18 : 255, darkL ? 20 : 255, darkL ? 28 : 255))) g.FillPath(b, p);
-                if (S.DockLook == "aurora") using (var p = Gfx.Round(r, lr)) using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(70, T.Accent), Color.FromArgb(70, 20, 184, 166))) g.FillPath(lg, p);
-                if (S.DockLook == "midnight") using (var p = Gfx.Round(r, lr)) using (var b = new SolidBrush(Color.FromArgb(90, 14, 24, 56))) g.FillPath(b, p);
-                // no white outline: only a faint edge, and only if you want one (Settings › Dock › Glass edge)
-                if (S.DockBorder) LiquidSurface.SoftRim(g, r, lr, darkL, app.DpiScale);
-                if (S.DockBulge) Bulge(g, r, lr, darkL, fa);
-                return;
+                bool show = Visible && !fullscreenHidden && alpha > 200 && hideT < 0.02f && barDrawn.Width > 8 && barDrawn.Height > 8;
+                if (!show) { HideDockBlur(); return; }
+                // 1px inside the bar, so while it grows or shrinks the blur never peeks out past the rim
+                var r = RectangleF.Inflate(barDrawn, -1, -1);
+                var at = new Rectangle(Left + (int)r.X, Top + (int)r.Y, (int)r.Width, (int)r.Height);
+                int rad = (int)BarRadius(r.Height, r.Width);
+                if (blur != null && (blur.Stale || blur.IsDisposed)) { try { blur.Dispose(); } catch { } blur = null; blurAt = Rectangle.Empty; }
+                if (blur == null) blur = new BlurUnder();
+                if (at == blurAt && rad == blurRad && blur.On) return;
+                blurAt = at; blurRad = rad;
+                blur.Put(at, new[] { new RectangleF(0, 0, at.Width, at.Height) }, new[] { (float)rad }, Handle);
             }
-            bool real = RealBlur && glass != null && glass.Visible;
-            float rad = Math.Min(r.Height / 2f, Math.Min(r.Width / 2f, S.DockRadius * app.DpiScale));
+            catch (Exception ex) { Program.Log(ex); }
+        }
+        void HideDockBlur() { if (blur != null && !blur.IsDisposed && blur.On) { blur.Off(); blurAt = Rectangle.Empty; } }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) HideDockBlur(); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { if (blur != null) { blur.Dispose(); blur = null; } base.OnFormClosed(e); }
+
+        /// <summary>What makes it read as glass on any wallpaper: a thin white frost (more over dark wallpaper),
+        /// light catching the top edge and a fine bright rim.</summary>
+        void Frost(Graphics g, RectangleF r, float rad, float behind)
+        {
+            float k = app.DpiScale;
+            int frost = behind < 0.25f ? 46 : behind < 0.45f ? 32 : 18;
+            using (var p = Gfx.Round(r, rad))
+            {
+                using (var b = new SolidBrush(Color.FromArgb(frost, 255, 255, 255))) g.FillPath(b, p);
+                var st = g.Save(); g.SetClip(p, CombineMode.Intersect);
+                using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f), Color.FromArgb(behind < 0.45f ? 54 : 36, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                    g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
+                g.Restore(st);
+            }
+            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), rad))
+            using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(40, 255, 255, 255)))
+            using (var pen = new Pen(lg, Math.Max(1f, 1.1f * k))) g.DrawPath(pen, p);
+        }
+
+        // ---- 3.1: Mac themes. Tahoe = liquid glass (the usual look), Sequoia = flat frosted glass, Leopard = a 3D glass shelf ----
+        bool Leopard { get { return S.DockTheme == "leopard"; } }
+        bool Sequoia { get { return S.DockTheme == "sequoia"; } }
+
+        /// <summary>Leopard's shelf: a slab of frosted glass seen from above, the icons standing on it.</summary>
+        void DrawShelf(Graphics g, RectangleF r)
+        {
+            float k = app.DpiScale;
+            GraphicsPath shelf;
+            RectangleF face;
+            if (!Vertical)
+            {
+                float depth = r.Height * 0.62f, inset = depth * 0.8f, front = Math.Max(3f, 4 * k);
+                float top = r.Bottom - depth - front;
+                shelf = new GraphicsPath();
+                shelf.AddPolygon(new[] { new PointF(r.X + inset, top), new PointF(r.Right - inset, top), new PointF(r.Right, r.Bottom - front), new PointF(r.X, r.Bottom - front) });
+                face = new RectangleF(r.X, r.Bottom - front, r.Width, front);
+            }
+            else
+            {
+                shelf = Gfx.Round(r, Math.Min(12 * k, r.Width / 3));
+                face = RectangleF.Empty;
+            }
+            using (shelf)
+            {
+                var b0 = shelf.GetBounds();
+                // a soft shadow under it
+                for (int i = 5; i >= 1; i--) using (var pen = new Pen(Color.FromArgb(9 * (6 - i), 0, 0, 0), i * 1.6f)) g.DrawPath(pen, shelf);
+                var st = g.Save(); g.SetClip(shelf, CombineMode.Intersect);
+                if (Live && liquid.Image != null) liquid.Draw(g, r, 0);
+                using (var lg = new LinearGradientBrush(new PointF(0, b0.Y - 1), new PointF(0, b0.Bottom + 1), Color.FromArgb(150, 236, 240, 248), Color.FromArgb(200, 196, 204, 218))) g.FillPath(lg, shelf);
+                // the bright sheen across the glass
+                using (var lg = new LinearGradientBrush(new PointF(0, b0.Y), new PointF(0, b0.Y + b0.Height * 0.5f), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(0, 255, 255, 255))) g.FillRectangle(lg, b0.X, b0.Y, b0.Width, b0.Height * 0.5f);
+                g.Restore(st);
+                using (var pen = new Pen(Color.FromArgb(235, 255, 255, 255), 1.2f * k)) { if (!Vertical) { var pts = shelf.PathPoints; g.DrawLine(pen, pts[0], pts[1]); } else g.DrawPath(pen, shelf); }
+                using (var pen = new Pen(Color.FromArgb(70, 60, 70, 90), 1f)) g.DrawPath(pen, shelf);
+            }
+            if (!face.IsEmpty)
+            {
+                using (var lg = new LinearGradientBrush(new PointF(0, face.Y - 1), new PointF(0, face.Bottom + 1), Color.FromArgb(235, 150, 158, 172), Color.FromArgb(235, 96, 104, 120))) g.FillRectangle(lg, face);
+                using (var pen = new Pen(Color.FromArgb(200, 255, 255, 255), 1f)) g.DrawLine(pen, face.X, face.Y, face.Right, face.Y);
+            }
+        }
+
+        /// <summary>Leopard: a faint mirror picture of the icon in the glass shelf under it.</summary>
+        void Reflect(Graphics g, DockItem it, RectangleF box, float fade, RectangleF bar)
+        {
+            if (box.Width < 6 || fade <= 0.05f) return;
+            var st = g.Save();
+            g.SetClip(new RectangleF(bar.X, box.Bottom, bar.Width, Math.Max(0, bar.Bottom - box.Bottom - 4 * app.DpiScale)), CombineMode.Intersect);
+            g.TranslateTransform(0, box.Bottom * 2); g.ScaleTransform(1, -1);
+            DrawStyled(g, it, box, fade, 0.26f);
+            g.Restore(st);
+        }
+
+        // =================== 3.2: the dock's glass, rebuilt from scratch, the way macOS draws its dock ===================
+        // Your wallpaper, frosted strongly and made a little more colorful (Apple calls it vibrancy), under a thin
+        // light or dark tint, with light catching the top edge and a hairline rim. No screen capture.
+        static Bitmap vibrant; static object vibrantFrom;
+        static Bitmap Vibrant(Rectangle scr)
+        {
+            var fr = Backdrop.For(scr, 3);
+            if (fr == null) return null;
+            if (vibrant != null && ReferenceEquals(vibrantFrom, fr)) return vibrant;
+            var v = new Bitmap(fr.Width, fr.Height, PixelFormat.Format32bppPArgb);
+            const float s = 1.6f, lr = 0.2126f, lg = 0.7152f, lb = 0.0722f;   // saturation 160 %
+            float a = (1 - s) * lr, b = (1 - s) * lg, c = (1 - s) * lb;
+            var cm = new ColorMatrix(new[]
+            {
+                new[] { a + s, a, a, 0f, 0f }, new[] { b, b + s, b, 0f, 0f }, new[] { c, c, c + s, 0f, 0f },
+                new[] { 0f, 0f, 0f, 1f, 0f }, new[] { 0.02f, 0.02f, 0.02f, 0f, 1f },
+            });
+            using (var g = Graphics.FromImage(v)) using (var ia = new ImageAttributes())
+            {
+                ia.SetColorMatrix(cm);
+                g.DrawImage(fr, new Rectangle(0, 0, v.Width, v.Height), 0, 0, fr.Width, fr.Height, GraphicsUnit.Pixel, ia);
+            }
+            if (vibrant != null) vibrant.Dispose();
+            vibrant = v; vibrantFrom = fr;
+            return v;
+        }
+
+        Bitmap barBack; Rectangle barBackAt; object barBackFrom;
+        void AppleGlass(Graphics g, RectangleF r)
+        {
+            float k = app.DpiScale;
+            float rad = BarRadius(r.Height, r.Width);
             bool dark = DarkBar;
-            int op = Math.Max(0, Math.Min(100, S.DockOpacity));
+            // 1) a soft shadow under it
+            LiquidSurface.Shadow(g, r, rad, k);
             using (var path = Gfx.Round(r, rad))
             {
-                // soft shadow
-                for (int i = 6; i >= 1; i--)
-                    using (var pp = Gfx.Round(RectangleF.Inflate(r, i, i), rad + i)) using (var pen = new Pen(Color.FromArgb((int)(10 * (7 - i) / 6f * (dark ? 1.4f : 1f)), 0, 0, 0), 1.3f)) g.DrawPath(pen, pp);
                 var st = g.Save();
                 g.SetClip(path, CombineMode.Intersect);
-                // the blurred wallpaper behind it: real glass
-                if (!real && (S.DockLook != "dark" && S.DockLook != "light" || op < 100))
-                    try
+                // 2) the frosted, colorful wallpaper right behind it
+                var scr = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.FromHandle(Handle).Bounds;
+                var v = ClearBar ? null : Vibrant(scr);   // with Windows' blur, what's behind already shows through
+                if (v != null)
+                {
+                    var src = new Rectangle((int)(Left + r.X - scr.X), (int)(Top + r.Y - scr.Y), (int)Math.Ceiling(r.Width) + 1, (int)Math.Ceiling(r.Height) + 1);
+                    if (barBack == null || barBackAt != src || !ReferenceEquals(barBackFrom, v))
                     {
-                        Bitmap blur = Backdrop.For(screen, S.DockLook == "clear" ? 1 : 3);
-                        if (blur != null)
-                        {
-                            var src = new Rectangle((int)(Left + r.X - screen.X), (int)(Top + r.Y - screen.Y), (int)r.Width, (int)r.Height);
-                            g.InterpolationMode = InterpolationMode.Bilinear;
-                            g.DrawImage(blur, Rectangle.Round(r), src, GraphicsUnit.Pixel);
-                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                        }
+                        if (barBack != null) barBack.Dispose();
+                        barBack = new Bitmap(Math.Max(1, src.Width), Math.Max(1, src.Height), PixelFormat.Format32bppPArgb);
+                        using (var bg = Graphics.FromImage(barBack)) { bg.CompositingMode = CompositingMode.SourceCopy; bg.DrawImage(v, new Rectangle(0, 0, src.Width, src.Height), src, GraphicsUnit.Pixel); }
+                        barBackAt = src; barBackFrom = v;
                     }
-                    catch { }
-                int a = (int)(255 * op / 100f * (real ? 0.75f : 1f));
-                if (real && (S.DockLook == "clear")) a = a / 2;
-                Color tint;
-                switch (S.DockLook)
-                {
-                    case "clear": tint = Color.FromArgb(a / 4, dark ? 10 : 255, dark ? 12 : 255, dark ? 18 : 255); break;
-                    case "light": tint = Color.FromArgb(Math.Max(a, 140), 246, 247, 250); break;
-                    case "dark": tint = Color.FromArgb(Math.Max(a, 150), 22, 24, 32); break;
-                    case "midnight": tint = Color.FromArgb(Math.Max(a, 120), 14, 24, 48); break;
-                    default: tint = dark ? Color.FromArgb(a, 20, 22, 30) : Color.FromArgb(a, 250, 251, 254); break;
+                    g.DrawImageUnscaled(barBack, (int)r.X, (int)r.Y);
                 }
-                using (var b = new SolidBrush(tint)) g.FillPath(b, path);
-                if (S.DockLook == "aurora")
-                {
-                    var cb = new ColorBlend(4);
-                    cb.Colors = new[] { Color.FromArgb(120, T.Accent), Color.FromArgb(105, 168, 85, 247), Color.FromArgb(100, 236, 72, 153), Color.FromArgb(110, 20, 184, 166) };
-                    cb.Positions = new[] { 0f, 0.35f, 0.7f, 1f };
-                    using (var lg = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.Black, Color.Black) { InterpolationColors = cb }) g.FillPath(lg, path);
-                }
-                if (S.DockLook == "midnight") Gfx.Glow(g, new PointF(r.X + r.Width * 0.8f, r.Y), Math.Max(r.Width, r.Height) * 0.5f, Color.FromArgb(70, T.Accent));
-                // light from above
-                if (S.DockShine)
-                    using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f), Color.FromArgb(dark ? 34 : 90, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
-                        g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
+                // 3) the tint: light glass in light mode, smoky glass in dark mode (more if you raise the opacity)
+                int op = Math.Max(0, Math.Min(100, S.DockOpacity));
+                int ta = dark ? 70 + op : 92 + op;
+                if (S.DockLook == "clear") ta = (int)(ta * 0.55f);
+                if (ClearBar) ta = (int)(ta * 0.62f);
+                Color tint = dark ? Color.FromArgb(28, 28, 32) : Color.FromArgb(250, 250, 252);
+                if (S.DockColor.Length > 0) { tint = IconLook.Parse(S.DockColor); ta = Math.Min(235, ta + 40); }   // your color: a bit stronger, so it shows
+                using (var b = new SolidBrush(Color.FromArgb(Math.Min(235, ta), tint))) g.FillPath(b, path);
+                if (S.DockLook == "aurora") using (var lgb = new LinearGradientBrush(new PointF(r.X - 1, r.Y), new PointF(r.Right + 1, r.Bottom), Color.FromArgb(60, T.Accent), Color.FromArgb(60, 20, 184, 166))) g.FillPath(lgb, path);
+                if (S.DockLook == "midnight") using (var b = new SolidBrush(Color.FromArgb(80, 14, 24, 56))) g.FillPath(b, path);
+                // 4) light from above: a bright top that fades out, and a touch of shade at the bottom
+                using (var lgb = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.6f), Color.FromArgb(dark ? 34 : 70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                    g.FillRectangle(lgb, r.X, r.Y, r.Width, r.Height * 0.6f);
+                using (var lgb = new LinearGradientBrush(new PointF(0, r.Bottom - r.Height * 0.35f), new PointF(0, r.Bottom + 1), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(dark ? 30 : 14, 0, 0, 0)))
+                    g.FillRectangle(lgb, r.X, r.Bottom - r.Height * 0.35f, r.Width, r.Height * 0.35f);
                 g.Restore(st);
-                if (S.DockBorder)
-                {
-                    var br = RectangleF.Inflate(r, -0.6f, -0.6f);
-                    using (var p2 = Gfx.Round(br, Math.Max(0, rad - 0.6f)))
-                    using (var lg = new LinearGradientBrush(new PointF(br.X, br.Y - 1), new PointF(br.X, br.Bottom + 1), Color.FromArgb(dark ? 90 : 180, 255, 255, 255), Color.FromArgb(dark ? 26 : 60, 255, 255, 255)))
-                    using (var pen = new Pen(lg, 1.1f * app.DpiScale)) g.DrawPath(pen, p2);
-                    if (!dark) using (var p3 = Gfx.Round(RectangleF.Inflate(r, 0.4f, 0.4f), rad + 0.4f)) using (var pen = new Pen(Color.FromArgb(28, 0, 0, 0), 1f)) g.DrawPath(pen, p3);
-                }
             }
+            // 5) the rim: a hairline that is brightest along the top, and a faint dark line outside it
+            using (var p = Gfx.Round(RectangleF.Inflate(r, 0.5f, 0.5f), rad + 0.5f)) using (var pen = new Pen(Color.FromArgb(dark ? 70 : 34, 0, 0, 0), 1f)) g.DrawPath(pen, p);
+            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), Math.Max(1f, rad - 0.5f)))
+            using (var lgb = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(dark ? 120 : 200, 255, 255, 255), Color.FromArgb(dark ? 30 : 70, 255, 255, 255)))
+            using (var pen = new Pen(lgb, Math.Max(1f, 1f * k))) g.DrawPath(pen, p);
+        }
+
+        // ---- 3.2: every icon's own color (for the dots and the glow under the icon you point at) ----
+        readonly Dictionary<DockItem, Color> iconColor = new Dictionary<DockItem, Color>();
+        readonly Dictionary<DockItem, string> colorKey = new Dictionary<DockItem, string>();
+        Color wallAccent; object wallAccentFrom;
+
+        // ---- 3.2: icons that change color by themselves, like macOS ----
+        // "auto": dark icons when Windows is dark, normal icons when it is light.
+        // "wallpaper": every icon tinted in the main color of your wallpaper (macOS 26 "Tinted"), and it follows a new wallpaper.
+        string IconStyleNow
+        {
+            get
+            {
+                if (S.DockIconStyle == "auto") return T.Dark ? "dark" : "default";
+                if (S.DockIconStyle == "wallpaper") return "tinted";
+                return S.DockIconStyle;
+            }
+        }
+        Color IconTintNow
+        {
+            get
+            {
+                if (S.DockIconStyle != "wallpaper") return IconLook.Parse(S.DockIconTint);
+                try
+                {
+                    var scr = app.Preview ? new Rectangle(0, 0, 1920, 1080) : Screen.FromHandle(Handle).Bounds;
+                    var wp = Backdrop.For(scr, 1);   // cached; a new picture means a new wallpaper
+                    if (!ReferenceEquals(wp, wallAccentFrom)) { wallAccentFrom = wp; wallAccent = Backdrop.Accent(scr); }
+                    if (!wallAccent.IsEmpty) return wallAccent;
+                }
+                catch { }
+                return IconLook.Parse(S.DockIconTint);
+            }
+        }
+        /// <summary>The icon's main color: the most common strong, bright color in it.</summary>
+        static Color MainColor(Bitmap b)
+        {
+            if (b == null) return Color.Empty;
+            var score = new double[24]; var sr = new double[24]; var sg = new double[24]; var sb = new double[24];
+            int step = Math.Max(1, Math.Min(b.Width, b.Height) / 24);
+            try
+            {
+                for (int y = step / 2; y < b.Height; y += step)
+                    for (int x = step / 2; x < b.Width; x += step)
+                    {
+                        var c = b.GetPixel(x, y);
+                        if (c.A < 160) continue;
+                        float sat = c.GetSaturation(), bri = c.GetBrightness();
+                        if (sat < 0.28f || bri < 0.2f || bri > 0.92f) continue;
+                        int h = (int)(c.GetHue() / 15f) % 24;
+                        double w = sat * (1 - Math.Abs(bri - 0.55f));
+                        score[h] += w; sr[h] += c.R * w; sg[h] += c.G * w; sb[h] += c.B * w;
+                    }
+            }
+            catch { return Color.Empty; }
+            int best = 0; for (int i = 1; i < 24; i++) if (score[i] > score[best]) best = i;
+            if (score[best] <= 0.5) return Color.Empty;   // a grey or black icon: no color of its own
+            return Color.FromArgb(255, (int)(sr[best] / score[best]), (int)(sg[best] / score[best]), (int)(sb[best] / score[best]));
+        }
+        Color ColorOf(DockItem it) { Color c; return iconColor.TryGetValue(it, out c) ? c : Color.Empty; }
+
+        /// <summary>The soft light under the icon you point at, in that icon's own color.</summary>
+        void HoverGlow(Graphics g, DockItem it, RectangleF box)
+        {
+            var c = ColorOf(it);
+            if (c.IsEmpty) c = DarkBar ? Color.White : Color.FromArgb(120, 140, 160);
+            var cp = new PointF(box.X + box.Width / 2, box.Y + box.Height * 0.62f);
+            Gfx.Glow(g, cp, Math.Max(box.Width, box.Height) * 0.78f, Color.FromArgb(DarkBar ? 120 : 95, c));
         }
 
         void DrawDots(Graphics g, DockItem it, float centerMain, float lift)
@@ -778,10 +976,24 @@ namespace GlassDesk
             int n = Math.Min(3, it.Windows.Count);
             Color c = it.Active ? (DarkBar ? Color.White : Color.FromArgb(40, 40, 48)) : (DarkBar ? Color.FromArgb(170, 255, 255, 255) : Color.FromArgb(150, 40, 40, 48));
             float cross = margin + pad * 0.28f;
+            if (Leopard)
+            {
+                // Leopard: one glowing blue light under every open app
+                var c0 = Map(centerMain - d * 0.7f, margin + pad * 0.12f, d * 1.4f, d * 1.4f);
+                var cc = new PointF(c0.X + c0.Width / 2, c0.Y + c0.Height / 2);
+                Gfx.Glow(g, cc, d * 2.4f, Color.FromArgb(150, 90, 180, 255));
+                using (var b = new SolidBrush(Color.FromArgb(255, 170, 225, 255))) g.FillEllipse(b, c0);
+                using (var b = new SolidBrush(Color.FromArgb(255, 255, 255, 255))) g.FillEllipse(b, RectangleF.Inflate(c0, -c0.Width * 0.3f, -c0.Height * 0.3f));
+                return;
+            }
+            var own = S.DockIconGlow ? ColorOf(it) : Color.Empty;
+            if (!own.IsEmpty) c = it.Active ? own : Color.FromArgb(220, own);
             if (it.Active)
             {
                 var r = Map(centerMain - d * 1.6f, cross, d * 3.2f, d);
-                Gfx.FillRound(g, Gfx.WithAlpha(T.Accent, 255), r, d / 2f);
+                var ac = own.IsEmpty ? Gfx.WithAlpha(T.Accent, 255) : own;
+                if (!lite) Gfx.Glow(g, new PointF(r.X + r.Width / 2, r.Y + r.Height / 2), d * 2.2f, Color.FromArgb(110, ac));
+                Gfx.FillRound(g, ac, r, d / 2f);
                 return;
             }
             float span = n * d + (n - 1) * d * 0.7f;
@@ -860,24 +1072,32 @@ namespace GlassDesk
         /// shadow) and reused: a frame is then only copies, which keeps the dock at 60 frames a second. Widgets are
         /// drawn again once a second, groups and fences when what's in them changes.</summary>
         static readonly int[] Units = { 40, 48, 56, 64, 72, 84, 96, 112, 128, 150, 176, 208, 240 };
-        void DrawStyled(Graphics g, DockItem it, RectangleF r, float fade)
+        void DrawStyled(Graphics g, DockItem it, RectangleF r, float fade, float alpha = 1f)
         {
             var ic = it.Icon;
             bool live = it.Kind == DockKind.Widget || it.Kind == DockKind.Group || it.Kind == DockKind.Fence;
-            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null || live ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + S.DockIconStyle + "|" + S.DockIconTint + "|" + DarkBar + S.DockTiles + it.CustomIcon + "|" + (int)I;
+            string key = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(it) + "|" + (ic == null || live ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(ic)) + "|" + IconStyleNow + "|" + IconLook.Hex(IconTintNow) + "|" + DarkBar + S.DockTiles + it.CustomIcon + "|" + (int)I;
             long stamp = it.Kind == DockKind.Widget ? Environment.TickCount / 1000 : live ? LabelOf(it).GetHashCode() : 0;
             float aspect = Math.Max(0.4f, SlotOf(it) / SizeOf(it));
             // a picture a little bigger than it shows right now (a few fixed sizes, so growing icons reuse them):
             // then a quick bilinear copy looks sharp. The slow "high quality" filters are what made frames take long.
             float now = r.Height / Math.Max(0.01f, fade);
             int unit = 48; foreach (int u in Units) { unit = u; if (u >= now) break; }
-            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, S.DockIconStyle, IconLook.Parse(S.DockIconTint), DarkBar, aspect, stamp, unit, S.DockShine);
+            var pic = IconLook.Get(key, (lg, lr) => { plainIcons = true; try { DrawItem(lg, it, lr, 1f); } finally { plainIcons = false; } }, IconStyleNow, IconTintNow, DarkBar, aspect, stamp, unit, S.DockShine);
+            // remember the icon's own color once (from the original icon, before any tint)
+            string ck; if (!colorKey.TryGetValue(it, out ck) || ck != key)
+            {
+                colorKey[it] = key;
+                iconColor[it] = MainColor(ic != null && !live ? ic : pic);
+            }
             var st = g.Save();
             if (fade < 1f) { float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2; g.TranslateTransform(cx, cy); g.ScaleTransform(Math.Max(0.01f, fade), Math.Max(0.01f, fade)); g.TranslateTransform(-cx, -cy); }
             float sc = r.Height / (float)unit;
             g.InterpolationMode = InterpolationMode.Bilinear;
             g.PixelOffsetMode = PixelOffsetMode.Half;
-            g.DrawImage(pic, new RectangleF(r.X - 16 * sc * unit / 128f, r.Y - 12 * sc * unit / 128f, pic.Width * sc, pic.Height * sc));
+            var dst = new RectangleF(r.X - 16 * sc * unit / 128f, r.Y - 12 * sc * unit / 128f, pic.Width * sc, pic.Height * sc);
+            if (alpha >= 0.999f) g.DrawImage(pic, dst);
+            else using (var ia = new ImageAttributes()) { ia.SetColorMatrix(new ColorMatrix { Matrix33 = alpha }); g.DrawImage(pic, new[] { dst.Location, new PointF(dst.Right, dst.Y), new PointF(dst.X, dst.Bottom) }, new RectangleF(0, 0, pic.Width, pic.Height), GraphicsUnit.Pixel, ia); }
             g.Restore(st);
         }
 
@@ -1207,8 +1427,9 @@ namespace GlassDesk
             switch (it.Kind)
             {
                 case DockKind.Start:
+                    if (S.LaunchpadOn) { app.ShowLaunchpad(); break; }
                     // the same message the Windows key sends: opens Start
-                    Native.SendMessage(Handle, 0x0112 /*WM_SYSCOMMAND*/, new IntPtr(0xF130 /*SC_TASKLIST*/), IntPtr.Zero);
+                    StartKey.LetThrough(); Native.SendMessage(Handle, 0x0112 /*WM_SYSCOMMAND*/, new IntPtr(0xF130 /*SC_TASKLIST*/), IntPtr.Zero);
                     break;
                 case DockKind.App:
                 case DockKind.Running:
@@ -1500,6 +1721,13 @@ namespace GlassDesk
             menuOpen = true;
             m.Closed += delegate { menuOpen = false; Kick(); };
             if (it != null) ItemMenu(m, it);
+            // (3.2) your own separator lines, anywhere in the dock
+            if (it != null && it.Kind != DockKind.Running && Items.Contains(it) && Items.IndexOf(it) < Items.Count - 1)
+            {
+                var item = it;
+                m.Items.Add(new ToolStripSeparator());
+                m.Items.Add(item.SepAfter ? Lang.L("Remove separator") : Lang.L("Add separator after this"), null, delegate { item.SepAfter = !item.SepAfter; SaveItems(); Relayout(); Kick(); });
+            }
             if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator());
             DockMenu(m);
             // open the menu next to the dock, never on top of it, and keep it above the dock
@@ -1544,6 +1772,26 @@ namespace GlassDesk
                     m.Items.Add(Lang.L("Back to the desktop"), null, delegate { RemoveItem(it, false); });
                     break;
                 case DockKind.Folder:
+                    // (3.2) the newest files first, like a Mac stack's right-click
+                    try
+                    {
+                        var di = new DirectoryInfo(it.Path);
+                        var recent = new List<FileSystemInfo>(di.GetFileSystemInfos());
+                        recent.RemoveAll(x => (x.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || x.Name.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase) || x.Name.EndsWith(".part", StringComparison.OrdinalIgnoreCase) || x.Name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
+                        recent.Sort((a, b) => b.LastWriteTime.CompareTo(a.LastWriteTime));
+                        if (recent.Count > 0)
+                        {
+                            m.Items.Add(new ToolStripMenuItem(Lang.L("Recent")) { Enabled = false });
+                            for (int i = 0; i < Math.Min(8, recent.Count); i++)
+                            {
+                                string fp = recent[i].FullName, nm = recent[i].Name;
+                                if (nm.Length > 48) nm = nm.Substring(0, 45) + "…";
+                                m.Items.Add(nm, null, delegate { try { Process.Start(new ProcessStartInfo(fp) { UseShellExecute = true }); } catch { } });
+                            }
+                            m.Items.Add(new ToolStripSeparator());
+                        }
+                    }
+                    catch { }
                     IconItems(m, it);
                     m.Items.Add(Lang.L("Open folder"), null, delegate { try { Process.Start("explorer.exe", "\"" + it.Path + "\""); } catch { } });
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
@@ -1559,6 +1807,10 @@ namespace GlassDesk
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
                     break;
                 case DockKind.Start:
+                    m.Items.Add(Lang.L(S.LaunchpadOn ? "Windows Start menu" : "Launchpad"), null, delegate { if (S.LaunchpadOn) { StartKey.LetThrough(); Native.SendMessage(Handle, 0x0112, new IntPtr(0xF130), IntPtr.Zero); } else app.ShowLaunchpad(); });
+                    m.Items.Add(Lang.L("Mission Control"), null, delegate { app.ShowMissionControl(); });
+                    m.Items.Add(new ToolStripMenuItem(Lang.L("Click opens Launchpad"), null, delegate { S.LaunchpadOn = !S.LaunchpadOn; S.Save(); }) { Checked = S.LaunchpadOn });
+                    m.Items.Add(new ToolStripSeparator());
                     m.Items.Add(Lang.L("GlassDesk settings"), null, delegate { app.ShowSettings(); });
                     m.Items.Add(Lang.L("Find on desktop…    Ctrl+Alt+F"), null, delegate { app.ShowSearch(); });
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
@@ -1643,6 +1895,7 @@ namespace GlassDesk
             }
             m.Items.Add(look);
             m.Items.Add(IconColorsMenu());
+            m.Items.Add(DockColorMenu());
             m.Items.Add(IconPackMenu());
             var envs = new ToolStripMenuItem(Lang.L("Docks") + "  ·  " + S.DockEnv);
             foreach (var n in Envs()) { string nn = n; envs.DropDownItems.Add(new ToolStripMenuItem(n, null, delegate { ShowEnv(nn); }) { Checked = n == S.DockEnv }); }
@@ -1694,6 +1947,39 @@ namespace GlassDesk
         }
 
         /// <summary>"Icon colors": Default, Dark, Clear, Tinted with a few colors and your own.</summary>
+        public static readonly string[][] DockColors =
+        {
+            new[] { "#1C1C20", "Black" }, new[] { "#FAFAFC", "White" }, new[] { "#0A84FF", "Blue" }, new[] { "#5E5CE6", "Indigo" },
+            new[] { "#BF5AF2", "Purple" }, new[] { "#FF375F", "Pink" }, new[] { "#FF453A", "Red" }, new[] { "#FF9F0A", "Orange" },
+            new[] { "#FFD60A", "Yellow" }, new[] { "#30D158", "Green" }, new[] { "#64D2FF", "Teal" }, new[] { "#8E8E93", "Graphite" },
+        };
+        public void SetDockColor(string hex)
+        {
+            S.DockColor = hex ?? ""; S.Save();
+            IconLook.Clear(); iconColor.Clear(); colorKey.Clear();   // light/dark icons may change with it
+            needDraw = true; Kick();
+        }
+        /// <summary>Right-click › Dock color: automatic, a ready color, or your own.</summary>
+        public ToolStripMenuItem DockColorMenu()
+        {
+            var m = new ToolStripMenuItem(Lang.L("Dock color"));
+            ((ToolStripDropDownMenu)m.DropDown).ShowImageMargin = true;
+            m.DropDownItems.Add(new ToolStripMenuItem(Lang.L("Automatic"), null, delegate { SetDockColor(""); }) { Checked = S.DockColor.Length == 0 });
+            m.DropDownItems.Add(new ToolStripSeparator());
+            foreach (var c in DockColors)
+            {
+                string hex = c[0];
+                m.DropDownItems.Add(new ToolStripMenuItem(Lang.L(c[1]), Swatch(IconLook.Parse(hex)), delegate { SetDockColor(hex); }) { Checked = string.Equals(S.DockColor, hex, StringComparison.OrdinalIgnoreCase) });
+            }
+            m.DropDownItems.Add(new ToolStripSeparator());
+            m.DropDownItems.Add(Lang.L("Pick a color…"), S.DockColor.Length > 0 ? Swatch(IconLook.Parse(S.DockColor)) : null, delegate
+            {
+                using (var d = new ColorDialog { Color = S.DockColor.Length > 0 ? IconLook.Parse(S.DockColor) : Color.FromArgb(28, 28, 32), FullOpen = true })
+                    if (d.ShowDialog() == DialogResult.OK) SetDockColor(IconLook.Hex(d.Color));
+            });
+            return m;
+        }
+
         public ToolStripMenuItem IconColorsMenu()
         {
             var ic = new ToolStripMenuItem(Lang.L("Icon colors"));

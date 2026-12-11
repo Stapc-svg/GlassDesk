@@ -23,28 +23,22 @@ namespace GlassDesk
         byte[] mapA;                         // inside the shape (anti-aliased edge)
         float[] mapL;                        // extra light near the rim
 
-        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
-        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
-        [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr dst, int x, int y, int w, int hh, IntPtr src, int sx, int sy, int rop);
-
-        /// <summary>What is on screen in that rectangle, without GlassDesk's layered windows (dock, bars, Spotlight).</summary>
+        /// <summary>The wallpaper under that rectangle. (GlassDesk no longer takes pictures of the screen:
+        /// antivirus apps treat screen capture as spying, so the glass shows your wallpaper.)</summary>
         public static Bitmap Capture(Rectangle r)
         {
             var b = new Bitmap(Math.Max(1, r.Width), Math.Max(1, r.Height), PixelFormat.Format32bppRgb);
-            if (!Native.IsWindows) return b;
-            IntPtr scr = IntPtr.Zero;
             try
             {
-                scr = GetDC(IntPtr.Zero);
+                var scr = System.Windows.Forms.Screen.FromRectangle(r).Bounds;
+                var wp = Backdrop.For(scr, -2);   // softly frosted: reads as glass, not as a hole in the bar
                 using (var g = Graphics.FromImage(b))
                 {
-                    IntPtr dc = g.GetHdc();
-                    try { BitBlt(dc, 0, 0, r.Width, r.Height, scr, r.X, r.Y, 0x00CC0020 /*SRCCOPY, no CAPTUREBLT*/); }
-                    finally { g.ReleaseHdc(dc); }
+                    g.Clear(Color.FromArgb(40, 44, 54));
+                    if (wp != null) g.DrawImage(wp, new Rectangle(0, 0, r.Width, r.Height), new Rectangle(r.X - scr.X, r.Y - scr.Y, r.Width, r.Height), GraphicsUnit.Pixel);
                 }
             }
             catch { }
-            finally { if (scr != IntPtr.Zero) ReleaseDC(IntPtr.Zero, scr); }
             return b;
         }
 

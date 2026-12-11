@@ -837,3 +837,127 @@ Each folder in GlassDesk's icons folder is a pack (put your own there too)	Glass
 Pictures in the icons folder	图标文件夹中的图片
 Windows icons	Windows 图标
 Open the icons folder	打开图标文件夹
+Launchpad	启动台
+Mission Control	调度中心
+Control Center	控制中心
+Widget panel	小组件面板
+Edit Widgets	编辑小组件
+No widgets yet	还没有小组件
+Esc to go back	按 Esc 返回
+No open windows	没有打开的窗口
+No Results	无结果
+Search	搜索
+Click opens Launchpad	点击打开启动台
+Windows Start menu	Windows 开始菜单
+Open Launchpad now	立即打开启动台
+Mac features	Mac 功能
+Mac theme	Mac 主题
+The look of the dock and the top bar	程序坞和顶栏的外观
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe（液态玻璃）
+Sequoia (frosted)	Sequoia（磨砂）
+Leopard (3D shelf)	Leopard（3D 搁板）
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	所有应用都在一块玻璃屏幕上。按 Ctrl + Alt + L，或点击程序坞中的开始（右键可打开 Windows 开始菜单）
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	所有打开的窗口并排显示。按 Ctrl + Alt + ↑，或使用触发角
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi、蓝牙、深色模式、亮度、声音和音乐。点击顶栏中的开关图标
+Your widgets on a glass panel at the right. Click the clock in the top bar	你的小组件在右侧的玻璃面板上。点击顶栏中的时钟
+Hot corner:	触发角：
+Push the mouse into that corner of the screen. Never in games or full screen	把鼠标移到屏幕的那个角。游戏和全屏时不会触发
+Top left	左上角
+Top right	右上角
+Bottom left	左下角
+Bottom right	右下角
+Nothing	无
+Show desktop	显示桌面
+Keep awake	保持唤醒
+Focus	专注
+Screenshot	截图
+On	开
+Not available on this screen	此屏幕不支持
+Not playing	未在播放
+Clipboard history	剪贴板历史
+right-click: notifications	右键：通知
+Turn on	打开
+Turn off	关闭
+GlassDesk opens by itself when you sign in	登录时 GlassDesk 会自动打开
+Recommended: open GlassDesk when you sign in	推荐：登录时打开 GlassDesk
+Automatic (dark in dark mode)	自动（深色模式下为深色）
+Tinted from wallpaper	按壁纸着色
+Glow in each icon's color	按图标颜色发光
+The dots under open apps and the light under the icon you point at take that icon's own color	打开的应用下方的圆点和你指向的图标下方的光，都会变成该图标自己的颜色
+Dock color	程序坞颜色
+Automatic	自动
+White	白色
+Indigo	靛蓝
+Teal	青色
+The color of the dock's glass. Automatic follows light and dark mode	程序坞玻璃的颜色。自动会跟随浅色或深色模式
+Real glass	真正的玻璃
+Windows itself blurs what's behind the dock and Control Center	由 Windows 自己模糊程序坞和控制中心后面的内容
+Right-click the dock and pick a color	右键点击程序坞并选择颜色
+DirectX glass (for strong PCs)	DirectX 玻璃（适合高性能电脑）
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	由显卡更强地模糊程序坞和控制中心后面的内容，并让颜色更鲜艳，就像 Mac 一样。会更多地使用显卡
+scroll to change it	滚动即可调整
+No networks found	未找到网络
+Other networks…	其他网络…
+Wi-Fi settings…	Wi-Fi 设置…
+Icon and number	图标和数字
+Icon only	仅图标
+Number inside	数字在内
+Restart GlassDesk	重新启动 GlassDesk
+Remove separator	移除分隔线
+Add separator after this	在此后添加分隔线
+Recent	最近
+Drop here to keep it in the dock	拖到这里以保留在程序坞中
+{0} is in the dock	{0} 已在程序坞中
+Added to {0}	已添加到 {0}
+Folder made · right-click it to rename	已创建文件夹 · 右键点击即可重命名
+Take out of the folder	移出文件夹
+Rename folder…	重命名文件夹…
+Rename folder	重命名文件夹
+Sort A to Z (keep folders)	按 A 到 Z 排序（保留文件夹）
+Game Mode on	游戏模式已开启
+GlassDesk is resting while you play	你玩游戏时 GlassDesk 会休息
+Rounded screen corners	圆角屏幕
+Round corners on every screen, like a Mac's display. Not in screenshots	每个屏幕都有圆角，就像 Mac 的屏幕。截图中不会出现
+Win + ` switches windows	Win + ` 切换窗口
+Goes to the next window of the app in front, like Cmd + ` on a Mac	切换到前台应用的下一个窗口，就像 Mac 上的 Cmd + `
+Game Mode banner	游戏模式横幅
+A small "Game Mode on" note for a few seconds when a game comes to the front	游戏切到前台时显示几秒“游戏模式已开启”的小提示
+Dark wallpaper	深色壁纸
+Light wallpaper	浅色壁纸
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	再选一张深色壁纸，Windows 壁纸就会自动跟随浅色和深色模式
+Stop switching wallpapers	停止切换壁纸
+Launchpad folders	Launchpad 文件夹
+Drag an app onto another to make a folder, or onto the dock to keep it there	把一个应用拖到另一个上即可创建文件夹，拖到程序坞上即可保留在那里
+Wi-Fi in the top bar	顶栏中的 Wi-Fi
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	点击 Wi-Fi 图标查看附近的网络。在声音图标上滚动即可调整音量
+Windows key opens Launchpad	Windows 键打开 Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	代替“开始”菜单。“开始”菜单仍在程序坞中：右键点击“开始”
+Solid	实心
+Menu Bar	菜单栏
+Spotlight & Launchpad	聚焦搜索与启动台
+Desktop & Windows	桌面与窗口
+Energy	能源
+Light or dark, your accent color, themes and size.	浅色或深色、强调色、主题和大小。
+Auto	自动
+The look of everything	所有界面的外观
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	同时改变程序坞、顶栏、控制中心、聚焦搜索、启动台和小组件
+Settings that match “{0}”	与“{0}”匹配的设置
+No results	没有结果
+Nothing matches	没有匹配项
+Try another word, like dock, glass, battery or Wi-Fi	换个词试试，例如程序坞、玻璃、电池或 Wi-Fi
+Find anything, see all your apps, and every open window at once.	查找任何内容，查看所有应用和所有打开的窗口。
+Mission Control and panels	调度中心与面板
+Hot corners, screen corners, windows and wallpapers.	触发角、屏幕圆角、窗口和壁纸。
+Hot corners	触发角
+Screen and windows	屏幕与窗口
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	顶部的玻璃栏：前台应用、后台应用、Wi-Fi、电池、声音和时钟。
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	一种玻璃外观用于所有界面：程序坞、顶栏、控制中心、聚焦搜索、启动台和小组件。
+Glass look	玻璃外观
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	由 Windows 自己模糊每个玻璃表面后面的内容，包括你的窗口。关闭时：使用壁纸的磨砂副本
+Details	细节
+Transparency	透明度
+Desktop widgets	桌面小组件
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  用于顶栏、控制中心、聚焦搜索、启动台和小组件面板

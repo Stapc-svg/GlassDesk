@@ -837,3 +837,127 @@ Each folder in GlassDesk's icons folder is a pack (put your own there too)	Ка�
 Pictures in the icons folder	Картинки в папке значков
 Windows icons	Значки Windows
 Open the icons folder	Открыть папку значков
+Launchpad	Launchpad
+Mission Control	Mission Control
+Control Center	Пункт управления
+Widget panel	Панель виджетов
+Edit Widgets	Изменить виджеты
+No widgets yet	Виджетов пока нет
+Esc to go back	Esc — назад
+No open windows	Нет открытых окон
+No Results	Ничего не найдено
+Search	Поиск
+Click opens Launchpad	Нажатие открывает Launchpad
+Windows Start menu	Меню «Пуск» Windows
+Open Launchpad now	Открыть Launchpad
+Mac features	Функции Mac
+Mac theme	Тема Mac
+The look of the dock and the top bar	Вид дока и верхней панели
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe (жидкое стекло)
+Sequoia (frosted)	Sequoia (матовое)
+Leopard (3D shelf)	Leopard (3D-полка)
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	Все приложения на одном стеклянном экране. Ctrl + Alt + L или «Пуск» в доке (правый клик — меню «Пуск» Windows)
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	Все открытые окна рядом. Ctrl + Alt + ↑ или активный угол
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi, Bluetooth, тёмный режим, яркость, звук и музыка. Нажмите значок переключателей в верхней панели
+Your widgets on a glass panel at the right. Click the clock in the top bar	Ваши виджеты на стеклянной панели справа. Нажмите на часы в верхней панели
+Hot corner:	Активный угол:
+Push the mouse into that corner of the screen. Never in games or full screen	Подведите мышь в этот угол экрана. Никогда в играх и в полноэкранном режиме
+Top left	Слева вверху
+Top right	Справа вверху
+Bottom left	Слева внизу
+Bottom right	Справа внизу
+Nothing	Ничего
+Show desktop	Показать рабочий стол
+Keep awake	Не засыпать
+Focus	Фокусировка
+Screenshot	Снимок экрана
+On	Вкл.
+Not available on this screen	Недоступно на этом экране
+Not playing	Ничего не играет
+Clipboard history	История буфера обмена
+right-click: notifications	правый клик: уведомления
+Turn on	Включить
+Turn off	Выключить
+GlassDesk opens by itself when you sign in	GlassDesk открывается сам при входе в систему
+Recommended: open GlassDesk when you sign in	Рекомендуется: открывать при входе
+Automatic (dark in dark mode)	Авто (тёмные в тёмном режиме)
+Tinted from wallpaper	Оттенок обоев
+Glow in each icon's color	Свечение в цвет значка
+The dots under open apps and the light under the icon you point at take that icon's own color	Точки под открытыми приложениями и свет под значком, на который вы указываете, принимают цвет этого значка
+Dock color	Цвет дока
+Automatic	Автоматически
+White	Белый
+Indigo	Индиго
+Teal	Бирюзовый
+The color of the dock's glass. Automatic follows light and dark mode	Цвет стекла дока. «Автоматически» — по светлому или тёмному режиму
+Real glass	Настоящее стекло
+Windows itself blurs what's behind the dock and Control Center	Сам Windows размывает то, что за доком и Пунктом управления
+Right-click the dock and pick a color	Щёлкните правой кнопкой по доку и выберите цвет
+DirectX glass (for strong PCs)	Стекло DirectX (для мощных ПК)
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Видеокарта сильнее размывает то, что за доком и Пунктом управления, и делает цвета насыщеннее, как на Mac. Больше нагружает видеокарту
+scroll to change it	прокрутите, чтобы изменить
+No networks found	Сети не найдены
+Other networks…	Другие сети…
+Wi-Fi settings…	Настройки Wi-Fi…
+Icon and number	Значок и число
+Icon only	Только значок
+Number inside	Число внутри
+Restart GlassDesk	Перезапустить GlassDesk
+Remove separator	Убрать разделитель
+Add separator after this	Добавить разделитель после
+Recent	Недавние
+Drop here to keep it in the dock	Отпустите здесь, чтобы оставить в доке
+{0} is in the dock	{0} теперь в доке
+Added to {0}	Добавлено в {0}
+Folder made · right-click it to rename	Папка создана · щёлкните правой кнопкой, чтобы переименовать
+Take out of the folder	Вынуть из папки
+Rename folder…	Переименовать папку…
+Rename folder	Переименовать папку
+Sort A to Z (keep folders)	Сортировать от А до Я (папки остаются)
+Game Mode on	Игровой режим включён
+GlassDesk is resting while you play	GlassDesk отдыхает, пока вы играете
+Rounded screen corners	Скруглённые углы экрана
+Round corners on every screen, like a Mac's display. Not in screenshots	Скруглённые углы на каждом экране, как у Mac. Не видны на снимках экрана
+Win + ` switches windows	Win + ` переключает окна
+Goes to the next window of the app in front, like Cmd + ` on a Mac	Переходит к следующему окну активного приложения, как Cmd + ` на Mac
+Game Mode banner	Баннер игрового режима
+A small "Game Mode on" note for a few seconds when a game comes to the front	Небольшая надпись "Игровой режим включён" на несколько секунд, когда игра выходит на передний план
+Dark wallpaper	Тёмные обои
+Light wallpaper	Светлые обои
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	Вместе с тёмными обои Windows сами следуют светлой и тёмной теме
+Stop switching wallpapers	Не менять обои
+Launchpad folders	Папки в Launchpad
+Drag an app onto another to make a folder, or onto the dock to keep it there	Перетащите приложение на другое, чтобы создать папку, или на док, чтобы оставить его там
+Wi-Fi in the top bar	Wi-Fi в верхней панели
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Нажмите значок Wi-Fi, чтобы увидеть сети рядом. Прокрутка над значком звука меняет громкость
+Windows key opens Launchpad	Клавиша Windows открывает Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	Вместо меню «Пуск». Меню «Пуск» по-прежнему в доке: щёлкните правой кнопкой по «Пуск»
+Solid	Сплошной
+Menu Bar	Строка меню
+Spotlight & Launchpad	Spotlight и Launchpad
+Desktop & Windows	Рабочий стол и окна
+Energy	Энергия
+Light or dark, your accent color, themes and size.	Светлая или тёмная тема, цвет акцента, темы и размер.
+Auto	Авто
+The look of everything	Вид всего
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	Меняет сразу док, верхнюю панель, Пункт управления, Spotlight, Launchpad и виджеты
+Settings that match “{0}”	Настройки по запросу “{0}”
+No results	Ничего не найдено
+Nothing matches	Ничего не подходит
+Try another word, like dock, glass, battery or Wi-Fi	Попробуйте другое слово, например док, стекло, батарея или Wi-Fi
+Find anything, see all your apps, and every open window at once.	Найдите что угодно, все приложения и все открытые окна сразу.
+Mission Control and panels	Mission Control и панели
+Hot corners, screen corners, windows and wallpapers.	Активные углы, углы экрана, окна и обои.
+Hot corners	Активные углы
+Screen and windows	Экран и окна
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	Стеклянная панель сверху: активное приложение, фоновые приложения, Wi-Fi, батарея, звук и часы.
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	Один вид стекла для всего: док, верхняя панель, Пункт управления, Spotlight, Launchpad и виджеты.
+Glass look	Вид стекла
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	Сам Windows размывает то, что за каждой стеклянной поверхностью, и ваши окна тоже. Выкл.: матовая копия обоев
+Details	Подробности
+Transparency	Прозрачность
+Desktop widgets	Виджеты рабочего стола
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  для верхней панели, Пункта управления, Spotlight, Launchpad и панели виджетов

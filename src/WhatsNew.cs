@@ -14,6 +14,25 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 2, 0), new[]
+                {
+                    new WelcomeForm.Tip("dock", Lang.L("Launchpad folders"), Lang.L("Drag an app onto another to make a folder, or onto the dock to keep it there")),
+                    new WelcomeForm.Tip("search", Lang.L("Wi-Fi in the top bar"), Lang.L("Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Rounded screen corners"), Lang.L("Round corners on every screen, like a Mac's display. Not in screenshots")),
+                    new WelcomeForm.Tip("peek", Lang.L("Win + ` switches windows"), Lang.L("Goes to the next window of the app in front, like Cmd + ` on a Mac")),
+                    new WelcomeForm.Tip("dock", Lang.L("DirectX glass (for strong PCs)"), Lang.L("Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card")),
+                }),
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 1, 0), new[]
+                {
+                    new WelcomeForm.Tip("dock", Lang.L("Launchpad"), Lang.L("All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)")),
+                    new WelcomeForm.Tip("peek", Lang.L("Mission Control"), Lang.L("Every open window side by side. Ctrl + Alt + ↑, or a hot corner")),
+                    new WelcomeForm.Tip("sliders", Lang.L("Control Center"), Lang.L("Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Widget panel"), Lang.L("Your widgets on a glass panel at the right. Click the clock in the top bar")),
+                    new WelcomeForm.Tip("dock", Lang.L("Mac theme") + ": Tahoe · Sequoia · Leopard", Lang.L("The look of the dock and the top bar")),
+                    new WelcomeForm.Tip("dock", Lang.L("Real glass"), Lang.L("Windows itself blurs what's behind the dock and Control Center")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Dock color"), Lang.L("Right-click the dock and pick a color")),
+                    new WelcomeForm.Tip("search", Lang.L("Language"), "Deutsch · Français · Português · 日本語 · עברית"),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 0, 0), new[]
                 {
                     new WelcomeForm.Tip("dock", Lang.L("The GlassDesk dock"), Lang.L("Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.")),

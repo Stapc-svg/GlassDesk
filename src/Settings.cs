@@ -95,6 +95,15 @@ namespace GlassDesk
         public string DockIconStyle = "default";                      // like macOS: default | dark | clear | tinted
         public string DockIconTint = "#3D8BFF";                       // the color of tinted icons
         public string MenuBarLook = "auto";                           // auto (like the dock) | dark | light | clear | black
+        public string MenuBarBattery = "percent";
+        public string LaunchpadOrder = "", LaunchpadFolders = "";
+        public int ScreenCorners = 0;                                   // (3.2) rounded screen corners, radius in px (0 = off)
+        public string WallpaperLight = "", WallpaperDark = "";          // (3.2) wallpaper that follows light / dark mode
+        public bool GameBanner = true, CycleKey = true;
+        public bool WinKeyLaunchpad = true;
+        public string GlassLook = "";                                   // (3.2) one glass look for everything (GlassLooks); "" = your own mix
+        public bool RealGlass = true;                                   // (3.2) Windows' blur under every glass surface
+        public int GlassAmount = 50;                                    // (3.2) how see-through the panels' glass is (0-100)                             // (3.2) the Windows key opens Launchpad instead of Start                 // (3.2) "Game Mode on" banner; Win + ` cycles the app's windows      // (3.2) your own Launchpad order and folders                       // (3.2) "percent", "icon" or "inside"
         public string MenuBarShows = "app,title,tray,battery,wifi,volume,search,control,date"; // what the top bar shows
         public string MenuBarTrayHidden = "";                         // background apps you took off the top bar (exe names)
         public int MenuBarHeight = 28;                                // px at 100%
@@ -102,6 +111,7 @@ namespace GlassDesk
         public int DockRadius = 22;                                   // corners
         public bool DockBorder = true, DockShine = true, DockLabels = true, DockDots = true, DockRunning = true, DockPreviews = true, DockLocked = false;
         public bool DockHideTaskbar = false;                          // (2.3.0) kept for old settings files; DockTaskbar decides
+        bool taskbarV32;
         public string DockTaskbar = "hide";                          // the Windows taskbar while the dock is on: autohide | hide | keep
         public bool DockPinsImported = false;
         public bool DockRealBlur = true;
@@ -109,6 +119,13 @@ namespace GlassDesk
         public bool DockLiteBusy = true;                              // the PC is busy (CPU and memory high): the same light mode
         public int DockLiteCpu = 30, DockLiteRam = 50;                // what counts as busy, in %
         public bool DockBulge = true;
+        public string DockColor = "";                                 // (3.2.6) the dock glass color, "#RRGGBB"; empty = automatic (light or dark)
+        public bool DockGpuGlass = false;                              // (3.2) DirectX glass for strong PCs
+        public bool DockIconGlow = true;                              // (3.2) dots and the hover glow take each icon's own color
+        public string DockTheme = "tahoe";                            // (3.1) tahoe | sequoia | leopard: the look of the dock and the top bar
+        public bool LaunchpadOn = true;                               // (3.1) the dock's Start button opens Launchpad (right-click: Windows Start)
+        public string HotCorners = "none,none,none,none";            // (3.1) top-left, top-right, bottom-left, bottom-right: none | mission | launchpad | spotlight | desktop | widgets | control
+        public string WidgetPanelShows = "clock,calendar,weather,system,music,todo";   // (3.1) the widgets in the panel on the right
         public string DockIconPack = "";                            // "" = your icon folder, "none" = Windows icons, else a folder in GlassDesk\\icons
         public int DockAppSize = 100, DockStartSize = 100, DockWidgetSize = 100;   // % of the dock's size                                 // the glass bulges like a lens under the icon you point at                             // full screen or a game in front: no glass, no animations
         public bool DockTiles = true;
@@ -178,6 +195,7 @@ namespace GlassDesk
             if (Themes.Find(s.Look) == null) s.Look = "glassdesk";
             s.DockItems.RemoveAll(x => string.IsNullOrEmpty(x));
             if (!s.dockTaskbarSeen && s.DockHideTaskbar) s.DockTaskbar = "hide";
+            if (!s.taskbarV32) { s.taskbarV32 = true; s.DockTaskbar = "hide"; }   // (3.2) 3.1.2 turned hiding off for everyone; back to hidden
             // 2.3: people who update keep their desktop as it was and are asked about the dock once
             if (s.anyKey && !s.dockAskedSeen) { s.DockAsked = false; if (!s.dockOnSeen) s.DockOn = false; }
             return s;
@@ -269,7 +287,7 @@ namespace GlassDesk
                 case "DockEffect": DockEffect = v.Trim(); return;
                 case "DockLook": DockLook = v.Trim(); return;
                 case "DockIconStyle": DockIconStyle = v.Trim(); return; case "DockIconTint": DockIconTint = v.Trim(); return;
-                case "MenuBarLook": MenuBarLook = v.Trim(); return; case "MenuBarShows": MenuBarShows = v.Trim(); return;
+                case "MenuBarLook": MenuBarLook = v.Trim(); return; case "MenuBarShows": MenuBarShows = v.Trim(); return; case "MenuBarBattery": MenuBarBattery = v.Trim(); return; case "LaunchpadOrder": LaunchpadOrder = v; return; case "LaunchpadFolders": LaunchpadFolders = v; return; case "ScreenCorners": ScreenCorners = I(v); return; case "WallpaperLight": WallpaperLight = v.Trim(); return; case "WallpaperDark": WallpaperDark = v.Trim(); return; case "GameBanner": GameBanner = B(v); return; case "CycleKey": CycleKey = B(v); return; case "WinKeyLaunchpad": WinKeyLaunchpad = B(v); return; case "GlassLook": GlassLook = v.Trim(); return; case "RealGlass": RealGlass = B(v); return; case "GlassAmount": GlassAmount = I(v); return;
                 case "MenuBarTrayHidden": MenuBarTrayHidden = v.Trim(); return;
                 case "MenuBarHeight": { int n; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) MenuBarHeight = Math.Max(22, Math.Min(44, n)); return; }
                 case "DockOpacity": DockOpacity = Math.Max(0, Math.Min(100, I(v))); return;
@@ -283,6 +301,7 @@ namespace GlassDesk
                 case "MenuBarIsland": MenuBarIsland = v.Trim(); return; case "MenuBarIslandShows": MenuBarIslandShows = v.Trim(); return;
                 case "DockEnv": DockEnv = Unesc(v); return;
                 case "DockRealBlur": DockRealBlur = B(v); return; case "DockLiteGames": DockLiteGames = B(v); return; case "DockLiteBusy": DockLiteBusy = B(v); return; case "DockBulge": DockBulge = B(v); return; case "DockIconPack": DockIconPack = Unesc(v); return;
+                case "DockTheme": DockTheme = v.Trim(); return; case "TaskbarV32": taskbarV32 = B(v); return; case "DockIconGlow": DockIconGlow = B(v); return; case "DockGpuGlass": DockGpuGlass = B(v); return; case "DockColor": DockColor = v.Trim(); return; case "LaunchpadOn": LaunchpadOn = B(v); return; case "HotCorners": HotCorners = v.Trim(); return; case "WidgetPanelShows": WidgetPanelShows = v.Trim(); return;
                 case "DockAppSize": { int n; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) DockAppSize = Math.Max(40, Math.Min(100, n)); return; }
                 case "DockStartSize": { int n; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) DockStartSize = Math.Max(40, Math.Min(100, n)); return; }
                 case "DockWidgetSize": { int n; if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) DockWidgetSize = Math.Max(40, Math.Min(100, n)); return; }
@@ -385,10 +404,10 @@ namespace GlassDesk
                 w("ShowQuick", b(ShowQuick)); w("ShowGame", b(ShowGame)); w("DoubleClickHide", b(DoubleClickHide)); w("PeekHotkey", b(PeekHotkey));
                 w("SmartCleanup", b(SmartCleanup)); w("CleanShots", b(CleanShots)); w("CleanInstallers", b(CleanInstallers)); w("CleanDesktop", b(CleanDesktop)); w("CleanBig", b(CleanBig)); w("CleanLastAsk", CleanLastAsk ?? "");
                 w("DockOn", b(DockOn)); w("DockAsked", b(DockAsked)); w("DockEdge", DockEdge); w("DockShow", DockShow); w("DockReserve", b(DockReserve));
-                w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook); w("DockIconStyle", DockIconStyle); w("DockIconTint", DockIconTint); w("MenuBarLook", MenuBarLook); w("MenuBarShows", MenuBarShows); w("MenuBarTrayHidden", MenuBarTrayHidden); w("MenuBarHeight", MenuBarHeight.ToString(CultureInfo.InvariantCulture));
+                w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook); w("DockIconStyle", DockIconStyle); w("DockIconTint", DockIconTint); w("MenuBarLook", MenuBarLook); w("MenuBarShows", MenuBarShows); w("MenuBarBattery", MenuBarBattery); w("LaunchpadOrder", LaunchpadOrder); w("LaunchpadFolders", LaunchpadFolders); w("ScreenCorners", ScreenCorners.ToString(CultureInfo.InvariantCulture)); w("WallpaperLight", WallpaperLight); w("WallpaperDark", WallpaperDark); w("GameBanner", b(GameBanner)); w("CycleKey", b(CycleKey)); w("WinKeyLaunchpad", b(WinKeyLaunchpad)); w("GlassLook", GlassLook); w("RealGlass", b(RealGlass)); w("GlassAmount", GlassAmount.ToString(CultureInfo.InvariantCulture)); w("MenuBarTrayHidden", MenuBarTrayHidden); w("MenuBarHeight", MenuBarHeight.ToString(CultureInfo.InvariantCulture));
                 w("DockOpacity", DockOpacity.ToString(CultureInfo.InvariantCulture)); w("DockRadius", DockRadius.ToString(CultureInfo.InvariantCulture));
                 w("DockBorder", b(DockBorder)); w("DockShine", b(DockShine)); w("DockLabels", b(DockLabels)); w("DockDots", b(DockDots)); w("DockRunning", b(DockRunning)); w("DockPreviews", b(DockPreviews));
-                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported)); w("DockRealBlur", b(DockRealBlur)); w("DockLiteGames", b(DockLiteGames)); w("DockLiteBusy", b(DockLiteBusy)); w("DockBulge", b(DockBulge)); w("DockIconPack", Esc(DockIconPack)); w("DockAppSize", DockAppSize.ToString(CultureInfo.InvariantCulture)); w("DockStartSize", DockStartSize.ToString(CultureInfo.InvariantCulture)); w("DockWidgetSize", DockWidgetSize.ToString(CultureInfo.InvariantCulture)); w("DockLiteCpu", DockLiteCpu.ToString(CultureInfo.InvariantCulture)); w("DockLiteRam", DockLiteRam.ToString(CultureInfo.InvariantCulture)); w("MenuBarOn", b(MenuBarOn)); w("SpotlightOn", b(SpotlightOn)); w("MenuBarStats", b(MenuBarStats)); w("MenuBarIsland", MenuBarIsland); w("MenuBarIslandShows", MenuBarIslandShows); w("DockEnv", Esc(DockEnv));
+                w("DockLocked", b(DockLocked)); w("DockHideTaskbar", b(DockHideTaskbar)); w("DockTaskbar", DockTaskbar); w("DockPinsImported", b(DockPinsImported)); w("DockRealBlur", b(DockRealBlur)); w("DockLiteGames", b(DockLiteGames)); w("DockLiteBusy", b(DockLiteBusy)); w("DockBulge", b(DockBulge)); w("DockIconPack", Esc(DockIconPack)); w("DockTheme", DockTheme); w("TaskbarV32", b(taskbarV32)); w("DockIconGlow", b(DockIconGlow)); w("DockGpuGlass", b(DockGpuGlass)); w("DockColor", DockColor); w("LaunchpadOn", b(LaunchpadOn)); w("HotCorners", HotCorners); w("WidgetPanelShows", WidgetPanelShows); w("DockAppSize", DockAppSize.ToString(CultureInfo.InvariantCulture)); w("DockStartSize", DockStartSize.ToString(CultureInfo.InvariantCulture)); w("DockWidgetSize", DockWidgetSize.ToString(CultureInfo.InvariantCulture)); w("DockLiteCpu", DockLiteCpu.ToString(CultureInfo.InvariantCulture)); w("DockLiteRam", DockLiteRam.ToString(CultureInfo.InvariantCulture)); w("MenuBarOn", b(MenuBarOn)); w("SpotlightOn", b(SpotlightOn)); w("MenuBarStats", b(MenuBarStats)); w("MenuBarIsland", MenuBarIsland); w("MenuBarIslandShows", MenuBarIslandShows); w("DockEnv", Esc(DockEnv));
                 { int en = 0; foreach (var kv in DockEnvs) { if (kv.Value.Count == 0) w("dockenv." + (en++) + "." + Esc(kv.Key), ""); foreach (string d in kv.Value) w("dockenv." + (en++) + "." + Esc(kv.Key), Esc(d)); } } w("DockTiles", b(DockTiles)); w("DockIconFolder", Esc(DockIconFolder ?? ""));
                 { int dn = 0; foreach (string d in DockItems) if (d != null) w("dock." + (dn++), Esc(d)); }
                 foreach (string d in DockFences) w("dockfence." + d, "1");

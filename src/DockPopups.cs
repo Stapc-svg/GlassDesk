@@ -44,14 +44,14 @@ namespace GlassDesk
             {
                 bool down = (Control.MouseButtons & (MouseButtons.Left | MouseButtons.Right)) != 0;
                 bool inside = Rectangle.Inflate(stack.Bounds, 10, 10).Contains(c) || (over && hov == stack.Item);
-                if (stackable && hov != stack.Item) { OpenStack(hov); return; }   // slide along the dock: the next one opens
+                if (stackable && hov != stack.Item && Resting) { OpenStack(hov); return; }   // stop on the next one: it opens instead
                 if (inside || menuOpen || DragBusy) { leaveAt = 0; return; }
                 // the mouse left (or you clicked somewhere else): close it
                 if (down) { CloseStack(); return; }
-                if (leaveAt == 0) leaveAt = now; else if (now - leaveAt > 380) CloseStack();
+                if (leaveAt == 0) leaveAt = now; else if (now - leaveAt > 220) CloseStack();
                 return;
             }
-            if (stackable && dragItem == null && !menuOpen && now - hoverSince > 300 && hideT < 0.5f) { if (Open(preview)) ClosePreview(); OpenStack(hov); return; }
+            if (stackable && dragItem == null && !menuOpen && now - hoverSince > 260 && Resting && hideT < 0.5f) { if (Open(preview)) ClosePreview(); OpenStack(hov); return; }
             if (!S.DockPreviews || dragItem != null || menuOpen || oleDrag || panelDrag != null || hideT > 0.5f) { if (Open(preview)) ClosePreview(); return; }
             var it = over ? hoverItem : null;
             bool wants = it != null && it.Windows.Count > 0 && (it.Kind == DockKind.App || it.Kind == DockKind.Running || it.Kind == DockKind.Group);
@@ -63,7 +63,7 @@ namespace GlassDesk
                 if (leaveAt == 0) leaveAt = now;
                 else if (now - leaveAt > 320) ClosePreview();
             }
-            else if (wants && now - hoverSince > 420) OpenPreview(it);
+            else if (wants && now - hoverSince > 380 && Resting) OpenPreview(it);
         }
 
         bool DragBusy { get { return (Control.MouseButtons & MouseButtons.Left) != 0 && Open(stack) && stack.Bounds.Contains(Cursor.Position); } }
@@ -92,6 +92,7 @@ namespace GlassDesk
                 preview = new DockPreviewForm(app, this, it);
                 preview.Place(ScreenBox(it), edge);
                 preview.Show();
+                preview.Update();
                 leaveAt = 0;
                 app.SetEscape(ClosePopups);
                 Kick();
@@ -109,6 +110,7 @@ namespace GlassDesk
                 stack = new DockStackForm(app, this, it);
                 stack.Place(ScreenBox(it), edge);
                 stack.Show();
+                stack.Update();   // paint now, so it never shows up as an empty dark box first
                 app.SetEscape(ClosePopups);
                 Kick();
             }
@@ -301,10 +303,21 @@ namespace GlassDesk
                 if (app.Preview) SampleWindow(g, tr, s);
                 else if (!thumbs.ContainsKey(h))
                 {
-                    // minimized: Windows has no live picture, so show the app's icon
-                    var big = new RectangleF(tr.X + tr.Width / 2 - 24 * k, tr.Y + tr.Height / 2 - 30 * k, 48 * k, 48 * k);
-                    if (ic != null) g.DrawImage(ic, big); else DockTiles.Letter(g, big, Item.Name, null);
-                    using (var b = new SolidBrush(P.Sub)) g.DrawString(Lang.L("Minimized"), Gfx.F(T.FontName, 11.5f * k, FontStyle.Regular), b, new RectangleF(tr.X, big.Bottom + 4 * k, tr.Width, 20 * k), Gfx.Center);
+                    // minimized: Windows has no live picture, so show the last picture GlassDesk kept of it
+                    var shot = WindowShots.Get(h);
+                    if (shot != null)
+                    {
+                        float sc = Math.Min(tr.Width / shot.Width, tr.Height / shot.Height);
+                        var fit = new RectangleF(tr.X + (tr.Width - shot.Width * sc) / 2, tr.Y + (tr.Height - shot.Height * sc) / 2, shot.Width * sc, shot.Height * sc);
+                        var st = g.Save();
+                        using (var p = Gfx.Round(fit, 6 * k)) { g.SetClip(p, CombineMode.Intersect); g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.DrawImage(shot, fit); }
+                        g.Restore(st);
+                    }
+                    else
+                    {
+                        var big = new RectangleF(tr.X + tr.Width / 2 - 26 * k, tr.Y + tr.Height / 2 - 26 * k, 52 * k, 52 * k);
+                        if (ic != null) g.DrawImage(ic, big); else DockTiles.Letter(g, big, Item.Name, null);
+                    }
                 }
                 if (isHot)
                 {
@@ -383,7 +396,7 @@ namespace GlassDesk
             if (hot < 0 || first + hot >= wins.Count) return;
             IntPtr h = wins[first + hot];
             if (e.Button == MouseButtons.Middle || hotBtn == 0) { DockNative.CloseWindow(h); return; }
-            if (hotBtn == 1) { DockNative.Minimize(h); return; }
+            if (hotBtn == 1) { WindowShots.Take(h); DockNative.Minimize(h); return; }
             if (e.Button == MouseButtons.Left) { DockNative.Activate(h); dock.ClosePopups(); }
         }
     }

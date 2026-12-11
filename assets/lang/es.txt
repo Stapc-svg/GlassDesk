@@ -837,3 +837,127 @@ Each folder in GlassDesk's icons folder is a pack (put your own there too)	Cada 
 Pictures in the icons folder	Imágenes de la carpeta de iconos
 Windows icons	Iconos de Windows
 Open the icons folder	Abrir la carpeta de iconos
+Launchpad	Launchpad
+Mission Control	Mission Control
+Control Center	Centro de control
+Widget panel	Panel de widgets
+Edit Widgets	Editar widgets
+No widgets yet	Aún no hay widgets
+Esc to go back	Esc para volver
+No open windows	No hay ventanas abiertas
+No Results	Sin resultados
+Search	Buscar
+Click opens Launchpad	Al hacer clic se abre Launchpad
+Windows Start menu	Menú Inicio de Windows
+Open Launchpad now	Abrir Launchpad ahora
+Mac features	Funciones de Mac
+Mac theme	Tema de Mac
+The look of the dock and the top bar	El aspecto del dock y de la barra superior
+Tahoe	Tahoe
+Sequoia	Sequoia
+Leopard	Leopard
+Tahoe (liquid glass)	Tahoe (cristal líquido)
+Sequoia (frosted)	Sequoia (esmerilado)
+Leopard (3D shelf)	Leopard (estante 3D)
+All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)	Todas tus apps en una pantalla de cristal. Ctrl + Alt + L, o haz clic en Inicio en el dock (clic derecho para el menú Inicio de Windows)
+Every open window side by side. Ctrl + Alt + ↑, or a hot corner	Todas las ventanas abiertas una al lado de otra. Ctrl + Alt + ↑, o una esquina activa
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar	Wi-Fi, Bluetooth, modo oscuro, brillo, sonido y música. Haz clic en el icono de interruptores de la barra superior
+Your widgets on a glass panel at the right. Click the clock in the top bar	Tus widgets en un panel de cristal a la derecha. Haz clic en el reloj de la barra superior
+Hot corner:	Esquina activa:
+Push the mouse into that corner of the screen. Never in games or full screen	Lleva el ratón a esa esquina de la pantalla. Nunca en juegos ni en pantalla completa
+Top left	Arriba a la izquierda
+Top right	Arriba a la derecha
+Bottom left	Abajo a la izquierda
+Bottom right	Abajo a la derecha
+Nothing	Nada
+Show desktop	Mostrar escritorio
+Keep awake	Mantener despierto
+Focus	Concentración
+Screenshot	Captura de pantalla
+On	Activado
+Not available on this screen	No disponible en esta pantalla
+Not playing	No se reproduce nada
+Clipboard history	Historial del portapapeles
+right-click: notifications	clic derecho: notificaciones
+Turn on	Activar
+Turn off	Desactivar
+GlassDesk opens by itself when you sign in	GlassDesk se abre solo al iniciar sesión
+Recommended: open GlassDesk when you sign in	Recomendado: abrir GlassDesk al iniciar sesión
+Automatic (dark in dark mode)	Automático (oscuro en modo oscuro)
+Tinted from wallpaper	Teñido del fondo de pantalla
+Glow in each icon's color	Brillo del color de cada icono
+The dots under open apps and the light under the icon you point at take that icon's own color	Los puntos bajo las apps abiertas y la luz bajo el icono que señalas toman el color de ese icono
+Dock color	Color del dock
+Automatic	Automático
+White	Blanco
+Indigo	Índigo
+Teal	Turquesa
+The color of the dock's glass. Automatic follows light and dark mode	El color del cristal del dock. Automático sigue el modo claro u oscuro
+Real glass	Cristal de verdad
+Windows itself blurs what's behind the dock and Control Center	El propio Windows desenfoca lo que hay detrás del dock y del Centro de control
+Right-click the dock and pick a color	Haz clic derecho en el dock y elige un color
+DirectX glass (for strong PCs)	Cristal DirectX (para PC potentes)
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Tu tarjeta gráfica desenfoca más lo que hay detrás del dock y del Centro de control y le da colores más vivos, como en un Mac. Usa más la tarjeta gráfica
+scroll to change it	desplázate para cambiarlo
+No networks found	No se encontraron redes
+Other networks…	Otras redes…
+Wi-Fi settings…	Configuración de Wi-Fi…
+Icon and number	Icono y número
+Icon only	Solo icono
+Number inside	Número dentro
+Restart GlassDesk	Reiniciar GlassDesk
+Remove separator	Quitar separador
+Add separator after this	Añadir separador después
+Recent	Recientes
+Drop here to keep it in the dock	Suéltala aquí para mantenerla en el dock
+{0} is in the dock	{0} está en el dock
+Added to {0}	Añadida a {0}
+Folder made · right-click it to rename	Carpeta creada · haz clic derecho para renombrarla
+Take out of the folder	Sacar de la carpeta
+Rename folder…	Renombrar carpeta…
+Rename folder	Renombrar carpeta
+Sort A to Z (keep folders)	Ordenar de la A a la Z (mantener carpetas)
+Game Mode on	Modo juego activado
+GlassDesk is resting while you play	GlassDesk descansa mientras juegas
+Rounded screen corners	Esquinas de pantalla redondeadas
+Round corners on every screen, like a Mac's display. Not in screenshots	Esquinas redondeadas en cada pantalla, como la de un Mac. No salen en las capturas
+Win + ` switches windows	Win + ` cambia de ventana
+Goes to the next window of the app in front, like Cmd + ` on a Mac	Va a la siguiente ventana de la app al frente, como Cmd + ` en un Mac
+Game Mode banner	Aviso de Modo juego
+A small "Game Mode on" note for a few seconds when a game comes to the front	Una pequeña nota "Modo juego activado" durante unos segundos cuando un juego pasa al frente
+Dark wallpaper	Fondo oscuro
+Light wallpaper	Fondo claro
+With a dark one too, Windows' wallpaper follows light and dark mode by itself	Con uno oscuro también, el fondo de Windows sigue el modo claro y oscuro solo
+Stop switching wallpapers	Dejar de cambiar fondos
+Launchpad folders	Carpetas en Launchpad
+Drag an app onto another to make a folder, or onto the dock to keep it there	Arrastra una app sobre otra para crear una carpeta, o sobre el dock para mantenerla ahí
+Wi-Fi in the top bar	Wi-Fi en la barra superior
+Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Haz clic en el icono de Wi-Fi para ver las redes cercanas. Desplázate sobre el icono de sonido para el volumen
+Windows key opens Launchpad	La tecla Windows abre Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	En lugar del menú Inicio. El menú Inicio sigue en el dock: clic derecho en Inicio
+Solid	Sólido
+Menu Bar	Barra de menús
+Spotlight & Launchpad	Spotlight y Launchpad
+Desktop & Windows	Escritorio y ventanas
+Energy	Energía
+Light or dark, your accent color, themes and size.	Claro u oscuro, tu color de acento, temas y tamaño.
+Auto	Automático
+The look of everything	El aspecto de todo
+Changes the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets together	Cambia a la vez el dock, la barra superior, el Centro de control, Spotlight, Launchpad y tus widgets
+Settings that match “{0}”	Ajustes que coinciden con “{0}”
+No results	Sin resultados
+Nothing matches	Nada coincide
+Try another word, like dock, glass, battery or Wi-Fi	Prueba otra palabra, como dock, cristal, batería o Wi-Fi
+Find anything, see all your apps, and every open window at once.	Encuentra lo que sea, ve todas tus apps y todas las ventanas abiertas a la vez.
+Mission Control and panels	Mission Control y paneles
+Hot corners, screen corners, windows and wallpapers.	Esquinas activas, esquinas de pantalla, ventanas y fondos.
+Hot corners	Esquinas activas
+Screen and windows	Pantalla y ventanas
+The glass bar at the top: the app in front, background apps, Wi-Fi, battery, sound and the clock.	La barra de cristal de arriba: la app al frente, apps en segundo plano, Wi-Fi, batería, sonido y el reloj.
+One glass look for everything: the dock, the top bar, Control Center, Spotlight, Launchpad and your widgets.	Un solo aspecto de cristal para todo: el dock, la barra superior, el Centro de control, Spotlight, Launchpad y tus widgets.
+Glass look	Aspecto del cristal
+Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper	El propio Windows desenfoca lo que hay detrás de cada superficie de cristal, también tus ventanas. Desactivado: una copia esmerilada de tu fondo
+Details	Detalles
+Transparency	Transparencia
+Desktop widgets	Widgets del escritorio
+{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  para la barra superior, el Centro de control, Spotlight, Launchpad y el panel de widgets
