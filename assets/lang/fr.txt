@@ -933,3 +933,5 @@ Launchpad folders	Dossiers dans Launchpad
 Drag an app onto another to make a folder, or onto the dock to keep it there	Glissez une app sur une autre pour créer un dossier, ou sur le Dock pour l'y garder
 Wi-Fi in the top bar	Wi-Fi dans la barre du haut
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Cliquez sur l'icône Wi-Fi pour voir les réseaux autour de vous. Faites défiler sur l'icône du son pour le volume
+Windows key opens Launchpad	La touche Windows ouvre Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	À la place du menu Démarrer. Le menu Démarrer reste dans le Dock : clic droit sur Démarrer

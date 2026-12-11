@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.2.3
+
+- **The Windows key opens Launchpad** instead of the Start menu, like a Mac. Press it again to close Launchpad. GlassDesk notices the Start menu coming up (the same window notice screen readers use, no keyboard hook) and puts Launchpad in front of it, so the Start menu may flash for a moment. Turn it off in Settings › Dock › "Windows key opens Launchpad". The real Start menu is still there: right-click Start in the dock.
+
 ## 3.2.2
 
 - **Fixed: Spotlight, Launchpad, Control Center and the widget panel closed right after opening.** The glass window under them was made "always on top" in a way that also made it the active window for a moment, and every panel thinks another active window means you clicked somewhere else. Now:

@@ -1429,7 +1429,7 @@ namespace GlassDesk
                 case DockKind.Start:
                     if (S.LaunchpadOn) { app.ShowLaunchpad(); break; }
                     // the same message the Windows key sends: opens Start
-                    Native.SendMessage(Handle, 0x0112 /*WM_SYSCOMMAND*/, new IntPtr(0xF130 /*SC_TASKLIST*/), IntPtr.Zero);
+                    StartKey.LetThrough(); Native.SendMessage(Handle, 0x0112 /*WM_SYSCOMMAND*/, new IntPtr(0xF130 /*SC_TASKLIST*/), IntPtr.Zero);
                     break;
                 case DockKind.App:
                 case DockKind.Running:
@@ -1807,7 +1807,7 @@ namespace GlassDesk
                     m.Items.Add(Lang.L("Remove from the dock"), null, delegate { RemoveItem(it, false); });
                     break;
                 case DockKind.Start:
-                    m.Items.Add(Lang.L(S.LaunchpadOn ? "Windows Start menu" : "Launchpad"), null, delegate { if (S.LaunchpadOn) Native.SendMessage(Handle, 0x0112, new IntPtr(0xF130), IntPtr.Zero); else app.ShowLaunchpad(); });
+                    m.Items.Add(Lang.L(S.LaunchpadOn ? "Windows Start menu" : "Launchpad"), null, delegate { if (S.LaunchpadOn) { StartKey.LetThrough(); Native.SendMessage(Handle, 0x0112, new IntPtr(0xF130), IntPtr.Zero); } else app.ShowLaunchpad(); });
                     m.Items.Add(Lang.L("Mission Control"), null, delegate { app.ShowMissionControl(); });
                     m.Items.Add(new ToolStripMenuItem(Lang.L("Click opens Launchpad"), null, delegate { S.LaunchpadOn = !S.LaunchpadOn; S.Save(); }) { Checked = S.LaunchpadOn });
                     m.Items.Add(new ToolStripSeparator());

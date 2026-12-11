@@ -674,6 +674,7 @@ namespace GlassDesk
                 id => { MenuBar.SetTheme(app, id); Refresh(0); });
             Row(Lang.L("Launchpad"), "All your apps on one glass screen. Ctrl + Alt + L, or click Start in the dock (right-click it for the Windows Start menu)", Toggle(S.LaunchpadOn, v => S.LaunchpadOn = v));
             Row(Lang.L("Open Launchpad now"), "", Button(Lang.L("Open"), false, delegate { app.ShowLaunchpad(); }));
+            Row(Lang.L("Windows key opens Launchpad"), "Instead of the Start menu. The Start menu is still in the dock: right-click Start", Toggle(S.WinKeyLaunchpad, v => S.WinKeyLaunchpad = v));
             Row(Lang.L("Mission Control"), "Every open window side by side. Ctrl + Alt + ↑, or a hot corner", Button(Lang.L("Open"), false, delegate { app.ShowMissionControl(); }));
             Row(Lang.L("Control Center"), "Wi-Fi, Bluetooth, dark mode, brightness, sound and music. Click the switches icon in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowControlCenter(); }));
             Row(Lang.L("Widget panel"), "Your widgets on a glass panel at the right. Click the clock in the top bar", Button(Lang.L("Open"), false, delegate { app.ShowWidgetPanel(); }));

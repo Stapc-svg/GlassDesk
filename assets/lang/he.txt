@@ -933,3 +933,5 @@ Launchpad folders	תיקיות ב-Launchpad
 Drag an app onto another to make a folder, or onto the dock to keep it there	גררו אפליקציה על אחרת כדי ליצור תיקייה, או אל ה-Dock כדי להשאיר אותה שם
 Wi-Fi in the top bar	Wi-Fi בסרגל העליון
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	לחצו על סמל ה-Wi-Fi כדי לראות את הרשתות סביבכם. גללו על סמל הצליל כדי לשנות עוצמה
+Windows key opens Launchpad	מקש Windows פותח את Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	במקום תפריט התחל. תפריט התחל עדיין ב-Dock: לחיצה ימנית על התחל

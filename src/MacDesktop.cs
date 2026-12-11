@@ -252,3 +252,57 @@ namespace GlassDesk
         }
     }
 }
+
+namespace GlassDesk
+{
+    /// <summary>
+    /// (3.2) The Windows key opens Launchpad instead of the Start menu. GlassDesk can't catch the key itself without
+    /// a keyboard hook (which antivirus apps flag), so it watches for the Start menu coming to the front (the same
+    /// window-event notice screen readers use) and puts Launchpad in front of it, which closes the Start menu.
+    /// Opening Start on purpose (the dock's menu) is let through.
+    /// </summary>
+    internal static class StartKey
+    {
+        delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
+        [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint tid, uint flags);
+        [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        static WinEventProc keep; static IntPtr hook; static App app;
+        static int letThroughUntil;
+        static readonly Dictionary<uint, bool> isStart = new Dictionary<uint, bool>();
+
+        public static void Start(App a)
+        {
+            app = a;
+            if (hook != IntPtr.Zero || a.Preview || !Native.IsWindows) return;
+            keep = OnEvent;
+            hook = SetWinEventHook(3 /*EVENT_SYSTEM_FOREGROUND*/, 3, IntPtr.Zero, keep, 0, 0, 0 /*WINEVENT_OUTOFCONTEXT*/);
+        }
+        public static void Stop() { if (hook != IntPtr.Zero) { UnhookWinEvent(hook); hook = IntPtr.Zero; } }
+        /// <summary>Opening the real Start menu on purpose: don't swap it for Launchpad.</summary>
+        public static void LetThrough() { letThroughUntil = Environment.TickCount + 1500; }
+
+        static bool IsStartMenu(IntPtr hwnd)
+        {
+            uint pid; GetWindowThreadProcessId(hwnd, out pid);
+            if (pid == 0) return false;
+            bool r;
+            if (isStart.TryGetValue(pid, out r)) return r;
+            try { using (var p = System.Diagnostics.Process.GetProcessById((int)pid)) r = string.Equals(p.ProcessName, "StartMenuExperienceHost", StringComparison.OrdinalIgnoreCase); }
+            catch { r = false; }
+            if (isStart.Count > 200) isStart.Clear();
+            isStart[pid] = r;
+            return r;
+        }
+        static void OnEvent(IntPtr h, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+        {
+            try
+            {
+                if (app == null || !app.Settings.WinKeyLaunchpad || Environment.TickCount < letThroughUntil) return;
+                if (!IsStartMenu(hwnd)) return;
+                app.LaunchpadInsteadOfStart(hwnd);
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+    }
+}

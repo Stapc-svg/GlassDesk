@@ -52,6 +52,25 @@ namespace GlassDesk
             if (Peeking) EndPeek();
             Safe("launchpad", delegate { launchpad = new LaunchpadForm(this); launchpad.FormClosed += delegate { launchpad = null; }; launchpad.Open(); });
         }
+        /// <summary>(3.2) The Start menu came up (Windows key): Launchpad instead. Bringing Launchpad to the front closes
+        /// the Start menu; if Windows doesn't let it come forward at once, it tries again a moment later.
+        /// Pressed again while Launchpad is open: Launchpad closes, like on a Mac.</summary>
+        public void LaunchpadInsteadOfStart(IntPtr startWindow)
+        {
+            if (launchpad != null && !launchpad.IsDisposed) { launchpad.CloseAnimated(); return; }
+            ShowLaunchpad();
+            foreach (int ms in new[] { 120, 350 })
+            {
+                var t = new Timer { Interval = ms };
+                t.Tick += delegate
+                {
+                    t.Stop(); t.Dispose();
+                    if (launchpad == null || launchpad.IsDisposed) return;
+                    if (DockNative.GetForegroundWindow() == startWindow) { try { launchpad.Activate(); DockNative.Activate(launchpad.Handle); } catch { } }
+                };
+                t.Start();
+            }
+        }
         public void ShowMissionControl()
         {
             if (mission != null && !mission.IsDisposed) { mission.CloseAnimated(IntPtr.Zero); return; }
@@ -942,7 +961,7 @@ namespace GlassDesk
 
         public void ApplySettings()
         {
-            if (!preview) { ScreenCorners.Apply(this); DynamicWallpaper.Check(this); }
+            if (!preview) { ScreenCorners.Apply(this); DynamicWallpaper.Check(this); StartKey.Start(this); }
             if (Settings.DockGpuGlass && GpuGlass.CheckLastRun()) { Settings.DockGpuGlass = false; Settings.Save(); }   // it crashed GlassDesk last time
             if (GpuGlass.Wanted != Settings.DockGpuGlass) { GpuGlass.Wanted = Settings.DockGpuGlass; GpuGlass.Gen++; }
             PickWallpaperAccent();
@@ -1564,7 +1583,7 @@ namespace GlassDesk
                 if (Dock != null) { Dock.Shutdown(); Dock.Close(); Dock = null; }
                 if (Bar != null) { Bar.Shutdown(); Bar.Close(); Bar = null; }
                 RestoreTaskbar();
-                ScreenCorners.Close();
+                ScreenCorners.Close(); StartKey.Stop();
                 DockTiles.Music.Stop();
                 if (corners != null) { corners.Stop(); corners = null; } if (MacUI.Awake) MacUI.SetAwake(false);
                 if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Set(8, false, Keys.L); hotkey.Set(9, false, Keys.Up); hotkey.Set(10, false, Keys.Oemtilde, 0); hotkey.Destroy(); }

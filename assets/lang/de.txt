@@ -933,3 +933,5 @@ Launchpad folders	Ordner im Launchpad
 Drag an app onto another to make a folder, or onto the dock to keep it there	Zieh eine App auf eine andere, um einen Ordner zu machen, oder aufs Dock, um sie dort zu behalten
 Wi-Fi in the top bar	WLAN in der oberen Leiste
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Klick auf das WLAN-Symbol für die Netzwerke in der Nähe. Scrolle auf dem Lautsprecher für die Lautstärke
+Windows key opens Launchpad	Windows-Taste öffnet Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	Statt des Startmenüs. Das Startmenü ist weiter im Dock: Rechtsklick auf Start

@@ -933,3 +933,5 @@ Launchpad folders	Carpetas en Launchpad
 Drag an app onto another to make a folder, or onto the dock to keep it there	Arrastra una app sobre otra para crear una carpeta, o sobre el dock para mantenerla ahí
 Wi-Fi in the top bar	Wi-Fi en la barra superior
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Haz clic en el icono de Wi-Fi para ver las redes cercanas. Desplázate sobre el icono de sonido para el volumen
+Windows key opens Launchpad	La tecla Windows abre Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	En lugar del menú Inicio. El menú Inicio sigue en el dock: clic derecho en Inicio

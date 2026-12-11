@@ -933,3 +933,5 @@ Launchpad folders	Launchpad 文件夹
 Drag an app onto another to make a folder, or onto the dock to keep it there	把一个应用拖到另一个上即可创建文件夹，拖到程序坞上即可保留在那里
 Wi-Fi in the top bar	顶栏中的 Wi-Fi
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	点击 Wi-Fi 图标查看附近的网络。在声音图标上滚动即可调整音量
+Windows key opens Launchpad	Windows 键打开 Launchpad
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	代替“开始”菜单。“开始”菜单仍在程序坞中：右键点击“开始”

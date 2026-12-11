@@ -933,3 +933,5 @@ Launchpad folders	Launchpad のフォルダ
 Drag an app onto another to make a folder, or onto the dock to keep it there	アプリを別のアプリに重ねるとフォルダに、Dock にドラッグすると Dock に残せます
 Wi-Fi in the top bar	上部バーの Wi-Fi
 Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume	Wi-Fi アイコンをクリックすると周りのネットワークが表示されます。サウンドアイコンの上でスクロールすると音量が変わります
+Windows key opens Launchpad	Windows キーで Launchpad を開く
+Instead of the Start menu. The Start menu is still in the dock: right-click Start	スタートメニューの代わりに開きます。スタートメニューは Dock の「スタート」を右クリックすると使えます
