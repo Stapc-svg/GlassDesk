@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.2
+
+- **Fixed: Spotlight, Launchpad, Control Center and the widget panel closed right after opening.** The glass window under them was made "always on top" in a way that also made it the active window for a moment, and every panel thinks another active window means you clicked somewhere else. Now:
+  - the glass windows (and the Game Mode banner and screen corners) stay on top without ever becoming the active window;
+  - panels close only when another program really comes to the front, never because of one of GlassDesk's own windows;
+  - a glass window that was closed is made again instead of failing over and over.
+
 ## 3.2.1
 
 - **Everything is real glass**: like the dock and Control Center, Windows itself now blurs what's behind (your windows too, not just the wallpaper) under:

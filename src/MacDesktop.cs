@@ -16,7 +16,8 @@ namespace GlassDesk
         public Overlay(bool hideFromCaptures)
         {
             this.hideFromCaptures = hideFromCaptures;
-            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true;
+            FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+            // always on top through WS_EX_TOPMOST (below), not TopMost = true, which also makes it the active window
             FormClosed += delegate { canvas.Dispose(); };
         }
         protected override CreateParams CreateParams
@@ -218,7 +219,7 @@ namespace GlassDesk
                 var sb = new System.Text.StringBuilder(bounds.ToString());
                 for (int i = 0; i < parts.Count; i++) sb.Append('|').Append(Rectangle.Round(parts[i])).Append(':').Append((int)radii[i]);
                 string k = sb.ToString();
-                if (blur != null && blur.Stale) { blur.Dispose(); blur = null; }   // the DirectX glass setting changed
+                if (blur != null && (blur.Stale || blur.IsDisposed)) { try { blur.Dispose(); } catch { } blur = null; key = ""; }   // setting changed, or it was closed
                 if (blur == null) blur = new BlurUnder();
                 if (blur.On && k == key) return;
                 key = k;
@@ -230,7 +231,7 @@ namespace GlassDesk
         {
             Sync(owner, want, bounds, new[] { part }, new[] { radius });
         }
-        public void Off() { if (blur != null && blur.On) { blur.Off(); key = ""; } }
+        public void Off() { if (blur != null && !blur.IsDisposed && blur.On) { blur.Off(); key = ""; } }
         public void Dispose() { if (blur != null) { try { blur.Close(); blur.Dispose(); } catch { } blur = null; } }
 
         /// <summary>The look on top of the blur: a light see-through tint, light along the top and a bright rim.</summary>

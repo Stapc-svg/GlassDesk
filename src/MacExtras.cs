@@ -158,6 +158,20 @@ namespace GlassDesk
         static readonly HashSet<IntPtr> all = new HashSet<IntPtr>();
         /// <summary>True when one of our blur windows is the active window (then a panel must not think you clicked away).</summary>
         public static bool IsForeground() { try { return all.Contains(GetForegroundWindow()); } catch { return false; } }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        /// <summary>Is the active window another program's? Only then did you really click somewhere else.
+        /// (One of GlassDesk's own windows, like a glass window, the dock or the top bar, doesn't count.)</summary>
+        public static bool OtherAppInFront()
+        {
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                if (fg == IntPtr.Zero) return true;
+                uint pid; GetWindowThreadProcessId(fg, out pid);
+                return pid != (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+            }
+            catch { return true; }
+        }
         bool on;
         /// <summary>Shown without ever taking the focus (Form.Show would make it the active window).</summary>
         public bool On { get { return on; } }
@@ -169,7 +183,15 @@ namespace GlassDesk
         public BlurUnder()
         {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
-            BackColor = Color.Black; TopMost = true; Text = "GlassDesk glass";
+            BackColor = Color.Black; Text = "GlassDesk glass";
+            // not TopMost = true: WinForms then puts the new window on top in a way that also makes it the active
+            // window, and every panel above it thought you had clicked away and closed. WS_EX_TOPMOST below does it quietly.
+        }
+        /// <summary>For finding bugs: who closed a glass window, and why.</summary>
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (e.CloseReason != CloseReason.None) Program.Log(new Exception("A glass window was closed by " + e.CloseReason));
+            base.OnFormClosing(e);
         }
         protected override CreateParams CreateParams
         {
@@ -253,9 +275,17 @@ namespace GlassDesk
             Deactivate += delegate
             {
                 if (app.Preview || keepOpen || Environment.TickCount - openedAt <= 150) return;
-                // our own blur window under the panel is not "you clicked somewhere else": take the focus back
-                if (BlurUnder.IsForeground()) { try { Activate(); } catch { } return; }
-                CloseAnimated();
+                // wait a moment, then close only if another program is in front; one of GlassDesk's own windows
+                // (like the glass under the panel) is not "you clicked somewhere else": take the focus back
+                var t = new Timer { Interval = 60 };
+                t.Tick += delegate
+                {
+                    t.Stop(); t.Dispose();
+                    if (IsDisposed || Closing || keepOpen || ContainsFocus) return;
+                    if (BlurUnder.OtherAppInFront()) CloseAnimated();
+                    else try { Activate(); DockNative.Activate(Handle); } catch { }
+                };
+                t.Start();
             };
             FormClosed += delegate { anim.Dispose(); canvas.Dispose(); foreach (var s in made) s.Dispose(); if (back != null) back.Dispose(); glassBehind.Dispose(); Closed2(); };
             // the blur comes in once the panel has settled and goes as soon as it starts closing

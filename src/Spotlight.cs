@@ -61,7 +61,20 @@ namespace GlassDesk
             Bounds = new Rectangle(wa.X + (wa.Width - w) / 2, wa.Y + (int)(wa.Height * 0.24f), w, h);
             caret = new Timer { Interval = 530 }; caret.Tick += delegate { caretOn = !caretOn; Draw(); };
             anim = new Timer { Interval = 15 }; anim.Tick += delegate { if (Environment.TickCount - openedAt > 220) anim.Stop(); Draw(); };
-            Deactivate += delegate { if (!app.Preview) Close(); };
+            Deactivate += delegate
+            {
+                if (app.Preview) return;
+                // close only when another program came to the front (GlassDesk's own glass window doesn't count)
+                var t = new Timer { Interval = 60 };
+                t.Tick += delegate
+                {
+                    t.Stop(); t.Dispose();
+                    if (IsDisposed || ContainsFocus) return;
+                    if (BlurUnder.OtherAppInFront()) Close();
+                    else try { Activate(); DockNative.Activate(Handle); } catch { }
+                };
+                t.Start();
+            };
             FormClosed += delegate { caret.Dispose(); anim.Dispose(); canvas.Dispose(); pill.Dispose(); panel.Dispose(); foreach (var c in circles) c.Dispose(); if (back != null) back.Dispose(); };
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x80 /*LAYERED, TOOLWINDOW*/; return cp; } }
