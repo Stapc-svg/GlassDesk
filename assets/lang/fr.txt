@@ -896,3 +896,5 @@ The color of the dock's glass. Automatic follows light and dark mode	La couleur 
 Real glass	Du vrai verre
 Windows itself blurs what's behind the dock and Control Center	Windows floute lui-même ce qui se trouve derrière le Dock et le Centre de contrôle
 Right-click the dock and pick a color	Faites un clic droit sur le Dock et choisissez une couleur
+DirectX glass (for strong PCs)	Verre DirectX (pour PC puissants)
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Votre carte graphique floute davantage ce qui se trouve derrière le Dock et le Centre de contrôle et rend les couleurs plus riches, comme sur un Mac. Sollicite davantage la carte graphique

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.2
+
+- **DirectX glass (for strong PCs)**: a new switch in Settings › Dock. Windows' composition engine, which runs on DirectX on your graphics card, takes what is behind the dock and Control Center, blurs it more and makes its colors much richer, like the glass on a Mac. GlassDesk still never sees what's behind it (no screenshots). Off by default because it uses more of the graphics card.
+  - If it can't run on your PC (older Windows 10, for example), the normal Windows blur is used instead.
+  - If it ever makes GlassDesk close, it turns itself off the next time GlassDesk starts.
+
 ## 3.1.1
 
 - **Fixed: desktop icons missing after uninstalling GlassDesk (issue #48).** GlassDesk hides the normal Windows desktop icons (its fences replace them) using Windows' own "Show desktop icons" switch, which Windows remembers. If GlassDesk was closed by a restart or shutdown, or wasn't running when you uninstalled it, the switch could stay off. Now:

@@ -896,3 +896,5 @@ The color of the dock's glass. Automatic follows light and dark mode	Цвет с
 Real glass	Настоящее стекло
 Windows itself blurs what's behind the dock and Control Center	Сам Windows размывает то, что за доком и Пунктом управления
 Right-click the dock and pick a color	Щёлкните правой кнопкой по доку и выберите цвет
+DirectX glass (for strong PCs)	Стекло DirectX (для мощных ПК)
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Видеокарта сильнее размывает то, что за доком и Пунктом управления, и делает цвета насыщеннее, как на Mac. Больше нагружает видеокарту

@@ -843,6 +843,7 @@ namespace GlassDesk
                     }
                 },
                 id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle(id, null); else { S.DockIconStyle = id; S.Save(); } Refresh(0); });
+            Row(Lang.L("DirectX glass (for strong PCs)"), "Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card", Toggle(S.DockGpuGlass, v => { S.DockGpuGlass = v; GpuGlass.Wanted = v; GpuGlass.Gen++; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
             Row(Lang.L("Glow in each icon's color"), "The dots under open apps and the light under the icon you point at take that icon's own color", Toggle(S.DockIconGlow, v => { S.DockIconGlow = v; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
             if (S.DockIconStyle == "tinted")
             {

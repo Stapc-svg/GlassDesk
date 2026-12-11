@@ -896,3 +896,5 @@ The color of the dock's glass. Automatic follows light and dark mode	צבע הז
 Real glass	זכוכית אמיתית
 Windows itself blurs what's behind the dock and Control Center	Windows עצמה מטשטשת את מה שמאחורי ה-Dock ומרכז הבקרה
 Right-click the dock and pick a color	לחצו לחיצה ימנית על ה-Dock ובחרו צבע
+DirectX glass (for strong PCs)	זכוכית DirectX (למחשבים חזקים)
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	כרטיס המסך מטשטש יותר את מה שמאחורי ה-Dock ומרכז הבקרה ונותן לו צבעים עשירים יותר, כמו ב-Mac. משתמש יותר בכרטיס המסך

@@ -896,3 +896,5 @@ The color of the dock's glass. Automatic follows light and dark mode	Die Farbe d
 Real glass	Echtes Glas
 Windows itself blurs what's behind the dock and Control Center	Windows selbst macht unscharf, was hinter dem Dock und dem Kontrollzentrum liegt
 Right-click the dock and pick a color	Klicke mit der rechten Maustaste auf das Dock und wähle eine Farbe
+DirectX glass (for strong PCs)	DirectX-Glas (für starke PCs)
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Deine Grafikkarte macht das, was hinter dem Dock und dem Kontrollzentrum liegt, stärker unscharf und farbiger, wie auf einem Mac. Nutzt die Grafikkarte stärker

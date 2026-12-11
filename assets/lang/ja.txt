@@ -896,3 +896,5 @@ The color of the dock's glass. Automatic follows light and dark mode	Dock のガ
 Real glass	本物のガラス
 Windows itself blurs what's behind the dock and Control Center	Dock とコントロールセンターの後ろを Windows 自身がぼかします
 Right-click the dock and pick a color	Dock を右クリックして色を選びます
+DirectX glass (for strong PCs)	DirectX ガラス（高性能 PC 向け）
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Dock とコントロールセンターの後ろをグラフィックカードがより強くぼかし、Mac のように色を鮮やかにします。グラフィックカードをより多く使います

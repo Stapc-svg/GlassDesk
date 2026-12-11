@@ -942,6 +942,8 @@ namespace GlassDesk
 
         public void ApplySettings()
         {
+            if (Settings.DockGpuGlass && GpuGlass.CheckLastRun()) { Settings.DockGpuGlass = false; Settings.Save(); }   // it crashed GlassDesk last time
+            if (GpuGlass.Wanted != Settings.DockGpuGlass) { GpuGlass.Wanted = Settings.DockGpuGlass; GpuGlass.Gen++; }
             PickWallpaperAccent();
             bool wasDark = Theme.Dark; Color oldAccent = Theme.Accent; float oldScale = Theme.Scale;
             Theme = Theme.From(Settings, DpiScale);

@@ -162,7 +162,10 @@ namespace GlassDesk
         /// <summary>Shown without ever taking the focus (Form.Show would make it the active window).</summary>
         public bool On { get { return on; } }
         public void Off() { if (!on || !IsHandleCreated) return; on = false; Native.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0080 /*HIDE*/ | 0x0010 | 0x0001 | 0x0002 | 0x0004); }
-        protected override void OnHandleDestroyed(EventArgs e) { all.Remove(Handle); base.OnHandleDestroyed(e); }
+        GpuGlass.Glass gpu; int gen;
+        /// <summary>The DirectX glass setting changed since this window was made: throw it away and make a new one.</summary>
+        public bool Stale { get { return gen != GpuGlass.Gen; } }
+        protected override void OnHandleDestroyed(EventArgs e) { all.Remove(Handle); if (gpu != null) { gpu.Dispose(); gpu = null; } base.OnHandleDestroyed(e); }
         public BlurUnder()
         {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
@@ -173,7 +176,12 @@ namespace GlassDesk
             get { var cp = base.CreateParams; cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x8 /*TOPMOST*/ | 0x20 /*TRANSPARENT*/; return cp; }
         }
         protected override bool ShowWithoutActivation { get { return true; } }
-        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); all.Add(Handle); Native.SetGlass(Handle, 3, 0); }
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e); all.Add(Handle); gen = GpuGlass.Gen;
+            gpu = GpuGlass.Attach(Handle);                 // DirectX glass for strong PCs, when it's on and works here
+            if (gpu == null) Native.SetGlass(Handle, 3, 0); // otherwise Windows' normal blur
+        }
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x21) { m.Result = new IntPtr(3); return; }      // never take the focus

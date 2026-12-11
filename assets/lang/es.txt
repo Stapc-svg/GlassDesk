@@ -896,3 +896,5 @@ The color of the dock's glass. Automatic follows light and dark mode	El color de
 Real glass	Cristal de verdad
 Windows itself blurs what's behind the dock and Control Center	El propio Windows desenfoca lo que hay detrás del dock y del Centro de control
 Right-click the dock and pick a color	Haz clic derecho en el dock y elige un color
+DirectX glass (for strong PCs)	Cristal DirectX (para PC potentes)
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	Tu tarjeta gráfica desenfoca más lo que hay detrás del dock y del Centro de control y le da colores más vivos, como en un Mac. Usa más la tarjeta gráfica

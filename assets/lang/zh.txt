@@ -896,3 +896,5 @@ The color of the dock's glass. Automatic follows light and dark mode	程序坞�
 Real glass	真正的玻璃
 Windows itself blurs what's behind the dock and Control Center	由 Windows 自己模糊程序坞和控制中心后面的内容
 Right-click the dock and pick a color	右键点击程序坞并选择颜色
+DirectX glass (for strong PCs)	DirectX 玻璃（适合高性能电脑）
+Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card	由显卡更强地模糊程序坞和控制中心后面的内容，并让颜色更鲜艳，就像 Mac 一样。会更多地使用显卡

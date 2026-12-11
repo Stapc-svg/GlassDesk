@@ -737,6 +737,7 @@ namespace GlassDesk
                 var r = RectangleF.Inflate(barDrawn, -1, -1);
                 var at = new Rectangle(Left + (int)r.X, Top + (int)r.Y, (int)r.Width, (int)r.Height);
                 int rad = (int)BarRadius(r.Height, r.Width);
+                if (blur != null && blur.Stale) { blur.Dispose(); blur = null; blurAt = Rectangle.Empty; }
                 if (blur == null) blur = new BlurUnder();
                 if (at == blurAt && rad == blurRad && blur.On) return;
                 blurAt = at; blurRad = rad;
