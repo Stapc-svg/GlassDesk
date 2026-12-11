@@ -17,6 +17,9 @@ namespace GlassDesk
         Settings S { get { return app.Settings; } }
         readonly Timer tick;
         DockGlass glass;
+        // (3.2) real glass: Windows blurs what's behind the whole bar (maximized windows too, not just the wallpaper)
+        readonly GlassBehind behind = new GlassBehind();
+        bool RealBar { get { return GlassBehind.ClearLook(app) && !lite && Look != "black" && S.DockTheme != "leopard"; } }
         bool appBar;
         const int AppBarMsg = 0x0400 + 78;
         readonly List<KeyValuePair<RectangleF, Action>> spots = new List<KeyValuePair<RectangleF, Action>>();
@@ -79,6 +82,7 @@ namespace GlassDesk
             tick.Stop();
             if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
             if (glass != null) { glass.Close(); glass = null; }
+            behind.Dispose();
             canvas.Dispose(); liquid.Dispose();
             Hide();
         }
@@ -114,7 +118,9 @@ namespace GlassDesk
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             canvas.Push(Handle, Left, Top, 255);
+            behind.Sync(this, RealBar && GlassBehind.Available(app) && Visible && !fsHidden, Bounds, new RectangleF(0, 0, Width, Height), 0);
         }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) behind.Off(); }
 
         readonly LayeredCanvas canvas = new LayeredCanvas();
         readonly LiquidSurface liquid = new LiquidSurface();
@@ -157,7 +163,7 @@ namespace GlassDesk
         }
 
         string Look { get { return S.MenuBarLook == "auto" ? (S.DockLook == "light" ? "light" : S.DockLook == "clear" ? "clear" : S.DockLook == "auto" && !app.Theme.Dark ? "light" : "dark") : S.MenuBarLook; } }
-        bool Dark { get { if (lite) return true; if (S.DockTheme == "leopard" && S.MenuBarLook != "black") return false; string l = Look; return l == "light" ? false : l == "clear" ? liquid.Image == null || liquid.Brightness < 0.62f : true; } }
+        bool Dark { get { if (lite) return true; if (S.DockTheme == "leopard" && S.MenuBarLook != "black") return false; string l = Look; return l == "light" ? false : l == "clear" ? (RealBar ? app.Theme.Dark : liquid.Image == null || liquid.Brightness < 0.62f) : true; } }
 
         void Paint(Graphics g)
         {
@@ -176,6 +182,14 @@ namespace GlassDesk
                 using (var lg = new LinearGradientBrush(new PointF(0, -1), new PointF(0, Height + 1), Color.FromArgb(real ? 200 : 245, 246, 247, 250), Color.FromArgb(real ? 215 : 250, 212, 216, 224))) g.FillRectangle(lg, all);
                 using (var lg = new LinearGradientBrush(new PointF(0, -1), new PointF(0, Height * 0.5f), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(0, 255, 255, 255))) g.FillRectangle(lg, 0, 0, Width, Height * 0.5f);
                 using (var pen = new Pen(Color.FromArgb(120, 90, 96, 110), 1f)) g.DrawLine(pen, 0, Height - 0.5f, Width, Height - 0.5f);
+            }
+            else if (RealBar)
+            {
+                // Windows' blur is under the bar: just a see-through tint (a bit stronger so the text always reads)
+                int a = look == "clear" ? 45 : dark ? 95 : 120;
+                if (S.DockTheme == "sequoia") a = Math.Min(235, a + 60);   // Sequoia: more frosted
+                using (var b = new SolidBrush(dark ? Color.FromArgb(a, 20, 20, 24) : Color.FromArgb(a, 246, 246, 248))) g.FillRectangle(b, all);
+                using (var pen = new Pen(Color.FromArgb(dark ? 40 : 60, 255, 255, 255), 1f)) g.DrawLine(pen, 0, Height - 0.5f, Width, Height - 0.5f);
             }
             else
             {

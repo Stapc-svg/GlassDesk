@@ -222,6 +222,22 @@ namespace GlassDesk
         protected int BackMargin = 40;
         protected bool keepOpen;          // a menu of ours is open: don't close when it takes the focus
         readonly List<LiquidSurface> made = new List<LiquidSurface>();
+        // ---- (3.2) real glass: Windows' blur under the panel's shape, once it has settled ----
+        readonly GlassBehind glassBehind = new GlassBehind();
+        /// <summary>Does this panel sit on real glass?</summary>
+        protected virtual bool BlurBehind { get { return false; } }
+        /// <summary>The shapes that get the blur (window coordinates).</summary>
+        protected virtual void BlurShape(List<RectangleF> rects, List<float> radii) { rects.Add(new RectangleF(0, 0, Width, Height)); radii.Add(26 * k); }
+        /// <summary>Draw the see-through look (the blur shows through)?</summary>
+        protected bool ClearLook { get { return BlurBehind && GlassBehind.ClearLook(app); } }
+        protected void SyncGlass()
+        {
+            if (!BlurBehind || IsDisposed) return;
+            bool want = GlassBehind.Available(app) && Visible && !Closing && Environment.TickCount - openedAt >= AnimMs;
+            var rects = new List<RectangleF>(); var radii = new List<float>();
+            if (want) BlurShape(rects, radii);
+            glassBehind.Sync(this, want && rects.Count > 0, Bounds, rects, radii);
+        }
 
         protected MacLayer(App app)
         {
@@ -241,7 +257,12 @@ namespace GlassDesk
                 if (BlurUnder.IsForeground()) { try { Activate(); } catch { } return; }
                 CloseAnimated();
             };
-            FormClosed += delegate { anim.Dispose(); canvas.Dispose(); foreach (var s in made) s.Dispose(); if (back != null) back.Dispose(); Closed2(); };
+            FormClosed += delegate { anim.Dispose(); canvas.Dispose(); foreach (var s in made) s.Dispose(); if (back != null) back.Dispose(); glassBehind.Dispose(); Closed2(); };
+            // the blur comes in once the panel has settled and goes as soon as it starts closing
+            var settle = new Timer { Interval = 40 };
+            settle.Tick += delegate { if (IsDisposed) { settle.Dispose(); return; } if (BlurBehind) SyncGlass(); else settle.Stop(); };
+            Shown += delegate { settle.Start(); };
+            FormClosed += delegate { settle.Dispose(); };
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x80 /*LAYERED, TOOLWINDOW*/; return cp; } }
         protected virtual bool Animating { get { return false; } }
@@ -308,6 +329,7 @@ namespace GlassDesk
         public void Draw()
         {
             if (!IsHandleCreated || IsDisposed) return;
+            SyncGlass();
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp))
             {
@@ -393,6 +415,8 @@ namespace GlassDesk
             FormClosed += delegate { if (bg != null) bg.Dispose(); foreach (var b in icons.Values) b.Dispose(); };
         }
         protected override bool Animating { get { return Math.Abs(pageX - page) > 0.002f || dragging || Environment.TickCount < toastUntil; } }
+        protected override bool BlurBehind { get { return true; } }
+        protected override void BlurShape(List<RectangleF> rects, List<float> radii) { rects.Add(new RectangleF(0, 0, Width, Height)); radii.Add(0); }
 
         protected override void Prepare()
         {
@@ -400,12 +424,14 @@ namespace GlassDesk
             apps.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
             BuildEntries();
             list = entries;
-            using (var fr = MacUI.Frost(back, 26))
+            using (var fr = ClearLook ? null : MacUI.Frost(back, 26))
             {
                 bg = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb);
                 using (var g = Graphics.FromImage(bg))
                 {
-                    g.DrawImageUnscaled(fr, 0, 0);
+                    // real glass: Windows blurs the whole screen behind (your windows too); otherwise the frosted wallpaper
+                    if (fr != null) g.DrawImageUnscaled(fr, 0, 0);
+                    else using (var b = new SolidBrush(Color.FromArgb(70, 18, 18, 26))) g.FillRectangle(b, 0, 0, Width, Height);
                     using (var b = new SolidBrush(Color.FromArgb(92, 12, 12, 18))) g.FillRectangle(b, 0, 0, Width, Height);
                     using (var lg = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Color.FromArgb(40, 0, 0, 0), Color.FromArgb(0, 0, 0, 0), 90f)) g.FillRectangle(lg, 0, 0, Width, Height);
                 }
@@ -1220,9 +1246,9 @@ namespace GlassDesk
         int wifi = -1, bt = -1, bright = -1; float vol = -1; bool isDark, muted;
         string dragging; int setAt; int hotSpot = -1;
         readonly Timer live;
-        BlurUnder blur;          // Windows' own blur under the tiles (no screenshot)
-        bool UseBlur { get { return !app.Preview && Native.IsWindows; } }
-        bool ClearTiles { get { return UseBlur || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1"); } }
+        protected override bool BlurBehind { get { return true; } }
+        protected override void BlurShape(List<RectangleF> rects, List<float> radii) { foreach (var p in parts) { rects.Add(p.R); radii.Add(p.Rad); } }
+        bool ClearTiles { get { return ClearLook; } }
 
         public ControlCenterForm(App app) : base(app)
         {
@@ -1245,26 +1271,10 @@ namespace GlassDesk
             int top = MacUI.BarBottom(app, scr) + (int)(8 * k);
             Bounds = new Rectangle(scr.Right - (int)(w + pad) - (int)(10 * k), top, (int)w, (int)y + 2);
             live = new Timer { Interval = 1500 }; live.Tick += delegate { ReadQuick(); };
-            var settle = new Timer { Interval = 40 };
-            settle.Tick += delegate { if (IsDisposed) { settle.Dispose(); return; } SyncBlur(); if (Closing || (blur != null && blur.On)) { if (Closing && blur != null && blur.On) blur.Off(); } };
-            Shown += delegate { settle.Start(); };
-            FormClosed += delegate { settle.Dispose(); };
         }
-        protected override void Closed2() { live.Dispose(); if (blur != null) { blur.Close(); blur.Dispose(); blur = null; } }
+        protected override void Closed2() { live.Dispose(); }
         protected override Point Shift { get { return new Point(0, (int)(-(1 - Vis) * 14 * k)); } }
 
-        /// <summary>The blur shows once the panel has settled, and goes away as soon as it starts closing.</summary>
-        void SyncBlur()
-        {
-            if (!UseBlur || IsDisposed) return;
-            bool want = !Closing && Environment.TickCount - openedAt >= AnimMs;
-            if (!want) { if (blur != null && blur.On) blur.Off(); return; }
-            if (blur == null) blur = new BlurUnder();
-            if (blur.On) return;
-            var rects = new List<RectangleF>(); var radii = new List<float>();
-            foreach (var p in parts) { rects.Add(p.R); radii.Add(p.Rad); }
-            try { blur.Put(Bounds, rects, radii, Handle); } catch (Exception ex) { Program.Log(ex); }
-        }
         protected override float ScaleFrom { get { return 0.86f; } }
         protected override PointF Anchor { get { return new PointF(Width - 40 * k, 0); } }   // grows out of the switches icon
 
@@ -1305,10 +1315,9 @@ namespace GlassDesk
         protected override void Paint(Graphics g)
         {
             spots.Clear();
-            SyncBlur();
             foreach (var p in parts)
             {
-                if (ClearTiles) ClearGlass(g, p.R, p.Rad);
+                if (ClearTiles) GlassBehind.Paint(g, p.R, p.Rad, dark, k, 0);
                 else Glass(g, p.Glass, p.R, p.Rad, 78);
                 switch (p.Id)
                 {
@@ -1328,21 +1337,6 @@ namespace GlassDesk
                     case "music": Music(g, p.R); break;
                 }
             }
-        }
-        /// <summary>A see-through tile over Windows' blur: a light tint, light along the top and a bright rim.</summary>
-        void ClearGlass(Graphics g, RectangleF r, float rad)
-        {
-            using (var p = Gfx.Round(r, rad))
-            {
-                using (var b = new SolidBrush(dark ? Color.FromArgb(105, 30, 30, 36) : Color.FromArgb(95, 255, 255, 255))) g.FillPath(b, p);
-                var st = g.Save(); g.SetClip(p, CombineMode.Intersect);
-                using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f), Color.FromArgb(dark ? 40 : 70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
-                    g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
-                g.Restore(st);
-            }
-            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), Math.Max(1f, rad - 0.5f)))
-            using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(dark ? 130 : 210, 255, 255, 255), Color.FromArgb(dark ? 35 : 80, 255, 255, 255)))
-            using (var pen = new Pen(lg, Math.Max(1f, 1f * k))) g.DrawPath(pen, p);
         }
         RectangleF Inner(Part p) { return new RectangleF(p.R.X + 10 * k, p.R.Y, p.R.Width - 20 * k, p.R.Height); }
 
@@ -1489,6 +1483,7 @@ namespace GlassDesk
         }
         protected override void Closed2() { live.Dispose(); }
         protected override Point Shift { get { return new Point((int)((1 - Vis) * 70 * k), 0); } }
+        protected override bool BlurBehind { get { return true; } }
 
         protected override void Prepare()
         {
@@ -1513,10 +1508,14 @@ namespace GlassDesk
         {
             var all = new RectangleF(0, 0, Width, Height);
             float rad = 26 * k;
-            LiquidSurface.Shadow(g, all, rad, k);
-            if (sheet != null && sheet.Image != null) using (var clip = Gfx.Round(all, rad)) { var st0 = g.Save(); g.SetClip(clip, CombineMode.Intersect); sheet.Draw(g, all, rad); g.Restore(st0); }
-            using (var p = Gfx.Round(all, rad)) using (var b = new SolidBrush(dark ? Color.FromArgb(120, 22, 22, 28) : Color.FromArgb(150, 250, 248, 246))) g.FillPath(b, p);
-            LiquidSurface.Rim(g, all, rad, dark, k);
+            if (ClearLook) GlassBehind.Paint(g, all, rad, dark, k, 15);   // Windows blurs what's behind; a see-through tint on top
+            else
+            {
+                LiquidSurface.Shadow(g, all, rad, k);
+                if (sheet != null && sheet.Image != null) using (var clip = Gfx.Round(all, rad)) { var st0 = g.Save(); g.SetClip(clip, CombineMode.Intersect); sheet.Draw(g, all, rad); g.Restore(st0); }
+                using (var p = Gfx.Round(all, rad)) using (var b = new SolidBrush(dark ? Color.FromArgb(120, 22, 22, 28) : Color.FromArgb(150, 250, 248, 246))) g.FillPath(b, p);
+                LiquidSurface.Rim(g, all, rad, dark, k);
+            }
 
             float pad = 16 * k;
             // the date, big, at the top

@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.1
+
+- **Everything is real glass**: like the dock and Control Center, Windows itself now blurs what's behind (your windows too, not just the wallpaper) under:
+  - the **top bar**
+  - **Spotlight** (the search field, its buttons and the results)
+  - the **widget panel**
+  - **Launchpad** (the whole screen, like a Mac)
+  - the **Game Mode** banner
+  With DirectX glass on (Settings › Dock), all of them get it. GlassDesk still never takes a picture of the screen. The Black look and the Leopard theme stay solid.
+
 ## 3.2
 
 More of the Mac, with ideas from WacOS build-69 (no WacOS code, and nothing that brings the antivirus warnings back).

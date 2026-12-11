@@ -28,6 +28,21 @@ namespace GlassDesk
         readonly LayeredCanvas canvas = new LayeredCanvas();
         Bitmap back; Rectangle backAt;                    // what's on screen behind (taken once when it opens)
         readonly LiquidSurface pill = new LiquidSurface(), panel = new LiquidSurface();
+        // (3.2) real glass: Windows blurs what's behind the search field, the buttons and the results
+        readonly GlassBehind behind = new GlassBehind();
+        bool Real { get { return GlassBehind.ClearLook(app); } }
+        void SyncGlass()
+        {
+            bool want = GlassBehind.Available(app) && Visible && Environment.TickCount - openedAt >= 200;
+            var rs = new List<RectangleF>(); var rad = new List<float>();
+            if (want)
+            {
+                rs.Add(PillRect); rad.Add(PillRect.Height / 2);
+                for (int i = 0; i < Buttons.Length; i++) { var b = BtnRect(i); rs.Add(b); rad.Add(b.Width / 2); }
+                if (Shown > 0) { rs.Add(PanelRect); rad.Add(26 * k); }
+            }
+            behind.Sync(this, want, Bounds, rs, rad);
+        }
         readonly LiquidSurface[] circles = { new LiquidSurface(), new LiquidSurface(), new LiquidSurface(), new LiquidSurface() };
         bool dark;                                        // white text on dark glass, or dark text on light glass
         List<DesktopItem> apps, files; List<string> clips;
@@ -72,7 +87,7 @@ namespace GlassDesk
             var pr = PillRect;
             Make(pill, pr, pr.Height / 2, 0.45f);
             for (int i = 0; i < Buttons.Length; i++) Make(circles[i], BtnRect(i), Circle / 2, 0.45f);
-            dark = pill.Brightness < 0.58f;
+            dark = Real ? app.Theme.Dark : pill.Brightness < 0.58f;   // over real glass, follow light / dark mode
             Search();
             if (!app.Preview) { Show(); Activate(); DockNative.Activate(Handle); caret.Start(); anim.Start(); }
             Draw();
@@ -264,7 +279,10 @@ namespace GlassDesk
             byte a = (byte)(255 * (app.Preview ? 1f : 1f - (float)Math.Pow(1 - t, 3)));
             int lift = app.Preview ? 0 : (int)((1 - t) * (1 - t) * 14 * k);
             if (!app.Preview) canvas.Push(Handle, Left, Top + lift, a);
+            SyncGlass();
         }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) behind.Off(); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { behind.Dispose(); base.OnFormClosed(e); }
         public Bitmap Render() { Draw(); return (Bitmap)canvas.Bmp.Clone(); }
 
         /// <summary>The highlight: your tint color when the dock's icons are tinted, otherwise soft blue.</summary>
@@ -280,6 +298,7 @@ namespace GlassDesk
 
         void Glass(Graphics g, LiquidSurface s, RectangleF r, float rad, bool selected)
         {
+            if (Real) { GlassBehind.Paint(g, r, rad, dark, k, selected ? 50 : 0); return; }
             LiquidSurface.Shadow(g, r, rad, k);
             using (var clip = Gfx.Round(r, rad)) { var st = g.Save(); g.SetClip(clip, CombineMode.Intersect); s.Draw(g, r, rad); g.Restore(st); }
             // regular glass: a soft fill so text reads on anything (Apple: ~60-80%, a little lighter here)

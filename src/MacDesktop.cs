@@ -117,6 +117,7 @@ namespace GlassDesk
         readonly Timer t = new Timer { Interval = 30 };
         readonly int start = Environment.TickCount;
         readonly App app;
+        readonly GlassBehind behind = new GlassBehind();   // real glass under the pill
 
         /// <summary>Called every couple of seconds.</summary>
         public static void Check(App app)
@@ -134,7 +135,7 @@ namespace GlassDesk
             Bounds = new Rectangle(scr.X + (scr.Width - w) / 2, scr.Y + (int)(26 * k), w, h);
             t.Tick += delegate { Frame(); };
             t.Start();
-            FormClosed += delegate { t.Dispose(); };
+            FormClosed += delegate { t.Dispose(); behind.Dispose(); };
         }
         /// <summary>For screenshots.</summary>
         public static Bitmap Sample(App app) { var b = new GameBanner(app); var bmp = new Bitmap(b.Width, b.Height); using (var g = Graphics.FromImage(bmp)) b.Paint(g, 1f); b.Dispose(); return bmp; }
@@ -146,14 +147,20 @@ namespace GlassDesk
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp)) { g.Clear(Color.Transparent); Paint(g, a); }
             Push((byte)Math.Round(255 * a));
+            var pr = new RectangleF(2, 2, Width - 4, Height - 4);
+            behind.Sync(this, GlassBehind.Available(app) && a > 0.97f, Bounds, pr, pr.Height / 2);
         }
         void Paint(Graphics g, float a)
         {
             float k = app.DpiScale;
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             var r = new RectangleF(2, 2, Width - 4, Height - 4);
-            Gfx.FillRound(g, Color.FromArgb(225, 26, 26, 32), r, r.Height / 2);
-            using (var p = Gfx.Round(r, r.Height / 2)) using (var pen = new Pen(Color.FromArgb(80, 255, 255, 255), Math.Max(1f, k))) g.DrawPath(pen, p);
+            if (GlassBehind.ClearLook(app)) GlassBehind.Paint(g, r, r.Height / 2, true, k, 45);   // real glass under it
+            else
+            {
+                Gfx.FillRound(g, Color.FromArgb(225, 26, 26, 32), r, r.Height / 2);
+                using (var p = Gfx.Round(r, r.Height / 2)) using (var pen = new Pen(Color.FromArgb(80, 255, 255, 255), Math.Max(1f, k))) g.DrawPath(pen, p);
+            }
             // a little game controller
             float cx = r.X + 32 * k, cy = r.Y + r.Height / 2;
             var body = new RectangleF(cx - 15 * k, cy - 8 * k, 30 * k, 16 * k);
@@ -184,6 +191,63 @@ namespace GlassDesk
                 DockNative.Activate(same[same.Count - 1]);
             }
             catch (Exception ex) { Program.Log(ex); }
+        }
+    }
+}
+
+namespace GlassDesk
+{
+    /// <summary>
+    /// (3.2) Real glass for any GlassDesk surface: Windows' own blur (or DirectX glass, when on) in a window shaped
+    /// like the surface, kept just under it. GlassDesk never sees what's behind. Use Sync() after each draw.
+    /// </summary>
+    internal sealed class GlassBehind : IDisposable
+    {
+        BlurUnder blur; string key = "";
+        /// <summary>Can it run here? (Windows only; screenshots of the look use GLASSDESK_PREVIEW_CLEARGLASS=1.)</summary>
+        public static bool Available(App app) { return !app.Preview && Native.IsWindows; }
+        /// <summary>Draw the see-through look? True on Windows, and in screenshots when asked for.</summary>
+        public static bool ClearLook(App app) { return Available(app) || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1"); }
+        public bool On { get { return blur != null && blur.On; } }
+
+        public void Sync(Form owner, bool want, Rectangle bounds, IList<RectangleF> parts, IList<float> radii)
+        {
+            if (!want || owner == null || owner.IsDisposed || !owner.IsHandleCreated) { Off(); return; }
+            try
+            {
+                var sb = new System.Text.StringBuilder(bounds.ToString());
+                for (int i = 0; i < parts.Count; i++) sb.Append('|').Append(Rectangle.Round(parts[i])).Append(':').Append((int)radii[i]);
+                string k = sb.ToString();
+                if (blur != null && blur.Stale) { blur.Dispose(); blur = null; }   // the DirectX glass setting changed
+                if (blur == null) blur = new BlurUnder();
+                if (blur.On && k == key) return;
+                key = k;
+                blur.Put(bounds, parts, radii, owner.Handle);
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+        public void Sync(Form owner, bool want, Rectangle bounds, RectangleF part, float radius)
+        {
+            Sync(owner, want, bounds, new[] { part }, new[] { radius });
+        }
+        public void Off() { if (blur != null && blur.On) { blur.Off(); key = ""; } }
+        public void Dispose() { if (blur != null) { try { blur.Close(); blur.Dispose(); } catch { } blur = null; } }
+
+        /// <summary>The look on top of the blur: a light see-through tint, light along the top and a bright rim.</summary>
+        public static void Paint(Graphics g, RectangleF r, float rad, bool dark, float k, int extra)
+        {
+            using (var p = Gfx.Round(r, rad))
+            {
+                using (var b = new SolidBrush(dark ? Color.FromArgb(Math.Min(255, 105 + extra), 30, 30, 36) : Color.FromArgb(Math.Min(255, 95 + extra), 255, 255, 255))) g.FillPath(b, p);
+                var st = g.Save(); g.SetClip(p, CombineMode.Intersect);
+                using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Y + r.Height * 0.55f + 1), Color.FromArgb(dark ? 40 : 70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)))
+                    g.FillRectangle(lg, r.X, r.Y, r.Width, r.Height * 0.55f);
+                g.Restore(st);
+            }
+            if (rad <= 0.5f) return;   // straight bars (the top bar) have no rim
+            using (var p = Gfx.Round(RectangleF.Inflate(r, -0.5f, -0.5f), Math.Max(1f, rad - 0.5f)))
+            using (var lg = new LinearGradientBrush(new PointF(0, r.Y - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(dark ? 130 : 210, 255, 255, 255), Color.FromArgb(dark ? 35 : 80, 255, 255, 255)))
+            using (var pen = new Pen(lg, Math.Max(1f, k))) g.DrawPath(pen, p);
         }
     }
 }
