@@ -16,6 +16,7 @@ namespace GlassDesk
         public static readonly string[][] Languages =
         {
             new[] { "en", "English" }, new[] { "zh", "简体中文" }, new[] { "es", "Español" }, new[] { "ru", "Русский" },
+            new[] { "de", "Deutsch" }, new[] { "fr", "Français" }, new[] { "pt", "Português" }, new[] { "ja", "日本語" }, new[] { "he", "עברית" },
         };
 
         static Dictionary<string, string> table;
@@ -42,7 +43,7 @@ namespace GlassDesk
             if (choice != null && choice != "auto")
                 try
                 {
-                    var c = CultureInfo.GetCultureInfo(code == "zh" ? "zh-CN" : code);
+                    var c = CultureInfo.GetCultureInfo(code == "zh" ? "zh-CN" : code == "pt" ? "pt-BR" : code);
                     Thread.CurrentThread.CurrentCulture = c; Thread.CurrentThread.CurrentUICulture = c;
                     CultureInfo.DefaultThreadCurrentCulture = c; CultureInfo.DefaultThreadCurrentUICulture = c;
                 }

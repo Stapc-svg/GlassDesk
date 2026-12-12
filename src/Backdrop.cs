@@ -99,10 +99,18 @@ namespace GlassDesk
             return null;
         }
 
+        static string lastKey; static int lastKeyAt = -100000;
+        /// <summary>Which wallpaper is showing. Looking it up touches the disk and the registry, so it is
+        /// checked at most every 2 seconds (the dock asks on every frame).</summary>
         static string SourceKey()
         {
+            int now = Environment.TickCount;
+            if (lastKey != null && now - lastKeyAt < 2000 && now >= lastKeyAt) return lastKey;
             string f = WallpaperFile();
-            try { return f == null ? "color" : f + "|" + File.GetLastWriteTimeUtc(f).Ticks + "|" + Style(); } catch { return "color"; }
+            string k;
+            try { k = f == null ? "color" : f + "|" + File.GetLastWriteTimeUtc(f).Ticks + "|" + Style(); } catch { k = "color"; }
+            lastKey = k; lastKeyAt = now;
+            return k;
         }
 
         static string Style()

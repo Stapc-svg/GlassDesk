@@ -122,8 +122,24 @@ namespace GlassDesk
         }
 
         // ---------------- buttons ----------------
-        [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
-        internal static void Key(byte vk) { if (!Native.IsWindows) return; try { keybd_event(vk, 0, 1, UIntPtr.Zero); keybd_event(vk, 0, 3, UIntPtr.Zero); } catch { } }
+        /// <summary>Play / pause (0xB3), next (0xB0) or previous (0xB1): sent to Windows as a media command
+        /// (WM_APPCOMMAND), the way media buttons on a remote work, instead of faking key presses.</summary>
+        internal static void Key(byte vk)
+        {
+            if (!Native.IsWindows) return;
+            int cmd = vk == 0xB3 ? 14 /*PLAY_PAUSE*/ : vk == 0xB0 ? 11 /*NEXTTRACK*/ : vk == 0xB1 ? 12 /*PREVIOUSTRACK*/ : 0;
+            if (cmd == 0) return;
+            try
+            {
+                foreach (Form f in Application.OpenForms)
+                {
+                    if (!f.IsHandleCreated || f.IsDisposed) continue;
+                    Native.SendMessage(f.Handle, 0x0319 /*WM_APPCOMMAND*/, f.Handle, new IntPtr(cmd << 16));
+                    break;
+                }
+            }
+            catch { }
+        }
         public void PlayPause() { Key(0xB3); if (status == "Playing") status = "Paused"; else if (status != "") { status = "Playing"; posAt = DateTime.Now; } Redraw(); }
         public void Next() { Key(0xB0); }
         public void Previous() { Key(0xB1); }

@@ -18,6 +18,7 @@ namespace GlassDesk
         public bool PackIcon;           // its icon came from the icon pack (drawn as it is, no tile)
         public static string IconFolder = "";   // an icon pack: pictures named like the apps
         public List<DockItem> Members;  // a group's apps
+        public bool SepAfter;           // (3.2) your own separator line after this item
 
         // ---- while GlassDesk runs ----
         public readonly List<IntPtr> Windows = new List<IntPtr>();
@@ -216,9 +217,9 @@ namespace GlassDesk
                 case DockKind.Group:
                     var parts = new List<string>();
                     foreach (var m in Members) parts.Add(Esc(m.Path) + "*" + Esc(m.Name));
-                    return "group|" + Esc(Name) + "|" + string.Join("*", parts.ToArray());
+                    return "group|" + Esc(Name) + "|" + string.Join("*", parts.ToArray()) + (SepAfter ? "|sep" : "");
                 default:
-                    return Kind.ToString().ToLowerInvariant() + "|" + Esc(Path) + "|" + Esc(Name) + (string.IsNullOrEmpty(CustomIcon) ? "" : "|" + Esc(CustomIcon));
+                    return Kind.ToString().ToLowerInvariant() + "|" + Esc(Path) + "|" + Esc(Name) + (string.IsNullOrEmpty(CustomIcon) && !SepAfter ? "" : "|" + Esc(CustomIcon)) + (SepAfter ? "|sep" : "");
             }
         }
 
@@ -236,6 +237,7 @@ namespace GlassDesk
                         string[] m = p[2].Split('*');
                         for (int i = 0; i + 1 < m.Length; i += 2) g.Members.Add(new DockItem { Kind = DockKind.App, Path = Unesc(m[i]), Name = Unesc(m[i + 1]) });
                     }
+                    g.SepAfter = p.Length > 3 && p[3] == "sep";
                     return g.Members.Count == 0 ? null : g;
                 }
                 DockKind k;
@@ -249,7 +251,7 @@ namespace GlassDesk
                     case "widget": k = DockKind.Widget; break;
                     default: return null;
                 }
-                return new DockItem { Kind = k, Path = Unesc(p[1]), Name = p.Length > 2 ? Unesc(p[2]) : "", CustomIcon = p.Length > 3 ? Unesc(p[3]) : "" };
+                return new DockItem { Kind = k, Path = Unesc(p[1]), Name = p.Length > 2 ? Unesc(p[2]) : "", CustomIcon = p.Length > 3 ? Unesc(p[3]) : "", SepAfter = p.Length > 4 && p[4] == "sep" };
             }
             catch { return null; }
         }

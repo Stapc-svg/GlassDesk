@@ -1,5 +1,5 @@
 // GlassDesk 2.5 - Spotlight (Win + Space): a liquid glass search pill in the middle of the screen with four round
-// buttons next to it (Apps, Files, Actions, Clipboard). Type to find apps, files on your desktop and recent files,
+// buttons next to it (Apps, Files, Actions). Type to find apps, files on your desktop and recent files,
 // Windows settings and GlassDesk commands, do quick math, or search the web. Enter opens the top result.
 using System;
 using System.Collections.Generic;
@@ -28,12 +28,27 @@ namespace GlassDesk
         readonly LayeredCanvas canvas = new LayeredCanvas();
         Bitmap back; Rectangle backAt;                    // what's on screen behind (taken once when it opens)
         readonly LiquidSurface pill = new LiquidSurface(), panel = new LiquidSurface();
+        // (3.2) real glass: Windows blurs what's behind the search field, the buttons and the results
+        readonly GlassBehind behind = new GlassBehind();
+        bool Real { get { return GlassBehind.ClearLook(app); } }
+        void SyncGlass()
+        {
+            bool want = GlassBehind.Available(app) && Visible && Environment.TickCount - openedAt >= 200;
+            var rs = new List<RectangleF>(); var rad = new List<float>();
+            if (want)
+            {
+                rs.Add(PillRect); rad.Add(PillRect.Height / 2);
+                for (int i = 0; i < Buttons.Length; i++) { var b = BtnRect(i); rs.Add(b); rad.Add(b.Width / 2); }
+                if (Shown > 0) { rs.Add(PanelRect); rad.Add(26 * k); }
+            }
+            behind.Sync(this, want, Bounds, rs, rad);
+        }
         readonly LiquidSurface[] circles = { new LiquidSurface(), new LiquidSurface(), new LiquidSurface(), new LiquidSurface() };
         bool dark;                                        // white text on dark glass, or dark text on light glass
         List<DesktopItem> apps, files; List<string> clips;
         int panelBuiltFor = -1;
 
-        static readonly string[] Buttons = { "apps", "files", "actions", "clip" };
+        static readonly string[] Buttons = { "apps", "files", "actions" };
         const int MaxRows = 7;
 
         public SpotlightForm(App app)
@@ -46,7 +61,20 @@ namespace GlassDesk
             Bounds = new Rectangle(wa.X + (wa.Width - w) / 2, wa.Y + (int)(wa.Height * 0.24f), w, h);
             caret = new Timer { Interval = 530 }; caret.Tick += delegate { caretOn = !caretOn; Draw(); };
             anim = new Timer { Interval = 15 }; anim.Tick += delegate { if (Environment.TickCount - openedAt > 220) anim.Stop(); Draw(); };
-            Deactivate += delegate { if (!app.Preview) Close(); };
+            Deactivate += delegate
+            {
+                if (app.Preview) return;
+                // close only when another program came to the front (GlassDesk's own glass window doesn't count)
+                var t = new Timer { Interval = 60 };
+                t.Tick += delegate
+                {
+                    t.Stop(); t.Dispose();
+                    if (IsDisposed || ContainsFocus) return;
+                    if (BlurUnder.OtherAppInFront()) Close();
+                    else try { Activate(); DockNative.Activate(Handle); } catch { }
+                };
+                t.Start();
+            };
             FormClosed += delegate { caret.Dispose(); anim.Dispose(); canvas.Dispose(); pill.Dispose(); panel.Dispose(); foreach (var c in circles) c.Dispose(); if (back != null) back.Dispose(); };
         }
         protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x80 /*LAYERED, TOOLWINDOW*/; return cp; } }
@@ -55,7 +83,7 @@ namespace GlassDesk
         float PillH { get { return 64 * k; } }
         float RowH { get { return 50 * k; } }
         float Circle { get { return PillH * 0.94f; } }
-        RectangleF PillRect { get { float cw = 4 * (Circle + 12 * k); return new RectangleF(0, 0, Width - cw - 4 * k, PillH); } }
+        RectangleF PillRect { get { float cw = Buttons.Length * (Circle + 12 * k); return new RectangleF(0, 0, Width - cw - 4 * k, PillH); } }
         RectangleF BtnRect(int i) { var p = PillRect; float c = Circle; return new RectangleF(p.Right + 14 * k + i * (c + 12 * k), (PillH - c) / 2, c, c); }
         int Shown { get { return Math.Min(MaxRows, hits.Count); } }
         RectangleF PanelRect { get { return new RectangleF(0, PillH + 14 * k, Width, Shown == 0 ? 0 : Shown * RowH + 22 * k + (hits.Count > MaxRows ? 0 : 0)); } }
@@ -71,8 +99,8 @@ namespace GlassDesk
             back = TakeBack(backAt);
             var pr = PillRect;
             Make(pill, pr, pr.Height / 2, 0.45f);
-            for (int i = 0; i < 4; i++) Make(circles[i], BtnRect(i), Circle / 2, 0.45f);
-            dark = pill.Brightness < 0.58f;
+            for (int i = 0; i < Buttons.Length; i++) Make(circles[i], BtnRect(i), Circle / 2, 0.45f);
+            dark = Real ? app.Theme.Dark : pill.Brightness < 0.58f;   // over real glass, follow light / dark mode
             Search();
             if (!app.Preview) { Show(); Activate(); DockNative.Activate(Handle); caret.Start(); anim.Start(); }
             Draw();
@@ -124,18 +152,7 @@ namespace GlassDesk
             }
             if (filter == "" || filter == "actions")
                 foreach (var a in Actions()) { float s = Score(a.Title, ql); if (s > 0 || (filter == "actions" && ql.Length == 0)) { a.Score = s + 2; hits.Add(a); } }
-            if (filter == "clip")
-            {
-                if (clips == null) clips = app.ClipW != null ? app.ClipW.History : new List<string>();
-                if (clips.Count == 0) hits.Add(new Hit { Title = Lang.L("Nothing copied yet"), Sub = Lang.L("Turn on the Clipboard widget to keep what you copy"), Glyph = "⎘", Kind = "info", Run = delegate { } });
-                foreach (var c in clips)
-                {
-                    if (ql.Length > 0 && c.ToLowerInvariant().IndexOf(ql, StringComparison.Ordinal) < 0) continue;
-                    string c2 = c;
-                    hits.Add(new Hit { Title = c.Replace("\r", " ").Replace("\n", " "), Sub = Lang.L("Enter to copy again"), Glyph = "⎘", Kind = "clip", Run = delegate { try { Clipboard.SetText(c2); } catch { } } });
-                }
-            }
-            if (filter != "clip") hits.Sort((a, b) => b.Score.CompareTo(a.Score));
+            hits.Sort((a, b) => b.Score.CompareTo(a.Score));
             if (q.Length > 0 && filter == "")
                 hits.Add(new Hit { Title = string.Format(Lang.L("Search the web for \"{0}\""), q), Sub = "Google", Glyph = "⌕", Kind = "web", Run = delegate { Start("https://www.google.com/search?q=" + Uri.EscapeDataString(q)); } });
             if (hits.Count > 60) hits.RemoveRange(60, hits.Count - 60);
@@ -248,7 +265,7 @@ namespace GlassDesk
 
         // ---------------------------------------------------------------- mouse
         int HitRow(Point p) { for (int i = 0; i < Shown; i++) if (RowRect(i).Contains(p)) return scroll + i; return -1; }
-        int HitBtn(Point p) { for (int i = 0; i < 4; i++) if (BtnRect(i).Contains(p)) return i; return -1; }
+        int HitBtn(Point p) { for (int i = 0; i < Buttons.Length; i++) if (BtnRect(i).Contains(p)) return i; return -1; }
         protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); int h = HitRow(e.Location), b = HitBtn(e.Location); if (h != hot || b != hotBtn) { hot = h; hotBtn = b; Draw(); } }
         protected override void OnMouseUp(MouseEventArgs e)
         {
@@ -275,7 +292,10 @@ namespace GlassDesk
             byte a = (byte)(255 * (app.Preview ? 1f : 1f - (float)Math.Pow(1 - t, 3)));
             int lift = app.Preview ? 0 : (int)((1 - t) * (1 - t) * 14 * k);
             if (!app.Preview) canvas.Push(Handle, Left, Top + lift, a);
+            SyncGlass();
         }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) behind.Off(); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { behind.Dispose(); base.OnFormClosed(e); }
         public Bitmap Render() { Draw(); return (Bitmap)canvas.Bmp.Clone(); }
 
         /// <summary>The highlight: your tint color when the dock's icons are tinted, otherwise soft blue.</summary>
@@ -291,6 +311,7 @@ namespace GlassDesk
 
         void Glass(Graphics g, LiquidSurface s, RectangleF r, float rad, bool selected)
         {
+            if (Real) { GlassBehind.Paint(g, r, rad, dark, k, selected ? 50 : 0); return; }
             LiquidSurface.Shadow(g, r, rad, k);
             using (var clip = Gfx.Round(r, rad)) { var st = g.Save(); g.SetClip(clip, CombineMode.Intersect); s.Draw(g, r, rad); g.Restore(st); }
             // regular glass: a soft fill so text reads on anything (Apple: ~60-80%, a little lighter here)
@@ -319,7 +340,7 @@ namespace GlassDesk
                 using (var pen = new Pen(Ink, 2f * k)) g.DrawLine(pen, tx + cw + 2 * k, my - 14 * k, tx + cw + 2 * k, my + 14 * k);
             }
             // the four round buttons
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < Buttons.Length; i++)
             {
                 var br = BtnRect(i);
                 bool on = filter == Buttons[i];

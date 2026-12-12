@@ -13,6 +13,7 @@ namespace GlassDesk
     {
         public static readonly string[][] Styles =
         {
+            new[] { "auto", "Automatic (dark in dark mode)" }, new[] { "wallpaper", "Tinted from wallpaper" },
             new[] { "default", "Default" }, new[] { "dark", "Dark" }, new[] { "clear", "Clear" }, new[] { "tinted", "Tinted" },
             new[] { "glass", "Color glass" }, new[] { "mono", "Mono" }, new[] { "vivid", "Vivid" }, new[] { "pastel", "Pastel" },
         };
@@ -39,6 +40,8 @@ namespace GlassDesk
         /// <summary>Recolors a picture (32-bit, not premultiplied) in place.</summary>
         public static void Apply(Bitmap bmp, string style, Color tint, bool darkBar)
         {
+            if (style == "auto") style = darkBar ? "dark" : "default";
+            if (style == "wallpaper") style = "tinted";
             if (style == "default") return;
             var bd = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
             try

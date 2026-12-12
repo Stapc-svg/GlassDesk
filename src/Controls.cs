@@ -361,41 +361,169 @@ namespace GlassDesk
         }
     }
 
+    /// <summary>(3.2) Settings sidebar row, like macOS System Settings: a colored rounded square with a white symbol,
+    /// the name, and the selected row filled with the accent color.</summary>
     internal class NavItem : SmoothControl
     {
-        public string Glyph, Label; public bool Selected; bool hot;
-        public Palette P; public Font GlyphFont;
-        public NavItem(Palette p, float k, string glyph, string label, Font glyphFont)
+        public string Icon, Label; public Color IconColor; public bool Selected; bool hot;
+        public Palette P;
+        public NavItem(Palette p, float k, string icon, string label, Color iconColor)
         {
-            P = p; Glyph = glyph; Label = label; GlyphFont = glyphFont;
-            Size = new Size((int)(186 * k), (int)(40 * k)); Cursor = Cursors.Hand;
+            P = p; Icon = icon; Label = label; IconColor = iconColor;
+            Size = new Size((int)(214 * k), (int)(34 * k)); Cursor = Cursors.Hand;
         }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = Prep(e);
-            float k = Height / 40f;
+            float k = Height / 34f;
             var box = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
-            if (Selected)
-            {
-                using (var path = Gfx.Round(box, 12 * k))
-                {
-                    using (var lg = new LinearGradientBrush(box, Color.FromArgb(P.Dark ? 80 : 46, P.Accent), Color.FromArgb(P.Dark ? 30 : 16, P.Accent2), 0f)) g.FillPath(lg, path);
-                    using (var pen = new Pen(Color.FromArgb(P.Dark ? 90 : 70, P.Accent))) g.DrawPath(pen, path);
-                }
-                Gfx.Glow(g, new PointF(3 * k, Height / 2f), 18 * k, Color.FromArgb(110, P.Accent));
-                Gfx.FillRound(g, P.Accent, new RectangleF(1, Height * 0.3f, 3 * k, Height * 0.4f), 1.5f * k);
-            }
-            else if (hot) Gfx.FillRound(g, P.Hover, box, 12 * k);
-            float x = 14 * k;
-            if (GlyphFont != null)
-            {
-                using (var b = new SolidBrush(Selected ? P.Accent : P.Sub)) g.DrawString(Glyph, GlyphFont, b, new RectangleF(x, 0, 22 * k, Height), Gfx.Center);
-                x += 32 * k;
-            }
-            using (var b = new SolidBrush(Selected ? P.Text : P.Sub)) g.DrawString(Label, Font, b, new RectangleF(x, 0, Width - x, Height), Gfx.Left);
+            if (Selected) Gfx.FillRound(g, P.Accent, box, 8 * k);
+            else if (hot) Gfx.FillRound(g, P.Hover, box, 8 * k);
+            var ic = new RectangleF(9 * k, (Height - 22 * k) / 2, 22 * k, 22 * k);
+            using (var lg = new LinearGradientBrush(ic, ControlPaint.Light(IconColor, 0.25f), IconColor, 90f)) using (var path = Gfx.Round(ic, 6 * k)) g.FillPath(lg, path);
+            SettingsIcons.Draw(g, Icon, RectangleF.Inflate(ic, -4.5f * k, -4.5f * k), Color.White);
+            using (var b = new SolidBrush(Selected ? Color.White : P.Text)) g.DrawString(Label, Font, b, new RectangleF(40 * k, 0, Width - 44 * k, Height), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
         }
         protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hot = true; Invalidate(); }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = false; Invalidate(); }
+    }
+
+    /// <summary>(3.2) The small white symbols in the Settings sidebar, drawn as shapes (sharp at any size, no icon font needed).</summary>
+    internal static class SettingsIcons
+    {
+        public static void Draw(Graphics g, string id, RectangleF r, Color c)
+        {
+            float w = Math.Max(1.2f, r.Width * 0.12f), cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+            using (var pen = new Pen(c, w) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var b = new SolidBrush(c))
+            {
+                switch (id)
+                {
+                    case "general":   // a gear: ring, teeth and a hole
+                        for (int i = 0; i < 8; i++)
+                        {
+                            double a = i * Math.PI / 4;
+                            g.DrawLine(pen, cx + (float)Math.Cos(a) * r.Width * 0.3f, cy + (float)Math.Sin(a) * r.Width * 0.3f, cx + (float)Math.Cos(a) * r.Width * 0.48f, cy + (float)Math.Sin(a) * r.Width * 0.48f);
+                        }
+                        g.FillEllipse(b, cx - r.Width * 0.34f, cy - r.Width * 0.34f, r.Width * 0.68f, r.Width * 0.68f);
+                        using (var hole = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) g.FillEllipse(hole, cx - r.Width * 0.13f, cy - r.Width * 0.13f, r.Width * 0.26f, r.Width * 0.26f);
+                        break;
+                    case "appearance":   // a circle, half filled
+                        g.DrawEllipse(pen, r.X + w / 2, r.Y + w / 2, r.Width - w, r.Height - w);
+                        g.FillPie(b, r.X + w / 2, r.Y + w / 2, r.Width - w, r.Height - w, 90, 180);
+                        break;
+                    case "glass":   // a drop
+                        using (var p = new GraphicsPath())
+                        {
+                            p.AddBezier(cx, r.Y, cx + r.Width * 0.1f, r.Y + r.Height * 0.25f, r.Right - r.Width * 0.08f, cy, r.Right - r.Width * 0.12f, r.Bottom - r.Height * 0.35f);
+                            p.AddArc(r.X + r.Width * 0.12f, r.Y + r.Height * 0.3f, r.Width * 0.76f, r.Height * 0.7f, 0, 180);
+                            p.AddBezier(r.X + r.Width * 0.12f, r.Bottom - r.Height * 0.35f, r.X + r.Width * 0.08f, cy, cx - r.Width * 0.1f, r.Y + r.Height * 0.25f, cx, r.Y);
+                            g.FillPath(b, p);
+                        }
+                        using (var hl = new Pen(Color.FromArgb(140, 0, 0, 0), w * 0.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(hl, r.X + r.Width * 0.28f, r.Y + r.Height * 0.5f, r.Width * 0.3f, r.Height * 0.3f, 100, 80);
+                        break;
+                    case "widgets":   // four tiles
+                        { float gp = r.Width * 0.12f, cl = (r.Width - gp) / 2; for (int i = 0; i < 4; i++) Gfx.FillRound(g, c, new RectangleF(r.X + (i % 2) * (cl + gp), r.Y + (i / 2) * (cl + gp), cl, cl), cl * 0.3f); }
+                        break;
+                    case "organizer":   // a folder
+                        using (var p = new GraphicsPath())
+                        {
+                            float t = r.Y + r.Height * 0.18f;
+                            p.AddLines(new[] { new PointF(r.X, r.Bottom - r.Height * 0.1f), new PointF(r.X, t), new PointF(r.X + r.Width * 0.38f, t), new PointF(r.X + r.Width * 0.48f, t + r.Height * 0.12f), new PointF(r.Right, t + r.Height * 0.12f), new PointF(r.Right, r.Bottom - r.Height * 0.1f) });
+                            p.CloseFigure(); g.FillPath(b, p);
+                        }
+                        break;
+                    case "dock":   // a dock with icons
+                        Gfx.FillRound(g, c, new RectangleF(r.X, r.Bottom - r.Height * 0.36f, r.Width, r.Height * 0.36f), r.Height * 0.1f);
+                        using (var ib = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) for (int i = 0; i < 3; i++) g.FillRectangle(ib, r.X + r.Width * (0.14f + i * 0.27f), r.Bottom - r.Height * 0.28f, r.Width * 0.18f, r.Height * 0.2f);
+                        g.DrawRectangle(pen, r.X + w / 2, r.Y + w / 2, r.Width - w, r.Height * 0.5f);
+                        break;
+                    case "menubar":   // a screen with a bar at the top
+                        g.DrawRectangle(pen, r.X + w / 2, r.Y + w / 2, r.Width - w, r.Height - w);
+                        g.FillRectangle(b, r.X, r.Y, r.Width, r.Height * 0.3f);
+                        break;
+                    case "spotlight":   // a magnifier
+                        g.DrawEllipse(pen, r.X + w / 2, r.Y + w / 2, r.Width * 0.66f, r.Height * 0.66f);
+                        g.DrawLine(pen, r.X + r.Width * 0.6f, r.Y + r.Height * 0.6f, r.Right - w / 2, r.Bottom - w / 2);
+                        break;
+                    case "desktop":   // a monitor
+                        g.DrawRectangle(pen, r.X + w / 2, r.Y + r.Height * 0.08f, r.Width - w, r.Height * 0.62f);
+                        g.DrawLine(pen, cx, r.Y + r.Height * 0.72f, cx, r.Bottom - r.Height * 0.12f);
+                        g.DrawLine(pen, r.X + r.Width * 0.25f, r.Bottom - r.Height * 0.08f, r.Right - r.Width * 0.25f, r.Bottom - r.Height * 0.08f);
+                        break;
+                    case "energy":   // a bolt
+                        g.FillPolygon(b, new[] { new PointF(r.X + r.Width * 0.6f, r.Y), new PointF(r.X + r.Width * 0.15f, r.Y + r.Height * 0.58f), new PointF(r.X + r.Width * 0.48f, r.Y + r.Height * 0.58f), new PointF(r.X + r.Width * 0.38f, r.Bottom), new PointF(r.X + r.Width * 0.85f, r.Y + r.Height * 0.4f), new PointF(r.X + r.Width * 0.52f, r.Y + r.Height * 0.4f) });
+                        break;
+                    case "about":   // an "i" in a circle
+                        g.DrawEllipse(pen, r.X + w / 2, r.Y + w / 2, r.Width - w, r.Height - w);
+                        g.FillEllipse(b, cx - w * 0.7f, r.Y + r.Height * 0.22f, w * 1.4f, w * 1.4f);
+                        g.DrawLine(pen, cx, r.Y + r.Height * 0.45f, cx, r.Bottom - r.Height * 0.25f);
+                        break;
+                    default:
+                        g.FillEllipse(b, cx - r.Width * 0.2f, cy - r.Width * 0.2f, r.Width * 0.4f, r.Width * 0.4f);
+                        break;
+                }
+            }
+        }
+    }
+
+    /// <summary>(3.2) The top of a Settings page, like macOS: back and forward, then the page's name and a short line about it.</summary>
+    internal class PageHeader : SmoothControl
+    {
+        readonly Palette P; readonly string title, sub; readonly Font titleFont, subFont;
+        public bool CanBack, CanForward; public event Action Back, Forward;
+        RectangleF backR, fwdR; int hot = -1;
+        public PageHeader(Palette p, float k, string title, string sub, Font titleFont, Font subFont)
+        { P = p; this.title = title; this.sub = sub; this.titleFont = titleFont; this.subFont = subFont; Cursor = Cursors.Default; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Prep(e);
+            float k = Height / 74f, bh = 30 * k;
+            var pill = new RectangleF(0.5f, 2 * k, 64 * k, bh);
+            Gfx.FillRound(g, P.Dark ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(18, 0, 0, 0), pill, bh / 2);
+            backR = new RectangleF(pill.X, pill.Y, pill.Width / 2, bh); fwdR = new RectangleF(pill.X + pill.Width / 2, pill.Y, pill.Width / 2, bh);
+            if (hot == 0 && CanBack) Gfx.FillRound(g, P.Hover, backR, bh / 2);
+            if (hot == 1 && CanForward) Gfx.FillRound(g, P.Hover, fwdR, bh / 2);
+            using (var pen = new Pen(CanBack ? P.Text : Color.FromArgb(70, P.Text), 1.8f * k) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                g.DrawLines(pen, new[] { new PointF(backR.X + backR.Width * 0.56f, backR.Y + bh * 0.3f), new PointF(backR.X + backR.Width * 0.4f, backR.Y + bh * 0.5f), new PointF(backR.X + backR.Width * 0.56f, backR.Y + bh * 0.7f) });
+            using (var pen = new Pen(CanForward ? P.Text : Color.FromArgb(70, P.Text), 1.8f * k) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                g.DrawLines(pen, new[] { new PointF(fwdR.X + fwdR.Width * 0.44f, fwdR.Y + bh * 0.3f), new PointF(fwdR.X + fwdR.Width * 0.6f, fwdR.Y + bh * 0.5f), new PointF(fwdR.X + fwdR.Width * 0.44f, fwdR.Y + bh * 0.7f) });
+            using (var b = new SolidBrush(P.Text)) g.DrawString(title, titleFont, b, new PointF(pill.Right + 14 * k, pill.Y + bh / 2 - titleFont.GetHeight(g) / 2));
+            if (!string.IsNullOrEmpty(sub))
+                using (var b = new SolidBrush(P.Sub)) g.DrawString(sub, subFont, b, new RectangleF(2 * k, pill.Bottom + 10 * k, Width - 4 * k, Height - pill.Bottom - 10 * k), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisWord });
+        }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); int h = backR.Contains(e.Location) ? 0 : fwdR.Contains(e.Location) ? 1 : -1; if (h != hot) { hot = h; Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); } }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hot = -1; Invalidate(); }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); if (backR.Contains(e.Location) && CanBack && Back != null) Back(); else if (fwdR.Contains(e.Location) && CanForward && Forward != null) Forward(); }
+    }
+
+    /// <summary>(3.2) A rounded search field for the Settings sidebar.</summary>
+    internal class SearchField : SmoothControl
+    {
+        public readonly TextBox Box = new TextBox { BorderStyle = BorderStyle.None };
+        readonly Palette P; readonly float k; readonly string hint;
+        public SearchField(Palette p, float k, string hint, Font f)
+        {
+            P = p; this.k = k; this.hint = hint;
+            Height = (int)(30 * k);
+            Box.Font = f; Box.BackColor = p.Dark ? Color.FromArgb(52, 54, 62) : Color.FromArgb(226, 226, 232); Box.ForeColor = p.Text;
+            Controls.Add(Box);
+            Box.TextChanged += delegate { Invalidate(); };
+            // the hint shows until you click in; the box hides again when it's empty and you leave it
+            Box.Visible = false;
+            Cursor = Cursors.IBeam; Click += delegate { Box.Visible = true; Box.Focus(); Invalidate(); };
+            Box.LostFocus += delegate { if (Box.Text.Length == 0) { Box.Visible = false; Invalidate(); } };
+        }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); Box.Location = new Point((int)(30 * k), (Height - Box.PreferredHeight) / 2 + 1); Box.Width = Math.Max(10, Width - (int)(40 * k)); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Prep(e);
+            var r = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1);
+            Gfx.FillRound(g, Box.BackColor, r, Height / 2f);
+            float mx = 15 * k, my = Height / 2f;
+            using (var pen = new Pen(P.Sub, 1.6f * k) { StartCap = LineCap.Round, EndCap = LineCap.Round }) { g.DrawEllipse(pen, mx - 6 * k, my - 6 * k, 9.5f * k, 9.5f * k); g.DrawLine(pen, mx + 2.5f * k, my + 2.5f * k, mx + 6 * k, my + 6 * k); }
+            if (!Box.Visible) using (var b = new SolidBrush(P.Sub)) g.DrawString(hint, Box.Font, b, new RectangleF(Box.Left, 0, Width - Box.Left, Height), Gfx.Left);
+        }
     }
 
     internal class FlatBtn : SmoothControl

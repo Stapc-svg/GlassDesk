@@ -989,7 +989,7 @@ namespace GlassDesk
                 m.Items.Add(Lang.L("Hide this category"), null, delegate { Cfg.Categories[Key] = false; Cfg.Save(); App.Rebuild(); });
             }
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(Lang.L("Settings…"), null, delegate { App.ShowSettings(3); });
+            m.Items.Add(Lang.L("Settings…"), null, delegate { App.ShowSettings(SettingsForm.OrganizerPage); });
             m.Show(Cursor.Position);
         }
     }
