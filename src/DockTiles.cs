@@ -512,15 +512,20 @@ namespace GlassDesk
                         using (var pen = new Pen(Color.FromArgb(255, 48, 130, 246), 9)) g.DrawEllipse(pen, 22, 22, 52, 52);
                         using (var pen = new Pen(Color.FromArgb(255, 48, 130, 246), 5)) { g.DrawEllipse(pen, 36, 22, 24, 52); g.DrawLine(pen, 22, 48, 74, 48); }
                         break;
-                    case "Music": Note(g, r, Color.FromArgb(255, 250, 45, 72)); break;
+                    case "Music":   // headphones on a violet-to-pink tile (GlassDesk's own, not a copy of any app's icon)
+                        Tile(g, r, Color.FromArgb(255, 255, 120, 190), Color.FromArgb(255, 124, 92, 255));
+                        using (var pen = new Pen(Color.White, 7) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, 24, 22, 48, 48, 180, 180);
+                        using (var bb = new SolidBrush(Color.White)) { using (var p1 = Gfx.Round(new RectangleF(20, 46, 14, 24), 6)) g.FillPath(bb, p1); using (var p2 = Gfx.Round(new RectangleF(62, 46, 14, 24), 6)) g.FillPath(bb, p2); }
+                        break;
                     case "Mail":
                         Tile(g, r, Color.FromArgb(255, 70, 160, 255), Color.FromArgb(255, 26, 110, 230));
                         using (var bb = new SolidBrush(Color.White)) g.FillRectangle(bb, 22, 32, 52, 34);
                         using (var pen = new Pen(Color.FromArgb(255, 26, 110, 230), 4)) g.DrawLines(pen, new[] { new PointF(22, 32), new PointF(48, 52), new PointF(74, 32) });
                         break;
-                    case "Photos":
-                        Tile(g, r, Color.White, Color.FromArgb(255, 238, 240, 246));
-                        for (int k = 0; k < 6; k++) using (var bb = new SolidBrush(Color.FromArgb(200, tones[k]))) { var st = g.Save(); g.TranslateTransform(48, 48); g.RotateTransform(k * 60); g.FillEllipse(bb, -8, -30, 16, 30); g.Restore(st); }
+                    case "Photos":  // a sun over hills on a teal tile
+                        Tile(g, r, Color.FromArgb(255, 100, 220, 210), Color.FromArgb(255, 20, 150, 170));
+                        using (var bb = new SolidBrush(Color.FromArgb(255, 255, 214, 10))) g.FillEllipse(bb, 54, 22, 18, 18);
+                        using (var bb = new SolidBrush(Color.White)) g.FillPolygon(bb, new[] { new PointF(18, 72), new PointF(40, 42), new PointF(56, 60), new PointF(64, 52), new PointF(78, 72) });
                         break;
                     case "Code":
                         Tile(g, r, Color.FromArgb(255, 40, 150, 240), Color.FromArgb(255, 18, 90, 190));
