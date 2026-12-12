@@ -167,6 +167,7 @@ namespace GlassDesk
             Safe("backup", delegate { Backup.Daily(this); });
             Cleanup = new CleanupWatch(this);
 
+            FeedbackForm.MaybeAsk(this);   // (3.2) once ever, a few minutes in, after a couple of days with GlassDesk
             // the welcome screen shows once ever: the marker file stays when GlassDesk is updated
             string mark = Path.Combine(Settings.Folder, "welcome-screen-shown");
             string seen = ""; try { if (File.Exists(mark)) seen = File.ReadAllText(mark).Trim(); } catch { }

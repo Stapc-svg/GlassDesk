@@ -961,3 +961,23 @@ Details	פרטים
 Transparency	שקיפות
 Desktop widgets	וידג'טים בשולחן העבודה
 {0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  לסרגל העליון, מרכז הבקרה, Spotlight, Launchpad ופאנל הווידג'טים
+GlassDesk feedback	משוב על GlassDesk
+The dock	ה-Dock
+The top bar	הסרגל העליון
+Launchpad & Spotlight	Launchpad ו-Spotlight
+The glass look	מראה הזכוכית
+Just for looks	רק בשביל המראה
+How's GlassDesk going?	איך GlassDesk בשבילך?
+Three quick questions. It really helps a small free app.	שלוש שאלות קצרות. זה עוזר מאוד לאפליקציה קטנה וחינמית.
+How do you use GlassDesk?	איך אתם משתמשים ב-GlassDesk?
+Pick any	בחרו כמה שרוצים
+How many stars would you give it?	כמה כוכבים הייתם נותנים?
+Not good	לא טוב
+Okay	בסדר
+Good	טוב
+Great	מעולה
+Love it!	אוהב את זה!
+How does GlassDesk help you? What should we add?	איך GlassDesk עוזר לכם? מה כדאי להוסיף?
+Star GlassDesk on GitHub	תנו כוכב ל-GlassDesk ב-GitHub
+Send opens GitHub with your answers. Nothing is sent without you.	שליחה פותחת את GitHub עם התשובות שלכם. שום דבר לא נשלח בלעדיכם.
+Send on GitHub	שליחה ב-GitHub

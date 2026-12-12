@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.4.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.4.0")]
+[assembly: System.Reflection.AssemblyVersion("3.2.5.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.2.5.0")]
 
 namespace GlassDesk
 {
@@ -168,6 +168,8 @@ namespace GlassDesk
             using (var b = o.Render()) b.Save(Path.Combine(dir, "organize.png"), ImageFormat.Png);
             var w = new WelcomeForm(app); w.Location = new System.Drawing.Point(640, 290);
             using (var b = w.Render()) b.Save(Path.Combine(dir, "welcome.png"), ImageFormat.Png);
+            var fb = new FeedbackForm(app); fb.Location = new System.Drawing.Point(660, 260); fb.Sample();
+            using (var b = fb.Render()) b.Save(Path.Combine(dir, "feedback.png"), ImageFormat.Png);
             {
                 var from = new Version(2, 0, 0);
                 var wn = new WelcomeForm(app, string.Format(Lang.L("GlassDesk {0} is here"), App.Version), string.Format(Lang.L("What's new since version {0}, the one you had."), WhatsNew.Short(from)), WhatsNew.Since(from, App.VersionNumber), Lang.L("Got it"));

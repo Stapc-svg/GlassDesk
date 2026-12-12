@@ -961,3 +961,23 @@ Details	詳細
 Transparency	透明度
 Desktop widgets	デスクトップのウィジェット
 {0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  上部バー、コントロールセンター、Spotlight、Launchpad、ウィジェットパネル用
+GlassDesk feedback	GlassDesk のフィードバック
+The dock	Dock
+The top bar	上部バー
+Launchpad & Spotlight	Launchpad と Spotlight
+The glass look	ガラスの見た目
+Just for looks	見た目のため
+How's GlassDesk going?	GlassDesk の使い心地はどうですか？
+Three quick questions. It really helps a small free app.	3 つの簡単な質問です。小さな無料アプリにはとても助かります。
+How do you use GlassDesk?	GlassDesk をどう使っていますか？
+Pick any	いくつでも選べます
+How many stars would you give it?	星をいくつ付けますか？
+Not good	よくない
+Okay	まあまあ
+Good	よい
+Great	とてもよい
+Love it!	大好き！
+How does GlassDesk help you? What should we add?	GlassDesk はどう役立っていますか？ 何を追加すべきですか？
+Star GlassDesk on GitHub	GitHub で GlassDesk にスターを付ける
+Send opens GitHub with your answers. Nothing is sent without you.	「送信」で回答入りの GitHub が開きます。あなたの操作なしには何も送られません。
+Send on GitHub	GitHub で送信

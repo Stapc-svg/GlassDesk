@@ -961,3 +961,23 @@ Details	Подробности
 Transparency	Прозрачность
 Desktop widgets	Виджеты рабочего стола
 {0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  для верхней панели, Пункта управления, Spotlight, Launchpad и панели виджетов
+GlassDesk feedback	Отзыв о GlassDesk
+The dock	Док
+The top bar	Верхняя панель
+Launchpad & Spotlight	Launchpad и Spotlight
+The glass look	Стеклянный вид
+Just for looks	Просто для красоты
+How's GlassDesk going?	Как вам GlassDesk?
+Three quick questions. It really helps a small free app.	Три коротких вопроса. Это очень помогает маленькому бесплатному приложению.
+How do you use GlassDesk?	Как вы используете GlassDesk?
+Pick any	Выберите любые
+How many stars would you give it?	Сколько звёзд вы бы поставили?
+Not good	Плохо
+Okay	Нормально
+Good	Хорошо
+Great	Отлично
+Love it!	Обожаю!
+How does GlassDesk help you? What should we add?	Чем вам помогает GlassDesk? Что нам добавить?
+Star GlassDesk on GitHub	Поставить звезду GlassDesk на GitHub
+Send opens GitHub with your answers. Nothing is sent without you.	Кнопка «Отправить» открывает GitHub с вашими ответами. Без вас ничего не отправляется.
+Send on GitHub	Отправить на GitHub

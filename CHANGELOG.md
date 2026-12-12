@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.5
+
+- **"How's GlassDesk going?"**: asked once ever, a few minutes in, after you've had GlassDesk for at least two days (never during a game). How you use it (pick any), a 1–5 star rating, and a few words on how it helps you or what to add. GlassDesk has no server, so nothing is sent by itself: **Send on GitHub** opens a GitHub issue already filled in with your answers, which you can read and change before you post it. There's also a link to star GlassDesk on GitHub.
+- **New GitHub page** (README): what's new in 3.2 with screenshots, and an honest note about the false antivirus alarm (#46).
+
 ## 3.2.4
 
 - **New Settings, like macOS System Settings**: a search field at the top, GlassDesk's card, and a sidebar of pages with colored icons, in groups. Back and forward buttons at the top of every page.

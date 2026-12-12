@@ -11,25 +11,26 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.0.0-7C9CFF" alt="Version 3.0.0">
+  <img src="https://img.shields.io/badge/version-3.2.5-7C9CFF" alt="Version 3.2.5">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
   <img src="https://img.shields.io/badge/size-~0.8%20MB-B57BFF" alt="About 0.8 MB">
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=flat&color=FFD60A&logo=github" alt="GitHub stars"></a>
   <img src="https://img.shields.io/github/downloads/Stapc-svg/GlassDesk/total?color=5BD68A&label=downloads" alt="Total downloads">
-  <a href="https://www.virustotal.com/gui/file/ac345f6ae3abb6da50193f62c0e4d3b6e7fc721892111b60e7ac87ae73a26c3e"><img src="https://img.shields.io/badge/VirusTotal-0%2F62%20clean-2EA043?logo=virustotal&logoColor=white" alt="VirusTotal scan of GlassDesk-Setup-2.2.0.msi"></a>
+  <img src="https://img.shields.io/badge/open%20source-free%20forever-2EA043" alt="Open source, free forever">
 </p>
 
 <p align="center">
-  <a href="#new-in-3"><b>New in 3.0</b></a> &nbsp;·&nbsp;
+  <a href="#new-in-32"><b>New in 3.2</b></a> &nbsp;·&nbsp;
+  <a href="#new-in-3"><b>3.0</b></a> &nbsp;·&nbsp;
   <a href="#windows"><b>Windows</b></a> &nbsp;·&nbsp;
   <a href="#linux"><b>Linux</b></a> &nbsp;·&nbsp;
   <a href="#android"><b>Android</b></a> &nbsp;·&nbsp;
   <a href="#help"><b>Info &amp; help</b></a>
 </p>
 
-<h3 align="center">Your messy desktop, sorted in one click and wrapped in real liquid glass.<br>Now with a Mac-style dock, a top bar and Spotlight. Free. No account. No ads. Under 1 MB.</h3>
+<h3 align="center">Make Windows feel like a Mac.<br>A real glass dock, top bar, Launchpad, Spotlight, Control Center and widgets, and your messy desktop sorted in one click. Free. No account. No ads. About 1 MB.</h3>
 
 <p align="center">
   <img src="docs/screenshots/hero-3.0.jpg" width="100%" alt="GlassDesk 3.0 on a city wallpaper at night: the Mac-style top bar, fences on the left, widgets on the right and the liquid glass dock at the bottom">
@@ -39,7 +40,36 @@
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇%20%20Get%20GlassDesk%20free-7C9CFF?style=for-the-badge" height="44" alt="Get GlassDesk free"></a>
 </p>
 
-<p align="center"><sub>Open source · <a href="https://www.virustotal.com/gui/file/ac345f6ae3abb6da50193f62c0e4d3b6e7fc721892111b60e7ac87ae73a26c3e">Checked on VirusTotal</a> · Windows 10 &amp; 11 · Linux · Android &nbsp;|&nbsp; Thousands of downloads &nbsp;|&nbsp; If you like it, a ⭐ helps a lot!</sub></p>
+<p align="center"><sub>Open source · Windows 10 &amp; 11 · Linux · Android &nbsp;|&nbsp; If you like it, a ⭐ helps a lot!</sub></p>
+<p align="center"><sub>Antivirus warning? A few scanners that use the same Bitdefender engine wrongly flag GlassDesk as "MSILZilla". It's a false alarm on a new, unsigned app; we've reported it. The full code is right here to check. More in <a href="../../issues/46">#46</a>.</sub></p>
+
+<a id="new-in-32"></a>
+
+## ✨ New in 3.2: more of the Mac, and real glass everywhere
+
+| | |
+|---|---|
+| 🪟 **Real glass everywhere** | Windows itself blurs what's behind the dock, the top bar, Control Center, Spotlight, Launchpad and the widget panel, your windows too, not just the wallpaper. GlassDesk never takes a screenshot. |
+| 💧 **One glass look for everything** | Liquid glass, Frosted, Dark glass, Leopard or Solid: one click changes the dock, the top bar, the panels and your widgets together. |
+| ⚡ **DirectX glass (for strong PCs)** | Your graphics card blurs more and makes the colors richer, like a Mac. Off by default. |
+| 🚀 **Launchpad** | All your apps on one glass screen. **The Windows key opens it.** Folders (drag one app onto another), your own order, and drag an app onto the dock to keep it there. |
+| 🔍 **Spotlight, Mission Control, Control Center** | Find anything, see every window at once, and Wi-Fi, Bluetooth, dark mode, brightness, sound and music in one panel. |
+| 📶 **A smarter top bar** | A Wi-Fi list, network speed, 3 battery styles, scroll over the sound icon for volume, and *Restart GlassDesk*. |
+| 🖥️ **Desktop & windows** | Rounded screen corners, **Win + `** to switch an app's windows, light and dark wallpapers that switch by themselves, hot corners and a Game Mode banner. |
+| ⚙️ **New Settings, like macOS** | A sidebar with search, colored icons and one page per thing, so everything is easy to find. |
+
+<p align="center">
+  <img src="docs/screenshots/settings-glass-3.2.jpg" width="49%" alt="GlassDesk 3.2 Settings: the Glass page with one glass look for everything">
+  <img src="docs/screenshots/settings-search-3.2.jpg" width="49%" alt="GlassDesk 3.2 Settings: searching for a setting">
+</p>
+<p align="center">
+  <img src="docs/screenshots/settings-appearance-3.2.jpg" width="60%" alt="GlassDesk 3.2 Settings: Appearance with Auto, Light and Dark, like a Mac">
+</p>
+<p align="center">
+  <img src="docs/screenshots/menubar-3.2.jpg" width="70%" alt="The GlassDesk top bar: network speed, battery, Wi-Fi, sound, Spotlight, Control Center and the clock">
+</p>
+
+<p align="center"><a href="CHANGELOG.md"><b>Everything that's new, version by version →</b></a></p>
 
 <a id="new-in-3"></a>
 

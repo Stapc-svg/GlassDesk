@@ -961,3 +961,23 @@ Details	Details
 Transparency	Transparenz
 Desktop widgets	Schreibtisch-Widgets
 {0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  für obere Leiste, Kontrollzentrum, Spotlight, Launchpad und das Widget-Panel
+GlassDesk feedback	Feedback zu GlassDesk
+The dock	Das Dock
+The top bar	Die obere Leiste
+Launchpad & Spotlight	Launchpad & Spotlight
+The glass look	Der Glas-Look
+Just for looks	Nur wegen des Aussehens
+How's GlassDesk going?	Wie gefällt dir GlassDesk?
+Three quick questions. It really helps a small free app.	Drei kurze Fragen. Das hilft einer kleinen kostenlosen App sehr.
+How do you use GlassDesk?	Wie nutzt du GlassDesk?
+Pick any	Wähle beliebige
+How many stars would you give it?	Wie viele Sterne würdest du geben?
+Not good	Nicht gut
+Okay	Okay
+Good	Gut
+Great	Sehr gut
+Love it!	Ich liebe es!
+How does GlassDesk help you? What should we add?	Wie hilft dir GlassDesk? Was sollen wir hinzufügen?
+Star GlassDesk on GitHub	GlassDesk auf GitHub einen Stern geben
+Send opens GitHub with your answers. Nothing is sent without you.	Senden öffnet GitHub mit deinen Antworten. Ohne dich wird nichts gesendet.
+Send on GitHub	Auf GitHub senden

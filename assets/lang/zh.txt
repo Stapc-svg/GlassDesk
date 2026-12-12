@@ -961,3 +961,23 @@ Details	细节
 Transparency	透明度
 Desktop widgets	桌面小组件
 {0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel	{0}%  ·  用于顶栏、控制中心、聚焦搜索、启动台和小组件面板
+GlassDesk feedback	GlassDesk 反馈
+The dock	程序坞
+The top bar	顶栏
+Launchpad & Spotlight	启动台与聚焦搜索
+The glass look	玻璃外观
+Just for looks	只是为了好看
+How's GlassDesk going?	GlassDesk 用得怎么样？
+Three quick questions. It really helps a small free app.	三个简单的问题。对一个小小的免费应用帮助很大。
+How do you use GlassDesk?	你怎么使用 GlassDesk？
+Pick any	可多选
+How many stars would you give it?	你会给它几颗星？
+Not good	不好
+Okay	一般
+Good	好
+Great	很好
+Love it!	超喜欢！
+How does GlassDesk help you? What should we add?	GlassDesk 怎样帮到你？我们应该加什么？
+Star GlassDesk on GitHub	在 GitHub 上给 GlassDesk 点星
+Send opens GitHub with your answers. Nothing is sent without you.	“发送”会打开带有你答案的 GitHub 页面。没有你的操作，什么都不会发送。
+Send on GitHub	在 GitHub 上发送
