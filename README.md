@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.svg">
-  <img src="docs/banner-dark.svg" width="100%" alt="GlassDesk: your desktop, made of glass. Self-sorting fences and beautiful widgets for Windows, Linux and Android.">
+  <img src="docs/banner-dark.svg" width="100%" alt="GlassDesk 3.2: make Windows feel like a Mac. A real glass dock, top bar, Launchpad, Spotlight, Control Center, widgets and self-sorting fences. Free and open source.">
 </picture>
 
 <p align="center">
