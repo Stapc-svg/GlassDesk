@@ -33,7 +33,7 @@
 <h3 align="center">Make Windows feel like a Mac.<br>A real glass dock, top bar, Launchpad, Spotlight, Control Center and widgets, and your messy desktop sorted in one click. Free. No account. No ads. About 1 MB.</h3>
 
 <p align="center">
-  <img src="docs/screenshots/hero-3.0.jpg" width="100%" alt="GlassDesk 3.0 on a city wallpaper at night: the Mac-style top bar, fences on the left, widgets on the right and the liquid glass dock at the bottom">
+  <img src="docs/screenshots/hero-3.2.jpg" width="100%" alt="GlassDesk 3.2 on a city wallpaper at night: the Mac-style top bar, fences on the left, liquid glass widgets that bend the city behind them, and the glass dock at the bottom">
 </p>
 
 <p align="center">
