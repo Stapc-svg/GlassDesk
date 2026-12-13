@@ -1072,10 +1072,22 @@ namespace GlassDesk
         }
         void BeginInvokeUi(Action a)
         {
-            foreach (var f in fences.Values) if (f.IsHandleCreated) { f.BeginInvoke(a); return; }
+            foreach (var f in fences.Values) if (f.IsHandleCreated && !f.IsDisposed) { f.BeginInvoke(a); return; }
+            // no fences (dock only): any other GlassDesk window will do
+            if (Dock != null && !Dock.IsDisposed && Dock.IsHandleCreated) { Dock.BeginInvoke(a); return; }
+            if (Bar != null && !Bar.IsDisposed && Bar.IsHandleCreated) { Bar.BeginInvoke(a); return; }
+            foreach (Form f in Application.OpenForms) if (f.IsHandleCreated && !f.IsDisposed) { f.BeginInvoke(a); return; }
+        }
+        /// <summary>Check the bin now and again in a moment (Windows takes a little while to finish emptying it).</summary>
+        public void RecycleBinChangedSoon()
+        {
+            CheckRecycleBin(true);
+            var t = new Timer { Interval = 900 };
+            t.Tick += delegate { t.Stop(); t.Dispose(); CheckRecycleBin(true); };
+            t.Start();
         }
 
-        void CheckRecycleBin(bool force = false)
+        public void CheckRecycleBin(bool force = false)
         {
             if (!force && ++binTick % 2 != 0 && binFull.HasValue) return;
             bool full = Native.RecycleBinFull();
@@ -1094,7 +1106,7 @@ namespace GlassDesk
         {
             CheckPause();
             if (!preview) { GameBanner.Check(this); DynamicWallpaper.Check(this); if (Settings.ScreenCorners > 0) ScreenCorners.KeepOnTop(); }
-            if (!Paused && !hiddenByUser) CheckRecycleBin();
+            CheckRecycleBin();   // (3.2.6) always: a maximized window counts as "full screen" now the taskbar is hidden
             bool dockStats = Dock != null && !Dock.IsDisposed && Dock.WantsStats;
             if (Paused || (hiddenByUser || !system.Visible) && !dockStats) return;
             Stats.Sample();
@@ -1108,6 +1120,7 @@ namespace GlassDesk
             Paused = p;
             if (!Paused)
             {
+                CheckRecycleBin(true);
                 var list = new List<GlassWindow>(dirty); dirty.Clear();
                 foreach (var w in list) w.Redraw();
                 clock.Redraw();

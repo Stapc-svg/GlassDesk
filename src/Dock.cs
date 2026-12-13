@@ -1799,7 +1799,7 @@ namespace GlassDesk
                 case DockKind.Trash:
                     IconItems(m, it);
                     m.Items.Add(Lang.L("Open"), null, delegate { try { Process.Start("explorer.exe", "shell:RecycleBinFolder"); } catch { } });
-                    m.Items.Add(Lang.L("Empty Recycle Bin"), null, delegate { Native.EmptyRecycleBin(Handle); it.ResetIcon(); app.RescanSoon(); Kick(); });
+                    m.Items.Add(Lang.L("Empty Recycle Bin"), null, delegate { Native.EmptyRecycleBin(Handle); app.RecycleBinChangedSoon(); app.RescanSoon(); Kick(); });
                     break;
                 case DockKind.Widget:
                     DockTiles.Menu(app, m, it);

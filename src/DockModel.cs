@@ -81,10 +81,10 @@ namespace GlassDesk
                 iconTried = true;
                 try
                 {
+                    if (Kind == DockKind.Trash) { icon = TrashIcon(); return icon; }
                     icon = LoadPicture(CustomIcon);
                     if (icon == null) { icon = FromPack(); PackIcon = icon != null; }
                     if (icon != null) return icon;
-                    if (Kind == DockKind.Trash) icon = Native.GetStockIcon(Native.RecycleBinFull() ? 32u : 31u);
                     else if ((Kind == DockKind.App || Kind == DockKind.Running || Kind == DockKind.Folder) && Path.Length > 0 && !Path.Contains("://") && !Path.EndsWith(":"))
                         icon = Native.GetShellIcon(Path);
                 }
@@ -117,6 +117,49 @@ namespace GlassDesk
         }
         static string Squash(string s) { var sb = new System.Text.StringBuilder(); foreach (char c in (s ?? "").ToLowerInvariant()) if (char.IsLetterOrDigit(c)) sb.Append(c); return sb.ToString(); }
         /// <summary>Looks in the icon pack for a picture named like this app ("Google Chrome.png", "chrome.png", "spotify.png"...).</summary>
+        /// <summary>(3.2.6) The Recycle Bin: full or empty. Your own picture or the icon pack's when it has one (a pack's
+        /// "Trash Full" / "Trash Empty" pictures are used; with only one picture, papers peek out when it's full),
+        /// otherwise Windows' own icon, big and sharp.</summary>
+        Bitmap TrashIcon()
+        {
+            bool full = Native.RecycleBinFull();
+            Bitmap own = LoadPicture(CustomIcon);
+            if (own == null && !string.IsNullOrEmpty(IconFolder) && Directory.Exists(IconFolder))
+            {
+                own = FindInPack(full ? new List<string> { "trashfull", "fulltrash", "recyclebinfull", "fullrecyclebin", "binfull" }
+                                      : new List<string> { "trashempty", "emptytrash", "recyclebinempty", "emptyrecyclebin", "binempty" });
+                if (own != null) { PackIcon = true; return own; }
+                own = FindInPack(new List<string> { "trash", "recyclebin", "bin" });
+                PackIcon = own != null;
+            }
+            if (own != null) { if (full) PapersOn(own); return own; }
+            PackIcon = false;
+            return Native.GetStockIcon(full ? 32u : 31u);
+        }
+        /// <summary>A few sheets of paper sticking out of the top: "there's something in the bin".</summary>
+        static void PapersOn(Bitmap b)
+        {
+            try
+            {
+                using (var g = Graphics.FromImage(b))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    float w = b.Width, h = b.Height;
+                    var sheets = new[] { new RectangleF(w * 0.30f, h * 0.06f, w * 0.22f, h * 0.26f), new RectangleF(w * 0.46f, h * 0.02f, w * 0.22f, h * 0.28f), new RectangleF(w * 0.38f, h * 0.10f, w * 0.2f, h * 0.22f) };
+                    float[] tilt = { -14, 10, -2 };
+                    for (int i = 0; i < sheets.Length; i++)
+                    {
+                        var r = sheets[i]; var st = g.Save();
+                        g.TranslateTransform(r.X + r.Width / 2, r.Y + r.Height / 2); g.RotateTransform(tilt[i]); g.TranslateTransform(-(r.X + r.Width / 2), -(r.Y + r.Height / 2));
+                        using (var sh = new SolidBrush(Color.FromArgb(60, 0, 0, 0))) g.FillRectangle(sh, r.X + w * 0.01f, r.Y + h * 0.01f, r.Width, r.Height);
+                        using (var p = new SolidBrush(Color.FromArgb(250, 252, 252, 255))) g.FillRectangle(p, r);
+                        using (var ln = new Pen(Color.FromArgb(150, 150, 165, 190), Math.Max(1f, w / 96f))) for (int k = 1; k <= 3; k++) g.DrawLine(ln, r.X + r.Width * 0.15f, r.Y + r.Height * k / 4.5f, r.Right - r.Width * 0.15f, r.Y + r.Height * k / 4.5f);
+                        g.Restore(st);
+                    }
+                }
+            }
+            catch { }
+        }
         Bitmap FromPack()
         {
             if (string.IsNullOrEmpty(IconFolder) || !Directory.Exists(IconFolder)) return null;
