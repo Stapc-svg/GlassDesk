@@ -981,3 +981,46 @@ How does GlassDesk help you? What should we add?	איך GlassDesk עוזר לכ�
 Star GlassDesk on GitHub	תנו כוכב ל-GlassDesk ב-GitHub
 Send opens GitHub with your answers. Nothing is sent without you.	שליחה פותחת את GitHub עם התשובות שלכם. שום דבר לא נשלח בלעדיכם.
 Send on GitHub	שליחה ב-GitHub
+Productivity	פרודוקטיביות
+Creativity	יצירתיות
+Utilities	כלי עזר
+Developer Tools	כלי פיתוח
+Entertainment	בידור
+Social	חברתי
+Games	משחקים
+Other	אחר
+Applications	אפליקציות
+No apps found	לא נמצאו אפליקציות
+Launchpad settings…	הגדרות Launchpad…
+Bring back	החזר
+Open in File Explorer	פתח בסייר הקבצים
+{0} more…	עוד {0}…
+Unknown graphics card	כרטיס מסך לא ידוע
+Graphics	גרפיקה
+Standard	רגיל
+Now: DirectX	כעת: DirectX
+Now: standard	כעת: רגיל
+Now: wallpaper only	כעת: רק הרקע
+a strong PC: Automatic uses DirectX	מחשב חזק: אוטומטי משתמש ב-DirectX
+Everything on screen	כל מה שעל המסך
+Wallpaper only	רק הרקע
+What the liquid glass bends	מה זכוכית הנוזל מכופפת
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	כל מה שעל המסך: גם החלונות שלך (GlassDesk מעתיק את רצועת המסך שמאחורי ה-Dock). רק הרקע: בלי העתקת מסך
+A thin bright line around the dock's glass	קו דק ובהיר סביב הזכוכית של ה-Dock
+Windows and stacks	חלונות וערימות
+Minimize windows into the dock	מזער חלונות אל ה-Dock
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	כמו ב-macOS: חלון ממוזער מחכה ליד סל המיחזור כתמונה חיה קטנה. לחיצה מחזירה אותו
+Grid	רשת
+Folders and fences open as	תיקיות וגדרות נפתחות כ
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	מניפה: הקבצים עולים מעל ה-Dock בקשת, כמו ב-macOS. רשת: כולם בלוח זכוכית
+A new liquid glass dock	Dock חדש מזכוכית נוזלית
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	זכוכית שקופה שמכופפת את מה שמאחוריה, גם את החלונות. DirectX במחשבים חזקים
+Minimized windows in the dock	חלונות ממוזערים ב-Dock
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	ליד סל המיחזור, כתמונות חיות קטנות. לחיצה מחזירה את החלון
+Fences and folders fan out	גדרות ותיקיות נפתחות כמניפה
+Click one in the dock and its files rise above it	לחיצה עליה ב-Dock והקבצים עולים מעליה
+A new Launchpad	Launchpad חדש
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	האפליקציות שלך בחלון זכוכית, עם חיפוש וקטגוריות. Ctrl + Alt + L
+Screen	מסך
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	מסך: כל מה שעל המסך, גם החלונות שלך (GlassDesk מעתיק את רצועת המסך שמאחורי ה-Dock). רקע: בלי העתקת מסך
+Minimized windows	חלונות ממוזערים

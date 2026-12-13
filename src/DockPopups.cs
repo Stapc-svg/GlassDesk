@@ -15,15 +15,17 @@ namespace GlassDesk
     {
         DockPreviewForm preview;
         DockStackForm stack;
+        DockFanForm fan;                  // (3.3) a fence or folder fanned out above the dock
         int leaveAt;
 
         bool Open(Form f) { return f != null && !f.IsDisposed && f.Visible; }
-        bool PopupOpen { get { return Open(preview) || Open(stack); } }
-        bool PopupFor(DockItem it) { return (Open(preview) && preview.Item == it) || (Open(stack) && stack.Item == it); }
+        bool PopupOpen { get { return Open(preview) || Open(stack) || Open(fan); } }
+        bool PopupFor(DockItem it) { return (Open(preview) && preview.Item == it) || (Open(stack) && stack.Item == it) || (Open(fan) && !fan.Closing && fan.Item == it); }
         bool PopupHasMouse(Point c)
         {
             if (Open(preview) && Rectangle.Inflate(preview.Bounds, 10, 10).Contains(c)) return true;
             if (Open(stack) && Rectangle.Inflate(stack.Bounds, 10, 10).Contains(c)) return true;
+            if (Open(fan) && fan.HitsMouse(c)) return true;
             return false;
         }
 
@@ -31,6 +33,7 @@ namespace GlassDesk
         {
             if (preview != null) { var p = preview; preview = null; if (!p.IsDisposed) p.Close(); }
             if (stack != null) { var s = stack; stack = null; if (!s.IsDisposed) s.Close(); }
+            if (fan != null) { var f = fan; fan = null; if (!f.IsDisposed) f.CloseAnimated(); }
             app.SetEscape(null);
             Kick();
         }
@@ -39,7 +42,16 @@ namespace GlassDesk
         {
             int now = Environment.TickCount;
             var hov = over ? hoverItem : null;
-            bool stackable = hov != null && (hov.Kind == DockKind.Folder || hov.Kind == DockKind.Fence || hov.Kind == DockKind.Group || hov.Kind == DockKind.Widget);
+            // (3.3) the fan stays open until you click somewhere else, like macOS
+            if (Open(fan))
+            {
+                bool down = (Control.MouseButtons & (MouseButtons.Left | MouseButtons.Right)) != 0;
+                if (down && !fan.HitsMouse(c) && !(over && hov == fan.Item) && !fan.MenuOpen && !menuOpen) CloseFan();
+                return;
+            }
+            // folders and fences open with a click (the fan); groups and widgets also when you rest on them
+            bool fanned = S.DockStackView != "grid";
+            bool stackable = hov != null && (((hov.Kind == DockKind.Folder || hov.Kind == DockKind.Fence) && !fanned) || hov.Kind == DockKind.Group || hov.Kind == DockKind.Widget);
             if (Open(stack))
             {
                 bool down = (Control.MouseButtons & (MouseButtons.Left | MouseButtons.Right)) != 0;
@@ -75,6 +87,33 @@ namespace GlassDesk
             if (!Open(preview)) app.SetEscape(null);
             Kick();
         }
+
+        void CloseFan()
+        {
+            if (fan == null) return;
+            var f = fan; fan = null;
+            if (!f.IsDisposed) f.CloseAnimated();
+            if (!Open(preview) && !Open(stack)) app.SetEscape(null);
+            Kick();
+        }
+
+        /// <summary>(3.3) A fence or folder fans out above its dock icon. On a dock at the side it opens as a grid.</summary>
+        void OpenFan(DockItem it)
+        {
+            if (Vertical) { OpenStack(it); return; }
+            ClosePopups();
+            try
+            {
+                fan = new DockFanForm(app, this, it);
+                fan.Place(ScreenBox(it), I);
+                fan.Open();
+                app.SetEscape(ClosePopups);
+                Kick();
+            }
+            catch (Exception ex) { Program.Log(ex); fan = null; }
+        }
+        /// <summary>The grid of everything in it (a fence with more files than the fan shows).</summary>
+        public void OpenGrid(DockItem it) { OpenStack(it); }
 
         void ClosePreview()
         {

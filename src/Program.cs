@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.6.0")]
+[assembly: System.Reflection.AssemblyVersion("3.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.3.0.0")]
 
 namespace GlassDesk
 {
@@ -218,6 +218,11 @@ namespace GlassDesk
                 if (a != null && b != null) { int i = dock.Items.IndexOf(a); dock.Items.Remove(a); dock.Items.Remove(b); dock.Items.Insert(i, new DockItem { Kind = DockKind.Group, Name = "Play", Members = new List<DockItem> { a, b, new DockItem { Kind = DockKind.App, Path = "Music.lnk", Name = "Music" } } }); }
             }
             if (extra.Contains("lite")) dock.Lite = true;
+            if (extra.Contains("min"))
+            {
+                var owner = dock.Items.Find(x => x.Kind == DockKind.App && x.Name == "Notes") ?? dock.Items.Find(x => x.Kind == DockKind.App);
+                if (owner != null) { owner.SetIcon(DockTiles.SampleIcon(owner.Name, 3)); dock.SampleMinimized(owner, "Shopping list"); }
+            }
             { string bl = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BARLOOK"); if (!string.IsNullOrEmpty(bl)) S.MenuBarLook = bl; }
             { string il = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_ISLAND"); if (!string.IsNullOrEmpty(il)) S.MenuBarIsland = il; }
             if (extra.Contains("sizes")) { S.DockStartSize = 70; S.DockWidgetSize = 75; S.DockAppSize = 100; dock.Relayout(); }
@@ -256,6 +261,20 @@ namespace GlassDesk
                     sb.AppendLine("popup " + sf.Left + " " + sf.Top + " " + sf.Width + " " + sf.Height);
                 }
             }
+            if (extra.Contains("fan"))
+            {
+                var it = dock.Shown.Find(x => x.Kind == (extra.Contains("fanfence") ? DockKind.Fence : DockKind.Folder));
+                if (it != null)
+                {
+                    var ff = new DockFanForm(app, dock, it);
+                    ff.Place(dock.ScreenBoxOf(it), dock.IconSize);
+                    string at = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_FANAT");
+                    if (!string.IsNullOrEmpty(at)) DockFanForm.PreviewAt = float.Parse(at, System.Globalization.CultureInfo.InvariantCulture);
+                    ff.CreateControl();
+                    using (var b = ff.Render()) b.Save(Path.Combine(dir, "popup.png"), ImageFormat.Png);
+                    sb.AppendLine("popup " + ff.Left + " " + ff.Top + " " + ff.Width + " " + ff.Height);
+                }
+            }
             if (extra.Contains("ask"))
             {
                 var af = new DockAskForm(app, delegate { });
@@ -287,9 +306,10 @@ namespace GlassDesk
             {
                 app.Dock = dock; var lp = new LaunchpadForm(app); lp.CreateControl(); lp.Open();
                 string q = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY"); if (!string.IsNullOrEmpty(q)) lp.SampleQuery(q);
-                string lf = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPFOLDER"); if (!string.IsNullOrEmpty(lf)) lp.SampleFolder(lf == "open");
-                using (var b = lp.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
-                sb.AppendLine("full 0 0 1920 1080");
+                string lc = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPCAT"); if (!string.IsNullOrEmpty(lc)) lp.SampleCategory(lc);
+                string lh = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPHOT"); if (!string.IsNullOrEmpty(lh)) lp.SampleHot(int.Parse(lh));
+                using (var b = lp.Render()) b.Save(Path.Combine(dir, "launchpad.png"), ImageFormat.Png);
+                sb.AppendLine("launchpad " + lp.Left + " " + lp.Top + " " + lp.Width + " " + lp.Height);
             }
             if (extra.Contains("mission"))
             {

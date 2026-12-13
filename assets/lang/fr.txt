@@ -981,3 +981,46 @@ How does GlassDesk help you? What should we add?	Comment GlassDesk vous aide-t-i
 Star GlassDesk on GitHub	Mettre une étoile à GlassDesk sur GitHub
 Send opens GitHub with your answers. Nothing is sent without you.	Envoyer ouvre GitHub avec vos réponses. Rien n'est envoyé sans vous.
 Send on GitHub	Envoyer sur GitHub
+Productivity	Productivité
+Creativity	Créativité
+Utilities	Utilitaires
+Developer Tools	Outils de développement
+Entertainment	Divertissement
+Social	Réseaux sociaux
+Games	Jeux
+Other	Autres
+Applications	Applications
+No apps found	Aucune app trouvée
+Launchpad settings…	Réglages de Launchpad…
+Bring back	Restaurer
+Open in File Explorer	Ouvrir dans l’Explorateur de fichiers
+{0} more…	{0} de plus…
+Unknown graphics card	Carte graphique inconnue
+Graphics	Graphismes
+Standard	Standard
+Now: DirectX	Actuellement : DirectX
+Now: standard	Actuellement : standard
+Now: wallpaper only	Actuellement : fond d’écran seul
+a strong PC: Automatic uses DirectX	un PC puissant : Automatique utilise DirectX
+Everything on screen	Tout l’écran
+Wallpaper only	Fond d’écran seul
+What the liquid glass bends	Ce que le verre liquide déforme
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	Tout l’écran : vos fenêtres aussi (GlassDesk copie la bande d’écran derrière le dock). Fond d’écran seul : aucune copie de l’écran
+A thin bright line around the dock's glass	Un fin liseré lumineux autour du verre du dock
+Windows and stacks	Fenêtres et piles
+Minimize windows into the dock	Réduire les fenêtres dans le dock
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	Comme sur macOS : une fenêtre réduite attend près de la Corbeille sous forme de petite image en direct. Cliquez dessus pour la rouvrir
+Grid	Grille
+Folders and fences open as	Les dossiers et clôtures s’ouvrent en
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	Éventail : les fichiers montent en arc au-dessus du dock, comme sur macOS. Grille : tous dans un panneau de verre
+A new liquid glass dock	Un nouveau dock en verre liquide
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	Un verre clair qui déforme ce qu’il y a derrière, vos fenêtres aussi. DirectX sur les PC puissants
+Minimized windows in the dock	Les fenêtres réduites dans le dock
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	Près de la Corbeille, en petites images en direct. Cliquez pour la rouvrir
+Fences and folders fan out	Les clôtures et dossiers s’ouvrent en éventail
+Click one in the dock and its files rise above it	Cliquez dessus dans le dock et ses fichiers montent au-dessus
+A new Launchpad	Un nouveau Launchpad
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	Vos apps dans une fenêtre de verre, avec recherche et catégories. Ctrl + Alt + L
+Screen	Écran
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Écran : tout ce qui est à l’écran, vos fenêtres aussi (GlassDesk copie la bande d’écran derrière le dock). Fond d’écran : aucune copie de l’écran
+Minimized windows	Fenêtres réduites

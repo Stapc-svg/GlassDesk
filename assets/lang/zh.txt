@@ -981,3 +981,46 @@ How does GlassDesk help you? What should we add?	GlassDesk 怎样帮到你？我
 Star GlassDesk on GitHub	在 GitHub 上给 GlassDesk 点星
 Send opens GitHub with your answers. Nothing is sent without you.	“发送”会打开带有你答案的 GitHub 页面。没有你的操作，什么都不会发送。
 Send on GitHub	在 GitHub 上发送
+Productivity	效率
+Creativity	创意
+Utilities	实用工具
+Developer Tools	开发者工具
+Entertainment	娱乐
+Social	社交
+Games	游戏
+Other	其他
+Applications	应用程序
+No apps found	未找到应用
+Launchpad settings…	启动台设置…
+Bring back	恢复
+Open in File Explorer	在文件资源管理器中打开
+{0} more…	还有 {0} 个…
+Unknown graphics card	未知显卡
+Graphics	图形
+Standard	标准
+Now: DirectX	当前：DirectX
+Now: standard	当前：标准
+Now: wallpaper only	当前：仅壁纸
+a strong PC: Automatic uses DirectX	高性能电脑：自动模式使用 DirectX
+Everything on screen	屏幕上的一切
+Wallpaper only	仅壁纸
+What the liquid glass bends	液态玻璃折射的内容
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	屏幕上的一切：包括你的窗口（GlassDesk 会复制程序坞后面的一条屏幕）。仅壁纸：不复制屏幕
+A thin bright line around the dock's glass	程序坞玻璃周围的一圈细亮线
+Windows and stacks	窗口和堆栈
+Minimize windows into the dock	将窗口最小化到程序坞
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	像 macOS 一样：最小化的窗口以实时小图的形式待在回收站旁边。点击即可恢复
+Grid	网格
+Folders and fences open as	文件夹和围栏的打开方式
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	扇形：文件像 macOS 一样在程序坞上方呈弧形展开。网格：全部显示在一个玻璃面板中
+A new liquid glass dock	全新的液态玻璃程序坞
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	透明玻璃会折射后面的内容，包括你的窗口。高性能电脑使用 DirectX
+Minimized windows in the dock	最小化的窗口在程序坞中
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	在回收站旁边，以实时小图显示。点击即可恢复
+Fences and folders fan out	围栏和文件夹扇形展开
+Click one in the dock and its files rise above it	在程序坞中点击它，文件就会在上方升起
+A new Launchpad	全新的启动台
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	你的应用都在一个玻璃窗口里，可搜索、分类。Ctrl + Alt + L
+Screen	屏幕
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	屏幕：屏幕上的一切，包括你的窗口（GlassDesk 会复制程序坞后面的一条屏幕）。壁纸：不复制屏幕
+Minimized windows	最小化的窗口

@@ -981,3 +981,46 @@ How does GlassDesk help you? What should we add?	Чем вам помогает 
 Star GlassDesk on GitHub	Поставить звезду GlassDesk на GitHub
 Send opens GitHub with your answers. Nothing is sent without you.	Кнопка «Отправить» открывает GitHub с вашими ответами. Без вас ничего не отправляется.
 Send on GitHub	Отправить на GitHub
+Productivity	Продуктивность
+Creativity	Творчество
+Utilities	Утилиты
+Developer Tools	Инструменты разработчика
+Entertainment	Развлечения
+Social	Общение
+Games	Игры
+Other	Другое
+Applications	Приложения
+No apps found	Приложения не найдены
+Launchpad settings…	Настройки Launchpad…
+Bring back	Вернуть
+Open in File Explorer	Открыть в проводнике
+{0} more…	Ещё {0}…
+Unknown graphics card	Неизвестная видеокарта
+Graphics	Графика
+Standard	Стандарт
+Now: DirectX	Сейчас: DirectX
+Now: standard	Сейчас: стандарт
+Now: wallpaper only	Сейчас: только обои
+a strong PC: Automatic uses DirectX	мощный ПК: «Автоматически» включает DirectX
+Everything on screen	Всё на экране
+Wallpaper only	Только обои
+What the liquid glass bends	Что преломляет жидкое стекло
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	Всё на экране: и ваши окна (GlassDesk копирует полосу экрана за доком). Только обои: без копии экрана
+A thin bright line around the dock's glass	Тонкая светлая линия вокруг стекла дока
+Windows and stacks	Окна и стопки
+Minimize windows into the dock	Сворачивать окна в док
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	Как в macOS: свёрнутое окно ждёт рядом с корзиной в виде маленькой живой картинки. Нажмите, чтобы вернуть его
+Grid	Сетка
+Folders and fences open as	Папки и зоны открываются как
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	Веер: файлы поднимаются над доком дугой, как в macOS. Сетка: все файлы на стеклянной панели
+A new liquid glass dock	Новый док из жидкого стекла
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	Прозрачное стекло преломляет то, что за ним, и ваши окна тоже. DirectX на мощных ПК
+Minimized windows in the dock	Свёрнутые окна в доке
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	Рядом с корзиной, маленькими живыми картинками. Нажмите, чтобы вернуть окно
+Fences and folders fan out	Зоны и папки раскрываются веером
+Click one in the dock and its files rise above it	Нажмите на неё в доке, и файлы поднимутся над ней
+A new Launchpad	Новый Launchpad
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	Ваши приложения в стеклянном окне, с поиском и категориями. Ctrl + Alt + L
+Screen	Экран
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Экран: всё на экране, и ваши окна тоже (GlassDesk копирует полосу экрана за доком). Обои: без копии экрана
+Minimized windows	Свёрнутые окна

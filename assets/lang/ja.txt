@@ -981,3 +981,46 @@ How does GlassDesk help you? What should we add?	GlassDesk はどう役立って
 Star GlassDesk on GitHub	GitHub で GlassDesk にスターを付ける
 Send opens GitHub with your answers. Nothing is sent without you.	「送信」で回答入りの GitHub が開きます。あなたの操作なしには何も送られません。
 Send on GitHub	GitHub で送信
+Productivity	仕事効率化
+Creativity	クリエイティブ
+Utilities	ユーティリティ
+Developer Tools	開発ツール
+Entertainment	エンターテインメント
+Social	ソーシャル
+Games	ゲーム
+Other	その他
+Applications	アプリケーション
+No apps found	アプリが見つかりません
+Launchpad settings…	Launchpad の設定…
+Bring back	元に戻す
+Open in File Explorer	エクスプローラーで開く
+{0} more…	ほか {0} 件…
+Unknown graphics card	不明なグラフィックカード
+Graphics	グラフィックス
+Standard	標準
+Now: DirectX	現在：DirectX
+Now: standard	現在：標準
+Now: wallpaper only	現在：壁紙のみ
+a strong PC: Automatic uses DirectX	高性能PC：自動で DirectX を使います
+Everything on screen	画面のすべて
+Wallpaper only	壁紙のみ
+What the liquid glass bends	リキッドグラスが曲げるもの
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	画面のすべて：ウィンドウも曲げます（GlassDesk が Dock の後ろの画面の帯をコピーします）。壁紙のみ：画面はコピーしません
+A thin bright line around the dock's glass	Dock のガラスのまわりの細い光の線
+Windows and stacks	ウィンドウとスタック
+Minimize windows into the dock	ウィンドウを Dock にしまう
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	macOS のように：しまったウィンドウはごみ箱の隣に小さなライブ画像で待機します。クリックで元に戻ります
+Grid	グリッド
+Folders and fences open as	フォルダとフェンスの開きかた
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	扇形：macOS のようにファイルが Dock の上に弧を描いて並びます。グリッド：すべてをガラスのパネルに表示します
+A new liquid glass dock	新しいリキッドグラスの Dock
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	後ろにあるもの（ウィンドウも）を曲げる透明なガラス。高性能PCでは DirectX
+Minimized windows in the dock	しまったウィンドウは Dock に
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	ごみ箱の隣に小さなライブ画像で。クリックで元に戻ります
+Fences and folders fan out	フェンスとフォルダが扇形に開く
+Click one in the dock and its files rise above it	Dock でクリックすると、ファイルが上に並びます
+A new Launchpad	新しい Launchpad
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	アプリをガラスのウィンドウに。検索とカテゴリ付き。Ctrl + Alt + L
+Screen	画面
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	画面：画面のすべて、ウィンドウも（GlassDesk が Dock の後ろの画面の帯をコピーします）。壁紙：画面はコピーしません
+Minimized windows	しまったウィンドウ

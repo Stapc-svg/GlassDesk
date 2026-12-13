@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.2.6-7C9CFF" alt="Version 3.2.6">
+  <img src="https://img.shields.io/badge/version-3.3.0-7C9CFF" alt="Version 3.3.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
@@ -43,16 +43,30 @@
 <p align="center"><sub>Open source · Windows 10 &amp; 11 · Linux · Android &nbsp;|&nbsp; If you like it, a ⭐ helps a lot!</sub></p>
 <p align="center"><sub>Antivirus warning? A few scanners that use the same Bitdefender engine wrongly flag GlassDesk as "MSILZilla". It's a false alarm on a new, unsigned app; we've reported it. The full code is right here to check. More in <a href="../../issues/46">#46</a>.</sub></p>
 
-<a id="new-in-32"></a>
+<a id="new-in-33"></a>
 
-## ✨ New in 3.2: more of the Mac, and real glass everywhere
+## ✨ New in 3.3: a new dock and a new Launchpad
 
 | | |
 |---|---|
-| 🪟 **Real glass everywhere** | Windows itself blurs what's behind the dock, the top bar, Control Center, Spotlight, Launchpad and the widget panel, your windows too, not just the wallpaper. GlassDesk never takes a screenshot. |
+| 💧 **A liquid glass dock, rebuilt from scratch** | Clear glass with no blur, like macOS 26: you see straight through the middle, and the rim bends what's behind it like a thick lens, your windows too. Frosted, Dark and Light glass are still there. Faster animations and the macOS launch bounce. |
+| ⚡ **DirectX on strong PCs** | GlassDesk checks your graphics card. On a strong PC the graphics card copies the strip of screen behind the dock (only when it changes) and blurs the glass. Other PCs use the normal way. You can choose in Settings › Glass. |
+| 🗔 **Minimized windows in the dock** | Next to the Recycle Bin, as small live pictures with the app's icon on the corner. Click one to bring it back. |
+| 🗂️ **Fences and folders fan out** | Click one in the dock and its files rise above it in an arc, each with its name, like macOS stacks. |
+| 🚀 **A new Launchpad: Applications** | Your apps in a glass window with search and categories (Productivity, Creativity, Utilities, Developer Tools, Entertainment, Social, Games). The Windows key opens it. |
+
+> **About the screen copy:** to bend your windows, the liquid glass dock keeps a copy of the thin strip of screen right behind the dock. It stays in memory on your PC: it is never saved or sent anywhere. Settings › Glass › *What the liquid glass bends* › **Wallpaper** turns it off.
+
+<a id="new-in-32"></a>
+
+## New in 3.2: more of the Mac, and real glass everywhere
+
+| | |
+|---|---|
+| 🪟 **Real glass everywhere** | Windows itself blurs what's behind the dock, the top bar, Control Center, Spotlight, Launchpad and the widget panel, your windows too, not just the wallpaper. (Since 3.3 the liquid glass dock also copies the strip of screen behind it; see above.) |
 | 💧 **One glass look for everything** | Liquid glass, Frosted, Dark glass, Leopard or Solid: one click changes the dock, the top bar, the panels and your widgets together. |
-| ⚡ **DirectX glass (for strong PCs)** | Your graphics card blurs more and makes the colors richer, like a Mac. Off by default. |
-| 🚀 **Launchpad** | All your apps on one glass screen. **The Windows key opens it.** Folders (drag one app onto another), your own order, and drag an app onto the dock to keep it there. |
+| ⚡ **DirectX glass (for strong PCs)** | Your graphics card blurs more and makes the colors richer, like a Mac. Since 3.3 it turns on by itself on strong PCs. |
+| 🚀 **Launchpad** | All your apps in one glass window. **The Windows key opens it.** Drag an app onto the dock to keep it there. (3.3: a new Applications window with categories; the old full-screen Launchpad and its folders are gone.) |
 | 🔍 **Spotlight, Mission Control, Control Center** | Find anything, see every window at once, and Wi-Fi, Bluetooth, dark mode, brightness, sound and music in one panel. |
 | 📶 **A smarter top bar** | A Wi-Fi list, network speed, 3 battery styles, scroll over the sound icon for volume, and *Restart GlassDesk*. |
 | 🖥️ **Desktop & windows** | Rounded screen corners, **Win + `** to switch an app's windows, light and dark wallpapers that switch by themselves, hot corners and a Game Mode banner. |
@@ -108,7 +122,7 @@
 
 **💧 Live liquid glass**
 - The dock, the top bar, Spotlight and the dock's popups show what is really behind them (your apps too), blurred, with richer colors and bent at the rounded edge.
-- **Liquid glass bulge:** under the icon you point at, the glass swells like a lens.
+- **3.3:** the dock's liquid glass is clear (no blur) and bends what's behind it at the rim.
 
 **🍎 A Mac-style top bar**
 - The app in front and its window title, your **background apps** (the ones by the Windows clock), **Task Manager** (CPU, memory, the apps using the most, End task), battery, Wi-Fi, volume, the clock and a **notch** with CPU, memory, network or music.

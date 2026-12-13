@@ -964,8 +964,16 @@ namespace GlassDesk
         {
             GlassBehind.Look = Settings.GlassLook; GlassBehind.Amount = Settings.GlassAmount;
             if (!preview) { ScreenCorners.Apply(this); DynamicWallpaper.Check(this); StartKey.Start(this); }
-            if (Settings.DockGpuGlass && GpuGlass.CheckLastRun()) { Settings.DockGpuGlass = false; Settings.Save(); }   // it crashed GlassDesk last time
-            if (GpuGlass.Wanted != Settings.DockGpuGlass) { GpuGlass.Wanted = Settings.DockGpuGlass; GpuGlass.Gen++; }
+            // (3.3) DirectX on strong PCs: the graphics card blurs the glass and hands over the picture behind the dock.
+            // If either crashed GlassDesk last time, it stays off.
+            if (!preview)
+            {
+                if (GpuGlass.CheckLastRun()) { Settings.DockGraphics = "standard"; Settings.DockGpuGlass = false; Settings.Save(); }
+                if (DxCapture.CrashedLastTime()) { Settings.DockDxCrashed = true; Settings.Save(); }
+                GpuInfo.Detect();
+            }
+            bool gpu = Settings.DockGraphics == "directx" || (Settings.DockGraphics == "auto" && GpuInfo.HighEnd);
+            if (GpuGlass.Wanted != gpu) { GpuGlass.Wanted = gpu; GpuGlass.Gen++; }
             PickWallpaperAccent();
             bool wasDark = Theme.Dark; Color oldAccent = Theme.Accent; float oldScale = Theme.Scale;
             Theme = Theme.From(Settings, DpiScale);

@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.3.0
+
+- **A new dock, rebuilt from scratch like the macOS 26 dock.**
+  - **Liquid glass** (the usual look): clear, no blur. You see straight through the middle, and the rim bends what is behind it like a thick lens, with light catching the edges. It bends **everything on screen**, your windows too: GlassDesk keeps a copy of the thin strip of screen around the dock and takes the dock itself back out of it. (Settings › Glass › What the liquid glass bends: "Wallpaper only" never copies the screen.)
+  - **Frosted, Dark and Light glass**: the same rim over Windows' own smooth blur.
+  - **DirectX on strong PCs**: GlassDesk checks your graphics card. On a strong PC (3 GB or more of video memory, 4+ CPU cores) the graphics card hands over the picture behind the dock (DirectX desktop duplication, only when the screen changed) and blurs the glass. Other PCs use the normal way. Settings › Glass › Graphics: Automatic, DirectX or Standard. If DirectX ever crashes GlassDesk, it turns itself off.
+  - **Faster animations**: magnifying, icons appearing, hiding and showing the dock all move quicker, with the macOS launch bounce.
+  - One small dot under open apps, a glass name label above the icon you point at, a soft plate under it, and the icon goes darker while you click it.
+  - The old Tahoe / Sequoia / Leopard dock looks and the glass bulge are gone (the top bar keeps its themes).
+- **Minimized windows go into the dock**, like macOS: next to the Recycle Bin, as a small live picture with the app's icon on the corner. Click it to bring the window back; right-click to close it. (Settings › Dock › Minimize windows into the dock.)
+- **Fences and folders fan out**: click a fence or a folder in the dock and its files rise above it in an arc, newest at the bottom, each with its name on a dark pill. On top: **Open in File Explorer** for a folder, **Back to the desktop** for a fence (or "N more…" when it has more files than fit). Click to open, drag a file out, drop files on the fan to put them in. Settings › Dock › Folders and fences open as: Fan or Grid.
+- **A new Launchpad: "Applications"**, like the Apps view of macOS 26. A glass window in the middle of the screen instead of the whole screen: type to search, category chips (Productivity, Creativity, Utilities, Developer Tools, Entertainment, Social, Games, Other), a smoothly scrolling grid, arrow keys and Tab, a right-click menu, and drag an app onto the dock to keep it. The old Launchpad folders are gone.
+
 ## 3.2.6
 
 - **Fixed: the Recycle Bin icon didn't change after emptying it** (or after deleting something):

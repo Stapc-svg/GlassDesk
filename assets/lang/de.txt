@@ -981,3 +981,46 @@ How does GlassDesk help you? What should we add?	Wie hilft dir GlassDesk? Was so
 Star GlassDesk on GitHub	GlassDesk auf GitHub einen Stern geben
 Send opens GitHub with your answers. Nothing is sent without you.	Senden öffnet GitHub mit deinen Antworten. Ohne dich wird nichts gesendet.
 Send on GitHub	Auf GitHub senden
+Productivity	Produktivität
+Creativity	Kreativität
+Utilities	Dienstprogramme
+Developer Tools	Entwicklertools
+Entertainment	Unterhaltung
+Social	Soziales
+Games	Spiele
+Other	Andere
+Applications	Programme
+No apps found	Keine Apps gefunden
+Launchpad settings…	Launchpad-Einstellungen…
+Bring back	Zurückholen
+Open in File Explorer	Im Datei-Explorer öffnen
+{0} more…	{0} weitere…
+Unknown graphics card	Unbekannte Grafikkarte
+Graphics	Grafik
+Standard	Standard
+Now: DirectX	Jetzt: DirectX
+Now: standard	Jetzt: Standard
+Now: wallpaper only	Jetzt: nur Hintergrundbild
+a strong PC: Automatic uses DirectX	ein starker PC: Automatisch nutzt DirectX
+Everything on screen	Alles auf dem Bildschirm
+Wallpaper only	Nur Hintergrundbild
+What the liquid glass bends	Was das Liquid Glass bricht
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	Alles auf dem Bildschirm: auch deine Fenster (GlassDesk kopiert den Bildschirmstreifen hinter dem Dock). Nur Hintergrundbild: keine Bildschirmkopie
+A thin bright line around the dock's glass	Eine feine helle Linie um das Glas des Docks
+Windows and stacks	Fenster und Stapel
+Minimize windows into the dock	Fenster ins Dock minimieren
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	Wie bei macOS: Ein minimiertes Fenster wartet als kleines Live-Bild neben dem Papierkorb. Klicke darauf, um es zurückzuholen
+Grid	Raster
+Folders and fences open as	Ordner und Zäune öffnen sich als
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	Fächer: Die Dateien steigen wie bei macOS im Bogen über dem Dock auf. Raster: alle in einem Glasfeld
+A new liquid glass dock	Ein neues Liquid-Glass-Dock
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	Klares Glas, das bricht, was dahinter ist – auch deine Fenster. DirectX auf starken PCs
+Minimized windows in the dock	Minimierte Fenster im Dock
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	Neben dem Papierkorb, als kleine Live-Bilder. Klicke darauf, um es zurückzuholen
+Fences and folders fan out	Zäune und Ordner fächern sich auf
+Click one in the dock and its files rise above it	Klicke im Dock darauf und die Dateien steigen darüber auf
+A new Launchpad	Ein neues Launchpad
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	Deine Apps in einem Glasfenster, mit Suche und Kategorien. Strg + Alt + L
+Screen	Bildschirm
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Bildschirm: alles auf dem Bildschirm, auch deine Fenster (GlassDesk kopiert den Streifen hinter dem Dock). Hintergrundbild: keine Bildschirmkopie
+Minimized windows	Minimierte Fenster

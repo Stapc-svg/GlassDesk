@@ -981,3 +981,46 @@ How does GlassDesk help you? What should we add?	Como o GlassDesk ajuda você? O
 Star GlassDesk on GitHub	Dar uma estrela ao GlassDesk no GitHub
 Send opens GitHub with your answers. Nothing is sent without you.	Enviar abre o GitHub com suas respostas. Nada é enviado sem você.
 Send on GitHub	Enviar no GitHub
+Productivity	Produtividade
+Creativity	Criatividade
+Utilities	Utilitários
+Developer Tools	Ferramentas de desenvolvimento
+Entertainment	Entretenimento
+Social	Social
+Games	Jogos
+Other	Outros
+Applications	Aplicativos
+No apps found	Nenhum app encontrado
+Launchpad settings…	Configurações do Launchpad…
+Bring back	Restaurar
+Open in File Explorer	Abrir no Explorador de Arquivos
+{0} more…	Mais {0}…
+Unknown graphics card	Placa de vídeo desconhecida
+Graphics	Gráficos
+Standard	Padrão
+Now: DirectX	Agora: DirectX
+Now: standard	Agora: padrão
+Now: wallpaper only	Agora: só o papel de parede
+a strong PC: Automatic uses DirectX	um PC potente: Automático usa DirectX
+Everything on screen	Tudo na tela
+Wallpaper only	Só o papel de parede
+What the liquid glass bends	O que o vidro líquido curva
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	Tudo na tela: suas janelas também (o GlassDesk copia a faixa da tela atrás da dock). Só o papel de parede: sem copiar a tela
+A thin bright line around the dock's glass	Uma linha fina e clara em volta do vidro da dock
+Windows and stacks	Janelas e pilhas
+Minimize windows into the dock	Minimizar janelas na dock
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	Como no macOS: uma janela minimizada fica ao lado da Lixeira como uma pequena imagem ao vivo. Clique para trazê-la de volta
+Grid	Grade
+Folders and fences open as	Pastas e cercas abrem como
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	Leque: os arquivos sobem em arco acima da dock, como no macOS. Grade: todos em um painel de vidro
+A new liquid glass dock	Uma nova dock de vidro líquido
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	Vidro transparente que curva o que está atrás, suas janelas também. DirectX em PCs potentes
+Minimized windows in the dock	Janelas minimizadas na dock
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	Ao lado da Lixeira, como pequenas imagens ao vivo. Clique para trazê-la de volta
+Fences and folders fan out	Cercas e pastas abrem em leque
+Click one in the dock and its files rise above it	Clique nela na dock e os arquivos sobem acima dela
+A new Launchpad	Um novo Launchpad
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	Seus apps em uma janela de vidro, com busca e categorias. Ctrl + Alt + L
+Screen	Tela
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Tela: tudo na tela, suas janelas também (o GlassDesk copia a faixa da tela atrás da dock). Papel de parede: sem copiar a tela
+Minimized windows	Janelas minimizadas

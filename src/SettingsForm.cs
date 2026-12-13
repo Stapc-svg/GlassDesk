@@ -849,11 +849,12 @@ namespace GlassDesk
             Section(Lang.L("Look"));
             var lookIds = new List<string>(); var lookNames = new List<string>();
             foreach (var l in DockWindow.Looks) { lookIds.Add(l[0]); lookNames.Add(l[1]); }
-            Pics(lookIds.ToArray(), lookNames.ToArray(), S.DockLook, 4,
+            string lookNow = S.DockLook == "glass" || S.DockLook == "aurora" || S.DockLook == "midnight" ? "frosted" : S.DockLook == "dark" || S.DockLook == "light" || S.DockLook == "frosted" ? S.DockLook : "liquid";
+            Pics(lookIds.ToArray(), lookNames.ToArray(), lookNow, 4,
                 (id, g, r) =>
                 {
                     Sketch.Wall(g, r);
-                    Color bar = id == "dark" ? Color.FromArgb(220, 24, 26, 34) : id == "light" ? Color.FromArgb(230, 248, 248, 250) : id == "clear" ? Color.FromArgb(50, 255, 255, 255) : id == "midnight" ? Color.FromArgb(200, 14, 24, 56) : id == "aurora" ? Color.FromArgb(200, 140, 80, 220) : id == "glass" ? Color.FromArgb(120, 255, 255, 255) : (P.Dark ? Color.FromArgb(170, 24, 26, 34) : Color.FromArgb(170, 248, 248, 250));
+                    Color bar = id == "dark" ? Color.FromArgb(200, 24, 26, 34) : id == "light" ? Color.FromArgb(210, 248, 248, 250) : id == "liquid" ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(120, 255, 255, 255);
                     Sketch.Dock(g, r, "bottom", Sketch.Flat(4), null, bar, Color.FromArgb(160, 255, 255, 255), 1f);
                 },
                 id => { S.DockLook = id; S.Save(); app.ApplySettings(); Refresh(0); });
@@ -906,7 +907,14 @@ namespace GlassDesk
                     }
                 },
                 id => { if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.SetIconStyle(id, null); else { S.DockIconStyle = id; S.Save(); } Refresh(0); });
-            Row(Lang.L("Glow in each icon's color"), "The dots under open apps and the light under the icon you point at take that icon's own color", Toggle(S.DockIconGlow, v => { S.DockIconGlow = v; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
+            Section(Lang.L("Windows and stacks"));
+            Row(Lang.L("Minimize windows into the dock"), "Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back", Toggle(S.DockMinimized, v => { S.DockMinimized = v; if (app.Dock != null && !app.Dock.IsDisposed) { app.Dock.Relayout(); app.Dock.Kick(); } }));
+            {
+                string[] vIds = { "fan", "grid" };
+                var vs = new Segmented(P, k, new[] { Lang.L("Fan"), Lang.L("Grid") }, S.DockStackView == "grid" ? 1 : 0) { Font = fSmall };
+                vs.SelectionChanged += delegate { S.DockStackView = vIds[vs.SelectedIndex]; S.Save(); };
+                Row(Lang.L("Folders and fences open as"), "Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel", vs);
+            }
             if (S.DockIconStyle == "tinted")
             {
                 var tintIds = new List<string>(); var tintNames = new List<string>();
@@ -1115,11 +1123,23 @@ namespace GlassDesk
             GlassLookPics();
             Section(Lang.L("Real glass"));
             Row(Lang.L("Real glass"), "Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper", Toggle(S.RealGlass, v => { S.RealGlass = v; S.DockRealBlur = v; }));
-            Row(Lang.L("DirectX glass (for strong PCs)"), "Your graphics card blurs what's behind the dock and Control Center more and makes its colors richer, like a Mac. Uses more of the graphics card", Toggle(S.DockGpuGlass, v => { S.DockGpuGlass = v; GpuGlass.Wanted = v; GpuGlass.Gen++; if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Kick(); }));
+            {
+                // (3.3) who makes the glass: DirectX on strong PCs (picked by itself), or the normal way
+                string[] gIds = { "auto", "directx", "standard" };
+                var gs = new Segmented(P, k, new[] { Lang.L("Automatic"), "DirectX", Lang.L("Standard") }, Math.Max(0, Array.IndexOf(gIds, S.DockGraphics))) { Font = fSmall };
+                gs.SelectionChanged += delegate { S.DockGraphics = gIds[gs.SelectedIndex]; if (S.DockGraphics == "directx") S.DockDxCrashed = false; S.Save(); app.ApplySettings(); if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Relayout(); };
+                GpuInfo.Detect();
+                string now = app.Dock != null && !app.Dock.IsDisposed ? app.Dock.GlassSource : "";
+                string using_ = now == "directx" ? Lang.L("Now: DirectX") : now == "copy" ? Lang.L("Now: standard") : now == "wallpaper" ? Lang.L("Now: wallpaper only") : "";
+                Row(Lang.L("Graphics"), GpuInfo.Describe() + (GpuInfo.HighEnd ? "  ·  " + Lang.L("a strong PC: Automatic uses DirectX") : "") + (using_.Length > 0 ? "  ·  " + using_ : ""), gs);
+                string[] cIds = { "screen", "wallpaper" };
+                var cs = new Segmented(P, k, new[] { Lang.L("Screen"), Lang.L("Wallpaper") }, S.DockCapture == "wallpaper" ? 1 : 0) { Font = fSmall };
+                cs.SelectionChanged += delegate { S.DockCapture = cIds[cs.SelectedIndex]; S.Save(); if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Relayout(); };
+                Row(Lang.L("What the liquid glass bends"), "Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy", cs);
+            }
             Section(Lang.L("Details"));
             SliderRow(Lang.L("Transparency"), "{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel", 0, 100, 5, S.GlassAmount, v => S.GlassAmount = v);
-            Row(Lang.L("Liquid glass bulge"), "The glass swells like a lens under the icon you point at", Toggle(S.DockBulge, v => S.DockBulge = v));
-            Row(Lang.L("Glass edge"), "A faint line around the dock", Toggle(S.DockBorder, v => S.DockBorder = v));
+            Row(Lang.L("Glass edge"), "A thin bright line around the dock's glass", Toggle(S.DockBorder, v => S.DockBorder = v));
             Row(Lang.L("Shine"), "Light falling on the glass from above", Toggle(S.DockShine, v => S.DockShine = v));
             Section(Lang.L("Desktop widgets"));
             WidgetGlassRows();
