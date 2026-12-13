@@ -106,7 +106,7 @@ namespace GlassDesk
     internal sealed class DxCapture : IDisposable
     {
         IntPtr adapter, output1, device, context, dupl, staging;
-        Rectangle outRect; int stW, stH;
+        Rectangle outRect;
         readonly IntPtr info = Marshal.AllocHGlobal(Dx.FrameInfoSize);
         public string Error = "";
         int lostAt;
@@ -188,9 +188,13 @@ namespace GlassDesk
             return true;
         }
 
-        /// <summary>Copies the part of the screen in area into dst (area.Width × area.Height, 0xAARRGGBB).
-        /// 1 = a new picture, 0 = nothing new yet, -1 = this stopped working.</summary>
-        public int Grab(Rectangle area, int[] dst, int timeoutMs)
+        public Rectangle Output { get { return outRect; } }
+        IntPtr frameRes, frameTex;
+        readonly System.Collections.Generic.Dictionary<long, IntPtr> stagings = new System.Collections.Generic.Dictionary<long, IntPtr>();
+
+        /// <summary>Waits up to timeoutMs for a new picture of the screen. 1 = there is one (copy parts of it with Copy,
+        /// then call ReleaseFrame), 0 = nothing new yet, -1 = this stopped working.</summary>
+        public int AcquireFrame(int timeoutMs)
         {
             if (dupl == IntPtr.Zero)
             {
@@ -204,46 +208,52 @@ namespace GlassDesk
             if (hr == unchecked((int)0x887A0027)) return 0;                                                                    // WAIT_TIMEOUT
             if (hr == unchecked((int)0x887A0026) || hr == unchecked((int)0x80070005)) { Dx.Release(dupl); dupl = IntPtr.Zero; lostAt = Environment.TickCount; return 0; }   // ACCESS_LOST / denied
             if (hr < 0) { Error = "AcquireNextFrame 0x" + hr.ToString("X8"); Done(); return -1; }
+            frameRes = res;
+            if (Marshal.ReadInt32(info, 16) == 0) { ReleaseFrame(); return 0; }   // only the mouse moved
+            frameTex = Dx.QI(res, Dx.IID_ID3D11Texture2D);
+            if (frameTex == IntPtr.Zero) { Error = "no texture"; ReleaseFrame(); Done(); return -1; }
+            return 1;
+        }
+
+        /// <summary>Copies the part of the held picture in area into dst (area.Width × area.Height, 0xAARRGGBB).</summary>
+        public bool Copy(Rectangle area, int[] dst)
+        {
+            if (frameTex == IntPtr.Zero) return false;
+            var a = Rectangle.Intersect(area, outRect);
+            if (a.Width <= 0 || a.Height <= 0) return false;
+            long key = ((long)area.Width << 32) | (uint)area.Height;
+            IntPtr staging;
+            if (!stagings.TryGetValue(key, out staging))
+            {
+                if (stagings.Count > 6) { foreach (var v in stagings.Values) Dx.Release(v); stagings.Clear(); }
+                var td = new Dx.TexDesc { Width = (uint)area.Width, Height = (uint)area.Height, MipLevels = 1, ArraySize = 1, Format = 87, SampleCount = 1, Usage = 3 /*STAGING*/, CpuAccess = 0x20000 /*READ*/ };
+                if (Dx.Slot<Dx.FnCreateTex>(device, 5)(device, ref td, IntPtr.Zero, out staging) < 0 || staging == IntPtr.Zero) { Error = "CreateTexture2D"; return false; }
+                stagings[key] = staging;
+            }
+            var box = new Dx.Box { Left = (uint)(a.X - outRect.X), Top = (uint)(a.Y - outRect.Y), Front = 0, Right = (uint)(a.Right - outRect.X), Bottom = (uint)(a.Bottom - outRect.Y), Back = 1 };
+            Dx.Slot<Dx.FnCopyRegion>(context, 46)(context, staging, 0, (uint)(a.X - area.X), (uint)(a.Y - area.Y), 0, frameTex, 0, ref box);   // CopySubresourceRegion
+            Dx.Mapped m;
+            if (Dx.Slot<Dx.FnMap>(context, 14)(context, staging, 0, 1 /*READ*/, 0, out m) < 0) return false;                       // Map
             try
             {
-                if (Marshal.ReadInt32(info, 16) == 0) return 0;          // only the mouse moved
-                var a = Rectangle.Intersect(area, outRect);
-                if (a.Width <= 0 || a.Height <= 0) return 0;
-                if (staging == IntPtr.Zero || stW != area.Width || stH != area.Height)
-                {
-                    Dx.Release(staging); staging = IntPtr.Zero;
-                    var td = new Dx.TexDesc { Width = (uint)area.Width, Height = (uint)area.Height, MipLevels = 1, ArraySize = 1, Format = 87, SampleCount = 1, Usage = 3 /*STAGING*/, CpuAccess = 0x20000 /*READ*/ };
-                    if (Dx.Slot<Dx.FnCreateTex>(device, 5)(device, ref td, IntPtr.Zero, out staging) < 0) { staging = IntPtr.Zero; Error = "CreateTexture2D"; Done(); return -1; }
-                    stW = area.Width; stH = area.Height;
-                }
-                IntPtr tex = Dx.QI(res, Dx.IID_ID3D11Texture2D);
-                if (tex == IntPtr.Zero) { Error = "no texture"; Done(); return -1; }
-                try
-                {
-                    var box = new Dx.Box { Left = (uint)(a.X - outRect.X), Top = (uint)(a.Y - outRect.Y), Front = 0, Right = (uint)(a.Right - outRect.X), Bottom = (uint)(a.Bottom - outRect.Y), Back = 1 };
-                    Dx.Slot<Dx.FnCopyRegion>(context, 46)(context, staging, 0, (uint)(a.X - area.X), (uint)(a.Y - area.Y), 0, tex, 0, ref box);   // CopySubresourceRegion
-                }
-                finally { Dx.Release(tex); }
-                Dx.Mapped m;
-                if (Dx.Slot<Dx.FnMap>(context, 14)(context, staging, 0, 1 /*READ*/, 0, out m) < 0) return 0;                  // Map
-                try
-                {
-                    for (int y = a.Y - area.Y; y < a.Bottom - area.Y; y++)
-                        Marshal.Copy(new IntPtr(m.Data.ToInt64() + (long)y * m.RowPitch + (a.X - area.X) * 4), dst, y * area.Width + (a.X - area.X), a.Width);
-                }
-                finally { Dx.Slot<Dx.FnUnmap>(context, 15)(context, staging, 0); }                                             // Unmap
-                Done();   // it worked once: no crash to fear from here on
-                return 1;
+                for (int y = a.Y - area.Y; y < a.Bottom - area.Y; y++)
+                    Marshal.Copy(new IntPtr(m.Data.ToInt64() + (long)y * m.RowPitch + (a.X - area.X) * 4), dst, y * area.Width + (a.X - area.X), a.Width);
             }
-            finally
-            {
-                Dx.Release(res);
-                Dx.Slot<Dx.FnVoid>(dupl, 14)(dupl);                                                                            // ReleaseFrame
-            }
+            finally { Dx.Slot<Dx.FnUnmap>(context, 15)(context, staging, 0); }                                                 // Unmap
+            Done();   // it worked once: no crash to fear from here on
+            return true;
+        }
+
+        public void ReleaseFrame()
+        {
+            Dx.Release(frameTex); frameTex = IntPtr.Zero;
+            if (frameRes != IntPtr.Zero) { Dx.Release(frameRes); frameRes = IntPtr.Zero; if (dupl != IntPtr.Zero) Dx.Slot<Dx.FnVoid>(dupl, 14)(dupl); }      // ReleaseFrame
         }
 
         public void Dispose()
         {
+            ReleaseFrame();
+            foreach (var v in stagings.Values) Dx.Release(v); stagings.Clear();
             Dx.Release(staging); Dx.Release(dupl); Dx.Release(context); Dx.Release(device); Dx.Release(output1); Dx.Release(adapter);
             staging = dupl = context = device = output1 = adapter = IntPtr.Zero;
             Marshal.FreeHGlobal(info);

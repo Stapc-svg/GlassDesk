@@ -1024,3 +1024,7 @@ Your apps in a glass window, with search and categories. Ctrl + Alt + L	你的�
 Screen	屏幕
 Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	屏幕：屏幕上的一切，包括你的窗口（GlassDesk 会复制程序坞后面的一条屏幕）。壁纸：不复制屏幕
 Minimized windows	最小化的窗口
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	屏幕：屏幕上的一切，包括你的窗口（GlassDesk 会复制玻璃周围的一条屏幕）。壁纸：不复制屏幕
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	液态玻璃会折射程序坞、顶栏和每个面板后面的内容；磨砂和深色玻璃则会模糊它。关闭：使用壁纸的磨砂副本
+Liquid glass everywhere	处处都是液态玻璃
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	顶栏、控制中心、聚焦搜索、启动台、小组件面板和程序坞弹窗

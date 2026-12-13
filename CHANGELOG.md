@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3.1
+
+- **Liquid glass everywhere**: the top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups (window previews, stacks) are now clear liquid glass like the dock: no blur, a light tint so text reads, and edges that bend what's behind them, your windows too. The top bar's bottom edge bends what's under it.
+  - It's the "Liquid glass" look in Settings › Glass (the usual one). Frosted and Dark glass still blur.
+  - One copying thread serves every piece of glass at once (on strong PCs, one DirectX picture is cut up for all of them), and it only copies the thin strips around the glass, only while that glass is showing.
+  - The dock's popups take one copy when they open (they're only open for a moment).
+
 ## 3.3.0
 
 - **A new dock, rebuilt from scratch like the macOS 26 dock.**

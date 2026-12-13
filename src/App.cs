@@ -974,6 +974,12 @@ namespace GlassDesk
             }
             bool gpu = Settings.DockGraphics == "directx" || (Settings.DockGraphics == "auto" && GpuInfo.HighEnd);
             if (GpuGlass.Wanted != gpu) { GpuGlass.Wanted = gpu; GpuGlass.Gen++; }
+            // (3.3) liquid glass everywhere (the dock, the top bar and the panels): no blur, a bent rim
+            GlassBehind.LiquidOn = Settings.RealGlass && (Settings.GlassLook == "" || Settings.GlassLook == "liquid");
+            GlassBehind.CopyScreen = Settings.DockCapture != "wallpaper";
+            GlassBehind.UseDx = !Settings.DockDxCrashed && (Settings.DockGraphics == "directx" || (Settings.DockGraphics == "auto" && GpuInfo.HighEnd));
+            GlassBehind.LowPower = Settings.LowPower;
+            GlassBehind.Scale = DpiScale;
             PickWallpaperAccent();
             bool wasDark = Theme.Dark; Color oldAccent = Theme.Accent; float oldScale = Theme.Scale;
             Theme = Theme.From(Settings, DpiScale);
@@ -1703,6 +1709,9 @@ namespace GlassDesk
             Settings.FolderFences.Clear();
             DpiScale = 1f;
             Backdrop.PreviewWallpaper = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_WALL");
+            // screenshots of the liquid glass look (3.3.1)
+            GlassBehind.LiquidOn = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1";
+            GlassBehind.Amount = Settings.GlassAmount; GlassBehind.Look = Settings.GlassLook;
             var look = Themes.Find(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LOOK") ?? "");
             string ws = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_SIZES");   // e.g. weather:small,calendar:medium
             if (!string.IsNullOrEmpty(ws)) foreach (string part in ws.Split(',')) { var kv = part.Split(':'); if (kv.Length == 2) Settings.WidgetSizes[kv[0]] = kv[1]; }

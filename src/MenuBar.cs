@@ -19,7 +19,10 @@ namespace GlassDesk
         DockGlass glass;
         // (3.2) real glass: Windows blurs what's behind the whole bar (maximized windows too, not just the wallpaper)
         readonly GlassBehind behind = new GlassBehind();
-        bool RealBar { get { return GlassBehind.ClearLook(app) && !lite && Look != "black" && S.DockTheme != "leopard"; } }
+        bool RealBar { get { return (GlassBehind.ClearLook(app) || GlassBehind.Liquid(app)) && !lite && Look != "black" && S.DockTheme != "leopard"; } }
+        /// <summary>(3.3) Liquid glass: no blur; you see through the bar and its bottom edge bends what's under it.</summary>
+        bool LiquidBar { get { return RealBar && GlassBehind.Liquid(app); } }
+        readonly Timer pump = new Timer { Interval = 40 };
         bool appBar;
         const int AppBarMsg = 0x0400 + 78;
         readonly List<KeyValuePair<RectangleF, Action>> spots = new List<KeyValuePair<RectangleF, Action>>();
@@ -47,6 +50,9 @@ namespace GlassDesk
             Text = "GlassDesk Menu bar";
             tick = new Timer { Interval = 1000 };
             tick.Tick += delegate { CheckFullscreen(); Draw(); };
+            // liquid glass: when something moves under the bar, its edge bends the new picture
+            pump.Tick += delegate { if (LiquidBar && Visible && behind.Pump(canvas)) Draw(); };
+            pump.Start();
         }
         protected override CreateParams CreateParams
         {
@@ -79,7 +85,7 @@ namespace GlassDesk
 
         public void Shutdown()
         {
-            tick.Stop();
+            tick.Stop(); pump.Stop();
             if (IsHandleCreated) DockNative.ReleaseEdge(Handle, ref appBar);
             if (glass != null) { glass.Close(); glass = null; }
             behind.Dispose();
@@ -114,11 +120,11 @@ namespace GlassDesk
         {
             if (!IsHandleCreated || Width <= 0 || (!Visible && !app.Preview)) return;
             if (!app.Preview && Height != H) { Place(); return; }
-            if (S.DockRealBlur && !lite && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500) && (app.Preview || Environment.TickCount - canvas.PushedAt > 70 || liquid.Image == null)) UpdateLiquid();
+            if (!LiquidBar && S.DockRealBlur && !lite && Environment.TickCount - liquidAt > (S.LowPower ? 3000 : 500) && (app.Preview || Environment.TickCount - canvas.PushedAt > 70 || liquid.Image == null)) UpdateLiquid();
             var bmp = canvas.Ensure(Width, Height);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             canvas.Push(Handle, Left, Top, 255);
-            behind.Sync(this, RealBar && GlassBehind.Available(app) && Visible && !fsHidden, Bounds, new RectangleF(0, 0, Width, Height), 0);
+            behind.Sync(this, RealBar && (GlassBehind.Available(app) || LiquidBar) && (Visible || app.Preview) && !fsHidden, Bounds, new RectangleF(0, 0, Width, Height), 0);
         }
         protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) behind.Off(); }
 
@@ -143,7 +149,8 @@ namespace GlassDesk
 
         public Bitmap Render()
         {
-            if (app.Preview && S.DockRealBlur) UpdateLiquid();
+            if (app.Preview && S.DockRealBlur && !LiquidBar) UpdateLiquid();
+            if (LiquidBar) behind.Sync(this, true, Bounds, new RectangleF(0, 0, Width, Height), 0);
             var bmp = new Bitmap(Width, Height, PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(bmp)) { Gfx.Setup(g); g.Clear(Color.Transparent); Paint(g); }
             return bmp;
@@ -182,6 +189,12 @@ namespace GlassDesk
                 using (var lg = new LinearGradientBrush(new PointF(0, -1), new PointF(0, Height + 1), Color.FromArgb(real ? 200 : 245, 246, 247, 250), Color.FromArgb(real ? 215 : 250, 212, 216, 224))) g.FillRectangle(lg, all);
                 using (var lg = new LinearGradientBrush(new PointF(0, -1), new PointF(0, Height * 0.5f), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(0, 255, 255, 255))) g.FillRectangle(lg, 0, 0, Width, Height * 0.5f);
                 using (var pen = new Pen(Color.FromArgb(120, 90, 96, 110), 1f)) g.DrawLine(pen, 0, Height - 0.5f, Width, Height - 0.5f);
+            }
+            else if (LiquidBar)
+            {
+                // liquid glass: a light see-through tint, and the bottom edge bends what's under the bar
+                behind.Paint(g, this, all, 0, dark, k, look == "clear" ? -55 : dark ? -10 : 0);
+                using (var pen = new Pen(Color.FromArgb(dark ? 50 : 70, 255, 255, 255), 1f)) g.DrawLine(pen, 0, Height - 0.5f, Width, Height - 0.5f);
             }
             else if (RealBar)
             {
@@ -582,7 +595,7 @@ namespace GlassDesk
         }
         protected override void OnPaint(PaintEventArgs e) { }
         protected override void OnPaintBackground(PaintEventArgs e) { }
-        protected override void Dispose(bool disposing) { if (disposing) { tick.Dispose(); tip.Dispose(); } base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { tick.Dispose(); pump.Dispose(); tip.Dispose(); } base.Dispose(disposing); }
     }
 
     /// <summary>The small white symbols of the menu bar, drawn as shapes so they stay sharp at any size.</summary>

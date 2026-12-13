@@ -1024,3 +1024,7 @@ Your apps in a glass window, with search and categories. Ctrl + Alt + L	アプ�
 Screen	画面
 Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	画面：画面のすべて、ウィンドウも（GlassDesk が Dock の後ろの画面の帯をコピーします）。壁紙：画面はコピーしません
 Minimized windows	しまったウィンドウ
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	画面：画面のすべて、ウィンドウも（GlassDesk がガラスのまわりの画面の帯をコピーします）。壁紙：画面はコピーしません
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	リキッドグラスは Dock、上部バー、各パネルの後ろを曲げて見せます。すりガラスとダークはぼかします。オフ：壁紙のぼかしたコピー
+Liquid glass everywhere	どこでもリキッドグラス
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	上部バー、コントロールセンター、Spotlight、Launchpad、ウィジェットパネル、Dock のポップアップ

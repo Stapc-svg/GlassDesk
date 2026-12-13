@@ -251,11 +251,16 @@ namespace GlassDesk
         /// <summary>The shapes that get the blur (window coordinates).</summary>
         protected virtual void BlurShape(List<RectangleF> rects, List<float> radii) { rects.Add(new RectangleF(0, 0, Width, Height)); radii.Add(26 * k); }
         /// <summary>Draw the see-through look (the blur shows through)?</summary>
-        protected bool ClearLook { get { return BlurBehind && GlassBehind.ClearLook(app); } }
+        protected bool ClearLook { get { return BlurBehind && (GlassBehind.ClearLook(app) || GlassBehind.Liquid(app)); } }
+        /// <summary>(3.3) Liquid glass: see-through, the rim bends what's behind (no blur).</summary>
+        protected bool LiquidLook { get { return BlurBehind && GlassBehind.Liquid(app); } }
+        /// <summary>The glass for one part of the panel (window coordinates).</summary>
+        protected void GlassPaint(Graphics g, RectangleF r, float rad, int extra) { glassBehind.Paint(g, this, r, rad, dark, k, extra); }
         protected void SyncGlass()
         {
             if (!BlurBehind || IsDisposed) return;
-            bool want = GlassBehind.Available(app) && Visible && !Closing && Environment.TickCount - openedAt >= AnimMs;
+            // the liquid look needs its copy from the start; Windows' blur only once the panel has settled
+            bool want = (GlassBehind.Liquid(app) ? (Visible || app.Preview) : GlassBehind.Available(app) && Visible && Environment.TickCount - openedAt >= AnimMs) && !Closing;
             var rects = new List<RectangleF>(); var radii = new List<float>();
             if (want) BlurShape(rects, radii);
             glassBehind.Sync(this, want && rects.Count > 0, Bounds, rects, radii);
@@ -290,7 +295,14 @@ namespace GlassDesk
             FormClosed += delegate { anim.Dispose(); canvas.Dispose(); foreach (var s in made) s.Dispose(); if (back != null) back.Dispose(); glassBehind.Dispose(); Closed2(); };
             // the blur comes in once the panel has settled and goes as soon as it starts closing
             var settle = new Timer { Interval = 40 };
-            settle.Tick += delegate { if (IsDisposed) { settle.Dispose(); return; } if (BlurBehind) SyncGlass(); else settle.Stop(); };
+            settle.Tick += delegate
+            {
+                if (IsDisposed) { settle.Dispose(); return; }
+                if (!BlurBehind) { settle.Stop(); return; }
+                SyncGlass();
+                // liquid glass: something moved behind the panel, the rim bends the new picture
+                if (glassBehind.Pump(canvas) && !anim.Enabled) Draw();
+            };
             Shown += delegate { settle.Start(); };
             FormClosed += delegate { settle.Dispose(); };
         }
@@ -816,7 +828,7 @@ namespace GlassDesk
             spots.Clear();
             foreach (var p in parts)
             {
-                if (ClearTiles) GlassBehind.Paint(g, p.R, p.Rad, dark, k, 0);
+                if (ClearTiles) GlassPaint(g, p.R, p.Rad, 0);
                 else Glass(g, p.Glass, p.R, p.Rad, 78);
                 switch (p.Id)
                 {
@@ -1007,7 +1019,7 @@ namespace GlassDesk
         {
             var all = new RectangleF(0, 0, Width, Height);
             float rad = 26 * k;
-            if (ClearLook) GlassBehind.Paint(g, all, rad, dark, k, 15);   // Windows blurs what's behind; a see-through tint on top
+            if (ClearLook) GlassPaint(g, all, rad, 15);   // Windows blurs what's behind (or liquid glass bends it); a see-through tint on top
             else
             {
                 LiquidSurface.Shadow(g, all, rad, k);

@@ -14,6 +14,10 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 3, 1), new[]
+                {
+                    new WelcomeForm.Tip("sliders", Lang.L("Liquid glass everywhere"), Lang.L("The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 3, 0), new[]
                 {
                     new WelcomeForm.Tip("dock", Lang.L("A new liquid glass dock"), Lang.L("Clear glass that bends what's behind it, your windows too. DirectX on strong PCs")),

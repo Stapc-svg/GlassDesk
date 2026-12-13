@@ -1024,3 +1024,7 @@ Your apps in a glass window, with search and categories. Ctrl + Alt + L	Deine Ap
 Screen	Bildschirm
 Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Bildschirm: alles auf dem Bildschirm, auch deine Fenster (GlassDesk kopiert den Streifen hinter dem Dock). Hintergrundbild: keine Bildschirmkopie
 Minimized windows	Minimierte Fenster
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	Bildschirm: alles auf dem Bildschirm, auch deine Fenster (GlassDesk kopiert den Streifen rund um das Glas). Hintergrundbild: keine Bildschirmkopie
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	Liquid Glass bricht, was hinter dem Dock, der oberen Leiste und jedem Feld ist; Milchglas und dunkles Glas machen es unscharf. Aus: eine matte Kopie deines Hintergrundbilds
+Liquid glass everywhere	Liquid Glass überall
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	Die obere Leiste, das Kontrollzentrum, Spotlight, Launchpad, das Widget-Feld und die Fenster des Docks

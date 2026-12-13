@@ -58,6 +58,7 @@ namespace GlassDesk
             apps.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
             foreach (var c in Categories) if (apps.Exists(a => a.Cat == c)) cats.Add(c);
             dark = T.Dark || !ClearLook;
+            if (LiquidLook) dark = T.Dark;
             if (!ClearLook && back != null) try { frosted = MacUI.Frost(back, 22); } catch (Exception ex) { Program.Log(ex); }
             // the wallpaper picture behind the panel, for the glass's bent rim
             if (back != null)
@@ -202,8 +203,9 @@ namespace GlassDesk
             for (int i = 1; i <= 10; i++)
                 using (var p = Gfx.Round(new RectangleF(panel.X - i, panel.Y - i + 6 * k, panel.Width + 2 * i, panel.Height + 2 * i), rad + i))
                 using (var pen = new Pen(Color.FromArgb(Math.Max(1, 22 - i * 2), 0, 0, 0), 2f)) g.DrawPath(pen, p);
-            // the glass: Windows' blur under it (or the frosted wallpaper), a tint, the bent rim
-            using (var path = Gfx.Round(panel, rad))
+            // the glass: liquid (see-through, the rim bends what's behind), or Windows' blur under it, or the frosted wallpaper
+            if (LiquidLook) GlassPaint(g, panel, rad, dark ? 58 : 62);   // a big panel full of names: a bit more tint so they read
+            else using (var path = Gfx.Round(panel, rad))
             {
                 if (!clear && frosted != null)
                 {
@@ -215,7 +217,8 @@ namespace GlassDesk
                 int ta = clear ? (int)(dark ? 120 - amount * 0.6f : 150 - amount * 0.7f) : (dark ? 150 : 175);
                 using (var b = new SolidBrush(dark ? Color.FromArgb(ta, 24, 24, 30) : Color.FromArgb(ta, 250, 250, 252))) g.FillPath(b, path);
             }
-            if (backPx != null)
+            if (LiquidLook) { }
+            else if (backPx != null)
             {
                 var sr = new RectangleF(panel.X + Left, panel.Y + Top, panel.Width, panel.Height);
                 rim.Make(sr, rad, 16 * k, 1.1f, backPx, backArea, 1, dark ? Color.FromArgb(24, 24, 30) : Color.White, clear ? 0.35f : 0.6f, 1f, true, false);

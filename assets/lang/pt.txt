@@ -1024,3 +1024,7 @@ Your apps in a glass window, with search and categories. Ctrl + Alt + L	Seus app
 Screen	Tela
 Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Tela: tudo na tela, suas janelas também (o GlassDesk copia a faixa da tela atrás da dock). Papel de parede: sem copiar a tela
 Minimized windows	Janelas minimizadas
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	Tela: tudo na tela, suas janelas também (o GlassDesk copia a faixa da tela ao redor do vidro). Papel de parede: sem copiar a tela
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	O vidro líquido curva o que está atrás da dock, da barra superior e de cada painel; o fosco e o escuro desfocam. Desligado: uma cópia fosca do papel de parede
+Liquid glass everywhere	Vidro líquido em todo lugar
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	A barra superior, a Central de Controle, o Spotlight, o Launchpad, o painel de widgets e as janelas da dock

@@ -1122,7 +1122,7 @@ namespace GlassDesk
             Section(Lang.L("Glass look"));
             GlassLookPics();
             Section(Lang.L("Real glass"));
-            Row(Lang.L("Real glass"), "Windows itself blurs what's behind every glass surface, your windows too. Off: a frosted copy of your wallpaper", Toggle(S.RealGlass, v => { S.RealGlass = v; S.DockRealBlur = v; }));
+            Row(Lang.L("Real glass"), "Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper", Toggle(S.RealGlass, v => { S.RealGlass = v; S.DockRealBlur = v; }));
             {
                 // (3.3) who makes the glass: DirectX on strong PCs (picked by itself), or the normal way
                 string[] gIds = { "auto", "directx", "standard" };
@@ -1135,7 +1135,7 @@ namespace GlassDesk
                 string[] cIds = { "screen", "wallpaper" };
                 var cs = new Segmented(P, k, new[] { Lang.L("Screen"), Lang.L("Wallpaper") }, S.DockCapture == "wallpaper" ? 1 : 0) { Font = fSmall };
                 cs.SelectionChanged += delegate { S.DockCapture = cIds[cs.SelectedIndex]; S.Save(); if (app.Dock != null && !app.Dock.IsDisposed) app.Dock.Relayout(); };
-                Row(Lang.L("What the liquid glass bends"), "Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy", cs);
+                Row(Lang.L("What the liquid glass bends"), "Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy", cs);
             }
             Section(Lang.L("Details"));
             SliderRow(Lang.L("Transparency"), "{0}%  ·  for the top bar, Control Center, Spotlight, Launchpad and the widget panel", 0, 100, 5, S.GlassAmount, v => S.GlassAmount = v);

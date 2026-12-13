@@ -23,34 +23,58 @@ namespace GlassDesk
         public volatile string Source = "wallpaper";   // "directx", "copy" or "wallpaper"
         public string Error = "";
 
-        // ---- what the dock wants (set on the dock's thread) ----
-        volatile bool want, useDx, useCopy; volatile bool lowPower;
+        // ---- what this glass wants (set on the UI thread) ----
+        volatile bool want;
         Rectangle wantArea;
         readonly object gate = new object();
-        Thread thread; volatile bool stop;
-        readonly AutoResetEvent wake = new AutoResetEvent(false);
 
-        // ---- handed over by the thread ----
+        // ---- handed over by the copying thread ----
         int[] fresh; Rectangle freshArea; bool freshNew; int freshAt; bool freshFromDx;
+        int[] last;                            // the last copy sent (to skip copies that didn't change)
 
         bool? copyHasUs;                       // does the normal screen copy contain layered windows? (depends on Windows)
         int lastSig;
-        public bool Vertical;                  // the dock stands at the left or right (fill gaps sideways)
+        public bool Vertical;                  // the glass is tall and thin (a dock at the side): fill gaps sideways
         byte[] unk = new byte[0];
 
-        /// <summary>Turns the copying on or off, for this strip of screen.</summary>
+        // ---- one copying thread for every piece of glass (the dock, the top bar, the panels) ----
+        static readonly System.Collections.Generic.List<ScreenBehind> clients = new System.Collections.Generic.List<ScreenBehind>();
+        static readonly object all = new object();
+        static Thread thread;
+        static readonly AutoResetEvent wake = new AutoResetEvent(false);
+        static volatile bool useDx, lowPower;
+
+        /// <summary>Turns the copying on or off for this piece of glass, for this part of the screen.</summary>
         public void Want(bool on, Rectangle area, bool directX, bool copy, bool low)
         {
             lock (gate) { wantArea = area; }
-            useDx = directX; useCopy = copy; lowPower = low;
-            bool was = want; want = on && (directX || copy) && Native.IsWindows;
-            if (want && thread == null)
+            useDx = directX; lowPower = low;
+            bool was = want; want = on && copy && Native.IsWindows && area.Width >= 4 && area.Height >= 4;
+            lock (all)
             {
-                thread = new Thread(Run) { IsBackground = true, Name = "GlassDesk glass copy", Priority = ThreadPriority.BelowNormal };
-                thread.Start();
+                if (want && !clients.Contains(this)) clients.Add(this);
+                if (!want) clients.Remove(this);
+                if (want && thread == null)
+                {
+                    thread = new Thread(Run) { IsBackground = true, Name = "GlassDesk glass copy", Priority = ThreadPriority.BelowNormal };
+                    thread.Start();
+                }
             }
             if (want != was) wake.Set();
             if (!want && Source != "wallpaper") Source = "wallpaper";
+        }
+
+        /// <summary>A one-time copy of this part of the screen (for popups that open for a moment). Null if it can't.</summary>
+        public static Bitmap Snapshot(Rectangle r)
+        {
+            if (!Native.IsWindows || r.Width < 2 || r.Height < 2) return null;
+            try
+            {
+                var b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb);
+                using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.X, r.Y, 0, 0, r.Size, CopyPixelOperation.SourceCopy);
+                return b;
+            }
+            catch { return null; }
         }
 
         /// <summary>Starts the strip from the wallpaper (until a real copy comes in, and where the copy can't see).</summary>
@@ -201,77 +225,106 @@ namespace GlassDesk
         static int Cl(float v) { return v <= 0 ? 0 : v >= 255 ? 255 : (int)v; }
 
         // ================================================================ the copying thread
-        void Run()
+        /// <summary>Hands a new copy to this glass (on the copying thread).</summary>
+        void Post(int[] buf, Rectangle area, bool fromDx)
+        {
+            lock (gate)
+            {
+                if (fresh != null && fresh.Length == buf.Length) spare = fresh;
+                fresh = buf; freshArea = area; freshNew = true; freshAt = Environment.TickCount; freshFromDx = fromDx;
+            }
+        }
+        int[] Buffer(Rectangle area)
+        {
+            int[] b; lock (gate) { b = spare; spare = null; }
+            return b != null && b.Length == area.Width * area.Height ? b : new int[area.Width * area.Height];
+        }
+        /// <summary>True (and remembered) when this copy differs from the last one sent.</summary>
+        bool Changed(int[] buf)
+        {
+            if (last != null && last.Length == buf.Length && Same(buf, last)) return false;
+            if (last == null || last.Length != buf.Length) last = new int[buf.Length];
+            Array.Copy(buf, last, buf.Length);
+            return true;
+        }
+
+        static void Run()
         {
             DxCapture dxc = null; bool dxBroken = false;
             Bitmap gdi = null;
-            int[] last = null; int interval = 40, sameCount = 0;
-            while (!stop)
+            int interval = 50, sameCount = 0;
+            var list = new System.Collections.Generic.List<ScreenBehind>();
+            while (true)
             {
                 try
                 {
-                    if (!want) { if (dxc != null) { dxc.Dispose(); dxc = null; } wake.WaitOne(1000); continue; }
-                    Rectangle area; lock (gate) area = wantArea;
-                    if (area.Width < 4 || area.Height < 4) { wake.WaitOne(200); continue; }
-                    int[] buf; lock (gate) { buf = spare; spare = null; }
-                    if (buf == null || buf.Length != area.Width * area.Height) buf = new int[area.Width * area.Height];
-                    int got = 0; bool fromDx = false;
-                    int t0 = Environment.TickCount;
+                    list.Clear();
+                    lock (all) list.AddRange(clients);
+                    if (list.Count == 0) { if (dxc != null) { dxc.Dispose(); dxc = null; } wake.WaitOne(1000); continue; }
+                    var todo = new System.Collections.Generic.List<ScreenBehind>(list);
+                    // strong PCs: one picture from the graphics card, cut into every piece of glass on that screen
                     if (useDx && !dxBroken)
                     {
                         if (dxc == null)
                         {
+                            Rectangle first; lock (list[0].gate) first = list[0].wantArea;
                             dxc = new DxCapture();
-                            if (!dxc.Init(area)) { Error = "DirectX: " + dxc.Error; Program.Log(new Exception("Glass copy: " + Error)); dxc.Dispose(); dxc = null; dxBroken = true; }
+                            if (!dxc.Init(first)) { Program.Log(new Exception("Glass copy: DirectX: " + dxc.Error)); dxc.Dispose(); dxc = null; dxBroken = true; }
                         }
                         if (dxc != null)
                         {
-                            got = dxc.Grab(area, buf, 120);
-                            if (got < 0) { Error = "DirectX: " + dxc.Error; Program.Log(new Exception("Glass copy: " + Error)); dxc.Dispose(); dxc = null; dxBroken = true; got = 0; }
-                            else { fromDx = true; Source = "directx"; }
-                            if (got == 1)
+                            int t0 = Environment.TickCount;
+                            int got = dxc.AcquireFrame(100);
+                            if (got < 0) { Program.Log(new Exception("Glass copy: DirectX: " + dxc.Error)); dxc.Dispose(); dxc = null; dxBroken = true; }
+                            else
                             {
-                                if (last != null && Same(buf, last)) got = 0;
-                                else { if (last == null || last.Length != buf.Length) last = new int[buf.Length]; Array.Copy(buf, last, buf.Length); }
-                                // at most 60 copies a second
-                                int spent = Environment.TickCount - t0; if (spent < 16) Thread.Sleep(16 - spent);
+                                try
+                                {
+                                    foreach (var c in list)
+                                    {
+                                        Rectangle area; lock (c.gate) area = c.wantArea;
+                                        if (!dxc.Output.Contains(area)) continue;          // on another screen: the normal copy below
+                                        todo.Remove(c);
+                                        c.Source = "directx";
+                                        if (got != 1) continue;
+                                        var buf = c.Buffer(area);
+                                        if (dxc.Copy(area, buf) && c.Changed(buf)) c.Post(buf, area, true);
+                                        else lock (c.gate) c.spare = buf;
+                                    }
+                                }
+                                finally { if (got == 1) dxc.ReleaseFrame(); }
+                                if (got == 1) { int spent = Environment.TickCount - t0; if (spent < 16) Thread.Sleep(16 - spent); }   // at most 60 a second
                             }
                         }
                     }
-                    if (dxc == null && useCopy)
+                    if (todo.Count == 0) continue;
+                    // the normal copy: quick while things change behind the glass, slow when nothing does
+                    bool anyChanged = false, failed = false;
+                    foreach (var c in todo)
                     {
-                        // the normal copy: quick while things change behind the dock, slow when nothing does
-                        if (gdi == null || gdi.Width != area.Width || gdi.Height != area.Height) { if (gdi != null) gdi.Dispose(); gdi = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppRgb); }
+                        Rectangle area; lock (c.gate) area = c.wantArea;
+                        if (area.Width < 4 || area.Height < 4) continue;
+                        if (gdi == null || gdi.Width < area.Width || gdi.Height < area.Height) { if (gdi != null) gdi.Dispose(); gdi = new Bitmap(Math.Max(area.Width, gdi == null ? 0 : gdi.Width), Math.Max(area.Height, gdi == null ? 0 : gdi.Height), PixelFormat.Format32bppRgb); }
                         try
                         {
                             using (var g = Graphics.FromImage(gdi)) g.CopyFromScreen(area.X, area.Y, 0, 0, area.Size, CopyPixelOperation.SourceCopy);
-                            var bd = gdi.LockBits(new Rectangle(0, 0, gdi.Width, gdi.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+                            var buf = c.Buffer(area);
+                            var bd = gdi.LockBits(new Rectangle(0, 0, area.Width, area.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
                             try { for (int y = 0; y < area.Height; y++) Marshal.Copy(new IntPtr(bd.Scan0.ToInt64() + (long)y * bd.Stride), buf, y * area.Width, area.Width); }
                             finally { gdi.UnlockBits(bd); }
-                            Source = "copy";
-                            if (last != null && last.Length == buf.Length && Same(buf, last)) { got = 0; sameCount++; }
-                            else { got = 1; sameCount = 0; if (last == null || last.Length != buf.Length) last = new int[buf.Length]; Array.Copy(buf, last, buf.Length); }
+                            c.Source = "copy";
+                            if (c.Changed(buf)) { c.Post(buf, area, false); anyChanged = true; }
+                            else lock (c.gate) c.spare = buf;
                         }
-                        catch { got = 0; sameCount = 100; }   // locked screen, UAC... try again a bit later
-                        int baseMs = lowPower ? 150 : 50;   // up to 20 copies a second (DirectX: up to 60)
-                        interval = sameCount == 0 ? baseMs : Math.Min(lowPower ? 800 : 350, baseMs + sameCount * 20);
+                        catch { failed = true; }   // locked screen, UAC... try again a bit later
                     }
-                    else if (dxc == null) { Source = "wallpaper"; wake.WaitOne(500); }
-                    if (got == 1)
-                    {
-                        lock (gate)
-                        {
-                            if (fresh != null) spare = fresh;
-                            fresh = buf; freshArea = area; freshNew = true; freshAt = Environment.TickCount; freshFromDx = fromDx;
-                        }
-                    }
-                    else lock (gate) { if (spare == null) spare = buf; }
-                    if (dxc == null && useCopy) wake.WaitOne(interval);
+                    if (failed) sameCount = 100; else if (anyChanged) sameCount = 0; else sameCount++;
+                    int baseMs = lowPower ? 150 : 50;   // up to 20 copies a second (DirectX: up to 60)
+                    interval = sameCount == 0 ? baseMs : Math.Min(lowPower ? 800 : 350, baseMs + sameCount * 20);
+                    wake.WaitOne(interval);
                 }
                 catch (Exception ex) { Program.Log(ex); Thread.Sleep(500); }
             }
-            if (dxc != null) dxc.Dispose();
-            if (gdi != null) gdi.Dispose();
         }
 
         static bool Same(int[] a, int[] b)
@@ -281,6 +334,6 @@ namespace GlassDesk
             return true;
         }
 
-        public void Dispose() { stop = true; want = false; wake.Set(); }
+        public void Dispose() { Want(false, Rectangle.Empty, false, false, false); }
     }
 }

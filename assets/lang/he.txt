@@ -1024,3 +1024,7 @@ Your apps in a glass window, with search and categories. Ctrl + Alt + L	האפל
 Screen	מסך
 Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	מסך: כל מה שעל המסך, גם החלונות שלך (GlassDesk מעתיק את רצועת המסך שמאחורי ה-Dock). רקע: בלי העתקת מסך
 Minimized windows	חלונות ממוזערים
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	מסך: כל מה שעל המסך, גם החלונות שלך (GlassDesk מעתיק את רצועת המסך שמסביב לזכוכית). רקע: בלי העתקת מסך
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	זכוכית נוזלית מכופפת את מה שמאחורי ה-Dock, הסרגל העליון וכל לוח; זכוכית חלבית וכהה מטשטשות אותו. כבוי: עותק חלבי של הרקע
+Liquid glass everywhere	זכוכית נוזלית בכל מקום
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	הסרגל העליון, מרכז הבקרה, Spotlight, Launchpad, לוח הווידג'טים והחלונות של ה-Dock

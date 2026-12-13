@@ -156,7 +156,7 @@ namespace GlassDesk
             float k = app.DpiScale;
             g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             var r = new RectangleF(2, 2, Width - 4, Height - 4);
-            if (GlassBehind.ClearLook(app)) GlassBehind.Paint(g, r, r.Height / 2, true, k, 45);   // real glass under it
+            if (GlassBehind.ClearLook(app) || GlassBehind.Liquid(app)) behind.Paint(g, this, r, r.Height / 2, true, k, 45);   // real glass under it
             else
             {
                 Gfx.FillRound(g, Color.FromArgb(225, 26, 26, 32), r, r.Height / 2);
@@ -213,8 +213,78 @@ namespace GlassDesk
         public static bool ClearLook(App app) { return Available(app) || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1" && app.Settings.GlassLook != "solid"); }
         public bool On { get { return blur != null && blur.On; } }
 
+        // ---- (3.3) liquid glass everywhere: no blur. You see through the glass and its rim bends what's behind it,
+        // from a copy of the screen around it (ScreenBehind), like the dock. Set by App.ApplySettings. ----
+        public static bool LiquidOn;                     // the glass look is Liquid glass (or the default) and Real glass is on
+        public static bool CopyScreen = true, UseDx, LowPower;
+        public static float Scale = 1f;
+        public static bool Liquid(App app) { return LiquidOn && (Available(app) || (app.Preview && Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEARGLASS") == "1")); }
+        ScreenBehind copy;
+        readonly Dictionary<string, LiquidRim> rims = new Dictionary<string, LiquidRim>();
+        bool liquidLive;
+        /// <summary>Liquid glass: keep a copy of the screen around these parts of the window.</summary>
+        public void SyncLiquid(Form owner, bool want, Rectangle bounds, IList<RectangleF> parts, float reach)
+        {
+            liquidLive = want && LiquidOn && owner != null && !owner.IsDisposed && parts.Count > 0;
+            if (!liquidLive) { if (copy != null) copy.Want(false, Rectangle.Empty, false, false, false); return; }
+            try
+            {
+                RectangleF u = parts[0];
+                for (int i = 1; i < parts.Count; i++) u = RectangleF.Union(u, parts[i]);
+                u.Offset(bounds.X, bounds.Y);
+                var scr = Screen.FromRectangle(bounds).Bounds;
+                var area = Rectangle.Intersect(Rectangle.Round(RectangleF.Inflate(u, reach, reach)), scr);
+                if (copy == null) copy = new ScreenBehind();
+                copy.Vertical = false;
+                copy.Seed(area, scr);
+                copy.Want(true, area, UseDx, CopyScreen, LowPower);
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+        /// <summary>Takes in the newest copy (minus this window). True when the glass should be drawn again.</summary>
+        public bool Pump(LayeredCanvas me) { return liquidLive && copy != null && copy.Pump(me); }
+
+        /// <summary>Glass for one part of the window: liquid (see-through, a bent rim) or the look over Windows' blur.
+        /// r is in window coordinates; owner is the window.</summary>
+        public void Paint(Graphics g, Form owner, RectangleF r, float rad, bool dark, float k, int extra)
+        {
+            if (!LiquidOn || copy == null || copy.Clean.Length < 4 || owner == null) { Paint(g, r, rad, dark, k, extra); return; }
+            // the tint: lighter than over the blur (the Transparency slider moves it), so text still reads
+            int e = extra + (int)((50 - Amount) * 1.4f);
+            e = Math.Max(-70, Math.Min(140, e));
+            int a = Math.Max(10, Math.Min(235, (dark ? 88 : 92) + e));
+            var tint = dark ? Color.FromArgb(30, 30, 36) : Color.FromArgb(255, 255, 255);
+            bool straight = rad <= 0.5f;
+            using (var p = straight ? null : Gfx.Round(r, rad))
+            using (var b = new SolidBrush(Color.FromArgb(a, tint)))
+            { if (straight) g.FillRectangle(b, r); else g.FillPath(b, p); }
+            try
+            {
+                // a straight bar (the top bar): only its bottom edge is a rim, the rest goes past the screen's edges
+                float band = straight ? Math.Max(6f, r.Height * 0.36f) : Math.Max(4f, Math.Min(16 * k, rad * 0.9f));
+                var shape = straight ? new RectangleF(r.X - band * 3, r.Y - band * 3, r.Width + band * 6, r.Height + band * 3) : r;
+                float rr = straight ? band * 1.2f : rad;
+                string key = Rectangle.Round(shape).ToString();
+                LiquidRim rim;
+                if (!rims.TryGetValue(key, out rim)) { if (rims.Count > 24) { foreach (var v in rims.Values) v.Dispose(); rims.Clear(); } rim = new LiquidRim(); rims[key] = rim; }
+                var sr = new RectangleF(shape.X + owner.Left, shape.Y + owner.Top, shape.Width, shape.Height);
+                rim.Make(sr, rr, band, 1.45f, copy.Clean, copy.Area, copy.Version, tint, a / 255f, 1f, true, !UseDx);
+                if (rim.Image != null)
+                {
+                    var st = g.Save();
+                    if (straight) g.SetClip(r, System.Drawing.Drawing2D.CombineMode.Intersect);
+                    g.DrawImageUnscaled(rim.Image, rim.Origin.X - owner.Left, rim.Origin.Y - owner.Top);
+                    g.Restore(st);
+                }
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+
         public void Sync(Form owner, bool want, Rectangle bounds, IList<RectangleF> parts, IList<float> radii)
         {
+            // liquid glass has no blur under it
+            if (LiquidOn) { Off(); SyncLiquid(owner, want, bounds, parts, 48 * Scale); return; }
+            SyncLiquid(owner, false, bounds, parts, 0);
             if (!want || owner == null || owner.IsDisposed || !owner.IsHandleCreated) { Off(); return; }
             try
             {
@@ -234,7 +304,12 @@ namespace GlassDesk
             Sync(owner, want, bounds, new[] { part }, new[] { radius });
         }
         public void Off() { if (blur != null && !blur.IsDisposed && blur.On) { blur.Off(); key = ""; } }
-        public void Dispose() { if (blur != null) { try { blur.Close(); blur.Dispose(); } catch { } blur = null; } }
+        public void Dispose()
+        {
+            if (blur != null) { try { blur.Close(); blur.Dispose(); } catch { } blur = null; }
+            if (copy != null) { copy.Dispose(); copy = null; }
+            foreach (var v in rims.Values) v.Dispose(); rims.Clear();
+        }
 
         /// <summary>The look on top of the blur: a light see-through tint, light along the top and a bright rim.</summary>
         public static void Paint(Graphics g, RectangleF r, float rad, bool dark, float k, int extra)

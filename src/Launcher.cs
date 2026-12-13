@@ -58,7 +58,7 @@ namespace GlassDesk
         {
             if (glassCache != null) { glassCache.Dispose(); glassCache = null; }
             winGlass.Dispose(); foreach (var v in chipGlass.Values) v.Dispose(); chipGlass.Clear();
-            live.Dispose(); if (behind != null) { behind.Dispose(); behind = null; }
+            live.Dispose(); liveRim.Dispose(); if (behind != null) { behind.Dispose(); behind = null; }
             base.OnFormClosed(e);
         }
         // ---- liquid glass for the search window (and its tiles) when you use liquid glass on the desktop ----
@@ -96,16 +96,42 @@ namespace GlassDesk
                 }
                 else
                 {
-                    behind = LiquidSurface.Capture(at);
-                    if (clean != null) clean(behind, at);
+                    // (3.3) liquid glass bends what is really behind (a copy of the screen, taken once, kept in memory)
+                    behind = GlassBehind.LiquidOn && GlassBehind.CopyScreen ? ScreenBehind.Snapshot(at) : null;
+                    if (behind != null) { if (clean != null) clean(behind, at); }
+                    else behind = LiquidSurface.Capture(at);
                 }
+                behindAt = at; behindPx = null;
                 glassFor = Size.Empty;
             }
             catch (Exception ex) { Program.Log(ex); behind = null; }
         }
+        Rectangle behindAt; int[] behindPx; readonly LiquidRim liveRim = new LiquidRim();
+        /// <summary>(3.3) Liquid glass: what's behind, sharp (no blur), a light tint so the text reads, and the rim bending it.</summary>
+        bool PaintLiquid(Graphics g)
+        {
+            g.DrawImageUnscaled(behind, -behindM, -behindM);
+            int la = T.Dark ? 118 : 138;
+            var tint = T.Dark ? Color.FromArgb(22, 24, 30) : Color.FromArgb(250, 250, 252);
+            using (var b = new SolidBrush(Color.FromArgb(la, tint))) g.FillRectangle(b, 0, 0, Width, Height);
+            if (behindPx == null)
+            {
+                behindPx = new int[behind.Width * behind.Height];
+                var bd = behind.LockBits(new Rectangle(0, 0, behind.Width, behind.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                try { for (int y = 0; y < behind.Height; y++) System.Runtime.InteropServices.Marshal.Copy(new IntPtr(bd.Scan0.ToInt64() + (long)y * bd.Stride), behindPx, y * behind.Width, behind.Width); }
+                finally { behind.UnlockBits(bd); }
+            }
+            float rr = Native.IsWindows && Native.WinBuild >= 22000 ? 8 * k : Radius;
+            var area = new Rectangle(behindAt.X, behindAt.Y, behind.Width, behind.Height);
+            liveRim.Make(new RectangleF(behindAt.X + behindM, behindAt.Y + behindM, Width, Height), Math.Max(rr, 14 * k), 13 * k, 1.4f, behindPx, area, 1, tint, la / 255f, 1f, true, false);
+            if (liveRim.Image != null) g.DrawImageUnscaled(liveRim.Image, liveRim.Origin.X - (behindAt.X + behindM), liveRim.Origin.Y - (behindAt.Y + behindM));
+            return true;
+        }
+
         bool PaintLive(Graphics g)
         {
             if (behind == null || behind.Width != Width + 2 * behindM || behind.Height != Height + 2 * behindM) return false;
+            if (GlassBehind.LiquidOn) try { return PaintLiquid(g); } catch (Exception ex) { Program.Log(ex); }
             var r = new RectangleF(0, 0, Width, Height);
             live.Bend = 0.18f;   // a big panel: only a hint of bending at the edge, no band of outside content
             live.Update(behind, behindM, Width, Height, Native.IsWindows && Native.WinBuild >= 22000 ? 8 * k : Radius, 0.1f);

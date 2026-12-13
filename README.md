@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.3.0-7C9CFF" alt="Version 3.3.0">
+  <img src="https://img.shields.io/badge/version-3.3.1-7C9CFF" alt="Version 3.3.1">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
@@ -49,13 +49,14 @@
 
 | | |
 |---|---|
+| 🫧 **Liquid glass everywhere** (3.3.1) | The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups are clear liquid glass too: no blur, and their edges bend what's behind them. |
 | 💧 **A liquid glass dock, rebuilt from scratch** | Clear glass with no blur, like macOS 26: you see straight through the middle, and the rim bends what's behind it like a thick lens, your windows too. Frosted, Dark and Light glass are still there. Faster animations and the macOS launch bounce. |
 | ⚡ **DirectX on strong PCs** | GlassDesk checks your graphics card. On a strong PC the graphics card copies the strip of screen behind the dock (only when it changes) and blurs the glass. Other PCs use the normal way. You can choose in Settings › Glass. |
 | 🗔 **Minimized windows in the dock** | Next to the Recycle Bin, as small live pictures with the app's icon on the corner. Click one to bring it back. |
 | 🗂️ **Fences and folders fan out** | Click one in the dock and its files rise above it in an arc, each with its name, like macOS stacks. |
 | 🚀 **A new Launchpad: Applications** | Your apps in a glass window with search and categories (Productivity, Creativity, Utilities, Developer Tools, Entertainment, Social, Games). The Windows key opens it. |
 
-> **About the screen copy:** to bend your windows, the liquid glass dock keeps a copy of the thin strip of screen right behind the dock. It stays in memory on your PC: it is never saved or sent anywhere. Settings › Glass › *What the liquid glass bends* › **Wallpaper** turns it off.
+> **About the screen copy:** to bend your windows, liquid glass keeps a copy of the thin strip of screen around the dock, the top bar and the open panel. It stays in memory on your PC: it is never saved or sent anywhere. Settings › Glass › *What the liquid glass bends* › **Wallpaper** turns it off.
 
 <a id="new-in-32"></a>
 

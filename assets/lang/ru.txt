@@ -1024,3 +1024,7 @@ Your apps in a glass window, with search and categories. Ctrl + Alt + L	Ваши
 Screen	Экран
 Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Экран: всё на экране, и ваши окна тоже (GlassDesk копирует полосу экрана за доком). Обои: без копии экрана
 Minimized windows	Свёрнутые окна
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	Экран: всё на экране, и ваши окна тоже (GlassDesk копирует полосу экрана вокруг стекла). Обои: без копии экрана
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	Жидкое стекло преломляет то, что за доком, верхней панелью и каждой панелью; матовое и тёмное стекло размывают это. Выкл.: матовая копия обоев
+Liquid glass everywhere	Жидкое стекло повсюду
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	Верхняя панель, Пункт управления, Spotlight, Launchpad, панель виджетов и всплывающие окна дока
