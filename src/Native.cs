@@ -366,9 +366,28 @@ namespace GlassDesk
         }
         [DllImport("shell32.dll")] static extern int SHGetStockIconInfo(uint siid, uint flags, ref SHSTOCKICONINFO info);
         /// <summary>A built-in Windows icon (31 = empty Recycle Bin, 32 = full Recycle Bin).</summary>
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHDefExtractIcon(string file, int index, uint flags, out IntPtr large, out IntPtr small, uint sizes);
         public static Bitmap GetStockIcon(uint id)
         {
             if (!IsWindows) return null;
+            // (3.2.6) big and sharp: where Windows keeps the icon, then that icon at 256 px
+            try
+            {
+                var loc = new SHSTOCKICONINFO(); loc.cbSize = (uint)Marshal.SizeOf(loc);
+                if (SHGetStockIconInfo(id, 0 /*SHGSI_ICONLOCATION*/, ref loc) == 0 && !string.IsNullOrEmpty(loc.szPath))
+                {
+                    IntPtr big, small;
+                    if (SHDefExtractIcon(loc.szPath, loc.iIcon, 0, out big, out small, 256u | (16u << 16)) == 0 && big != IntPtr.Zero)
+                    {
+                        Bitmap bmp;
+                        using (var ic = Icon.FromHandle(big)) bmp = ic.ToBitmap();
+                        DestroyIcon(big); if (small != IntPtr.Zero) DestroyIcon(small);
+                        if (bmp.Width >= 48) return bmp;
+                        bmp.Dispose();
+                    }
+                }
+            }
+            catch { }
             try
             {
                 var info = new SHSTOCKICONINFO(); info.cbSize = (uint)Marshal.SizeOf(info);

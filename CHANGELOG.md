@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.6
+
+- **Fixed: the Recycle Bin icon didn't change after emptying it** (or after deleting something):
+  - GlassDesk stopped checking the bin while "full screen", and since the Windows taskbar is hidden, an ordinary maximized window (like File Explorer, where you empty the bin) counted as full screen. The bin is now checked all the time, and right away when GlassDesk wakes up again.
+  - With the dock but no fences, the "the bin just changed" notice had no window to arrive at and was lost. It now reaches the dock or the top bar.
+  - Emptying from the dock's menu checks again a moment later, once Windows has finished.
+  - Icon packs: a pack's "Trash Full" and "Trash Empty" pictures are used; with only one trash picture, sheets of paper peek out of it when the bin is full.
+  - Windows' own bin icon is now big and sharp (256 px) instead of a small one stretched up.
+
 ## 3.2.5
 
 - **"How's GlassDesk going?"**: asked once ever, a few minutes in, after you've had GlassDesk for at least two days (never during a game). How you use it (pick any), a 1–5 star rating, and a few words on how it helps you or what to add. GlassDesk has no server, so nothing is sent by itself: **Send on GitHub** opens a GitHub issue already filled in with your answers, which you can read and change before you post it. There's also a link to star GlassDesk on GitHub.
