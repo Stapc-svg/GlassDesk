@@ -74,8 +74,52 @@ namespace GlassDesk
             string dir = Path.Combine(Path.GetTempPath(), "Downloads");
             int i = 0;
             foreach (var n in new[] { "inter_medium.otf", "Setup-0.2.7.exe", "Holiday photos.zip", "Lisbon itinerary.pdf", "Harbor poster.png", "Launch board.png", "Lemon pasta.pdf", "Packing list.txt", "Song demo.mp3", "Notes.docx" })
-                l.Add(new DesktopItem(Path.Combine(dir, n), false) { Modified = DateTime.Now.AddHours(-i++ * 7) });
+            {
+                var d = new DesktopItem(Path.Combine(dir, n), false) { Modified = DateTime.Now.AddHours(-i++ * 7) };
+                d.SetIcon(SampleFileIcon(Path.GetExtension(n)));
+                l.Add(d);
+            }
             return l;
+        }
+
+        /// <summary>For screenshots: a plain page with a colored band and the file type (GlassDesk's own drawing).</summary>
+        static Bitmap SampleFileIcon(string ext)
+        {
+            ext = (ext ?? "").TrimStart('.').ToUpperInvariant();
+            Color c;
+            switch (ext)
+            {
+                case "PDF": c = Color.FromArgb(232, 72, 72); break;
+                case "PNG": case "JPG": c = Color.FromArgb(52, 170, 120); break;
+                case "ZIP": c = Color.FromArgb(150, 110, 70); break;
+                case "MP3": c = Color.FromArgb(230, 70, 150); break;
+                case "DOCX": c = Color.FromArgb(50, 110, 230); break;
+                case "EXE": c = Color.FromArgb(110, 110, 125); break;
+                case "OTF": c = Color.FromArgb(120, 90, 220); break;
+                default: c = Color.FromArgb(130, 140, 160); break;
+            }
+            var b = new Bitmap(96, 96, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(b))
+            {
+                Gfx.Setup(g);
+                var page = new RectangleF(18, 6, 60, 82);
+                using (var sh = new SolidBrush(Color.FromArgb(40, 0, 0, 0))) g.FillRectangle(sh, page.X + 1, page.Y + 2, page.Width, page.Height);
+                using (var path = new GraphicsPath())
+                {
+                    float f = 16;
+                    path.AddLine(page.X, page.Y, page.Right - f, page.Y); path.AddLine(page.Right - f, page.Y, page.Right, page.Y + f);
+                    path.AddLine(page.Right, page.Y + f, page.Right, page.Bottom); path.AddLine(page.Right, page.Bottom, page.X, page.Bottom); path.CloseFigure();
+                    using (var w = new LinearGradientBrush(page, Color.White, Color.FromArgb(232, 234, 240), 90f)) g.FillPath(w, path);
+                    using (var pen = new Pen(Color.FromArgb(60, 0, 0, 0), 1f)) g.DrawPath(pen, path);
+                    using (var fold = new SolidBrush(Color.FromArgb(214, 218, 228))) g.FillPolygon(fold, new[] { new PointF(page.Right - f, page.Y), new PointF(page.Right - f, page.Y + f), new PointF(page.Right, page.Y + f) });
+                }
+                using (var lb = new SolidBrush(Color.FromArgb(200, 205, 215))) for (int i = 0; i < 3; i++) g.FillRectangle(lb, page.X + 9, page.Y + 22 + i * 9, i == 2 ? 26 : 42, 3);
+                var band = new RectangleF(page.X - 4, page.Y + 52, page.Width + 8, 22);
+                using (var p = Gfx.Round(band, 5)) using (var bb = new SolidBrush(c)) g.FillPath(bb, p);
+                using (var f = new Font("DejaVu Sans", ext.Length > 3 ? 9.5f : 11f, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var tb = new SolidBrush(Color.White)) g.DrawString(ext, f, tb, band, Gfx.Center);
+            }
+            return b;
         }
 
         /// <summary>Lays the fan out above the dock icon (screen box) and sizes the window to it.</summary>

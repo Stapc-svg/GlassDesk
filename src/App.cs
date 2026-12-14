@@ -1769,7 +1769,7 @@ namespace GlassDesk
         public static List<DesktopItem> Apps()
         {
             var l = new List<DesktopItem>();
-            foreach (var n in new[] { "Calculator", "Firefox", "GIMP", "Microsoft Edge", "Notepad", "Paint", "Photos", "Terminal", "VLC media player", "Word", "Excel", "PowerPoint", "Zoom", "WhatsApp", "Minecraft Launcher", "Epic Games Launcher" })
+            foreach (var n in new[] { "Calculator", "Firefox", "GIMP", "Microsoft Edge", "Notepad", "Paint", "Photos", "Terminal", "VLC media player", "Word", "Excel", "PowerPoint", "Zoom", "WhatsApp", "Minecraft Launcher", "Epic Games Launcher", "Audacity", "Blender", "Clock", "Discord", "OBS Studio", "Spotify", "Steam", "Telegram", "Visual Studio Code", "Weather", "7-Zip", "Maps", "Snipping Tool", "Task Manager", "Roblox Player", "Krita", "Obsidian", "Notion", "Python", "Git Bash" })
                 l.Add(new DesktopItem(Path.Combine(Path.GetTempPath(), "StartMenu", n + ".lnk"), false));
             return l;
         }
