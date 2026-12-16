@@ -72,13 +72,13 @@ class LookCard(Gtk.DrawingArea):
     def __init__(self, win, look):
         super().__init__()
         self.win, self.look = win, look
+        # 2.2.3 (issue #54): the card has no window of its own, so clicks go to the FlowBox around it, which
+        # picks the theme (child-activated). Before, the card waited for a button release that the FlowBox
+        # had already taken, so clicking a theme did nothing.
+        self.set_has_window(False)
         self.set_size_request(132, 112)
-        self.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
-        self.hot = False
+        self.hot = False                       # set by the FlowBox while the mouse is over this card
         self.connect("draw", self.draw)
-        self.connect("button-release-event", lambda *a: win.pick_look(look))
-        self.connect("enter-notify-event", lambda *a: (setattr(self, "hot", True), self.queue_draw()))
-        self.connect("leave-notify-event", lambda *a: (setattr(self, "hot", False), self.queue_draw()))
         self.set_tooltip_text("%s: %s" % (look["name"], look["desc"]))
 
     def draw(self, _w, cr):
@@ -136,6 +136,19 @@ class LookCard(Gtk.DrawingArea):
         return True
 
 
+def wayland_session():
+    return os.environ.get("XDG_SESSION_TYPE") == "wayland" or bool(os.environ.get("WAYLAND_DISPLAY"))
+
+
+def settings_glass_on(S):
+    """2.2.3 (issue #55): the see-through Settings window. On KDE Plasma under Wayland (GlassDesk runs through
+    XWayland there) it can draw wrongly, so it starts off in Wayland sessions; Settings > Appearance has a switch."""
+    v = S.get("settings_glass")
+    if v is None or v == "auto":
+        return not wayland_session()
+    return bool(v)
+
+
 class SettingsWindow(Gtk.Window):
     def __init__(self, app):
         super().__init__(title="GlassDesk Settings")
@@ -157,7 +170,7 @@ class SettingsWindow(Gtk.Window):
         # glass: the blurred wallpaper shows through the whole window (needs a compositor)
         scr = self.get_screen()
         vis = scr.get_rgba_visual()
-        self.glass = vis is not None and scr.is_composited() and not app.theme.solid
+        self.glass = vis is not None and scr.is_composited() and not app.theme.solid and settings_glass_on(self.S)
         if self.glass:
             self.set_visual(vis)
             self.set_app_paintable(True)
@@ -346,6 +359,21 @@ class SettingsWindow(Gtk.Window):
             self.section(title)
             fb = Gtk.FlowBox()
             fb.set_selection_mode(Gtk.SelectionMode.NONE)
+            fb.set_activate_on_single_click(True)
+            fb.connect("child-activated", lambda _fb, child: self.pick_look(child.get_child().look))
+            # the light outline under the mouse (the cards have no window of their own, so the FlowBox tracks it)
+            fb.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+            def hover(box, ev, leave=False):
+                child = None if leave else box.get_child_at_pos(int(ev.x), int(ev.y))
+                over = child.get_child() if child is not None else None
+                for c in box.get_children():
+                    card = c.get_child()
+                    if card.hot != (card is over):
+                        card.hot = card is over
+                        card.queue_draw()
+                return False
+            fb.connect("motion-notify-event", hover)
+            fb.connect("leave-notify-event", lambda box, ev: hover(box, ev, True))
             fb.set_max_children_per_line(5)
             fb.set_min_children_per_line(3)
             fb.set_column_spacing(10)
@@ -383,6 +411,14 @@ class SettingsWindow(Gtk.Window):
             self.row("Liquid glass type", "Regular is a little frosted and easy to read; Clear shows the most of your wallpaper.",
                      self.combo("liquid_kind", [("regular", "Regular"), ("clear", "Clear")]))
         self.row("Glass tint", "How dark (or light) the glass is.", self.slider("opacity", 0, 100))
+        sg = Gtk.Switch(active=settings_glass_on(S))
+        def glass_settings(sw, _p):
+            S["settings_glass"] = sw.get_active()
+            S.save()
+            GLib.idle_add(self._reopen, "appearance")   # the window's see-through mode is set when it opens
+        sg.connect("notify::active", glass_settings)
+        self.row("See-through Settings window", "Glass behind this window. If it draws wrongly (seen on KDE Plasma with Wayland), "
+                 "turn it off." + (" Off by default on Wayland." if wayland_session() else ""), sg)
         self.row("Corner radius", None, self.slider("radius", 0, 28))
         self.row("Size", "Makes every panel bigger or smaller.", self.slider("ui_scale", 70, 160, 5))
         self.section("Wallpaper changer")
@@ -521,6 +557,14 @@ class SettingsWindow(Gtk.Window):
         if st:
             st.set_property("gtk-application-prefer-dark-theme", self.app.theme.dark)
         self.queue_draw()
+
+    def _reopen(self, page=None):
+        app = self.app
+        self.destroy()
+        app.show_settings()
+        if page and app.settings_win is not None:
+            app.settings_win.stack.set_visible_child_name(page)
+        return False
 
     def rebuild(self):
         name = self.stack.get_visible_child_name()

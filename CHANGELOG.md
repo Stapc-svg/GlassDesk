@@ -1,5 +1,10 @@
 # Changelog
 
+## Linux 2.2.3
+
+- **Fixed: clicking a theme in Settings › Appearance did nothing** ([#54](https://github.com/Stapc-svg/GlassDesk/issues/54), thanks @ChrisJAtlas for finding the cause). The theme cards waited for a mouse-button release that the gallery around them had already taken. Now the gallery itself picks the theme, with one click (or Enter), and the light outline still follows the mouse.
+- **The see-through Settings window can be turned off** ([#55](https://github.com/Stapc-svg/GlassDesk/issues/55)). On KDE Plasma with Wayland it could draw wrongly. Settings › Appearance › Glass › **See-through Settings window**: it starts off in Wayland sessions and on everywhere else, and Settings reopens right away when you switch it.
+
 ## 3.3.1
 
 - **Liquid glass everywhere**: the top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups (window previews, stacks) are now clear liquid glass like the dock: no blur, a light tint so text reads, and edges that bend what's behind them, your windows too. The top bar's bottom edge bends what's under it.

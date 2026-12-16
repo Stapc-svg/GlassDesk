@@ -8,7 +8,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import GLib, Gio, Gtk, Gdk, GdkPixbuf
 
-VERSION = "2.2.2"
+VERSION = "2.2.3"
 REPO = "Stapc-svg/GlassDesk"
 APP_ID = "app.glassdesk.GlassDesk"
 
@@ -43,6 +43,7 @@ DEFAULTS = {
     "theme": "auto",                # dark / light / auto
     "accent": "#7C9CFF",
     "glass_style": "frosted",       # frosted / blur / clear / transparent / liquid
+    "settings_glass": "auto",       # 2.2.3: see-through Settings window (auto = off in Wayland sessions, issue #55)
     "liquid_kind": "clear",         # liquid glass: regular (a little frosted) or clear
     "opacity": 55,                  # tint strength, %
     "radius": 16,
