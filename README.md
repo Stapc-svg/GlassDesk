@@ -27,13 +27,22 @@
   <a href="#windows"><b>Windows</b></a> &nbsp;·&nbsp;
   <a href="#linux"><b>Linux</b></a> &nbsp;·&nbsp;
   <a href="#android"><b>Android</b></a> &nbsp;·&nbsp;
-  <a href="#help"><b>Info &amp; help</b></a>
+  <a href="#help"><b>Info &amp; help</b></a> &nbsp;·&nbsp;
+  <a href="#faq"><b>FAQ</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/tagline.svg" width="80%" alt="A glass dock that grows under your mouse · Your messy desktop, sorted in one click · Liquid glass that really bends the light · Spotlight, Launchpad and Control Center · Widgets you'll actually use · Free, no account, no ads, about 1 MB">
 </p>
 
 <h3 align="center">Make Windows feel like a Mac.<br>A real glass dock, top bar, Launchpad, Spotlight, Control Center and widgets, and your messy desktop sorted in one click. Free. No account. No ads. About 1 MB.</h3>
 
 <p align="center">
   <img src="docs/screenshots/hero-3.2.jpg" width="100%" alt="GlassDesk 3.2 on a city wallpaper at night: the Mac-style top bar, fences on the left, liquid glass widgets that bend the city behind them, and the glass dock at the bottom">
+</p>
+
+<p align="center">
+  <img src="docs/stats.svg" width="90%" alt="0.8 MB download · about 0% CPU while idle · 15+ widgets · 3 platforms: Windows, Linux and Android">
 </p>
 
 <p align="center">
@@ -46,6 +55,10 @@
 <a id="new-in-32"></a>
 
 ## ✨ New in 3.2: more of the Mac, and real glass everywhere
+
+<p align="center">
+  <img src="docs/screenshots/tour-3.2.gif" width="100%" alt="A tour of GlassDesk 3.2 (animated): real glass everywhere, Spotlight, one glass look for everything, Settings with search, widgets that pop up from the dock and 8 icon styles">
+</p>
 
 | | |
 |---|---|
@@ -76,9 +89,9 @@
 ## ✨ New in 3.0: the dock, the top bar and Spotlight
 
 <p align="center">
-  <a href="docs/media/GlassDesk-3.0-promo.mp4"><img src="docs/screenshots/promo-3.0.jpg" width="100%" alt="GlassDesk 3.0 video: click to watch (68 seconds, with sound)"></a>
+  <a href="docs/media/GlassDesk-3.0-promo.mp4"><img src="docs/media/promo-3.0-teaser.gif" width="100%" alt="GlassDesk 3.0 video teaser (animated): the dock, fences and widgets, real liquid glass, fences in the dock, Spotlight, window previews and icon styles. Click to watch the full video with sound"></a>
 </p>
-<p align="center"><sub><b><a href="docs/media/GlassDesk-3.0-promo.mp4">▶ Watch the GlassDesk 3.0 video</a></b> (68 s, with sound): the dock, liquid glass, fences in the dock, the top bar, Spotlight, pop-up widgets, icon styles, gaming mode and more</sub></p>
+<p align="center"><sub><b><a href="docs/media/GlassDesk-3.0-promo.mp4">▶ Watch the GlassDesk 3.0 video</a></b> (68 s, with sound). The clip above is a 30-second silent teaser: the dock, liquid glass, fences in the dock, the top bar, Spotlight, pop-up widgets, icon styles, gaming mode and more</sub></p>
 
 <p align="center">
   <img src="docs/screenshots/dock-3.0.gif" width="100%" alt="The GlassDesk dock: icons grow under the mouse (animated)">
@@ -178,6 +191,9 @@
   <img src="docs/screenshots/search-liquid.jpg" width="62%" alt="Quick search in liquid glass: every app on its own glass tile">
   <img src="docs/screenshots/widgets-2.1.jpg" width="34%" alt="Clock with your own photo, music with the album cover and a vinyl record, and two rolled-up widgets">
 </p>
+<p align="center">
+  <img src="docs/screenshots/widgets-tour.gif" width="100%" alt="The widgets (animated): weather with a live sky, a clock with your own photos, music on a vinyl record, clipboard history, three sizes, Quick settings and Game stats">
+</p>
 <p align="center"><sub>Press <b>Ctrl + Alt + F</b> to find anything · your own photos on the clock · the real album cover · roll widgets up into small bars</sub></p>
 
 ## 🎬 See it in action
@@ -187,6 +203,11 @@
   <img src="docs/screenshots/styles.gif" width="100%" alt="The same desktop switching between Frosted glass, Liquid glass Clear and Liquid glass Regular (animated)">
 </p>
 <p align="center"><sub>One click in Settings switches between <b>Frosted</b>, <b>Liquid · Clear</b> and <b>Liquid · Regular</b></sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/dark-light.gif" width="100%" alt="The same GlassDesk desktop wiping between dark mode and light mode (animated)">
+</p>
+<p align="center"><sub><b>Dark</b>, <b>Light</b> or <b>Auto</b>: GlassDesk follows Windows, like a Mac does</sub></p>
 
 <table>
   <tr>
@@ -238,6 +259,10 @@ GlassDesk is built to stay out of your way, even on an old or slow PC.
 | Price | — | **Free and open source** |
 
 ## 🚀 Try it in 30 seconds
+
+<p align="center">
+  <img src="docs/install-steps.svg" width="90%" alt="Three steps: 1. Download the 0.8 MB .msi from Releases, 2. Double-click it, no admin password needed, 3. Done, your desktop sorts itself">
+</p>
 
 1. Download **`GlassDesk-Setup-<version>.msi`** from [Releases](../../releases/latest).
 2. Double-click it. No admin password needed.
@@ -522,7 +547,15 @@ GlassDesk also runs on **Ubuntu, Linux Mint, Debian, Fedora, Arch, openSUSE** an
 
 **New in 1.8.6 for Linux:** 26 themes (with Mica and Acrylic), file stacks, stacks of fences and widgets with tabs, the music and Today widgets, the new search launcher with a calculator, Organize desktop, resizable widgets, per-monitor layouts and Match my wallpaper, the same as on Windows.
 
+<p align="center">
+  <img src="docs/screenshots/linux-dark-light.gif" width="100%" alt="GlassDesk on Linux switching between dark and light (animated)">
+</p>
+
+<details><summary><b>More Linux screenshots</b></summary>
+
 ![GlassDesk 1.8 on Linux](docs/screenshots/linux-desktop-1.8.jpg)
+
+</details>
 
 | Your Linux | Download from [Releases](../../releases) | How |
 |---|---|---|
@@ -546,11 +579,17 @@ GlassDesk is on your phone too, as **home-screen widgets**: clock, weather, cale
 </p>
 
 <p align="center">
+  <img src="docs/screenshots/android-carousel.gif" width="100%" alt="GlassDesk for Android (animated): widgets, fences for your apps, to-do and notes, and the Clean design">
+</p>
+
+<details><summary><b>Android screenshots</b></summary>
+<p align="center">
   <img src="docs/screenshots/android-glassdesk.jpg" width="24%" alt="GlassDesk widgets on Android">
   <img src="docs/screenshots/android-fences.jpg" width="24%" alt="Fences on Android">
   <img src="docs/screenshots/android-productive.jpg" width="24%" alt="To-do, notes and more on Android">
   <img src="docs/screenshots/android-clean.jpg" width="24%" alt="The Clean design on Android">
 </p>
+</details>
 
 - **Three designs:** *GlassDesk* (frosted glass with a soft glow, the default), *Clean* (bright and simple) and, new in 2.0, *Liquid glass* (clear, thick glass like iOS 26, in Clear or Regular), with your choice of accent color.
 - **Tap to act:** tick off to-dos, open apps from a fence, refresh the weather, or get a new quote, right on the home screen.
@@ -680,9 +719,61 @@ Android: see [android/README.md](android/README.md).
 
 </details>
 
+<a id="faq"></a>
+
+### ❓ FAQ
+
+<details><summary><b>Is it really free? What's the catch?</b></summary>
+
+No catch. GlassDesk is open source under the MIT license: no account, no ads, no tracking and no paid version. It's made by one person in their free time.
+</details>
+
+<details><summary><b>Will it mess up my files?</b></summary>
+
+No. Fences only <i>show</i> your desktop icons in groups; files stay exactly where they are. The cleanup tool moves nothing until you press <b>Tidy</b>, and <b>Undo</b> puts everything back. Uninstall GlassDesk and your normal desktop icons come right back.
+</details>
+
+<details><summary><b>Will it slow down my PC or my games?</b></summary>
+
+It's one ~1 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. Liquid glass is the one heavier option, and GlassDesk tells you before you turn it on. See <a href="#-how-light-is-it">How light is it?</a>
+</details>
+
+<details><summary><b>My antivirus or SmartScreen warns about it. Is it safe?</b></summary>
+
+The installer is new and not code-signed, so SmartScreen may say "Windows protected your PC" (click <b>More info → Run anyway</b>), and a few scanners that share one engine wrongly flag it. The full source is in this repository, and you can build it yourself. More in <a href="../../issues/46">#46</a>.
+</details>
+
+<details><summary><b>How do I get my old taskbar and desktop back?</b></summary>
+
+Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>X</kbd> to turn the dock off and bring the taskbar and every panel back. Exiting GlassDesk from the tray, or uninstalling it, brings back your normal desktop icons.
+</details>
+
+<details><summary><b>Does it work on Windows 10? On a Mac?</b></summary>
+
+Windows 10 and 11, Linux (beta) and Android 8+. There is no macOS version: on a Mac you already have the real thing. 🙂
+</details>
+
+### 🤝 Contributing
+
+Bug reports, ideas and pull requests are all welcome.
+
+- 🐛 **Found a bug?** [Open an issue](../../issues) and attach `%AppData%\GlassDesk\error.log` (or `~/.config/glassdesk/error.log` on Linux).
+- 💡 **Have an idea?** Open an issue and describe what you'd like to see.
+- 🌍 **Speak another language?** Translations live in [`assets/lang`](assets/lang).
+- 🛠️ **Want to code?** See *Build from source* above. The README's animated GIFs are made by [`docs/tools/make_readme_gifs.py`](docs/tools/make_readme_gifs.py).
+
 ### Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+### 📈 Star history
+
+<a href="https://star-history.com/#Stapc-svg/GlassDesk&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Stapc-svg/GlassDesk&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=Stapc-svg/GlassDesk&type=Date" width="70%" alt="GlassDesk star history chart">
+  </picture>
+</a>
 
 ### ⭐ Like GlassDesk?
 
@@ -690,3 +781,6 @@ GlassDesk is made by one person in their free time. If it made your desktop nice
 
 ### Credits
 - Clock photos: from the [Budgie Desktop backgrounds](https://github.com/BuddiesOfBudgie/budgie-backgrounds), public domain (CC0). Weather pictures are drawn by GlassDesk itself.
+
+<p align="center"><img src="docs/divider.svg" width="100%" alt=""></p>
+<p align="center"><a href="#readme"><b>↑ Back to top</b></a> &nbsp;·&nbsp; <a href="../../releases/latest"><b>⬇ Download GlassDesk</b></a></p>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="150" viewBox="0 0 1000 150">
+<defs>
+<linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C2350"/><stop offset="1" stop-color="#0E1230"/></linearGradient>
+<linearGradient id="num" x1="0" x2="1"><stop offset="0" stop-color="#9DB4FF"/><stop offset="1" stop-color="#D3A6FF"/></linearGradient>
+<linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="c0"><rect x="10" y="15" width="225" height="120" rx="22"/></clipPath>
+<clipPath id="c1"><rect x="260" y="15" width="225" height="120" rx="22"/></clipPath>
+<clipPath id="c2"><rect x="510" y="15" width="225" height="120" rx="22"/></clipPath>
+<clipPath id="c3"><rect x="760" y="15" width="225" height="120" rx="22"/></clipPath>
+</defs>
+<style>
+.n{font:800 44px -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;fill:url(#num);text-anchor:middle}
+.l{font:600 15px -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;fill:#C9D1FF;text-anchor:middle;opacity:.85}
+.card{opacity:0;animation:pop .7s cubic-bezier(.2,.9,.3,1.3) forwards}
+.k1{animation-delay:.1s}.k2{animation-delay:.35s}.k3{animation-delay:.6s}.k4{animation-delay:.85s}
+@keyframes pop{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.sh{animation:sweep 5s ease-in-out infinite}
+.s2{animation-delay:.4s}.s3{animation-delay:.8s}.s4{animation-delay:1.2s}
+@keyframes sweep{0%,55%{transform:translateX(-260px)}85%,100%{transform:translateX(260px)}}
+</style>
+<g class="card k1"><rect x="10" y="15" width="225" height="120" rx="22" fill="url(#card)" stroke="#7C9CFF" stroke-opacity=".45"/>
+<text class="n" x="122" y="78">0.8 MB</text><text class="l" x="122" y="110">download</text>
+<g clip-path="url(#c0)"><rect class="sh" x="10" y="15" width="120" height="120" fill="url(#shine)"/></g></g>
+<g class="card k2"><rect x="260" y="15" width="225" height="120" rx="22" fill="url(#card)" stroke="#7C9CFF" stroke-opacity=".45"/>
+<text class="n" x="372" y="78">~0%</text><text class="l" x="372" y="110">CPU while idle</text>
+<g clip-path="url(#c1)"><rect class="sh s2" x="260" y="15" width="120" height="120" fill="url(#shine)"/></g></g>
+<g class="card k3"><rect x="510" y="15" width="225" height="120" rx="22" fill="url(#card)" stroke="#7C9CFF" stroke-opacity=".45"/>
+<text class="n" x="622" y="78">15+</text><text class="l" x="622" y="110">widgets</text>
+<g clip-path="url(#c2)"><rect class="sh s3" x="510" y="15" width="120" height="120" fill="url(#shine)"/></g></g>
+<g class="card k4"><rect x="760" y="15" width="225" height="120" rx="22" fill="url(#card)" stroke="#7C9CFF" stroke-opacity=".45"/>
+<text class="n" x="872" y="78">3</text><text class="l" x="872" y="110">Windows · Linux · Android</text>
+<g clip-path="url(#c3)"><rect class="sh s4" x="760" y="15" width="120" height="120" fill="url(#shine)"/></g></g>
+</svg>
