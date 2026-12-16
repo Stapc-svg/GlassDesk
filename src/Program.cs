@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.6.0")]
+[assembly: System.Reflection.AssemblyVersion("3.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.3.0.0")]
 
 namespace GlassDesk
 {
@@ -188,6 +188,28 @@ namespace GlassDesk
                 items.Add(it("ubuntu-26.04-desktop-amd64.iso", "big", null, 62, 6482409472));
                 var c = new CleanupForm(app, items);
                 using (var b = c.Render()) b.Save(Path.Combine(dir, "cleanup.png"), ImageFormat.Png);
+            }
+            // (3.3) the Mac's system tools
+            {
+                var ab = new AboutPcForm(app); using (var b = ab.Render()) b.Save(Path.Combine(dir, "about-pc.png"), ImageFormat.Png);
+                var fq = new ForceQuitForm(app); using (var b = fq.Render()) b.Save(Path.Combine(dir, "force-quit.png"), ImageFormat.Png);
+                string txt = Path.Combine(Path.GetTempPath(), "notes.md");
+                File.WriteAllText(txt, "# Trip plan\n\n- Pack the charger\n- Book the train (Friday, 9:41)\n- Ask Sam about the camera\n\nBudget: 420 EUR\n");
+                var ql = new QuickLookForm(app, txt); using (var b = ql.Render()) b.Save(Path.Combine(dir, "quicklook-text.png"), ImageFormat.Png);
+                string pic = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_PIC");
+                if (!string.IsNullOrEmpty(pic) && File.Exists(pic)) { var qp = new QuickLookForm(app, pic); using (var b = qp.Render()) b.Save(Path.Combine(dir, "quicklook-picture.png"), ImageFormat.Png); }
+                var ov = new ShotOverlay(app, "toolbar"); using (var b = ov.Render(new System.Drawing.Rectangle(560, 260, 760, 430))) b.Save(Path.Combine(dir, "shot-toolbar.png"), ImageFormat.Png);
+                ov.SampleOptions(); using (var b = ov.Render(System.Drawing.Rectangle.Empty)) b.Save(Path.Combine(dir, "shot-options.png"), ImageFormat.Png);
+                var oa = new ShotOverlay(app, "area"); using (var b = oa.Render(new System.Drawing.Rectangle(560, 260, 760, 430))) b.Save(Path.Combine(dir, "shot-area.png"), ImageFormat.Png);
+                var src = Backdrop.For(new System.Drawing.Rectangle(0, 0, 1920, 1080), -1); using (var crop = new System.Drawing.Bitmap(src, 960, 540))
+                { var th = new ShotThumb(app, crop, "x.png"); using (var b = th.Render()) b.Save(Path.Combine(dir, "shot-thumb.png"), ImageFormat.Png); }
+                app.Dock = null;
+                int qi = 0;
+                foreach (string q in new[] { "5 km in miles", "72 f", "time in tokyo", "days until christmas", "#7c9cff", "15% of 80", "shut", "force" })
+                {
+                    var sp = new SpotlightForm(app); sp.CreateControl(); sp.Open(); sp.SampleQuery(q, "");
+                    using (var b = sp.Render()) b.Save(Path.Combine(dir, "spot-" + (qi++) + ".png"), ImageFormat.Png);
+                }
             }
             return 0;
         }

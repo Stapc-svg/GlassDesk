@@ -997,6 +997,9 @@ namespace GlassDesk
             if (hotkey == null && Native.IsWindows) hotkey = new HotkeyWindow(this);
             if (hotkey != null) { hotkey.Set(1, Settings.Hotkey, Keys.G); hotkey.Set(2, Settings.SearchHotkey, Keys.F); hotkey.Set(3, Settings.PeekHotkey, Keys.Space); hotkey.Set(5, true, Keys.X); hotkey.Set(8, true, Keys.L); hotkey.Set(9, true, Keys.Up);
                 hotkey.Set(10, Settings.CycleKey, Keys.Oemtilde, 0x8 /*WIN*/);   // (3.2) Win + ` : the app's next window
+                // (3.3) Ctrl + Alt + Esc: Force Quit Apps (like Cmd + Option + Esc); Ctrl + Shift + 3 / 4 / 5: screenshots
+                hotkey.Set(11, Settings.ForceQuitKey, Keys.Escape, 0x1 | 0x2);
+                hotkey.Set(12, Settings.ShotKeys, Keys.D3, 0x2 | 0x4); hotkey.Set(13, Settings.ShotKeys, Keys.D4, 0x2 | 0x4); hotkey.Set(14, Settings.ShotKeys, Keys.D5, 0x2 | 0x4);
                 // Spotlight: Win + Space, or Ctrl + Shift + Space when Windows keeps Win + Space for itself
                 if (Settings.SpotlightOn) { if (spotKeySet) { } else if (!hotkey.Set(7, true, Keys.Space, 0x8 /*WIN*/)) { hotkey.Set(7, false, Keys.Space, 0); SpotlightKey = hotkey.Set(7, true, Keys.Space, 0x2 | 0x4) ? "Ctrl + Shift + Space" : ""; } else SpotlightKey = "Win + Space"; spotKeySet = true; }
                 else { hotkey.Set(7, false, Keys.Space, 0); spotKeySet = false; } }
@@ -1479,6 +1482,10 @@ namespace GlassDesk
             m.Items.Add(Lang.L("Rescan desktop"), null, delegate { Rebuild(); });
             m.Items.Add(Lang.L("Check for updates"), null, delegate { Updates.Check(true); });
             m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("About This PC"), null, delegate { AboutPcForm.Show(this); });
+            m.Items.Add(Lang.L("Force Quit Apps…") + (Settings.ForceQuitKey ? "    Ctrl+Alt+Esc" : ""), null, delegate { ForceQuitForm.Show(this); });
+            m.Items.Add(Lang.L("Screenshot…") + (Settings.ShotKeys ? "    Ctrl+Shift+5" : ""), null, delegate { Screenshots.Start(this, "toolbar"); });
+            m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Restart GlassDesk"), null, delegate { Restart(); });
             m.Items.Add(Lang.L("Exit GlassDesk"), null, delegate { Exit(); });
             var old = tray.ContextMenuStrip;
@@ -1601,7 +1608,7 @@ namespace GlassDesk
                 ScreenCorners.Close(); StartKey.Stop();
                 DockTiles.Music.Stop();
                 if (corners != null) { corners.Stop(); corners = null; } if (MacUI.Awake) MacUI.SetAwake(false);
-                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Set(8, false, Keys.L); hotkey.Set(9, false, Keys.Up); hotkey.Set(10, false, Keys.Oemtilde, 0); hotkey.Destroy(); }
+                if (hotkey != null) { hotkey.Set(1, false, Keys.G); hotkey.Set(2, false, Keys.F); hotkey.Set(3, false, Keys.Space); hotkey.Set(5, false, Keys.X); hotkey.Set(6, false, Keys.Escape, 0); hotkey.Set(7, false, Keys.Space, 0); hotkey.Set(8, false, Keys.L); hotkey.Set(9, false, Keys.Up); hotkey.Set(10, false, Keys.Oemtilde, 0); hotkey.Set(11, false, Keys.Escape, 0); hotkey.Set(12, false, Keys.D3, 0); hotkey.Set(13, false, Keys.D4, 0); hotkey.Set(14, false, Keys.D5, 0); hotkey.Destroy(); }
                 foreach (var w in watchers) w.Dispose();
                 tray.Visible = false; tray.Dispose();
                 if (settingsForm != null) settingsForm.Close();
@@ -1657,7 +1664,7 @@ namespace GlassDesk
             readonly App app;
             public HotkeyWindow(App app) { this.app = app; CreateControl(); }
             public void Destroy() { Dispose(); }
-            readonly bool[] on = new bool[12];
+            readonly bool[] on = new bool[20];
             /// <summary>Turns Ctrl + Alt + key on or off for the given id.</summary>
             public void Set(int id, bool want, Keys key) { Set(id, want, key, (uint)(0x1 | 0x2)); }
             public bool Set(int id, bool want, Keys key, uint mods)
@@ -1680,6 +1687,10 @@ namespace GlassDesk
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 8) app.ShowLaunchpad();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 9) app.ShowMissionControl();
                 if (m.Msg == 0x312 && m.WParam.ToInt32() == 10) WindowCycle.Next();
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 11) ForceQuitForm.Show(app);
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 12) Screenshots.Start(app, "screen");
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 13) Screenshots.Start(app, "area");
+                if (m.Msg == 0x312 && m.WParam.ToInt32() == 14) Screenshots.Start(app, "toolbar");
                 base.WndProc(ref m);
             }
         }

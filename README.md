@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.2.6-7C9CFF" alt="Version 3.2.6">
+  <img src="https://img.shields.io/badge/version-3.3.0-7C9CFF" alt="Version 3.3.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
@@ -22,7 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="#new-in-32"><b>New in 3.2</b></a> &nbsp;·&nbsp;
+  <a href="#new-in-33"><b>New in 3.3</b></a> &nbsp;·&nbsp;
+  <a href="#new-in-32"><b>3.2</b></a> &nbsp;·&nbsp;
   <a href="#new-in-3"><b>3.0</b></a> &nbsp;·&nbsp;
   <a href="#windows"><b>Windows</b></a> &nbsp;·&nbsp;
   <a href="#linux"><b>Linux</b></a> &nbsp;·&nbsp;
@@ -51,6 +52,24 @@
 
 <p align="center"><sub>Open source · Windows 10 &amp; 11 · Linux · Android &nbsp;|&nbsp; If you like it, a ⭐ helps a lot!</sub></p>
 <p align="center"><sub>Antivirus warning? A few scanners that use the same Bitdefender engine wrongly flag GlassDesk as "MSILZilla". It's a false alarm on a new, unsigned app; we've reported it. The full code is right here to check. More in <a href="../../issues/46">#46</a>.</sub></p>
+
+<a id="new-in-33"></a>
+
+## ✨ New in 3.3: the Mac's everyday tools
+
+<p align="center">
+  <img src="docs/screenshots/mac-tools-3.3.jpg" width="100%" alt="GlassDesk 3.3: About This PC, Force Quit Apps, Spotlight answering 5 km in miles, the time in Tokyo and a color code, and the screenshot toolbar with its options and the small picture afterwards">
+</p>
+
+| | |
+|---|---|
+| 🔎 **Spotlight answers** | `5 km in miles`, `72 f`, `time in tokyo`, `days until christmas`, `#7c9cff`, `15% of 80`, right in the list and offline. Type a window's title to switch to it. |
+| ⏻ **The system menu, everywhere** | Click the logo at the top left: **About This PC**, Recent Items, **Sleep, Restart, Shut Down, Lock Screen, Log Out**. Or type them in Spotlight ("reboot", "power off" work too). |
+| ⊗ **Force Quit Apps** | **Ctrl + Alt + Esc**. Apps that stopped responding are marked in red; File Explorer gets **Relaunch**. |
+| 📸 **Screenshots like a Mac** | Whole screen, a window or an area, a timer, where to save, and a small picture afterwards. Hold Ctrl to copy. Optional **Ctrl + Shift + 3 / 4 / 5**. |
+| 👀 **Quick Look** | In Spotlight, **Ctrl + Y** previews pictures, text and code, or a folder without opening an app. |
+
+All of it is drawn by GlassDesk itself: Mac-style, with no Apple artwork, icons or fonts.
 
 <a id="new-in-32"></a>
 

@@ -209,7 +209,7 @@ namespace GlassDesk
             // left: the GlassDesk mark, the app in front in bold, its window title like menu items
             var logo = new RectangleF(pad, cy - 7.5f * k * hs, 15 * k * hs, 15 * k * hs);
             Glyph.Logo(g, logo, ink);
-            Spot(new RectangleF(0, 0, logo.Right + 9 * k, Height), delegate { app.ShowTrayMenuAt(Cursor.Position); });
+            Spot(new RectangleF(0, 0, logo.Right + 9 * k, Height), delegate { SystemMenu(); });
             string front, title; FrontApp(out front, out title);
             float x = logo.Right + 16 * k;
             if (Has("app"))
@@ -397,6 +397,49 @@ namespace GlassDesk
             if (id == "taskmgr") { if (!on) l.Add("-taskmgr"); } else if (on) l.Add(id);
             S.MenuBarShows = string.Join(",", l.ToArray()); S.Save();
         }
+        /// <summary>(3.3) The logo menu: about this PC, settings, recent items, force quit and the power choices.</summary>
+        void SystemMenu()
+        {
+            var m = app.NewMenu();
+            m.Items.Add(Lang.L("About This PC"), null, delegate { AboutPcForm.Show(app); });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Windows Settings…"), null, delegate { Open("ms-settings:"); });
+            m.Items.Add(Lang.L("GlassDesk Settings…"), null, delegate { app.ShowSettings(); });
+            m.Items.Add(Lang.L("Microsoft Store…"), null, delegate { Open("ms-windows-store:"); });
+            m.Items.Add(new ToolStripSeparator());
+            var recent = new ToolStripMenuItem(Lang.L("Recent Items"));
+            try
+            {
+                var dir = new System.IO.DirectoryInfo(Environment.GetFolderPath(Environment.SpecialFolder.Recent));
+                var lnks = new List<System.IO.FileInfo>(dir.GetFiles("*.lnk"));
+                lnks.Sort((a, b) => b.LastWriteTime.CompareTo(a.LastWriteTime));
+                int n = 0;
+                foreach (var f in lnks)
+                {
+                    if (n >= 12) break;
+                    string t = DockNative.LinkTarget(f.FullName);
+                    if (t.Length == 0 || !(System.IO.File.Exists(t) || System.IO.Directory.Exists(t))) continue;
+                    string tt = t; recent.DropDownItems.Add(System.IO.Path.GetFileName(t.TrimEnd('\\')), null, delegate { Open(tt); }); n++;
+                }
+            }
+            catch { }
+            if (recent.DropDownItems.Count == 0) recent.DropDownItems.Add(new ToolStripMenuItem(Lang.L("Nothing yet")) { Enabled = false });
+            m.Items.Add(recent);
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Force Quit Apps…") + (S.ForceQuitKey ? "    Ctrl+Alt+Esc" : ""), null, delegate { ForceQuitForm.Show(app); });
+            m.Items.Add(Lang.L("Screenshot…") + (S.ShotKeys ? "    Ctrl+Shift+5" : ""), null, delegate { Screenshots.Start(app, "toolbar"); });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Sleep"), null, delegate { Power.Sleep(); });
+            m.Items.Add(Lang.L("Restart…"), null, delegate { Power.Restart(); });
+            m.Items.Add(Lang.L("Shut Down…"), null, delegate { Power.ShutDown(); });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Lock Screen") + "    Win+L", null, delegate { Power.Lock(); });
+            m.Items.Add(string.Format(Lang.L("Log Out {0}…"), Environment.UserName), null, delegate { Power.LogOut(); });
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("GlassDesk menu"), null, delegate { app.ShowTrayMenuAt(Cursor.Position); });
+            m.Show(Cursor.Position);
+        }
+
         void BarMenu()
         {
             var m = app.NewMenu();

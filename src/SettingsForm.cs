@@ -1044,6 +1044,25 @@ namespace GlassDesk
             }
             Row(Lang.L("Win + ` switches windows"), "Goes to the next window of the app in front, like Cmd + ` on a Mac", Toggle(S.CycleKey, v => { S.CycleKey = v; app.ApplySettings(); }));
             Row(Lang.L("Game Mode banner"), "A small \"Game Mode on\" note for a few seconds when a game comes to the front", Toggle(S.GameBanner, v => S.GameBanner = v));
+            // (3.3) the Mac's system tools
+            Section(Lang.L("Screenshots and system tools"));
+            Row(Lang.L("Screenshot keys"), "Ctrl + Shift + 3: whole screen · 4: drag an area (Space for a window) · 5: the screenshot toolbar. Off by default, because Excel and some other apps use these keys", Toggle(S.ShotKeys, v => { S.ShotKeys = v; app.ApplySettings(); }));
+            {
+                var where = new[] { new[] { "desktop", "Desktop" }, new[] { "documents", "Documents" }, new[] { "pictures", "Pictures" }, new[] { "clipboard", "Clipboard" } };
+                string now = "Desktop"; foreach (var o in where) if (o[0] == S.ShotSave) now = o[1];
+                FlatBtn wb = null;
+                wb = Button(Lang.L(now) + "  \u25BE", false, delegate
+                {
+                    var m = app.NewMenu();
+                    foreach (var o in where) { string v = o[0]; m.Items.Add(new ToolStripMenuItem(Lang.L(o[1]), null, delegate { S.ShotSave = v; S.Save(); Refresh(0); }) { Checked = S.ShotSave == v }); }
+                    m.Show(wb, new Point(0, wb.Height));
+                });
+                Row(Lang.L("Save screenshots to"), "Named like \"Screenshot 2026-12-16 at 16.47.12.png\". Hold Ctrl while you take one to copy it instead", wb);
+            }
+            Row(Lang.L("Show a small picture afterwards"), "It floats at the bottom right for a few seconds: click to open, right-click to copy, Quick Look or delete", Toggle(S.ShotThumb, v => S.ShotThumb = v));
+            Row(Lang.L("Take a screenshot now"), "The toolbar: whole screen, a window or an area, where to save and a timer", Button(Lang.L("Screenshot…"), false, delegate { Screenshots.Start(app, "toolbar"); }));
+            Row(Lang.L("Ctrl + Alt + Esc: Force Quit Apps"), "Like Cmd + Option + Esc on a Mac: end an app that stopped responding", Toggle(S.ForceQuitKey, v => { S.ForceQuitKey = v; app.ApplySettings(); }));
+            Row(Lang.L("About This PC"), "Your Windows, processor, memory, graphics, disk and display on one card", Button(Lang.L("Open"), false, delegate { AboutPcForm.Show(app); }));
             {
                 Func<string, string> nm = p => string.IsNullOrEmpty(p) ? Lang.L("Choose…") : System.IO.Path.GetFileNameWithoutExtension(p);
                 Action<bool> pick = dark =>

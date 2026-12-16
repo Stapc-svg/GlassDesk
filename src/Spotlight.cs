@@ -14,7 +14,7 @@ namespace GlassDesk
 {
     internal class SpotlightForm : Form
     {
-        class Hit { public string Title, Sub, Kind, Path; public Bitmap Icon; public string Glyph; public Action Run; public float Score; }
+        class Hit { public string Title, Sub, Kind, Path, Words; public Bitmap Icon; public string Glyph; public Action Run; public float Score; public Color Swatch = Color.Empty; public IntPtr Win; }
 
         readonly App app;
         float k;
@@ -140,6 +140,23 @@ namespace GlassDesk
                 string res = Math.Abs(v) >= 1e15 ? v.ToString("G6", CultureInfo.InvariantCulture) : Math.Round(v, 8).ToString("#,0.########", CultureInfo.InvariantCulture);
                 hits.Add(new Hit { Title = "= " + res, Sub = Lang.L("Enter to copy"), Glyph = "=", Kind = "calc", Score = 100, Run = delegate { try { Clipboard.SetText(res.Replace(",", "")); } catch { } } });
             }
+            // (3.3) answers right in the list: conversions, world clock, dates, colors, percentages
+            if (q.Length > 0 && (filter == "" || filter == "actions"))
+            {
+                float top = 99;
+                foreach (var a in Smarts.For(q, app.Now))
+                {
+                    var a2 = a;
+                    hits.Add(new Hit { Title = a.Title, Sub = a.Sub, Glyph = a.Glyph, Swatch = a.Swatch, Kind = "calc", Score = top, Run = delegate { if (!string.IsNullOrEmpty(a2.Copy)) try { Clipboard.SetText(a2.Copy); } catch { } } });
+                    top -= 0.01f;
+                }
+            }
+            // (3.3) open windows: type part of a window's title to switch to it
+            if (ql.Length >= 2 && (filter == "" || filter == "apps"))
+            {
+                if (wins == null) wins = OpenWindows();
+                foreach (var w in wins) { float s = Math.Max(Score(w.Title, ql), Score(w.Sub, ql)); if (s > 0) { var w2 = w; hits.Add(new Hit { Title = w.Title, Sub = w.Sub, Icon = w.Icon, Kind = "window", Win = w.Win, Score = s + 2.5f, Run = delegate { DockNative.Activate(w2.Win); } }); } }
+            }
             if (filter == "" || filter == "apps")
             {
                 if (apps == null) apps = app.InstalledApps();
@@ -151,7 +168,7 @@ namespace GlassDesk
                 foreach (var f in files) { float s = Score(f.Name, ql); if (s > 0) { var f2 = f; hits.Add(new Hit { Title = f.Name, Sub = ShortDir(f.Path), Icon = f.Icon, Path = f.Path, Kind = f.IsDir ? "folder" : "file", Score = s + 1, Run = delegate { Start(f2.Path); } }); } }
             }
             if (filter == "" || filter == "actions")
-                foreach (var a in Actions()) { float s = Score(a.Title, ql); if (s > 0 || (filter == "actions" && ql.Length == 0)) { a.Score = s + 2; hits.Add(a); } }
+                foreach (var a in Actions()) { float s = Math.Max(Score(a.Title, ql), a.Words == null ? 0 : Score(a.Words, ql) * 0.9f); if (s > 0 || (filter == "actions" && ql.Length == 0)) { a.Score = s + 2; hits.Add(a); } }
             hits.Sort((a, b) => b.Score.CompareTo(a.Score));
             if (q.Length > 0 && filter == "")
                 hits.Add(new Hit { Title = string.Format(Lang.L("Search the web for \"{0}\""), q), Sub = "Google", Glyph = "⌕", Kind = "web", Run = delegate { Start("https://www.google.com/search?q=" + Uri.EscapeDataString(q)); } });
@@ -162,6 +179,7 @@ namespace GlassDesk
         static float Score(string name, string q)
         {
             if (q.Length == 0) return 0.5f;
+            if (name != null && name.IndexOf('|') >= 0) { float best = 0; foreach (var part in name.Split('|')) best = Math.Max(best, Score(part, q)); return best; }
             string n = (name ?? "").ToLowerInvariant();
             if (n == q) return 10;
             if (n.StartsWith(q)) return 8 - Math.Min(3, n.Length / 20f);
@@ -202,13 +220,68 @@ namespace GlassDesk
             catch { return ""; }
         }
 
+        List<Hit> wins;
+        List<Hit> OpenWindows()
+        {
+            var l = new List<Hit>();
+            if (app.Preview || !Native.IsWindows) return l;
+            int me = Process.GetCurrentProcess().Id;
+            var icons = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+            foreach (var h in DockNative.AppWindows())
+            {
+                if ((int)DockNative.ProcessId(h) == me) continue;
+                string exe = DockNative.ExeOf(h), title = DockNative.Title(h);
+                Bitmap ic = null;
+                if (exe.Length > 0 && !icons.TryGetValue(exe, out ic)) { try { ic = Native.GetShellIcon(exe); } catch { } icons[exe] = ic; }
+                string appName = exe.Length > 0 ? System.IO.Path.GetFileNameWithoutExtension(exe) : "";
+                try { if (File.Exists(exe)) { string d = FileVersionInfo.GetVersionInfo(exe).FileDescription; if (!string.IsNullOrEmpty(d) && d.Trim().Length > 1) appName = d.Trim(); } } catch { }
+                l.Add(new Hit { Title = title, Sub = string.Format(Lang.L("Open window · {0}"), appName), Icon = ic, Win = h });
+            }
+            return l;
+        }
+
         List<Hit> Actions()
         {
             var l = new List<Hit>();
+            // (3.3) the Mac's system menu and more, by name or by a word you'd use for it
+            Action<string, string, string, Action> mac = (title, words, glyph, run) => l.Add(new Hit { Title = title, Words = words, Sub = Lang.L("System"), Glyph = glyph, Kind = "action", Run = run });
+            mac(Lang.L("About This PC"), "about this mac|about|specs|system info|my pc|computer|ram|processor|cpu", "ⓘ", delegate { AboutPcForm.Show(app); });
+            mac(Lang.L("Force Quit Apps…"), "force quit|kill|end task|not responding|frozen|close app", "⊗", delegate { ForceQuitForm.Show(app); });
+            mac(Lang.L("Take a screenshot"), "screenshot|screen shot|capture|print screen|snip", "⌗", delegate { Screenshots.Start(app, "toolbar"); });
+            mac(Lang.L("Screenshot of an area"), "screenshot area|capture area|snip|crop", "⌗", delegate { Screenshots.Start(app, "area"); });
+            mac(Lang.L("Screenshot of a window"), "screenshot window|capture window", "⌗", delegate { Screenshots.Start(app, "window"); });
+            mac(Lang.L("Lock Screen"), "lock|lock screen|away", "⊡", delegate { Power.Lock(); });
+            mac(Lang.L("Sleep"), "sleep|suspend|standby", "☾", delegate { Power.Sleep(); });
+            mac(Lang.L("Restart…"), "restart|reboot|reset pc", "↻", delegate { Power.Restart(); });
+            mac(Lang.L("Shut Down…"), "shut down|shutdown|power off|turn off", "⏻", delegate { Power.ShutDown(); });
+            mac(Lang.L("Log Out…"), "log out|logout|sign out|signout", "⇥", delegate { Power.LogOut(); });
+            mac(Lang.L("Empty Recycle Bin"), "empty trash|trash|bin|recycle", "⌫", delegate { Native.EmptyRecycleBin(IntPtr.Zero); });
+            mac(DarkMode.IsDark() ? Lang.L("Turn off dark mode") : Lang.L("Turn on dark mode"), "dark mode|light mode|appearance|theme|night", "◐", delegate { DarkMode.Set(!DarkMode.IsDark()); });
+            mac(MacUI.Awake ? Lang.L("Let the PC sleep again") : Lang.L("Keep the PC awake"), "caffeinate|awake|keep awake|amphetamine|no sleep", "☕", delegate { MacUI.SetAwake(!MacUI.Awake); });
+            mac(Lang.L("Show Desktop"), "desktop|hide windows|show desktop", "▭", delegate { MacUI.ShowDesktop(); });
+            mac(Lang.L("Launchpad"), "launchpad|all apps|apps", "▦", delegate { app.ShowLaunchpad(); });
+            mac(Lang.L("Mission Control"), "mission control|expose|all windows|windows", "⊞", delegate { app.ShowMissionControl(); });
+            Action<string, string, string> folder = (title, words, path) => l.Add(new Hit { Title = title, Words = words, Sub = Lang.L("Folder"), Glyph = "▤", Kind = "action", Run = delegate { Start(path); } });
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            folder(Lang.L("Downloads"), "downloads", Path.Combine(home, "Downloads"));
+            folder(Lang.L("Documents"), "documents|docs", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            folder(Lang.L("Pictures"), "pictures|photos|images", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+            folder(Lang.L("Desktop folder"), "desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            folder(Lang.L("Home folder"), "home|user", home);
+            folder(Lang.L("Recycle Bin"), "trash|bin", "shell:RecycleBinFolder");
+            folder(Lang.L("Applications"), "applications|apps folder|all apps", "shell:AppsFolder");
             Action<string, string, string> win = (title, uri, glyph) => l.Add(new Hit { Title = title, Sub = Lang.L("Windows setting"), Glyph = glyph, Kind = "action", Run = delegate { Start(uri); } });
             win(Lang.L("Wi-Fi"), "ms-settings:network-wifi", "≋"); win(Lang.L("Bluetooth"), "ms-settings:bluetooth", "ᛒ"); win(Lang.L("Display"), "ms-settings:display", "▭");
             win(Lang.L("Sound"), "ms-settings:sound", "♪"); win(Lang.L("Battery"), "ms-settings:batterysaver", "▮"); win(Lang.L("Apps"), "ms-settings:appsfeatures", "▦");
             win(Lang.L("Windows Update"), "ms-settings:windowsupdate", "↻"); win(Lang.L("Wallpaper"), "ms-settings:personalization-background", "▨"); win(Lang.L("Notifications"), "ms-settings:notifications", "◔");
+            // (3.3) more of Windows' settings, like the Mac's System Settings panes
+            win(Lang.L("Night light"), "ms-settings:nightlight", "☾"); win(Lang.L("Mouse"), "ms-settings:mousetouchpad", "◉"); win(Lang.L("Keyboard"), "ms-settings:typing", "⌨");
+            win(Lang.L("Printers & scanners"), "ms-settings:printers", "⎙"); win(Lang.L("Storage"), "ms-settings:storagesense", "▤"); win(Lang.L("Privacy & security"), "ms-settings:privacy", "⊡");
+            win(Lang.L("Date & time"), "ms-settings:dateandtime", "◷"); win(Lang.L("Language & region"), "ms-settings:regionlanguage", "Aa"); win(Lang.L("Default apps"), "ms-settings:defaultapps", "▦");
+            win(Lang.L("Users & accounts"), "ms-settings:yourinfo", "☺"); win(Lang.L("Focus"), "ms-settings:quiethours", "◑"); win(Lang.L("VPN"), "ms-settings:network-vpn", "⛨");
+            win(Lang.L("Startup apps"), "ms-settings:startupapps", "▶"); win(Lang.L("Power & sleep"), "ms-settings:powersleep", "⏻"); win(Lang.L("About your PC"), "ms-settings:about", "ⓘ");
+            win(Lang.L("Accessibility"), "ms-settings:easeofaccess", "♿"); win(Lang.L("Colors"), "ms-settings:colors", "◐"); win(Lang.L("Windows settings"), "ms-settings:", "⚙");
+            win(Lang.L("Task Manager"), "taskmgr.exe", "▥"); win(Lang.L("Control Panel"), "control.exe", "▦"); win(Lang.L("Microsoft Store"), "ms-windows-store:", "◈");
             Action<string, string, Action> gd = (title, glyph, run) => l.Add(new Hit { Title = title, Sub = Lang.L("GlassDesk"), Glyph = glyph, Kind = "action", Run = run });
             gd(Lang.L("GlassDesk settings"), "⚙", delegate { app.ShowSettings(); });
             gd(Lang.L("Dock settings"), "▬", delegate { app.ShowSettings(SettingsForm.DockPage); });
@@ -245,7 +318,14 @@ namespace GlassDesk
                 case Keys.Escape: if (query.Length > 0 || filter.Length > 0) { query = ""; filter = ""; Search(); } else Close(); e.Handled = true; break;
                 case Keys.Down: if (hits.Count > 0) { sel = Math.Min(hits.Count - 1, sel + 1); Follow(); Draw(); } e.Handled = true; break;
                 case Keys.Up: if (hits.Count > 0) { sel = Math.Max(0, sel - 1); Follow(); Draw(); } e.Handled = true; break;
-                case Keys.Enter: Run(sel); e.Handled = true; break;
+                case Keys.Enter:
+                    if (e.Control && sel < hits.Count && hits[sel].Path != null && (File.Exists(hits[sel].Path) || Directory.Exists(hits[sel].Path)))
+                    { string pth = hits[sel].Path; Close(); try { Process.Start("explorer.exe", "/select,\"" + pth + "\""); } catch { } }   // (3.3) Ctrl + Enter: show in File Explorer
+                    else Run(sel);
+                    e.Handled = true; break;
+                case Keys.Y:   // (3.3) Ctrl + Y: Quick Look, like Cmd + Y on a Mac
+                    if (e.Control && sel < hits.Count && hits[sel].Path != null && (File.Exists(hits[sel].Path) || Directory.Exists(hits[sel].Path))) { string pth = hits[sel].Path; Close(); QuickLookForm.Show(app, pth); e.Handled = true; }
+                    break;
                 case Keys.Tab: { int i = Array.IndexOf(Buttons, filter); filter = e.Shift ? (i <= 0 ? "" : Buttons[i - 1]) : (i >= Buttons.Length - 1 ? "" : Buttons[i + 1]); Search(); e.Handled = true; } break;
                 case Keys.Back:
                     if (query.Length > 0) { query = e.Control ? "" : query.Substring(0, query.Length - 1); Search(); }
@@ -364,11 +444,12 @@ namespace GlassDesk
                 Bitmap look = h.Path != null && (h.Kind == "app" || h.Kind == "folder") && !h.Path.StartsWith("::") ? DockLook(h.Path, h.Kind == "folder") : null;
                 if (look != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; float s2 = ir.Width / 64f; g.DrawImage(look, new RectangleF(ir.X - 4 * s2, ir.Y - 3 * s2, 72 * s2, 72 * s2)); }
                 else if (h.Icon != null) { g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(h.Icon, ir); }
+                else if (!h.Swatch.IsEmpty) { using (var p = Gfx.Round(ir, 8 * k)) { using (var b = new SolidBrush(h.Swatch)) g.FillPath(b, p); using (var pen = new Pen(Color.FromArgb(90, 255, 255, 255), 1.4f * k)) g.DrawPath(pen, p); } }
                 else { Gfx.FillRound(g, Color.FromArgb(idx == sel ? 60 : 30, dark || idx == sel ? 255 : 0, dark || idx == sel ? 255 : 0, dark || idx == sel ? 255 : 0), ir, 8 * k); using (var b = new SolidBrush(ink)) g.DrawString(h.Glyph ?? "•", Gfx.F("Segoe UI Symbol", 14 * k, FontStyle.Bold), b, ir, Gfx.Center); }
                 float x = ir.Right + 12 * k;
                 using (var b = new SolidBrush(ink)) g.DrawString(h.Title, ft, b, new RectangleF(x, r.Y + 5 * k, r.Right - x - 150 * k, 22 * k), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap });
                 using (var b = new SolidBrush(sub)) g.DrawString(h.Sub ?? "", fs, b, new RectangleF(x, r.Y + 25 * k, r.Right - x - 150 * k, 18 * k), new StringFormat(Gfx.Left) { Trimming = StringTrimming.EllipsisPath, FormatFlags = StringFormatFlags.NoWrap });
-                if (idx == sel) using (var b = new SolidBrush(sub)) g.DrawString(Lang.L("Enter ↵"), fs, b, new RectangleF(r.Right - 140 * k, r.Y, 128 * k, r.Height), Gfx.Right);
+                if (idx == sel) using (var b = new SolidBrush(sub)) g.DrawString(h.Kind == "file" || h.Kind == "folder" ? Lang.L("Ctrl+Y Quick Look") : h.Kind == "window" ? Lang.L("Switch ↵") : Lang.L("Enter ↵"), fs, b, new RectangleF(r.Right - 180 * k, r.Y, 168 * k, r.Height), Gfx.Right);
             }
         }
 

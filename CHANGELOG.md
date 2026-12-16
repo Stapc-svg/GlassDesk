@@ -1,5 +1,39 @@
 # Changelog
 
+## 3.3
+
+More of the Mac's everyday tools, all drawn by GlassDesk itself (no Apple artwork, icons or fonts).
+
+**A smarter Spotlight** (Win + Space)
+- **Answers right in the list**, offline. Enter copies the answer:
+  - Conversions: `5 km in miles`, `72 f`, `3 cups to ml`, `2 gb in mb`, `60 mph`. Length, weight, volume, speed, area, data, time, energy and temperature
+  - World clock: `time in tokyo`, `london time`, or just `tokyo` (about 80 cities)
+  - Dates: `today` (with the week number), `days until christmas`, `days since 2020-03-01`, `what day is 25 dec`, `in 3 weeks`
+  - Colors: `#7c9cff`, `rgb(124, 156, 255)`, `hsl(225, 100%, 74%)`, with a swatch, in all three forms
+  - Percentages: `15% of 80`, `80 + 15%`
+- **Open windows**: type part of a window's title to switch to it.
+- **The system menu by name**: About This PC, Force Quit, screenshots, Lock Screen, Sleep, Restart, Shut Down, Log Out, Empty Recycle Bin, dark mode on or off, keep the PC awake, Show Desktop. Words you'd use work too ("reboot", "power off", "trash", "caffeinate").
+- **Folders and more Windows settings**: Downloads, Documents, Pictures, Applications, the Recycle Bin; Night light, Mouse, Keyboard, Printers, Storage, Privacy, Date & time, Default apps, Focus, VPN, Task Manager and more.
+- **Quick Look**: Ctrl + Y on a file. **Ctrl + Enter** shows it in File Explorer.
+
+**Force Quit Apps** (Ctrl + Alt + Esc, like Cmd + Option + Esc)
+- Every app with a window; the ones that stopped responding are marked in red. Force Quit asks first. For File Explorer the button says **Relaunch**.
+
+**Screenshots, the Mac way**
+- A glass toolbar: **whole screen, a window or an area**, where to save (Desktop, Documents, Pictures or the clipboard) and a 5 or 10 second timer.
+- Area: drag, and the size shows next to it. **Space** switches between area and window. **Hold Ctrl** to copy instead of saving. Esc cancels.
+- Saved as "Screenshot 2026-12-16 at 16.47.12.png". A **small picture** floats at the bottom right for a few seconds: click to open, right-click for Quick Look, Show in File Explorer, Copy or Delete.
+- Keys **Ctrl + Shift + 3 / 4 / 5** (whole screen / area / toolbar) are **off by default** because Excel and some other apps use them: Settings › Desktop & Windows.
+
+**Quick Look**
+- A glass preview of pictures, text and code (with line numbers), what's in a folder, or the file's details. Space or Esc closes, Enter opens.
+
+**The logo menu** (top left of the top bar)
+- About This PC, Windows Settings, GlassDesk Settings, Microsoft Store, **Recent Items**, Force Quit, Screenshot, Sleep, Restart, Shut Down, Lock Screen and Log Out (Restart, Shut Down and Log Out ask first). The old GlassDesk menu is at the bottom.
+
+**About This PC**
+- Your Windows version, processor, memory, graphics, startup disk, display and computer on one glass card, with More Info, Storage and System Report.
+
 ## 3.2.6
 
 - **Fixed: the Recycle Bin icon didn't change after emptying it** (or after deleting something):

@@ -14,6 +14,14 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 3, 0), new[]
+                {
+                    new WelcomeForm.Tip("search", Lang.L("A smarter Spotlight"), Lang.L("Conversions (5 km in miles), the time in other cities, days until a date, color codes, percentages, and your open windows")),
+                    new WelcomeForm.Tip("shield", Lang.L("Force Quit Apps: Ctrl + Alt + Esc"), Lang.L("End an app that stopped responding. Apps that don't respond are marked in red")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Screenshots like a Mac"), Lang.L("Whole screen, a window or an area, a timer, and a small picture afterwards. In the GlassDesk menu at the top left")),
+                    new WelcomeForm.Tip("peek", Lang.L("Quick Look"), Lang.L("In Spotlight, press Ctrl + Y on a file to see it without opening an app")),
+                    new WelcomeForm.Tip("dock", Lang.L("About This PC and the logo menu"), Lang.L("Click the logo at the top left: About This PC, Sleep, Restart, Shut Down, Lock Screen and Recent Items")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 2, 0), new[]
                 {
                     new WelcomeForm.Tip("dock", Lang.L("Launchpad folders"), Lang.L("Drag an app onto another to make a folder, or onto the dock to keep it there")),
