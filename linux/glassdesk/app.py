@@ -74,6 +74,25 @@ class GlassDeskApp(Gtk.Application):
                 return 0
             if "--startup" in args:
                 return 0
+        if "--restore" in args:
+            # gives back the desktop icons and your desktop's own panel (for uninstalling, or if anything went wrong)
+            core.set_desktop_icons_hidden(False)
+            if getattr(self, "mac", None) is not None:
+                self.mac.panel_hider.restore()
+        mac = getattr(self, "mac", None)
+        if mac is not None:
+            if "--apps" in args:
+                mac.show_apps()
+            if "--spotlight" in args:
+                mac.show_spotlight()
+            if "--control-center" in args:
+                mac.toggle_cc()
+            if "--widgets" in args:
+                mac.toggle_widget_panel()
+            if "--overview" in args:
+                mac.overview()
+        if any(a in args for a in ("--apps", "--spotlight", "--control-center", "--widgets", "--overview", "--restore")):
+            return 0
         if "--search" in args:
             self.show_search()
         if "--toggle" in args:
@@ -125,6 +144,11 @@ class GlassDeskApp(Gtk.Application):
             return
         self.make_tray()
         self.bind_keys()
+        try:
+            self.start_mac()
+        except Exception:
+            import traceback
+            core.log("mac desktop: " + traceback.format_exc())
         scr = Gdk.Screen.get_default()
         scr.connect("size-changed", self._screen_changed)
         scr.connect("monitors-changed", self._screen_changed)
@@ -137,7 +161,7 @@ class GlassDeskApp(Gtk.Application):
         shown = str(self.settings.get("_welcome_shown") or "")
         prev = parse_version(self.settings.get("last_version") or shown or "")
         self.settings["last_version"] = core.VERSION
-        if not shown.startswith("2."):   # first run, and once more for 2.0
+        if not shown.startswith(("2.", "3.")):   # first run, and once more for 2.0
             self.settings["_welcome_shown"] = core.VERSION
             GLib.timeout_add(1200, lambda: (self.show_welcome(), False)[1])
         elif prev and prev < parse_version(core.VERSION):
@@ -227,8 +251,9 @@ class GlassDeskApp(Gtk.Application):
         self.refresh_fences()
         for key, wd in self.widgets.items():
             wd.wanted = bool(S.get(key))
-        for f in self.fences.values():
-            f.wanted = True
+        in_dock = self.dock_fence_ids()
+        for fid, f in self.fences.items():
+            f.wanted = fid not in in_dock
         self._group_hidden = set()      # everything got its own wanted state just above
         self.apply_groups()
         self.place_all()
@@ -335,6 +360,9 @@ class GlassDeskApp(Gtk.Application):
         if self.dbl:
             self.dbl.set_enabled(self.settings.get("double_click_hide", True))
         self.bind_keys()
+        if getattr(self, "mac", None) is not None:
+            self.mac.settings_changed()
+            self.mac.bind_keys()
         self.settings.save()
 
     def toggle_all(self):
@@ -582,6 +610,11 @@ class GlassDeskApp(Gtk.Application):
             core.log("keys: %s" % e)
 
     def quit_app(self):
+        if getattr(self, "mac", None) is not None:
+            try:
+                self.mac.shutdown()
+            except Exception as e:
+                core.log("mac shutdown: %s" % e)
         self.end_peek()
         if self.settings and (self.settings["hide_desktop_icons"] or self._clean_icons):
             core.set_desktop_icons_hidden(False)
@@ -827,13 +860,82 @@ class GlassDeskApp(Gtk.Application):
             self.widgets["show_clock"].queue_draw()
         return bool(folder)
 
-    def show_settings(self):
+    def show_settings(self, page=None):
         from .settings_ui import SettingsWindow
         if self.settings_win is None:
             self.settings_win = SettingsWindow(self)
             self.settings_win.connect("destroy", lambda *a: setattr(self, "settings_win", None))
         self.settings_win.show_all()
+        if page:
+            try:
+                self.settings_win.go(page)
+            except Exception as e:
+                core.log("settings page: %s" % e)
         self.settings_win.present()
+
+    # ------------------------------------------------------------ 3.3: the Mac desktop
+    light_mode = False
+    dock = None
+    topbar = None
+
+    def start_mac(self):
+        """The dock, the top bar and everything around them (see mac.py)."""
+        from . import mac
+        self.mac = mac.Mac(self)
+
+    def mac_settings_changed(self):
+        self.theme = Theme(self.settings)
+        if getattr(self, "mac", None) is not None:
+            self.mac.settings_changed()
+
+    def dock_fence_ids(self):
+        if not self.settings.get("dock_on"):
+            return set()
+        from .dock import fence_ids_in_docks
+        return fence_ids_in_docks(self.settings)
+
+    def dock_fences_changed(self):
+        self.rebuild()
+
+    def put_fence_in_dock(self, fid):
+        from . import dock as D
+        S = self.settings
+        if not S.get("dock_on"):
+            S["dock_on"] = True
+        items = D.current_items(S)
+        if not any(r.get("k") == "fence" and r.get("id") == fid for r in items):
+            items.append({"k": "fence", "id": fid})
+        S.save()
+        self.mac_settings_changed()
+        self.rebuild()
+
+    def files_into_fence(self, paths, fid):
+        folder = self.organizer.folder_of(fid)
+        if folder:
+            self.move_files([p for p in paths if os.path.dirname(p) != folder], folder)
+            return
+        desk = core.desktop_dir()
+        outside = [p for p in paths if os.path.dirname(os.path.abspath(p)) != os.path.abspath(desk)]
+        if outside:
+            self.move_files(outside, desk)
+        for p in paths:
+            self.pin(os.path.basename(p), fid)
+        self.refresh_fences()
+
+    def show_apps(self, query=None):
+        if getattr(self, "mac", None) is not None:
+            self.mac.show_apps(query)
+        else:
+            from . import mac
+            mac.Mac.standalone_apps(self, query)
+
+    def show_spotlight(self):
+        if getattr(self, "mac", None) is not None:
+            self.mac.show_spotlight()
+
+    def show_good_to_know(self):
+        from .macextras import GoodToKnow
+        GoodToKnow(self).open()
 
     def show_welcome(self):
         from .forms import WelcomeWindow
@@ -1195,6 +1297,12 @@ def main():
               "  glassdesk --search    find something on your desktop\n"
               "  glassdesk --toggle    show or hide all panels\n"
               "  glassdesk --settings  open Settings\n"
+              "  glassdesk --spotlight       open Spotlight\n"
+              "  glassdesk --apps            open Applications\n"
+              "  glassdesk --control-center  open Control Center\n"
+              "  glassdesk --widgets         open the widget panel\n"
+              "  glassdesk --overview        your desktop's window overview\n"
+              "  glassdesk --restore         give back the desktop icons and your desktop's panel\n"
               "  glassdesk --quit      quit GlassDesk" % core.VERSION)
         return 0
     try:

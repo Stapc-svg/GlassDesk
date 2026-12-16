@@ -165,7 +165,7 @@
 
 > **Beta:** the Linux version is new. It works, but it hasn't been tested on every distro and desktop yet. Please [open an issue](../../issues) if something looks wrong, and attach `~/.config/glassdesk/error.log`.
 
-GlassDesk also runs on **Ubuntu, Linux Mint, Debian, Fedora, Arch, openSUSE** and more, on GNOME, KDE Plasma, Cinnamon, XFCE and MATE. It has the same fences, widgets, glass blur and settings, rebuilt with Python and GTK. (The dock, the top bar and Launchpad are Windows only for now.)
+GlassDesk also runs on **Ubuntu, Linux Mint, Debian, Fedora, Arch, openSUSE** and more, on GNOME, KDE Plasma, Cinnamon, XFCE and MATE. It has the same fences, widgets, glass and settings, rebuilt with Python and GTK. **New in Linux 3.3:** the liquid glass dock (with minimized windows and fences that fan out), the top bar with Control Center and the widget panel, Spotlight, the Applications window, hot corners and the new Settings, like on Windows.
 
 ![GlassDesk 1.8 on Linux](docs/screenshots/linux-desktop-1.8.jpg)
 

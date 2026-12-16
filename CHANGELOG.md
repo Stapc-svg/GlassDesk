@@ -1,5 +1,46 @@
 # Changelog
 
+## Linux 3.3.0
+
+Everything GlassDesk for Windows got from 2.3 to 3.3.1, now on Linux (rebuilt in Python and GTK, no Windows code):
+
+**The dock**
+- **Liquid glass**, like the macOS 26 dock and GlassDesk 3.3 for Windows: clear in the middle (your windows show through), with a rim that bends your wallpaper like a thick lens and catches the light. Frosted, Dark, Light and Solid glass too; on KDE Plasma those use KWin's own blur (real glass).
+- Quick, springy **magnification**, the launch **bounce**, one dot under open apps, a glass name label and a soft plate under the icon you point at.
+- **Your apps, then the apps that are open.** Click an app to open it or go to its window; the app in front minimizes. Point at an open app for **live pictures of its windows** (click one to go to it, × to close it).
+- **Minimized windows go into the dock**, next to the Trash, as a small picture with the app's icon on the corner.
+- **Folders and fences fan out** (or open as a grid): click to open a file, drag a file out, drop files in. Right-click a fence › **Put in the dock**.
+- **Trash** (full or empty, drop files on it, Empty Trash), drop files on an app to open them with it, on a folder to move them there. Drop a program (.desktop) or a folder between icons to keep it.
+- Drag icons to move them, drag one off the dock to remove it. Right-click › Add separator after this.
+- **Docks for each moment** (Work, Games…): scroll on the dock to switch. Export and import them as a `.glassdock` file.
+- **Icon colors** (Default, Dark, Clear, Tinted, Color glass, Mono, Vivid, Pastel), **icon packs** (folders in `~/.config/glassdesk/icons`, Mac names work) and Mac-style tiles.
+- Bottom, left or right; always, smart (hides when a window needs the room) or until you point at the edge; it steps aside for full screen apps. Maximized windows stop above it.
+- Your desktop's own panel can auto-hide while the dock is on (KDE Plasma panels, the Ubuntu Dock), and comes back as it was.
+
+**The top bar, Control Center and widgets**
+- A top bar like a Mac's menu bar: the GlassDesk menu (Settings, Restart GlassDesk, Sleep, Restart, Shut Down, Lock Screen), the app in front and its window, and on the right network speed (off by default), Task Manager, battery (three styles), Wi-Fi, sound (scroll to change the volume), Control Center, Spotlight and the clock. Right-click it to choose what it shows.
+- **Control Center**: Wi-Fi, Bluetooth, keep awake, dark mode, Focus, screenshot, brightness, sound and what's playing.
+- **Wi-Fi**: the networks around you, strongest first; click one to connect (NetworkManager).
+- **Task Manager**: CPU, memory and the apps using the most memory.
+- **Widget panel**: click the clock and your widgets slide in on glass at the right.
+
+**Spotlight and Applications**
+- **Spotlight** (Super + Space, or Ctrl + Shift + Space): a glass search pill with Apps, Files, Actions and Clipboard buttons. Apps, your desktop, your folders and recent files, GlassDesk and system actions, math and web search.
+- **Applications** (Ctrl + Alt + L, or the grid icon in the dock): every app in a glass window, with search, category chips, arrow keys and Tab, a right-click menu, and drag an app onto the dock to keep it.
+
+**More of the Mac**
+- **Hot corners**: the window overview, Applications, Spotlight, the desktop, the widget panel or Control Center.
+- **Window overview** (Ctrl + Alt + ↑) opens your desktop's own (GNOME Activities, KDE Overview).
+- **Super + `** goes to the next window of the same app.
+- **Rounded screen corners**, **light and dark wallpapers** that follow dark mode, and a **Game Mode** banner.
+- **Light mode**: no glass, no magnifying, no animations while a game or a full screen app is in front, or while the PC is busy.
+- **New Settings, like macOS System Settings**: a sidebar with colored icons, search, back and forward, and new pages (Glass, Dock, Menu Bar, Spotlight & Launchpad, Desktop & Windows, Energy). **One glass look** changes the dock, the top bar, the panels, Spotlight and your widgets together.
+- **“How's GlassDesk going?”**: asked once, after two days. Nothing is sent by itself; “Send on GitHub” opens an issue you can read first.
+- Commands for your own shortcuts (they work on Wayland too): `glassdesk --spotlight`, `--apps`, `--control-center`, `--widgets`, `--overview`, and `--restore` (gives back the desktop icons and your desktop's panel).
+- People who update are asked once whether they want the dock and the top bar.
+
+**On Wayland** GlassDesk runs through XWayland, so the dock sees the open windows of apps that run through XWayland. Other open apps still get their dot, and clicking them brings them up. Global keys work while a GlassDesk window or an XWayland app has the focus; use the commands above for keys that always work.
+
 ## Linux 2.2.3
 
 - **Fixed: clicking a theme in Settings › Appearance did nothing** ([#54](https://github.com/Stapc-svg/GlassDesk/issues/54), thanks @ChrisJAtlas for finding the cause). The theme cards waited for a mouse-button release that the gallery around them had already taken. Now the gallery itself picks the theme, with one click (or Enter), and the light outline still follows the mouse.
