@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="190" viewBox="0 0 1000 190">
+<defs>
+<linearGradient id="acc" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="800" y2="0"><stop offset="0" stop-color="#7C9CFF"/><stop offset="1" stop-color="#C77DFF"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#A88BFF" stop-opacity=".6"/><stop offset="1" stop-color="#A88BFF" stop-opacity="0"/></radialGradient>
+</defs>
+<style>
+.t{font:700 19px -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;fill:#8E9BE8;text-anchor:middle}
+.s{font:500 14px -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;fill:#8E9BE8;text-anchor:middle;opacity:.9}
+.i{font:28px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;text-anchor:middle}
+.bar{stroke-dasharray:600;stroke-dashoffset:600;animation:fill 6s ease-in-out infinite}
+@keyframes fill{0%,8%{stroke-dashoffset:600}75%,100%{stroke-dashoffset:0}}
+.dot{fill:#1A1F45;stroke:#7C9CFF;stroke-opacity:.5;stroke-width:2}
+.on{fill:url(#acc);opacity:0;animation:on 6s ease-in-out infinite}
+.o2{animation-delay:2.1s}.o3{animation-delay:4.2s}
+.d1{animation-name:on1}
+@keyframes on{0%{opacity:0}4%,85%{opacity:1}95%,100%{opacity:0}}
+@keyframes on1{0%,2%{opacity:0}6%,85%{opacity:1}95%,100%{opacity:0}}
+.halo{opacity:0;animation:halo 6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes halo{0%{opacity:0;transform:scale(.4)}4%{opacity:1}20%,100%{opacity:0;transform:scale(1.6)}}
+</style>
+<line x1="200" y1="62" x2="800" y2="62" stroke="#7C9CFF" stroke-opacity=".25" stroke-width="6" stroke-linecap="round"/>
+<line class="bar" x1="200" y1="62" x2="800" y2="62" stroke="url(#acc)" stroke-width="6" stroke-linecap="round"/>
+<g><circle class="halo" cx="200" cy="62" r="44" fill="url(#glow)"/><circle class="dot" cx="200" cy="62" r="34"/><circle class="on d1" cx="200" cy="62" r="34"/><text class="i" x="200" y="72">⬇️</text></g>
+<g><circle class="halo o2" cx="500" cy="62" r="44" fill="url(#glow)"/><circle class="dot" cx="500" cy="62" r="34"/><circle class="on o2" cx="500" cy="62" r="34"/><text class="i" x="500" y="72">🖱️</text></g>
+<g><circle class="halo o3" cx="800" cy="62" r="44" fill="url(#glow)"/><circle class="dot" cx="800" cy="62" r="34"/><circle class="on o3" cx="800" cy="62" r="34"/><text class="i" x="800" y="72">✨</text></g>
+<text class="t" x="200" y="132">1. Download</text><text class="s" x="200" y="156">the 0.8 MB .msi from Releases</text>
+<text class="t" x="500" y="132">2. Double-click</text><text class="s" x="500" y="156">no admin password needed</text>
+<text class="t" x="800" y="132">3. Done</text><text class="s" x="800" y="156">your desktop sorts itself</text>
+</svg>
