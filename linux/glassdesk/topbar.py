@@ -1338,7 +1338,7 @@ class WidgetPanel(MacWindow):
         dark = T.dark if macglass.look_of(self.S) not in ("dark", "light") else macglass.look_of(self.S) == "dark"
         self.glass.paint(cr, self.app, 0, 0, a.width, a.height, r, self.pos[0], self.pos[1], light_mode=self.app.light_mode, dark=dark)
         if macglass.look_of(self.S) == "liquid" and not self.app.light_mode:
-            fill_round(cr, 0, 0, a.width, a.height, r, (0.05, 0.06, 0.09, 0.46) if dark else (1, 1, 1, 0.5))
+            fill_round(cr, 0, 0, a.width, a.height, r, (0.05, 0.06, 0.09, 0.62) if dark else (1, 1, 1, 0.66))
         fg = (1, 1, 1, 0.95) if dark else (0.05, 0.05, 0.07, 0.92)
         p = T.s(14)
         text(cr, self.app.now().strftime("%A"), p + T.s(4), p, a.width, size=T.s(10), bold=True, color=(T.accent[0], T.accent[1], T.accent[2], 1))
