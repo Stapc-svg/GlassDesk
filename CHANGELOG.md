@@ -1,5 +1,12 @@
 # Changelog
 
+## Linux 3.3.1
+
+- **Fixed: GlassDesk said it needed Python and GTK when they were already installed** ([#58](https://github.com/Stapc-svg/GlassDesk/issues/58), thanks @ChrisJAtlas for the diagnosis and the fix). If another Python came first in your PATH (Homebrew/Linuxbrew, pyenv, Conda…) and it had no GTK, the launcher gave up instead of using the system's Python. It also only knew Python versions up to 3.13. This affected the AppImage, the .deb and the tar.gz, which all use the same launcher.
+  - Now it tries your default `python3` first, then the system's own (`/usr/bin/python3`…), then every `python3.N` it can find, newest first, and uses the first one that has GTK. No version list to keep up to date.
+  - If none works, the message lists the Pythons it tried. `GLASSDESK_PYTHON=/path/to/python3` picks one yourself.
+  - `install.sh` (tar.gz) uses the same search, so it no longer tries to install GTK that is already there.
+
 ## Linux 3.3.0
 
 Everything GlassDesk for Windows got from 2.3 to 3.3.1, now on Linux (rebuilt in Python and GTK, no Windows code):
