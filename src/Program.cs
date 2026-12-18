@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.3.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.3.1.0")]
+[assembly: System.Reflection.AssemblyVersion("3.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.4.0.0")]
 
 namespace GlassDesk
 {
@@ -26,6 +26,8 @@ namespace GlassDesk
             if (args.Length >= 2 && args[0] == "--preview-forms") return PreviewForms(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-settings") return PreviewSettings(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-dock") return PreviewDock(args[1], args.Length > 2 && args[2] == "light");
+            if (args.Length >= 2 && args[0] == "--preview-studio") return PreviewStudio(args[1], args.Length > 2 && args[2] == "light");
+            if (args.Length >= 2 && args[0] == "--test-studio") return TestStudio(args[1]);
 
             bool first;
             string user = Environment.UserName.Replace("\\", "_");
@@ -147,6 +149,74 @@ namespace GlassDesk
             }
             File.WriteAllText(Path.Combine(dir, "layout.txt"), sb.ToString());
             using (var logo = App.LogoBitmap(256, app.Theme.Accent)) logo.Save(Path.Combine(dir, "logo.png"), ImageFormat.Png);
+            return 0;
+        }
+
+        /// <summary>(3.4) Opens Widget Studio for real (with the preview desktop) and keeps writing the open widget to a
+        /// file, so tests can drive it with the mouse and check what happened.</summary>
+        static int TestStudio(string dump)
+        {
+            var app = new App(true);
+            app.StartPreview(true);
+            var st = app.MakeStudio();
+            st.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+            st.Location = new System.Drawing.Point(370, 150);
+            var t = new System.Windows.Forms.Timer { Interval = 250 };
+            t.Tick += delegate
+            {
+                try
+                {
+                    var d = st.Doc;
+                    var sb = new StringBuilder();
+                    sb.AppendLine("selected=" + st.SelectedIndex);
+                    sb.AppendLine("canvas=" + st.CanvasInfo);
+                    sb.Append(d.Serialize());
+                    File.WriteAllText(dump + ".tmp", sb.ToString()); File.Copy(dump + ".tmp", dump, true);
+                }
+                catch { }
+            };
+            t.Start();
+            System.Windows.Forms.Application.Run(st);
+            return 0;
+        }
+
+        /// <summary>(3.4) Pictures of Widget Studio, and of widgets made with it on the desktop.</summary>
+        static int PreviewStudio(string dir, bool light)
+        {
+            Directory.CreateDirectory(dir);
+            var app = new App(true);
+            app.StartPreview(!light);
+            app.FixedNow = new DateTime(2026, 12, 18, 14, 32, 41);
+            app.Stats.Cpu = 0.34f; app.Stats.RamTotal = 16UL << 30; app.Stats.RamUsed = 9UL << 30; app.Stats.DiskTotal = 512L << 30; app.Stats.DiskFree = 190L << 30;
+            var st = app.MakeStudio();
+            st.Location = new System.Drawing.Point(370, 150);
+            string only = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_STUDIO") ?? "";
+            Action<string, string, int> shot = (template, name, select) =>
+            {
+                if (only != "" && !only.Contains(name)) return;
+                st.LoadForTest(MyWidgets.Template(template));
+                st.Select(select);
+                using (var b = st.Render()) b.Save(Path.Combine(dir, name + ".png"), ImageFormat.Png);
+            };
+            shot("clock", "studio-clock", -1);
+            shot("clock", "studio-clock-time", 0);
+            shot("stats", "studio-stats-ring", 1);
+            shot("links", "studio-links-button", 2);
+            shot("countdown", "studio-countdown", 1);
+            shot("day", "studio-day", 2);
+            shot("music", "studio-music", -1);
+            shot("blank", "studio-blank", -1);
+            // and on the desktop
+            var d2 = Path.Combine(dir, "desk"); Directory.CreateDirectory(d2);
+            foreach (var t in new[] { "clock", "stats", "links", "countdown", "day" }) app.PutOnDesktop(MyWidgets.Template(t), true);
+            var sb = new StringBuilder();
+            foreach (var w in app.Windows)
+            {
+                if (!(w is CustomWidget) || !w.Wanted) continue;
+                using (var bmp = w.RenderBitmap()) bmp.Save(Path.Combine(d2, w.Id + ".png"), ImageFormat.Png);
+                sb.AppendLine(w.Id + " " + w.Left + " " + w.Top + " " + w.Width + " " + w.Height);
+            }
+            File.WriteAllText(Path.Combine(d2, "layout.txt"), sb.ToString());
             return 0;
         }
 

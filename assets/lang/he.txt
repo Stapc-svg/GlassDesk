@@ -1028,3 +1028,135 @@ Screen: everything on screen, your windows too (GlassDesk copies the strip of sc
 Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	זכוכית נוזלית מכופפת את מה שמאחורי ה-Dock, הסרגל העליון וכל לוח; זכוכית חלבית וכהה מטשטשות אותו. כבוי: עותק חלבי של הרקע
 Liquid glass everywhere	זכוכית נוזלית בכל מקום
 The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	הסרגל העליון, מרכז הבקרה, Spotlight, Launchpad, לוח הווידג'טים והחלונות של ה-Dock
+(empty)	(ריק)
+12-hour (2:30)	12 שעות (2:30)
+12-hour with AM/PM	12 שעות עם AM/PM
+24-hour (14:30)	24 שעות (14:30)
+A .glasswidget file someone shared with you	קובץ ‎.glasswidget שמישהו שיתף איתך
+A web page…	דף אינטרנט…
+Add a widget file	הוספת קובץ וידג׳ט
+Add the widget “{0}”?	להוסיף את הווידג׳ט „{0}”?
+Align	יישור
+An app or a file…	אפליקציה או קובץ…
+Apps and files	אפליקציות וקבצים
+Arrow keys nudge a block (Shift: 10 at a time). Ctrl+D duplicates, Delete removes, Ctrl+Z undoes. Hold Alt while dragging to turn off snapping.	החצים מזיזים בלוק (Shift: 10 בכל פעם). Ctrl+D משכפל, Delete מוחק, Ctrl+Z מבטל. החזיקו Alt בזמן גרירה כדי לבטל הצמדה.
+BLOCKS	בלוקים
+Back to the widget	חזרה לווידג׳ט
+Bar	פס
+Big clock	שעון גדול
+Blank widget	וידג׳ט ריק
+Blocks	בלוקים
+Bold	מודגש
+Bring forward	הבאה קדימה
+Bring to front	הבאה לחזית
+Button	כפתור
+Center	מרכז
+Change picture…	החלפת תמונה…
+Choose a picture…	בחירת תמונה…
+Choose what it opens…	בחירה מה הוא פותח…
+Circle	עיגול
+Click a block to change it. Drag the white dot at the corner to resize the widget.	לחצו על בלוק כדי לשנות אותו. גררו את הנקודה הלבנה בפינה כדי לשנות את גודל הווידג׳ט.
+Clock face	שעון מחוגים
+Couldn't open that picture.	לא ניתן לפתוח את התמונה הזו.
+Couldn't open “{0}”.	לא ניתן לפתוח את „{0}”.
+Couldn't save the file.	לא ניתן לשמור את הקובץ.
+Couldn't save the widget.	לא ניתן לשמור את הווידג׳ט.
+Counts down to	ספירה לאחור עד
+Day progress	התקדמות היום
+Delete this widget…	מחיקת הווידג׳ט הזה…
+Delete “{0}”? This can't be undone (export it first to keep a copy).	למחוק את „{0}”? אי אפשר לבטל את זה (ייצאו אותו קודם כדי לשמור עותק).
+Drag a block onto your widget, or click it.	גררו בלוק לווידג׳ט, או לחצו עליו.
+Drag blocks here	גררו בלוקים לכאן
+Drag text, the time, rings, pictures and buttons onto a glass panel. No code needed.	גררו טקסט, שעה, טבעות, תמונות וכפתורים ללוח זכוכית. בלי קוד.
+Duplicate	שכפול
+Each one asks you before it opens the first time.	כל אחד ישאל אתכם לפני שהוא פותח בפעם הראשונה.
+Edit	עריכה
+Edit in Widget Studio…	עריכה ב-Widget Studio…
+Export one as a .glasswidget file, import ones others made. Their buttons ask first	ייצאו וידג׳ט כקובץ ‎.glasswidget, ייבאו כאלה שאחרים יצרו. הכפתורים שלהם שואלים קודם
+Export this widget…	ייצוא הווידג׳ט הזה…
+Fill	מילוי
+Fit	התאמה
+Front or back…	קדימה או אחורה…
+GlassDesk widget	וידג׳ט GlassDesk
+Hands	מחוגים
+Icon	סמל
+Icon and temperature	סמל וטמפרטורה
+Icon, temperature and place	סמל, טמפרטורה ומקום
+Import a widget file…	ייבוא קובץ וידג׳ט…
+It uses the city of the Weather widget (right-click that widget › Change city).	משתמש בעיר של ווידג׳ט מזג האוויר (לחיצה ימנית עליו › שינוי עיר).
+It's on your desktop	הוא על שולחן העבודה
+Its buttons open:	הכפתורים שלו פותחים:
+Label	תווית
+Like my clock	כמו השעון שלי
+Line	קו
+Make your own	צרו משלכם
+Make your own widgets: drag text, the time, rings, pictures and buttons onto glass	צרו וידג׳טים משלכם: גררו טקסט, שעה, טבעות, תמונות וכפתורים על הזכוכית
+Name	שם
+New	חדש
+New widget…	וידג׳ט חדש…
+Nothing yet. Drag a block from the left.	עדיין כלום. גררו בלוק משמאל.
+Number	מספר
+OK	אישור
+Opacity (%)	אטימות (%)
+Open Widget Studio	פתיחת Widget Studio
+Open the widgets folder	פתיחת תיקיית הווידג׳טים
+Opens	פותח
+Order	סדר
+PC at a glance	המחשב במבט אחד
+Picture	תמונה
+Place	מיקום
+Put on desktop	הצבה על שולחן העבודה
+Quick links	קישורים מהירים
+Ring	טבעת
+Rounded	מעוגל
+Save	שמירה
+Save the changes to “{0}”?	לשמור את השינויים ב-„{0}”?
+Saved	נשמר
+Second hand	מחוג שניות
+Send backward	שליחה אחורה
+Send to back	שליחה לרקע
+Shape	צורה
+Share	שיתוף
+Share your widgets	שתפו את הווידג׳טים שלכם
+Shows	מציג
+Shows what's playing in any music app. Click it on the desktop to play or pause.	מציג מה מתנגן בכל אפליקציית מוזיקה. לחיצה עליו בשולחן העבודה מנגנת או עוצרת.
+Temperature and place	טמפרטורה ומקום
+Text	טקסט
+Text color	צבע הטקסט
+Text size	גודל הטקסט
+Thickness	עובי
+This button opens “{0}”, but it isn't on this PC.	הכפתור הזה פותח את „{0}”, אבל הוא לא נמצא במחשב הזה.
+This file isn't a GlassDesk widget, or it's damaged.	הקובץ הזה אינו וידג׳ט GlassDesk, או שהוא פגום.
+This month	החודש
+This week	השבוע
+This year	השנה
+Time	שעה
+Try it	לנסות
+Web address	כתובת אינטרנט
+Whole picture	התמונה כולה
+Wide	רחב
+Widget Studio	Widget Studio
+Widget Studio: make your own widget	Widget Studio: צרו וידג׳ט משלכם
+Widget Studio…	Widget Studio…
+Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	וידג׳טים לא יכולים להריץ קוד: הם מציגים דברים, והכפתורים פותחים אפליקציה, קובץ, תיקייה או דף אינטרנט. וידג׳ט שמישהו משתף איתכם שואל לפני שהכפתורים שלו פותחים משהו.
+Width	רוחב
+With seconds	עם שניות
+You haven't made a widget yet	עדיין לא יצרתם וידג׳ט
+Your widget	הווידג׳ט שלך
+day	יום
+days	ימים
+days ago	ימים עברו
+from someone else	ממישהו אחר
+hour	שעה
+hours	שעות
+minute	דקה
+minutes	דקות
+not on the desktop	לא על שולחן העבודה
+“{0}” came from someone else. Its button wants to open:\n\n{1}\n\nOpen it? (You'll only be asked once.)	„{0}” הגיע ממישהו אחר. הכפתור שלו רוצה לפתוח:\n\n{1}\n\nלפתוח? (תישאלו רק פעם אחת.)
+Holidays	חגים
+{0} block	בלוק {0}
+{0} blocks	{0} בלוקים
+Where the time goes	לאן הזמן הולך
+My widget	הווידג׳ט שלי
+Your text	הטקסט שלך
+Drag blocks here from the left, then put it on your desktop.	גררו לכאן בלוקים משמאל, ואז הציבו אותו על שולחן העבודה.

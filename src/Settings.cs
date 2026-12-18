@@ -145,6 +145,7 @@ namespace GlassDesk
         public string DockIconFolder = "";                            // a folder of PNG icons (an icon pack) matched to apps by name                         // the apps pinned to the taskbar were copied into the dock
         public List<string> DockItems = new List<string>();           // what is in the dock, in order
         public HashSet<string> DockFences = new HashSet<string>();    // fences that live in the dock
+        public HashSet<string> MyWidgets = new HashSet<string>();     // (3.4) your own widgets that are on the desktop (design ids)
 
         // Updates
         public bool AutoUpdate = true;
@@ -355,6 +356,7 @@ namespace GlassDesk
                 if (dot > 0) { string name = Unesc(rest.Substring(dot + 1)); List<string> l; if (!DockEnvs.TryGetValue(name, out l)) DockEnvs[name] = l = new List<string>(); if (v.Length > 0) l.Add(Unesc(v)); }
             }
             else if (k.StartsWith("dockfence.")) { if (B(v)) DockFences.Add(k.Substring(10)); }
+            else if (k.StartsWith("mywidget.")) { if (B(v)) MyWidgets.Add(k.Substring(9)); }
             else if (k.StartsWith("fcolor.")) FenceColor[k.Substring(7)] = v.Trim();
             else if (k.StartsWith("ficon.")) FenceIcons[k.Substring(6)] = v.Trim();
             else if (k.StartsWith("fauto.")) { if (B(v)) AutoHide.Add(k.Substring(6)); }
@@ -416,6 +418,7 @@ namespace GlassDesk
                 { int en = 0; foreach (var kv in DockEnvs) { if (kv.Value.Count == 0) w("dockenv." + (en++) + "." + Esc(kv.Key), ""); foreach (string d in kv.Value) w("dockenv." + (en++) + "." + Esc(kv.Key), Esc(d)); } } w("DockTiles", b(DockTiles)); w("DockIconFolder", Esc(DockIconFolder ?? ""));
                 { int dn = 0; foreach (string d in DockItems) if (d != null) w("dock." + (dn++), Esc(d)); }
                 foreach (string d in DockFences) w("dockfence." + d, "1");
+                foreach (string d in MyWidgets) w("mywidget." + d, "1");
                 w("AutoUpdate", b(AutoUpdate)); w("UpdateRepo", UpdateRepo); w("LastUpdateCheck", LastUpdateCheck.ToString(CultureInfo.InvariantCulture)); w("SkipVersion", SkipVersion);
                 for (int i = 0; i < Rules.Count; i++) w("rule." + i, Rules[i][1] + "|" + Esc(Rules[i][0]));
                 foreach (var kv in Sort) w("sort." + kv.Key, kv.Value);

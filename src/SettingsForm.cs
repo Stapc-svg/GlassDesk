@@ -573,10 +573,33 @@ namespace GlassDesk
             Row(Lang.L("Liquid glass type"), "Regular is a little frosted and easy to read; Clear shows the most of your wallpaper", lk);
         }
 
+        /// <summary>(3.4) Widget Studio and the widgets you made.</summary>
+        void MyWidgetsSection()
+        {
+            Section(Lang.L("Make your own"));
+            Row(Lang.L("Widget Studio"), "Drag text, the time, rings, pictures and buttons onto a glass panel. No code needed.",
+                Button(Lang.L("Open Widget Studio"), true, delegate { app.OpenStudio(null); }));
+            foreach (var d in app.MyDesigns())
+            {
+                string id = d.Id;
+                var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty, Padding = Padding.Empty };
+                row.Controls.Add(Button(Lang.L("Edit"), false, delegate { app.OpenStudio(id); }));
+                row.Controls.Add(Toggle(app.IsOnDesktop(id), v => app.SetMineShown(id, v)));
+                int n = d.Blocks.Count;
+                Row(d.Name, string.Format(Lang.L(n == 1 ? "{0} block" : "{0} blocks"), n) + (d.Imported ? "  ·  " + Lang.L("from someone else") : ""), row);
+            }
+            Row(Lang.L("Add a widget file"), "A .glasswidget file someone shared with you", Button(Lang.L("Import…"), false, delegate
+            {
+                using (var dlg = new OpenFileDialog { Filter = Lang.L("GlassDesk widget") + " (*.glasswidget)|*.glasswidget" })
+                    if (dlg.ShowDialog(this) == DialogResult.OK && app.ImportMine(dlg.FileName) != null) Refresh(0);
+            }));
+        }
+
         void PageWidgets()
         {
             H1(Lang.L("Widgets"), "Small glass widgets that live on your desktop.");
             DesktopPreviewCard();
+            MyWidgetsSection();
             Section(Lang.L("Size"));
             Row(Lang.L("Resize any widget"), "Drag its bottom-right corner. Everything inside grows with it.", Button(Lang.L("Reset all sizes"), false, delegate
             {

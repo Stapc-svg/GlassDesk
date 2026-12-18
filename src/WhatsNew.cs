@@ -14,6 +14,11 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 4, 0), new[]
+                {
+                    new WelcomeForm.Tip("palette", Lang.L("Widget Studio"), Lang.L("Make your own widgets: drag text, the time, rings, pictures and buttons onto glass")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Share your widgets"), Lang.L("Export one as a .glasswidget file, import ones others made. Their buttons ask first")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 3, 1), new[]
                 {
                     new WelcomeForm.Tip("sliders", Lang.L("Liquid glass everywhere"), Lang.L("The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups")),

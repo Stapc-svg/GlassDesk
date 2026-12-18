@@ -53,6 +53,21 @@ Everything GlassDesk for Windows got from 2.3 to 3.3.1, now on Linux (rebuilt in
 - **Fixed: clicking a theme in Settings › Appearance did nothing** ([#54](https://github.com/Stapc-svg/GlassDesk/issues/54), thanks @ChrisJAtlas for finding the cause). The theme cards waited for a mouse-button release that the gallery around them had already taken. Now the gallery itself picks the theme, with one click (or Enter), and the light outline still follows the mouse.
 - **The see-through Settings window can be turned off** ([#55](https://github.com/Stapc-svg/GlassDesk/issues/55)). On KDE Plasma with Wayland it could draw wrongly. Settings › Appearance › Glass › **See-through Settings window**: it starts off in Wayland sessions and on everywhere else, and Settings reopens right away when you switch it.
 
+## 3.4.0
+
+- **Widget Studio: make your own widgets.** Open it from Settings › Widgets, the tray menu, Spotlight ("widget studio") or right-click any widget › New widget.
+  - **Drag blocks onto a glass panel**: text, the time, the date, a clock face, a number, a ring, a bar, a countdown, the weather, what's playing, an icon, a shape, a picture and a button. Your wallpaper is behind it, so it looks the way it will on the desktop.
+  - **Move and resize** blocks with the mouse. They snap to the edges and the middle of the widget and of the other blocks, with pink guide lines (hold Alt to turn snapping off, Shift to move in a straight line). Arrow keys nudge, Ctrl+D duplicates, Delete removes, Ctrl+Z / Ctrl+Y undo and redo.
+  - **Every block has its settings** on the right: text, size, bold, alignment, 13 colors or any color, opacity, what a ring or bar shows (CPU, memory, battery, disk, or how far into the day, week, month or year), the date format, the icon, the corners…
+  - **Rings, bars and numbers are live**, and so are the time, the clock face, the countdown, the weather and the song that's playing.
+  - **Buttons** open an app, a file, a folder or a web page. A music block plays and pauses when you click it.
+  - **Start from a ready-made one**: Big clock, PC at a glance, Countdown, Quick links, Day progress, Now playing.
+  - **Put on desktop**: your widget is a real GlassDesk widget. You can move it, resize it, stack it, roll it up and give it the liquid glass style. Right-click it › Edit in Widget Studio, Duplicate, Export or Delete.
+- **Share widgets**: Export saves a `.glasswidget` file with its pictures inside. Import (or drop the file on Widget Studio) adds one someone else made.
+  - **Safe to share**: a widget can't run code. It only shows things, and its buttons can only open an app, a file, a folder or a web page.
+  - Before you add a shared widget, GlassDesk shows what its buttons open. Each button asks once before it opens anything the first time.
+- Your widgets are saved in `%AppData%\GlassDesk\widgets`.
+
 ## 3.3.1
 
 - **Liquid glass everywhere**: the top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups (window previews, stacks) are now clear liquid glass like the dock: no blur, a light tint so text reads, and edges that bend what's behind them, your windows too. The top bar's bottom edge bends what's under it.

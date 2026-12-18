@@ -13,7 +13,7 @@
 <p align="center"><sub>Windows 10 &amp; 11 · a 1.2 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.3.1-7C9CFF" alt="Version 3.3.1">
+  <img src="https://img.shields.io/badge/version-3.4.0-7C9CFF" alt="Version 3.4.0">
   <a href="../../releases"><img src="https://img.shields.io/github/downloads/Stapc-svg/GlassDesk/total?color=5BD68A&label=downloads" alt="Total downloads"></a>
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=flat&color=FFD60A&logo=github" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/open%20source-free%20forever-2EA043" alt="Open source, free forever">
@@ -47,6 +47,20 @@
 </table>
 
 <a id="new"></a>
+
+## 🎨 New in 3.4: make your own widgets
+
+<p align="center">
+  <img src="docs/screenshots/widget-studio-3.4.jpg" width="100%" alt="Widget Studio: blocks on the left, a glass widget with a big clock and a clock face on the wallpaper in the middle, and the selected block's settings on the right">
+</p>
+
+**Widget Studio** lets you build widgets by dragging blocks onto a glass panel, with no code: text, the time, the date, a clock face, rings and bars for CPU, memory, battery or how far into the day you are, a countdown, the weather, what's playing, icons, shapes, your pictures and buttons that open apps, folders or websites. Blocks snap into place, and **Put on desktop** makes it a real GlassDesk widget.
+
+<p align="center">
+  <img src="docs/screenshots/my-widgets-3.4.jpg" width="100%" alt="Five widgets made in Widget Studio on the desktop: a big clock, three rings for CPU, memory and disk, quick links, a countdown and day progress bars">
+</p>
+
+Share them as `.glasswidget` files. Widgets can't run code, and buttons in a widget someone else made ask before they open anything. Open it from **Settings › Widgets**, the tray menu, or Spotlight.
 
 ## ✨ New in 3.3: a new dock, a new Launchpad, liquid glass everywhere
 

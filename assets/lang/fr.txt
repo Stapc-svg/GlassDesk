@@ -1028,3 +1028,135 @@ Screen: everything on screen, your windows too (GlassDesk copies the strip of sc
 Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	Le verre liquide déforme ce qu’il y a derrière le dock, la barre du haut et chaque panneau ; le verre dépoli et le verre sombre le floutent. Désactivé : une copie floutée de votre fond d’écran
 Liquid glass everywhere	Du verre liquide partout
 The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	La barre du haut, le Centre de contrôle, Spotlight, Launchpad, le panneau de widgets et les fenêtres du dock
+(empty)	(vide)
+12-hour (2:30)	12 heures (2:30)
+12-hour with AM/PM	12 heures avec AM/PM
+24-hour (14:30)	24 heures (14:30)
+A .glasswidget file someone shared with you	Un fichier .glasswidget que quelqu'un a partagé avec vous
+A web page…	Une page web…
+Add a widget file	Ajouter un fichier de widget
+Add the widget “{0}”?	Ajouter le widget « {0} » ?
+Align	Alignement
+An app or a file…	Une app ou un fichier…
+Apps and files	Apps et fichiers
+Arrow keys nudge a block (Shift: 10 at a time). Ctrl+D duplicates, Delete removes, Ctrl+Z undoes. Hold Alt while dragging to turn off snapping.	Les flèches déplacent un bloc (Maj : de 10 en 10). Ctrl+D duplique, Suppr supprime, Ctrl+Z annule. Maintenez Alt en glissant pour ne pas aimanter.
+BLOCKS	BLOCS
+Back to the widget	Retour au widget
+Bar	Barre
+Big clock	Grande horloge
+Blank widget	Widget vide
+Blocks	Blocs
+Bold	Gras
+Bring forward	Avancer
+Bring to front	Mettre au premier plan
+Button	Bouton
+Center	Centre
+Change picture…	Changer l'image…
+Choose a picture…	Choisir une image…
+Choose what it opens…	Choisir ce qu'il ouvre…
+Circle	Cercle
+Click a block to change it. Drag the white dot at the corner to resize the widget.	Cliquez sur un bloc pour le modifier. Faites glisser le point blanc dans le coin pour redimensionner le widget.
+Clock face	Cadran
+Couldn't open that picture.	Impossible d'ouvrir cette image.
+Couldn't open “{0}”.	Impossible d'ouvrir « {0} ».
+Couldn't save the file.	Impossible d'enregistrer le fichier.
+Couldn't save the widget.	Impossible d'enregistrer le widget.
+Counts down to	Compte à rebours jusqu'au
+Day progress	Progression du jour
+Delete this widget…	Supprimer ce widget…
+Delete “{0}”? This can't be undone (export it first to keep a copy).	Supprimer « {0} » ? C'est définitif (exportez-le d'abord pour en garder une copie).
+Drag a block onto your widget, or click it.	Faites glisser un bloc sur votre widget, ou cliquez dessus.
+Drag blocks here	Faites glisser des blocs ici
+Drag text, the time, rings, pictures and buttons onto a glass panel. No code needed.	Faites glisser du texte, l'heure, des anneaux, des images et des boutons sur un panneau de verre. Sans code.
+Duplicate	Dupliquer
+Each one asks you before it opens the first time.	Chacun vous demandera avant d'ouvrir quoi que ce soit la première fois.
+Edit	Modifier
+Edit in Widget Studio…	Modifier dans Widget Studio…
+Export one as a .glasswidget file, import ones others made. Their buttons ask first	Exportez-en un en fichier .glasswidget, importez ceux des autres. Leurs boutons demandent d'abord
+Export this widget…	Exporter ce widget…
+Fill	Remplir
+Fit	Ajustement
+Front or back…	Devant ou derrière…
+GlassDesk widget	Widget GlassDesk
+Hands	Aiguilles
+Icon	Icône
+Icon and temperature	Icône et température
+Icon, temperature and place	Icône, température et lieu
+Import a widget file…	Importer un fichier de widget…
+It uses the city of the Weather widget (right-click that widget › Change city).	Il utilise la ville du widget Météo (clic droit sur ce widget › Changer de ville).
+It's on your desktop	Il est sur votre bureau
+Its buttons open:	Ses boutons ouvrent :
+Label	Libellé
+Like my clock	Comme mon horloge
+Line	Ligne
+Make your own	Créez les vôtres
+Make your own widgets: drag text, the time, rings, pictures and buttons onto glass	Créez vos widgets : glissez du texte, l'heure, des anneaux, des images et des boutons sur le verre
+Name	Nom
+New	Nouveau
+New widget…	Nouveau widget…
+Nothing yet. Drag a block from the left.	Rien pour l'instant. Faites glisser un bloc depuis la gauche.
+Number	Nombre
+OK	OK
+Opacity (%)	Opacité (%)
+Open Widget Studio	Ouvrir Widget Studio
+Open the widgets folder	Ouvrir le dossier des widgets
+Opens	Ouvre
+Order	Ordre
+PC at a glance	Le PC en un coup d'œil
+Picture	Image
+Place	Position
+Put on desktop	Mettre sur le bureau
+Quick links	Liens rapides
+Ring	Anneau
+Rounded	Arrondi
+Save	Enregistrer
+Save the changes to “{0}”?	Enregistrer les modifications de « {0} » ?
+Saved	Enregistré
+Second hand	Trotteuse
+Send backward	Reculer
+Send to back	Mettre à l'arrière-plan
+Shape	Forme
+Share	Partager
+Share your widgets	Partagez vos widgets
+Shows	Affiche
+Shows what's playing in any music app. Click it on the desktop to play or pause.	Affiche ce qui joue dans n'importe quelle app de musique. Cliquez dessus sur le bureau pour lire ou mettre en pause.
+Temperature and place	Température et lieu
+Text	Texte
+Text color	Couleur du texte
+Text size	Taille du texte
+Thickness	Épaisseur
+This button opens “{0}”, but it isn't on this PC.	Ce bouton ouvre « {0} », mais il n'est pas sur ce PC.
+This file isn't a GlassDesk widget, or it's damaged.	Ce fichier n'est pas un widget GlassDesk, ou il est endommagé.
+This month	Ce mois-ci
+This week	Cette semaine
+This year	Cette année
+Time	Heure
+Try it	Essayer
+Web address	Adresse web
+Whole picture	Image entière
+Wide	Large
+Widget Studio	Widget Studio
+Widget Studio: make your own widget	Widget Studio : créez votre widget
+Widget Studio…	Widget Studio…
+Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	Les widgets ne peuvent pas exécuter de code : ils affichent des choses, et les boutons ouvrent une app, un fichier, un dossier ou une page web. Un widget partagé par quelqu'un demande avant que ses boutons n'ouvrent quoi que ce soit.
+Width	Largeur
+With seconds	Avec les secondes
+You haven't made a widget yet	Vous n'avez pas encore créé de widget
+Your widget	Votre widget
+day	jour
+days	jours
+days ago	jours passés
+from someone else	de quelqu'un d'autre
+hour	heure
+hours	heures
+minute	minute
+minutes	minutes
+not on the desktop	pas sur le bureau
+“{0}” came from someone else. Its button wants to open:\n\n{1}\n\nOpen it? (You'll only be asked once.)	« {0} » vient de quelqu'un d'autre. Son bouton veut ouvrir :\n\n{1}\n\nL'ouvrir ? (On ne vous le demandera qu'une fois.)
+Holidays	Vacances
+{0} block	{0} bloc
+{0} blocks	{0} blocs
+Where the time goes	Où file le temps
+My widget	Mon widget
+Your text	Votre texte
+Drag blocks here from the left, then put it on your desktop.	Faites glisser des blocs ici depuis la gauche, puis mettez-le sur votre bureau.

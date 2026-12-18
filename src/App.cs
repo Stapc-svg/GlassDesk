@@ -91,6 +91,7 @@ namespace GlassDesk
         public PhotoWidget PhotosW { get { return photos; } }
         public TodoWidget TodoW { get { return todo; } }
         public CountdownWidget CountdownW { get { return countdown; } }
+        public MusicWidget MusicW { get { return music; } }
         public CalendarWidget CalendarW { get { return calendar; } }
 
         readonly bool preview;
@@ -144,6 +145,7 @@ namespace GlassDesk
 
             clockTimer = new Timer(); clockTimer.Tick += delegate { ClockTick(); }; ScheduleClock(); clockTimer.Start();
             statsTimer = new Timer(); statsTimer.Tick += delegate { StatsTick(); }; statsTimer.Interval = Settings.LowPower ? 5000 : 2000; statsTimer.Start();
+            mineTimer = new Timer { Interval = 1000 }; mineTimer.Tick += delegate { MineTick(); }; mineTimer.Start();
             if (!Preview) WatchRecycleBin();
             trimTimer = new Timer { Interval = 15000 }; trimTimer.Tick += delegate { trimTimer.Interval = 300000; if (Settings.TrimMemory && !hiddenByUser) Native.TrimMemory(); }; trimTimer.Start();
             rescanTimer = new Timer { Interval = 700 }; rescanTimer.Tick += delegate { rescanTimer.Stop(); Rebuild(); };
@@ -218,6 +220,136 @@ namespace GlassDesk
             day = new DayWidget(this); Windows.Add(day);
             quick = new QuickWidget(this); Windows.Add(quick);
             game = new GameWidget(this); Windows.Add(game);
+            LoadMine();
+        }
+
+        // =============================================================== (3.4) your own widgets, from Widget Studio
+        readonly Dictionary<string, CustomWidget> mine = new Dictionary<string, CustomWidget>();
+        Timer mineTimer; int mineTick, mineMinute = -1;
+        WidgetStudio studio;
+
+        void LoadMine()
+        {
+            foreach (var d in WDesign.All())
+            {
+                if (mine.ContainsKey(d.Id)) continue;
+                var w = new CustomWidget(this, d);
+                mine[d.Id] = w; Windows.Add(w);
+                customNames[w.Id] = d.Name;
+            }
+        }
+
+        public List<WDesign> MyDesigns() { var l = new List<WDesign>(); foreach (var w in mine.Values) l.Add(w.Design); l.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase)); return l; }
+        public bool IsOnDesktop(string designId) { return Settings.MyWidgets.Contains(designId); }
+
+        /// <summary>Saves a design and puts it on the desktop (or updates it there).</summary>
+        public void PutOnDesktop(WDesign d, bool show)
+        {
+            if (!preview) d.Save();
+            CustomWidget w;
+            if (!mine.TryGetValue(d.Id, out w))
+            {
+                w = new CustomWidget(this, d);
+                mine[d.Id] = w; Windows.Add(w);
+            }
+            else w.Design = d;
+            customNames[w.Id] = d.Name;
+            if (show) Settings.MyWidgets.Add(d.Id);
+            if (!preview) { Settings.Save(); ApplySettings(); }
+            else Rebuild();
+            if (w.Visible) { PlaceWindow(w); w.Redraw(); }
+        }
+
+        public void SetMineShown(string designId, bool on)
+        {
+            if (on) Settings.MyWidgets.Add(designId); else Settings.MyWidgets.Remove(designId);
+            Settings.Save(); ApplySettings();
+        }
+
+        public void DeleteMine(string designId)
+        {
+            CustomWidget w;
+            if (mine.TryGetValue(designId, out w))
+            {
+                mine.Remove(designId); Windows.Remove(w);
+                customNames.Remove(w.Id);
+                Settings.Positions.Remove(w.Id); Settings.WidgetZoom.Remove(w.Id); Settings.WidgetStyles.Remove(w.Id); Settings.Collapsed.Remove("w:" + w.Id);
+                foreach (var g in Settings.Groups) g.Remove(w.Id);
+                Settings.Groups.RemoveAll(g => g.Count < 2);
+                w.Close(); w.Dispose();
+            }
+            Settings.MyWidgets.Remove(designId);
+            try { var f = Path.Combine(WDesign.Folder, designId + ".glasswidget"); if (File.Exists(f)) File.Delete(f); } catch (Exception ex) { Program.Log(ex); }
+            Settings.Save(); ApplySettings();
+        }
+
+        public void OpenStudio(string designId)
+        {
+            if (studio == null || studio.IsDisposed)
+            {
+                studio = new WidgetStudio(this);
+                studio.FormClosed += delegate { studio = null; };
+            }
+            if (designId != null) studio.OpenDesign(designId);
+            studio.Show();
+            if (studio.WindowState == FormWindowState.Minimized) studio.WindowState = FormWindowState.Normal;
+            studio.Activate();
+        }
+        public WidgetStudio MakeStudio() { return new WidgetStudio(this); }
+
+        public void ExportMine(WDesign d)
+        {
+            using (var dlg = new SaveFileDialog { Filter = Lang.L("GlassDesk widget") + " (*.glasswidget)|*.glasswidget", FileName = SafeName(d.Name) + ".glasswidget" })
+            {
+                if (dlg.ShowDialog() != DialogResult.OK) return;
+                try { MyWidgets.ExportTo(d, dlg.FileName); }
+                catch (Exception ex) { Program.Log(ex); MessageBox.Show(Lang.L("Couldn't save the file.") + "\n" + ex.Message, "GlassDesk"); }
+            }
+        }
+        static string SafeName(string n) { foreach (char c in Path.GetInvalidFileNameChars()) n = n.Replace(c, '_'); return n.Trim().Length == 0 ? "widget" : n.Trim(); }
+
+        /// <summary>Adds a widget file someone shared. Shows what its buttons would open first.</summary>
+        public WDesign ImportMine(string file)
+        {
+            try
+            {
+                var peek = WDesign.Load(file);
+                var targets = MyWidgets.Targets(peek);
+                string msg = string.Format(Lang.L("Add the widget “{0}”?"), peek.Name);
+                if (targets.Count > 0)
+                    msg += "\n\n" + Lang.L("Its buttons open:") + "\n  " + string.Join("\n  ", targets.ToArray()) + "\n\n" + Lang.L("Each one asks you before it opens the first time.");
+                if (MessageBox.Show(msg, "GlassDesk", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return null;
+                var d = MyWidgets.Import(file);
+                PutOnDesktop(d, true);
+                return d;
+            }
+            catch (Exception ex) { Program.Log(ex); MessageBox.Show(Lang.L("This file isn't a GlassDesk widget, or it's damaged.") + "\n" + ex.Message, "GlassDesk"); return null; }
+        }
+
+        /// <summary>Keeps your widgets current: every second for seconds, a clock face or music, every couple of
+        /// seconds for CPU and memory, and when the minute changes for the time and the date.</summary>
+        void MineTick()
+        {
+            if (Paused || hiddenByUser) return;
+            mineTick++;
+            var now = Now;
+            bool minute = now.Minute != mineMinute;
+            mineMinute = now.Minute;
+            bool stats = false;
+            foreach (var w in mine.Values)
+            {
+                if (!w.Visible || w.IsRolled) continue;
+                var d = w.Design;
+                bool slow = Settings.LowPower;
+                bool redraw = (d.UsesSeconds && (!slow || mineTick % 5 == 0))
+                    || ((d.UsesStats || d.Uses("music") || d.Uses("weather")) && mineTick % (slow ? 5 : 2) == 0)
+                    || minute;
+                if (d.UsesStats) stats = true;
+                if (d.Uses("music") && music != null) music.Listen();
+                if (d.Uses("weather") && weather != null && !preview) weather.Wake();
+                if (redraw) w.Redraw();
+            }
+            if (stats && !system.Visible && mineTick % (Settings.LowPower ? 5 : 2) == 0) Stats.Sample();
         }
 
         /// <summary>The "What's new" window after an update.</summary>
@@ -674,6 +806,7 @@ namespace GlassDesk
             calendar.Wanted = Settings.ShowCalendar; notes.Wanted = Settings.ShowNotes;
             weather.Wanted = Settings.ShowWeather; todo.Wanted = Settings.ShowTodo; photos.Wanted = Settings.ShowPhotos;
             countdown.Wanted = Settings.ShowCountdown; quote.Wanted = Settings.ShowQuote; github.Wanted = Settings.ShowGitHub; network.Wanted = Settings.ShowNetwork; focus.Wanted = Settings.ShowFocus; music.Wanted = Settings.ShowMusic; day.Wanted = Settings.ShowDay; quick.Wanted = Settings.ShowQuick; game.Wanted = Settings.ShowGame;
+            foreach (var w in mine.Values) w.Wanted = Settings.MyWidgets.Contains(w.Design.Id);
             ApplyGroups();
             if (!preview) UpdateWatchers();
             PlaceAll();
@@ -958,7 +1091,12 @@ namespace GlassDesk
             else Settings.WidgetStyles[id] = style;
             Settings.Save(); ApplySettings();
         }
-        public string[] AllWidgetIds() { return new[] { "clock", "system", "calendar", "notes", "todo", "countdown", "quote", "github", "network", "focus", "music", "day", "quick", "game", "weather", "photos" }; }
+        public string[] AllWidgetIds()
+        {
+            var l = new List<string> { "clock", "system", "calendar", "notes", "todo", "countdown", "quote", "github", "network", "focus", "music", "day", "quick", "game", "weather", "photos" };
+            foreach (var w in mine.Values) l.Add(w.Id);
+            return l.ToArray();
+        }
 
         public void ApplySettings()
         {
@@ -1255,7 +1393,8 @@ namespace GlassDesk
             { "todo", "To-do" }, { "photos", "Photos" }, { "countdown", "Countdown" }, { "quote", "Quote" }, { "github", "GitHub" },
             { "network", "Network" }, { "focus", "Focus timer" }, { "music", "Music" }, { "day", "Today" }, { "quick", "Quick settings" }, { "game", "Game stats" },
         };
-        public static string WidgetName(string id) { string n; return widgetNames.TryGetValue(id, out n) ? n : id; }
+        static readonly Dictionary<string, string> customNames = new Dictionary<string, string>();
+        public static string WidgetName(string id) { string n; return widgetNames.TryGetValue(id, out n) ? n : customNames.TryGetValue(id, out n) ? n : id; }
 
         /// <summary>The fences stacked with this one (as tabs), or null.</summary>
         public List<string> StackOf(string id) { var g = GroupOf(id); return g == null ? null : new List<string>(g); }
@@ -1307,6 +1446,7 @@ namespace GlassDesk
             if (w == countdown) return S.ShowCountdown; if (w == quote) return S.ShowQuote; if (w == github) return S.ShowGitHub; if (w == network) return S.ShowNetwork;
             if (w == focus) return S.ShowFocus; if (w == music) return S.ShowMusic; if (w == day) return S.ShowDay; if (w == quick) return S.ShowQuick; if (w == game) return S.ShowGame;
             if (w == weather) return S.ShowWeather; if (w == todo) return S.ShowTodo; if (w == photos) return S.ShowPhotos;
+            var cw = w as CustomWidget; if (cw != null) return S.MyWidgets.Contains(cw.Design.Id);
             return w.Visible;
         }
         /// <summary>Puts a widget on the desktop or takes it off (from the search window's Widgets tab).</summary>
@@ -1317,10 +1457,11 @@ namespace GlassDesk
             else if (w == countdown) S.ShowCountdown = on; else if (w == quote) S.ShowQuote = on; else if (w == github) S.ShowGitHub = on; else if (w == network) S.ShowNetwork = on;
             else if (w == focus) S.ShowFocus = on; else if (w == music) S.ShowMusic = on; else if (w == day) S.ShowDay = on; else if (w == quick) S.ShowQuick = on; else if (w == game) S.ShowGame = on;
             else if (w == weather) S.ShowWeather = on; else if (w == todo) S.ShowTodo = on; else if (w == photos) S.ShowPhotos = on;
+            else if (w is CustomWidget) { var did = ((CustomWidget)w).Design.Id; if (on) S.MyWidgets.Add(did); else S.MyWidgets.Remove(did); }
             else return;
             S.Save(); ApplySettings();
         }
-        public string PanelName(GlassWindow w) { var f = w as FenceWindow; return Lang.L(f != null ? f.Caption : WidgetName(w.Id)); }
+        public string PanelName(GlassWindow w) { var f = w as FenceWindow; if (w is CustomWidget) return ((CustomWidget)w).Design.Name; return Lang.L(f != null ? f.Caption : WidgetName(w.Id)); }
 
         public void AddGroupItems(ContextMenuStrip m, GlassWindow w)
         {
@@ -1486,6 +1627,7 @@ namespace GlassDesk
             m.Items.Add(new ToolStripMenuItem(Lang.L("Dock"), null, delegate { Settings.DockOn = !Settings.DockOn; Settings.DockAsked = true; Settings.Save(); ApplyDock(); BuildTrayMenu(); }) { Checked = Settings.DockOn });
             m.Items.Add(Lang.L("Rescue: dock off, taskbar back    Ctrl+Alt+X"), null, delegate { Rescue(); });
             m.Items.Add(Lang.L("New fence…"), null, delegate { NewFence(); });
+            m.Items.Add(Lang.L("Widget Studio…"), null, delegate { OpenStudio(null); });
             m.Items.Add(Lang.L("Add a rule…"), null, delegate { AddRule(null); });
             m.Items.Add(Lang.L("Edit note"), null, delegate { if (!notes.Visible) { Settings.ShowNotes = true; ApplySettings(); } notes.Edit(); });
             m.Items.Add(Lang.L("Organize desktop…"), null, delegate { ShowOrganize(); });
@@ -1503,6 +1645,15 @@ namespace GlassDesk
         public void ShowWidgetMenu(Widget w)
         {
             var m = NewMenu();
+            var mw = w as CustomWidget;
+            if (mw != null)
+            {
+                string did = mw.Design.Id;
+                m.Items.Add(Lang.L("Edit in Widget Studio…"), null, delegate { OpenStudio(did); });
+                m.Items.Add(Lang.L("Duplicate"), null, delegate { var c = mw.Design.Clone(); c.Id = WDesign.NewId(); c.Name = mw.Design.Name + " 2"; PutOnDesktop(c, true); });
+                m.Items.Add(Lang.L("Export…"), null, delegate { ExportMine(mw.Design); });
+                m.Items.Add(new ToolStripSeparator());
+            }
             if (w == notes) m.Items.Add(Lang.L("Edit note"), null, delegate { notes.Edit(); });
             if (w == countdown) m.Items.Add(Lang.L("Change event…"), null, delegate { countdown.Edit(); });
             if (w == calendar)
@@ -1584,8 +1735,16 @@ namespace GlassDesk
                 else if (w == calendar) Settings.ShowCalendar = false; else if (w == notes) Settings.ShowNotes = false;
                 else if (w == countdown) Settings.ShowCountdown = false; else if (w == quote) Settings.ShowQuote = false; else if (w == github) Settings.ShowGitHub = false; else if (w == network) Settings.ShowNetwork = false; else if (w == focus) Settings.ShowFocus = false; else if (w == music) Settings.ShowMusic = false; else if (w == day) Settings.ShowDay = false; else if (w == quick) Settings.ShowQuick = false; else if (w == game) Settings.ShowGame = false;
                 else if (w == weather) Settings.ShowWeather = false; else if (w == todo) Settings.ShowTodo = false; else if (w == photos) Settings.ShowPhotos = false;
+                else if (mw != null) Settings.MyWidgets.Remove(mw.Design.Id);
                 Settings.Save(); ApplySettings();
             });
+            if (mw != null)
+                m.Items.Add(Lang.L("Delete this widget…"), null, delegate
+                {
+                    if (MessageBox.Show(string.Format(Lang.L("Delete “{0}”? This can't be undone (export it first to keep a copy)."), mw.Design.Name), "GlassDesk",
+                        MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.OK) DeleteMine(mw.Design.Id);
+                });
+            m.Items.Add(Lang.L("New widget…"), null, delegate { OpenStudio(null); });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Settings…"), null, delegate { ShowSettings(SettingsForm.WidgetsPage); });
             m.Show(Cursor.Position);
