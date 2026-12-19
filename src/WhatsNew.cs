@@ -14,9 +14,24 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 4, 0), new[]
+                {
+                    new WelcomeForm.Tip("palette", Lang.L("Widget Studio"), Lang.L("Make your own widgets: drag text, the time, rings, pictures and buttons onto glass")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Share your widgets"), Lang.L("Export one as a .glasswidget file, import ones others made. Their buttons ask first")),
+                }),
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 3, 1), new[]
+                {
+                    new WelcomeForm.Tip("sliders", Lang.L("Liquid glass everywhere"), Lang.L("The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups")),
+                }),
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 3, 0), new[]
+                {
+                    new WelcomeForm.Tip("dock", Lang.L("A new liquid glass dock"), Lang.L("Clear glass that bends what's behind it, your windows too. DirectX on strong PCs")),
+                    new WelcomeForm.Tip("peek", Lang.L("Minimized windows"), Lang.L("Next to the Recycle Bin, as small live pictures. Click one to bring it back")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Fences and folders fan out"), Lang.L("Click one in the dock and its files rise above it")),
+                    new WelcomeForm.Tip("search", Lang.L("A new Launchpad"), Lang.L("Your apps in a glass window, with search and categories. Ctrl + Alt + L")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 2, 0), new[]
                 {
-                    new WelcomeForm.Tip("dock", Lang.L("Launchpad folders"), Lang.L("Drag an app onto another to make a folder, or onto the dock to keep it there")),
                     new WelcomeForm.Tip("search", Lang.L("Wi-Fi in the top bar"), Lang.L("Click the Wi-Fi icon for the networks around you. Scroll on the sound icon for volume")),
                     new WelcomeForm.Tip("sizes", Lang.L("Rounded screen corners"), Lang.L("Round corners on every screen, like a Mac's display. Not in screenshots")),
                     new WelcomeForm.Tip("peek", Lang.L("Win + ` switches windows"), Lang.L("Goes to the next window of the app in front, like Cmd + ` on a Mac")),

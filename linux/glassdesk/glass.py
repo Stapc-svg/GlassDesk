@@ -236,8 +236,12 @@ class GlassWindow(Gtk.Window):
     def content_height(self, ph):
         return ph
 
+    _fake_alloc = None      # (w, h) while the widget panel draws this into a picture
+
     def panel_rect(self):
         m = self.m()
+        if self._fake_alloc:
+            return m, m, self._fake_alloc[0] - 2 * m, self._fake_alloc[1] - 2 * m
         a = self.get_allocation()
         return m, m, a.width - 2 * m, a.height - 2 * m
 

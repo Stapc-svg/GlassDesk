@@ -19,7 +19,10 @@ command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
 
 # GTK for Python is preinstalled on most desktops; install it if it's missing.
-if ! python3 -c "import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk; import cairo" >/dev/null 2>&1; then
+# (The launcher looks past other Pythons in PATH, like Homebrew's, to the system one: issue #58.)
+if PY="$(sh "$LIB/glassdesk.sh" --find-python 2>/dev/null)"; then
+  echo "Using $PY"
+else
   echo "GlassDesk needs Python GTK. Installing it (you may be asked for your password)..."
   if command -v apt >/dev/null 2>&1; then sudo apt install -y python3-gi python3-gi-cairo gir1.2-gtk-3.0 python3-numpy
   elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y python3-gobject gtk3

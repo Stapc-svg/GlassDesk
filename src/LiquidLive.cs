@@ -384,6 +384,17 @@ namespace GlassDesk
         void Acc(int i, float f, ref float r, ref float g, ref float b, ref float w) { r += sr[i] * f; g += sg[i] * f; b += sb[i] * f; w += sw[i] * f; }
         static float Clamp(float v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
+        /// <summary>The window's last picture (premultiplied 0xAARRGGBB) in that part of the screen.</summary>
+        public int[] ReadPushed(Rectangle screenPart)
+        {
+            var o = Rectangle.Intersect(screenPart, new Rectangle(PushedTo.X, PushedTo.Y, Width, Height));
+            if (o.Width <= 0 || o.Height <= 0 || Bmp == null) return null;
+            ReadMine(o, o.Width, o.Height);
+            var r = new int[o.Width * o.Height];
+            Array.Copy(mine, r, r.Length);
+            return r;
+        }
+
         void ReadMine(Rectangle o, int ow, int oh)
         {
             if (mine == null || mine.Length < ow * oh) mine = new int[ow * oh];

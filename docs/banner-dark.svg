@@ -23,10 +23,10 @@
 <circle cx="170" cy="340" r="320" fill="url(#b2)"><animate attributeName="cy" values="340;280;340" dur="10s" repeatCount="indefinite"/></circle>
 <circle cx="640" cy="430" r="260" fill="url(#b3)"><animate attributeName="cx" values="640;720;640" dur="14s" repeatCount="indefinite"/></circle>
 <rect x="72" y="74" width="132" height="30" rx="15" fill="url(#acc)"/>
-<text x="138" y="94" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">NEW · 3.2</text>
+<text x="138" y="94" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">NEW · 3.3</text>
 <text x="70" y="184" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="86" font-weight="800" letter-spacing="-2" fill="#F4F6FC">GlassDesk</text>
 <text x="72" y="232" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="31" font-weight="600" fill="url(#acc)">Make Windows feel like a Mac.</text>
-<text x="73" y="274" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" fill="#A9B2CC">Real glass dock · Top bar · Launchpad · Spotlight · Control Center</text>
+<text x="73" y="274" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" fill="#A9B2CC">Liquid glass dock · Top bar · Launchpad · Spotlight · Control Center</text>
 <text x="73" y="300" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" fill="#A9B2CC">Widgets · Self-sorting fences · Free and open source</text>
 <g clip-path="url(#scr)">
 <rect x="660" y="46" width="490" height="290" fill="rgba(255,255,255,0.10)" opacity="0.35"/>

@@ -7,7 +7,7 @@ using System.IO;
 
 namespace GlassDesk
 {
-    internal enum DockKind { Start, App, Group, Running, Fence, Folder, Trash, Widget }
+    internal enum DockKind { Start, App, Group, Running, Fence, Folder, Trash, Widget, Minimized }
 
     internal class DockItem
     {
@@ -19,6 +19,7 @@ namespace GlassDesk
         public static string IconFolder = "";   // an icon pack: pictures named like the apps
         public List<DockItem> Members;  // a group's apps
         public bool SepAfter;           // (3.2) your own separator line after this item
+        public DockItem Owner;          // (3.3) a minimized window: the app it belongs to
 
         // ---- while GlassDesk runs ----
         public readonly List<IntPtr> Windows = new List<IntPtr>();

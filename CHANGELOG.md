@@ -1,5 +1,97 @@
 # Changelog
 
+## 3.4.0
+
+Windows 3.3.0 and 3.3.1 never had a release of their own, so this update also brings them: the new dock, minimized windows in the dock, fences and folders that fan out, the new Applications window and liquid glass everywhere (see 3.3.1 and 3.3.0 below).
+
+- **Widget Studio: make your own widgets.** Open it from Settings › Widgets, the tray menu, Spotlight ("widget studio") or right-click any widget › New widget.
+  - **Drag blocks onto a glass panel**: text, the time, the date, a clock face, a number, a ring, a bar, a countdown, the weather, what's playing, an icon, a shape, a picture and a button. Your wallpaper is behind it, so it looks the way it will on the desktop.
+  - **Move and resize** blocks with the mouse. They snap to the edges and the middle of the widget and of the other blocks, with pink guide lines (hold Alt to turn snapping off, Shift to move in a straight line). Arrow keys nudge, Ctrl+D duplicates, Delete removes, Ctrl+Z / Ctrl+Y undo and redo, Ctrl+S saves. Double-click a text block to type in it, and right-click a block to bring it to the front or send it to the back.
+  - **Every block has its settings** on the right: text, size, bold, alignment, 13 colors or any color, opacity, what a ring or bar shows (CPU, memory, battery, disk, or how far into the day, week, month or year), the date format, the icon, the corners…
+  - **Rings, bars and numbers are live**, and so are the time, the clock face, the countdown, the weather and the song that's playing.
+  - **Buttons** open an app, a file, a folder or a web page. A music block plays and pauses when you click it.
+  - **Start from a ready-made one**: Big clock, PC at a glance, Countdown, Quick links, Day progress, Now playing.
+  - **Put on desktop**: your widget is a real GlassDesk widget. You can move it, resize it, stack it, roll it up and give it the liquid glass style. Right-click it › Edit in Widget Studio, Duplicate, Export or Delete.
+- **Share widgets**: Export saves a `.glasswidget` file with its pictures inside. Import (or drop the file on Widget Studio) adds one someone else made.
+  - **Safe to share**: a widget can't run code. It only shows things, and its buttons can only open an app, a file, a folder or a web page.
+  - Before you add a shared widget, GlassDesk shows what its buttons open. Each button asks once before it opens anything the first time.
+- **Drop pictures from File Explorer** onto Widget Studio to add them as Picture blocks.
+- **Settings › Widgets › Make your own** lists the widgets you made, with Edit and a switch to show or hide each one.
+- Your widgets are saved in `%AppData%\GlassDesk\widgets`.
+
+## Linux 3.3.1
+
+- **Fixed: GlassDesk said it needed Python and GTK when they were already installed** ([#58](https://github.com/Stapc-svg/GlassDesk/issues/58), thanks @ChrisJAtlas for the diagnosis and the fix). If another Python came first in your PATH (Homebrew/Linuxbrew, pyenv, Conda…) and it had no GTK, the launcher gave up instead of using the system's Python. It also only knew Python versions up to 3.13. This affected the AppImage, the .deb and the tar.gz, which all use the same launcher.
+  - Now it tries your default `python3` first, then the system's own (`/usr/bin/python3`…), then every `python3.N` it can find, newest first, and uses the first one that has GTK. No version list to keep up to date.
+  - If none works, the message lists the Pythons it tried. `GLASSDESK_PYTHON=/path/to/python3` picks one yourself.
+  - `install.sh` (tar.gz) uses the same search, so it no longer tries to install GTK that is already there.
+
+## Linux 3.3.0
+
+Everything GlassDesk for Windows got from 2.3 to 3.3.1, now on Linux (rebuilt in Python and GTK, no Windows code):
+
+**The dock**
+- **Liquid glass**, like the macOS 26 dock and GlassDesk 3.3 for Windows: clear in the middle (your windows show through), with a rim that bends your wallpaper like a thick lens and catches the light. Frosted, Dark, Light and Solid glass too; on KDE Plasma those use KWin's own blur (real glass).
+- Quick, springy **magnification**, the launch **bounce**, one dot under open apps, a glass name label and a soft plate under the icon you point at.
+- **Your apps, then the apps that are open.** Click an app to open it or go to its window; the app in front minimizes. Point at an open app for **live pictures of its windows** (click one to go to it, × to close it).
+- **Minimized windows go into the dock**, next to the Trash, as a small picture with the app's icon on the corner.
+- **Folders and fences fan out** (or open as a grid): click to open a file, drag a file out, drop files in. Right-click a fence › **Put in the dock**.
+- **Trash** (full or empty, drop files on it, Empty Trash), drop files on an app to open them with it, on a folder to move them there. Drop a program (.desktop) or a folder between icons to keep it.
+- Drag icons to move them, drag one off the dock to remove it. Right-click › Add separator after this.
+- **Docks for each moment** (Work, Games…): scroll on the dock to switch. Export and import them as a `.glassdock` file.
+- **Icon colors** (Default, Dark, Clear, Tinted, Color glass, Mono, Vivid, Pastel), **icon packs** (folders in `~/.config/glassdesk/icons`, Mac names work) and Mac-style tiles.
+- Bottom, left or right; always, smart (hides when a window needs the room) or until you point at the edge; it steps aside for full screen apps. Maximized windows stop above it.
+- Your desktop's own panel can auto-hide while the dock is on (KDE Plasma panels, the Ubuntu Dock), and comes back as it was.
+
+**The top bar, Control Center and widgets**
+- A top bar like a Mac's menu bar: the GlassDesk menu (Settings, Restart GlassDesk, Sleep, Restart, Shut Down, Lock Screen), the app in front and its window, and on the right network speed (off by default), Task Manager, battery (three styles), Wi-Fi, sound (scroll to change the volume), Control Center, Spotlight and the clock. Right-click it to choose what it shows.
+- **Control Center**: Wi-Fi, Bluetooth, keep awake, dark mode, Focus, screenshot, brightness, sound and what's playing.
+- **Wi-Fi**: the networks around you, strongest first; click one to connect (NetworkManager).
+- **Task Manager**: CPU, memory and the apps using the most memory.
+- **Widget panel**: click the clock and your widgets slide in on glass at the right.
+
+**Spotlight and Applications**
+- **Spotlight** (Super + Space, or Ctrl + Shift + Space): a glass search pill with Apps, Files, Actions and Clipboard buttons. Apps, your desktop, your folders and recent files, GlassDesk and system actions, math and web search.
+- **Applications** (Ctrl + Alt + L, or the grid icon in the dock): every app in a glass window, with search, category chips, arrow keys and Tab, a right-click menu, and drag an app onto the dock to keep it.
+
+**More of the Mac**
+- **Hot corners**: the window overview, Applications, Spotlight, the desktop, the widget panel or Control Center.
+- **Window overview** (Ctrl + Alt + ↑) opens your desktop's own (GNOME Activities, KDE Overview).
+- **Super + `** goes to the next window of the same app.
+- **Rounded screen corners**, **light and dark wallpapers** that follow dark mode, and a **Game Mode** banner.
+- **Light mode**: no glass, no magnifying, no animations while a game or a full screen app is in front, or while the PC is busy.
+- **New Settings, like macOS System Settings**: a sidebar with colored icons, search, back and forward, and new pages (Glass, Dock, Menu Bar, Spotlight & Launchpad, Desktop & Windows, Energy). **One glass look** changes the dock, the top bar, the panels, Spotlight and your widgets together.
+- **“How's GlassDesk going?”**: asked once, after two days. Nothing is sent by itself; “Send on GitHub” opens an issue you can read first.
+- Commands for your own shortcuts (they work on Wayland too): `glassdesk --spotlight`, `--apps`, `--control-center`, `--widgets`, `--overview`, and `--restore` (gives back the desktop icons and your desktop's panel).
+- People who update are asked once whether they want the dock and the top bar.
+
+**On Wayland** GlassDesk runs through XWayland, so the dock sees the open windows of apps that run through XWayland. Other open apps still get their dot, and clicking them brings them up. Global keys work while a GlassDesk window or an XWayland app has the focus; use the commands above for keys that always work.
+
+## Linux 2.2.3
+
+- **Fixed: clicking a theme in Settings › Appearance did nothing** ([#54](https://github.com/Stapc-svg/GlassDesk/issues/54), thanks @ChrisJAtlas for finding the cause). The theme cards waited for a mouse-button release that the gallery around them had already taken. Now the gallery itself picks the theme, with one click (or Enter), and the light outline still follows the mouse.
+- **The see-through Settings window can be turned off** ([#55](https://github.com/Stapc-svg/GlassDesk/issues/55)). On KDE Plasma with Wayland it could draw wrongly. Settings › Appearance › Glass › **See-through Settings window**: it starts off in Wayland sessions and on everywhere else, and Settings reopens right away when you switch it.
+
+## 3.3.1 (released with 3.4.0)
+
+- **Liquid glass everywhere**: the top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups (window previews, stacks) are now clear liquid glass like the dock: no blur, a light tint so text reads, and edges that bend what's behind them, your windows too. The top bar's bottom edge bends what's under it.
+  - It's the "Liquid glass" look in Settings › Glass (the usual one). Frosted and Dark glass still blur.
+  - One copying thread serves every piece of glass at once (on strong PCs, one DirectX picture is cut up for all of them), and it only copies the thin strips around the glass, only while that glass is showing.
+  - The dock's popups take one copy when they open (they're only open for a moment).
+
+## 3.3.0 (released with 3.4.0)
+
+- **A new dock, rebuilt from scratch like the macOS 26 dock.**
+  - **Liquid glass** (the usual look): clear, no blur. You see straight through the middle, and the rim bends what is behind it like a thick lens, with light catching the edges. It bends **everything on screen**, your windows too: GlassDesk keeps a copy of the thin strip of screen around the dock and takes the dock itself back out of it. (Settings › Glass › What the liquid glass bends: "Wallpaper only" never copies the screen.)
+  - **Frosted, Dark and Light glass**: the same rim over Windows' own smooth blur.
+  - **DirectX on strong PCs**: GlassDesk checks your graphics card. On a strong PC (3 GB or more of video memory, 4+ CPU cores) the graphics card hands over the picture behind the dock (DirectX desktop duplication, only when the screen changed) and blurs the glass. Other PCs use the normal way. Settings › Glass › Graphics: Automatic, DirectX or Standard. If DirectX ever crashes GlassDesk, it turns itself off.
+  - **Faster animations**: magnifying, icons appearing, hiding and showing the dock all move quicker, with the macOS launch bounce.
+  - One small dot under open apps, a glass name label above the icon you point at, a soft plate under it, and the icon goes darker while you click it.
+  - The old Tahoe / Sequoia / Leopard dock looks and the glass bulge are gone (the top bar keeps its themes).
+- **Minimized windows go into the dock**, like macOS: next to the Recycle Bin, as a small live picture with the app's icon on the corner. Click it to bring the window back; right-click to close it. (Settings › Dock › Minimize windows into the dock.)
+- **Fences and folders fan out**: click a fence or a folder in the dock and its files rise above it in an arc, newest at the bottom, each with its name on a dark pill. On top: **Open in File Explorer** for a folder, **Back to the desktop** for a fence (or "N more…" when it has more files than fit). Click to open, drag a file out, drop files on the fan to put them in. Settings › Dock › Folders and fences open as: Fan or Grid.
+- **A new Launchpad: "Applications"**, like the Apps view of macOS 26. A glass window in the middle of the screen instead of the whole screen: type to search, category chips (Productivity, Creativity, Utilities, Developer Tools, Entertainment, Social, Games, Other), a smoothly scrolling grid, arrow keys and Tab, a right-click menu, and drag an app onto the dock to keep it. The old Launchpad folders are gone.
+
 ## 3.2.6
 
 - **Fixed: the Recycle Bin icon didn't change after emptying it** (or after deleting something):

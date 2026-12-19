@@ -705,6 +705,7 @@ class Fence(GlassWindow):
         items += [("New fence…", self.app.new_fence_dialog),
                   ("New folder fence…", self.app.new_folder_fence_dialog),
                   None,
+                  ("Put in the dock", lambda: self.app.put_fence_in_dock(self.fid)),
                   ("Hide this fence", lambda: self.app.hide_fence(self.fid))]
         if self.fid not in core.CAT_NAME:
             items.append(("Delete this fence", lambda: self.app.delete_fence(self.fid)))

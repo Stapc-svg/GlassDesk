@@ -65,7 +65,7 @@ namespace GlassDesk
         protected override void OnVisibleChanged(EventArgs e)
         {
             base.OnVisibleChanged(e);
-            if (Visible) StartHelper(); else StopHelper();
+            if (Visible || keepListening) StartHelper(); else StopHelper();
         }
         protected override void Dispose(bool disposing)
         {
@@ -142,6 +142,13 @@ namespace GlassDesk
         }
         public void PlayPause() { Key(0xB3); if (status == "Playing") status = "Paused"; else if (status != "") { status = "Playing"; posAt = DateTime.Now; } Redraw(); }
         public void Next() { Key(0xB0); }
+        // (3.4) your own widgets can show the song too, even when this widget isn't on the desktop
+        bool keepListening;
+        public void Listen() { if (keepListening && started) return; keepListening = true; if (!IsHandleCreated) { var h = Handle; } StartHelper(); }
+        public string SongTitle { get { return title; } }
+        public string SongArtist { get { return artist; } }
+        public bool SongPlaying { get { return Playing; } }
+        public Bitmap SongCover { get { return cover; } }
         public void Previous() { Key(0xB1); }
         public void OpenMixer() { try { Process.Start("sndvol.exe"); } catch { } }
 

@@ -8,7 +8,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import GLib, Gio, Gtk, Gdk, GdkPixbuf
 
-VERSION = "2.2.2"
+VERSION = "3.3.1"
 REPO = "Stapc-svg/GlassDesk"
 APP_ID = "app.glassdesk.GlassDesk"
 
@@ -43,6 +43,7 @@ DEFAULTS = {
     "theme": "auto",                # dark / light / auto
     "accent": "#7C9CFF",
     "glass_style": "frosted",       # frosted / blur / clear / transparent / liquid
+    "settings_glass": "auto",       # 2.2.3: see-through Settings window (auto = off in Wayland sessions, issue #55)
     "liquid_kind": "clear",         # liquid glass: regular (a little frosted) or clear
     "opacity": 55,                  # tint strength, %
     "radius": 16,
@@ -92,6 +93,30 @@ DEFAULTS = {
     "clean_last_ask": "",
     "wsizes": {},                   # widget key -> small / medium / large
     "last_version": "",
+    # 3.3: the Mac desktop (dock, top bar, Control Center, Spotlight, Applications)
+    "dock_on": False, "topbar_on": False, "mac_asked": False,
+    "docks": {}, "dock_names": [], "dock_current": "",
+    "dock_pos": "bottom",           # bottom / left / right
+    "dock_hide": "always",          # always / smart / auto
+    "dock_reserve": True,           # maximized windows stop above the dock
+    "dock_size": 50, "dock_magnify": 1.6, "dock_effect": "magnify",   # magnify / none
+    "dock_running": True, "dock_minimize": True, "dock_previews": True, "dock_labels": True,
+    "dock_stack_view": "fan",       # fan / grid
+    "panel_autohide": False,        # hide the desktop's own panel (KDE panel, Ubuntu dock) while the dock is on
+    "panel_saved": None,
+    "mac_look": "liquid",           # liquid / frosted / dark / light / solid: dock, top bar, panels, Spotlight
+    "mac_tint": 16,
+    "icon_pack": "", "icon_style": "default", "icon_tint": "#7C9CFF", "icon_tiles": False,
+    "light_games": True, "light_fullscreen": True, "light_busy": True, "busy_cpu": 30, "busy_mem": 50,
+    "bar_items": {"netspeed": False, "taskmgr": True, "battery": True, "wifi": True, "volume": True, "cc": True, "spotlight": True},
+    "bar_battery": "icon_number",   # icon_number / icon / inside
+    "bar_seconds": False, "bar_date": True,
+    "spotlight_key": True, "apps_key": True, "next_window_key": True,
+    "hot_corners": {"tl": "", "tr": "", "bl": "", "br": ""},
+    "screen_corners": "off",        # off / small / medium / large
+    "wall_light": "", "wall_dark": "",
+    "game_banner": True,
+    "feedback_done": False, "first_seen": 0,
 }
 
 

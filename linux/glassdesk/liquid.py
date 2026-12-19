@@ -129,3 +129,45 @@ def build(mid, rim, sx0, sy0, w, h, radius, scale, dark, frost):
     data[:, :w, 3] = (cover * 255).astype(np.uint8)
     surf.mark_dirty()
     return surf, bright
+
+
+def rim(img, sx0, sy0, w, h, radius, scale, band, bend=1.6, dark=False):
+    """GlassDesk 3.3 liquid glass, like the Windows dock: a clear pane you see straight through.
+
+    Only the rim is drawn: within `band` px of the edge, what is behind (img, an (h, w, 3) array of the
+    wallpaper) is pulled outward like through a thick lens, with a thin prism fringe. The alpha fades to 0
+    inward, so the middle stays see-through and shows the real windows behind it. Returns a cairo surface.
+    """
+    w, h = int(w), int(h)
+    hw, hh = w / 2.0, h / 2.0
+    r = min(radius, hw, hh)
+    band = max(4.0, min(band, min(hw, hh) * 0.95))
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    px, py = xs + 0.5 - hw, ys + 0.5 - hh
+    d, nx, ny = _sdf(px, py, hw, hh, r)
+    u = np.clip(1 + d / band, 0, 1)            # 0 inside the band's inner edge, 1 at the rim
+    m = band * bend * u * u                      # bend more toward the edge
+    sr = max(1, int(round(band * 0.15)))
+    dx, dy = _box(nx * m, sr), _box(ny * m, sr)
+    sx, sy = sx0 + hw + px, sy0 + hh + py
+    out = np.zeros((h, w, 3), dtype=np.float32)
+    for ch, k in ((0, 1.09), (1, 1.0), (2, 0.91)):   # a thin rainbow where it bends most
+        out[..., ch] = _sample(img, sx + dx * k, sy + dy * k)[..., ch]
+    avg = out.mean(axis=2, keepdims=True)
+    out = np.clip(avg + (out - avg) * 1.22, 0, 255)
+    # light from the top left catches the rim
+    lx, ly = -0.55, -0.83
+    light = np.clip(nx * lx + ny * ly, 0, 1) * u ** 3
+    out = out + (255 - out) * (light[..., None] * (0.55 if dark else 0.7))
+    a = np.clip(u * 1.15, 0, 1) ** 1.35
+    cover = np.clip(0.5 - d, 0, 1)
+    a = a * cover
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+    stride = surf.get_stride()
+    data = np.ndarray(shape=(h, stride // 4, 4), dtype=np.uint8, buffer=surf.get_data())
+    data[:, :w, 0] = (out[..., 2] * a).astype(np.uint8)
+    data[:, :w, 1] = (out[..., 1] * a).astype(np.uint8)
+    data[:, :w, 2] = (out[..., 0] * a).astype(np.uint8)
+    data[:, :w, 3] = (a * 255).astype(np.uint8)
+    surf.mark_dirty()
+    return surf

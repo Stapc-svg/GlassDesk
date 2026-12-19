@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.2.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.2.6.0")]
+[assembly: System.Reflection.AssemblyVersion("3.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.4.0.0")]
 
 namespace GlassDesk
 {
@@ -26,6 +26,8 @@ namespace GlassDesk
             if (args.Length >= 2 && args[0] == "--preview-forms") return PreviewForms(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-settings") return PreviewSettings(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-dock") return PreviewDock(args[1], args.Length > 2 && args[2] == "light");
+            if (args.Length >= 2 && args[0] == "--preview-studio") return PreviewStudio(args[1], args.Length > 2 && args[2] == "light");
+            if (args.Length >= 2 && args[0] == "--test-studio") return TestStudio(args[1]);
 
             bool first;
             string user = Environment.UserName.Replace("\\", "_");
@@ -150,6 +152,74 @@ namespace GlassDesk
             return 0;
         }
 
+        /// <summary>(3.4) Opens Widget Studio for real (with the preview desktop) and keeps writing the open widget to a
+        /// file, so tests can drive it with the mouse and check what happened.</summary>
+        static int TestStudio(string dump)
+        {
+            var app = new App(true);
+            app.StartPreview(true);
+            var st = app.MakeStudio();
+            st.StartPosition = System.Windows.Forms.FormStartPosition.Manual;
+            st.Location = new System.Drawing.Point(370, 150);
+            var t = new System.Windows.Forms.Timer { Interval = 250 };
+            t.Tick += delegate
+            {
+                try
+                {
+                    var d = st.Doc;
+                    var sb = new StringBuilder();
+                    sb.AppendLine("selected=" + st.SelectedIndex);
+                    sb.AppendLine("canvas=" + st.CanvasInfo);
+                    sb.Append(d.Serialize());
+                    File.WriteAllText(dump + ".tmp", sb.ToString()); File.Copy(dump + ".tmp", dump, true);
+                }
+                catch { }
+            };
+            t.Start();
+            System.Windows.Forms.Application.Run(st);
+            return 0;
+        }
+
+        /// <summary>(3.4) Pictures of Widget Studio, and of widgets made with it on the desktop.</summary>
+        static int PreviewStudio(string dir, bool light)
+        {
+            Directory.CreateDirectory(dir);
+            var app = new App(true);
+            app.StartPreview(!light);
+            app.FixedNow = new DateTime(2026, 12, 18, 14, 32, 41);
+            app.Stats.Cpu = 0.34f; app.Stats.RamTotal = 16UL << 30; app.Stats.RamUsed = 9UL << 30; app.Stats.DiskTotal = 512L << 30; app.Stats.DiskFree = 190L << 30;
+            var st = app.MakeStudio();
+            st.Location = new System.Drawing.Point(370, 150);
+            string only = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_STUDIO") ?? "";
+            Action<string, string, int> shot = (template, name, select) =>
+            {
+                if (only != "" && !only.Contains(name)) return;
+                st.LoadForTest(MyWidgets.Template(template));
+                st.Select(select);
+                using (var b = st.Render()) b.Save(Path.Combine(dir, name + ".png"), ImageFormat.Png);
+            };
+            shot("clock", "studio-clock", -1);
+            shot("clock", "studio-clock-time", 0);
+            shot("stats", "studio-stats-ring", 1);
+            shot("links", "studio-links-button", 2);
+            shot("countdown", "studio-countdown", 1);
+            shot("day", "studio-day", 2);
+            shot("music", "studio-music", -1);
+            shot("blank", "studio-blank", -1);
+            // and on the desktop
+            var d2 = Path.Combine(dir, "desk"); Directory.CreateDirectory(d2);
+            foreach (var t in new[] { "clock", "stats", "links", "countdown", "day" }) app.PutOnDesktop(MyWidgets.Template(t), true);
+            var sb = new StringBuilder();
+            foreach (var w in app.Windows)
+            {
+                if (!(w is CustomWidget) || !w.Wanted) continue;
+                using (var bmp = w.RenderBitmap()) bmp.Save(Path.Combine(d2, w.Id + ".png"), ImageFormat.Png);
+                sb.AppendLine(w.Id + " " + w.Left + " " + w.Top + " " + w.Width + " " + w.Height);
+            }
+            File.WriteAllText(Path.Combine(d2, "layout.txt"), sb.ToString());
+            return 0;
+        }
+
         static int PreviewForms(string dir, bool light)
         {
             Directory.CreateDirectory(dir);
@@ -218,6 +288,11 @@ namespace GlassDesk
                 if (a != null && b != null) { int i = dock.Items.IndexOf(a); dock.Items.Remove(a); dock.Items.Remove(b); dock.Items.Insert(i, new DockItem { Kind = DockKind.Group, Name = "Play", Members = new List<DockItem> { a, b, new DockItem { Kind = DockKind.App, Path = "Music.lnk", Name = "Music" } } }); }
             }
             if (extra.Contains("lite")) dock.Lite = true;
+            if (extra.Contains("min"))
+            {
+                var owner = dock.Items.Find(x => x.Kind == DockKind.App && x.Name == "Notes") ?? dock.Items.Find(x => x.Kind == DockKind.App);
+                if (owner != null) { owner.SetIcon(DockTiles.SampleIcon(owner.Name, 3)); dock.SampleMinimized(owner, "Shopping list"); }
+            }
             { string bl = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_BARLOOK"); if (!string.IsNullOrEmpty(bl)) S.MenuBarLook = bl; }
             { string il = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_ISLAND"); if (!string.IsNullOrEmpty(il)) S.MenuBarIsland = il; }
             if (extra.Contains("sizes")) { S.DockStartSize = 70; S.DockWidgetSize = 75; S.DockAppSize = 100; dock.Relayout(); }
@@ -256,6 +331,20 @@ namespace GlassDesk
                     sb.AppendLine("popup " + sf.Left + " " + sf.Top + " " + sf.Width + " " + sf.Height);
                 }
             }
+            if (extra.Contains("fan"))
+            {
+                var it = dock.Shown.Find(x => x.Kind == (extra.Contains("fanfence") ? DockKind.Fence : DockKind.Folder));
+                if (it != null)
+                {
+                    var ff = new DockFanForm(app, dock, it);
+                    ff.Place(dock.ScreenBoxOf(it), dock.IconSize);
+                    string at = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_FANAT");
+                    if (!string.IsNullOrEmpty(at)) DockFanForm.PreviewAt = float.Parse(at, System.Globalization.CultureInfo.InvariantCulture);
+                    ff.CreateControl();
+                    using (var b = ff.Render()) b.Save(Path.Combine(dir, "popup.png"), ImageFormat.Png);
+                    sb.AppendLine("popup " + ff.Left + " " + ff.Top + " " + ff.Width + " " + ff.Height);
+                }
+            }
             if (extra.Contains("ask"))
             {
                 var af = new DockAskForm(app, delegate { });
@@ -287,9 +376,10 @@ namespace GlassDesk
             {
                 app.Dock = dock; var lp = new LaunchpadForm(app); lp.CreateControl(); lp.Open();
                 string q = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_QUERY"); if (!string.IsNullOrEmpty(q)) lp.SampleQuery(q);
-                string lf = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPFOLDER"); if (!string.IsNullOrEmpty(lf)) lp.SampleFolder(lf == "open");
-                using (var b = lp.Render()) b.Save(Path.Combine(dir, "full.png"), ImageFormat.Png);
-                sb.AppendLine("full 0 0 1920 1080");
+                string lc = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPCAT"); if (!string.IsNullOrEmpty(lc)) lp.SampleCategory(lc);
+                string lh = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LPHOT"); if (!string.IsNullOrEmpty(lh)) lp.SampleHot(int.Parse(lh));
+                using (var b = lp.Render()) b.Save(Path.Combine(dir, "launchpad.png"), ImageFormat.Png);
+                sb.AppendLine("launchpad " + lp.Left + " " + lp.Top + " " + lp.Width + " " + lp.Height);
             }
             if (extra.Contains("mission"))
             {

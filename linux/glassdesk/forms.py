@@ -914,6 +914,23 @@ class WelcomeWindow(GlassForm):
         elif icon == "roll":
             rounded(cr, cx - s * 1.1, cy + s * 0.4, s * 2.2, s * 0.6, 3); cr.stroke()
             cr.move_to(cx, cy + s * 0.1); cr.line_to(cx, cy - s * 1.1); cr.move_to(cx - s * 0.45, cy - s * 0.65); cr.line_to(cx, cy - s * 1.1); cr.line_to(cx + s * 0.45, cy - s * 0.65); cr.stroke()
+        elif icon == "dock":
+            rounded(cr, cx - s * 1.2, cy + s * 0.2, s * 2.4, s * 0.8, s * 0.35); cr.stroke()
+            for kx in (-0.7, 0, 0.7):
+                rounded(cr, cx + (kx - 0.25) * s, cy - s * 0.35, s * 0.5, s * 0.5, 2); cr.fill()
+        elif icon == "bar":
+            rounded(cr, cx - s * 1.2, cy - s * 0.9, s * 2.4, s * 1.8, 3); cr.stroke()
+            cr.rectangle(cx - s * 1.2, cy - s * 0.9, s * 2.4, s * 0.45); cr.fill()
+        elif icon == "grid":
+            for i in range(9):
+                cr.arc(cx + (i % 3 - 1) * s * 0.7, cy + (i // 3 - 1) * s * 0.7, s * 0.2, 0, 2 * math.pi); cr.fill()
+        elif icon == "gear":
+            for i in range(8):
+                a = i * math.pi / 4
+                cr.move_to(cx + math.cos(a) * s * 0.6, cy + math.sin(a) * s * 0.6)
+                cr.line_to(cx + math.cos(a) * s * 1.05, cy + math.sin(a) * s * 1.05)
+            cr.stroke()
+            cr.arc(cx, cy, s * 0.6, 0, 2 * math.pi); cr.stroke()
         else:
             cr.arc(cx, cy, s * 0.5, 0, 2 * math.pi); cr.fill()
 
@@ -926,6 +943,11 @@ class WelcomeWindow(GlassForm):
 
 # what's new in each version, newest first: (version, [(icon, title, text)])
 WHATS_NEW = [
+    ((3, 3, 0), [("dock", "A liquid glass dock", "Your apps, open windows, folders and fences that fan out, minimized windows and the Trash."),
+                 ("bar", "A top bar like a Mac", "Control Center, Wi-Fi, sound, battery, Task Manager, and click the clock for your widgets."),
+                 ("search", "Spotlight", "Super + Space: apps, files, actions, your clipboard, math and web search."),
+                 ("grid", "Applications", "All your apps in a glass window, by category. Ctrl + Alt + L."),
+                 ("gear", "New Settings", "Like macOS System Settings, with search. Plus hot corners and light mode for games.")]),
     ((2, 2, 1), [("sizes", "Small, Medium and Large", "Right-click a widget or a fence and pick a size, like widgets on an iPhone.")]),
     ((2, 2, 0), [("hide", "Double-click to hide all", "Double-click an empty spot on the desktop for a clean wallpaper. Again to undo."),
                  ("peek", "Peek at your desktop", "Ctrl + Alt + Space brings your fences and widgets over your apps. Esc puts them back."),

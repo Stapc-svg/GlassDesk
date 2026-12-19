@@ -981,3 +981,182 @@ How does GlassDesk help you? What should we add?	GlassDesk はどう役立って
 Star GlassDesk on GitHub	GitHub で GlassDesk にスターを付ける
 Send opens GitHub with your answers. Nothing is sent without you.	「送信」で回答入りの GitHub が開きます。あなたの操作なしには何も送られません。
 Send on GitHub	GitHub で送信
+Productivity	仕事効率化
+Creativity	クリエイティブ
+Utilities	ユーティリティ
+Developer Tools	開発ツール
+Entertainment	エンターテインメント
+Social	ソーシャル
+Games	ゲーム
+Other	その他
+Applications	アプリケーション
+No apps found	アプリが見つかりません
+Launchpad settings…	Launchpad の設定…
+Bring back	元に戻す
+Open in File Explorer	エクスプローラーで開く
+{0} more…	ほか {0} 件…
+Unknown graphics card	不明なグラフィックカード
+Graphics	グラフィックス
+Standard	標準
+Now: DirectX	現在：DirectX
+Now: standard	現在：標準
+Now: wallpaper only	現在：壁紙のみ
+a strong PC: Automatic uses DirectX	高性能PC：自動で DirectX を使います
+Everything on screen	画面のすべて
+Wallpaper only	壁紙のみ
+What the liquid glass bends	リキッドグラスが曲げるもの
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	画面のすべて：ウィンドウも曲げます（GlassDesk が Dock の後ろの画面の帯をコピーします）。壁紙のみ：画面はコピーしません
+A thin bright line around the dock's glass	Dock のガラスのまわりの細い光の線
+Windows and stacks	ウィンドウとスタック
+Minimize windows into the dock	ウィンドウを Dock にしまう
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	macOS のように：しまったウィンドウはごみ箱の隣に小さなライブ画像で待機します。クリックで元に戻ります
+Grid	グリッド
+Folders and fences open as	フォルダとフェンスの開きかた
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	扇形：macOS のようにファイルが Dock の上に弧を描いて並びます。グリッド：すべてをガラスのパネルに表示します
+A new liquid glass dock	新しいリキッドグラスの Dock
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	後ろにあるもの（ウィンドウも）を曲げる透明なガラス。高性能PCでは DirectX
+Minimized windows in the dock	しまったウィンドウは Dock に
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	ごみ箱の隣に小さなライブ画像で。クリックで元に戻ります
+Fences and folders fan out	フェンスとフォルダが扇形に開く
+Click one in the dock and its files rise above it	Dock でクリックすると、ファイルが上に並びます
+A new Launchpad	新しい Launchpad
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	アプリをガラスのウィンドウに。検索とカテゴリ付き。Ctrl + Alt + L
+Screen	画面
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	画面：画面のすべて、ウィンドウも（GlassDesk が Dock の後ろの画面の帯をコピーします）。壁紙：画面はコピーしません
+Minimized windows	しまったウィンドウ
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	画面：画面のすべて、ウィンドウも（GlassDesk がガラスのまわりの画面の帯をコピーします）。壁紙：画面はコピーしません
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	リキッドグラスは Dock、上部バー、各パネルの後ろを曲げて見せます。すりガラスとダークはぼかします。オフ：壁紙のぼかしたコピー
+Liquid glass everywhere	どこでもリキッドグラス
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	上部バー、コントロールセンター、Spotlight、Launchpad、ウィジェットパネル、Dock のポップアップ
+(empty)	（空）
+12-hour (2:30)	12時間 (2:30)
+12-hour with AM/PM	12時間（午前/午後）
+24-hour (14:30)	24時間 (14:30)
+A .glasswidget file someone shared with you	誰かが共有した .glasswidget ファイル
+A web page…	Webページ…
+Add a widget file	ウィジェットファイルを追加
+Add the widget “{0}”?	ウィジェット「{0}」を追加しますか？
+Align	配置
+An app or a file…	アプリまたはファイル…
+Apps and files	アプリとファイル
+Arrow keys nudge a block (Shift: 10 at a time). Ctrl+D duplicates, Delete removes, Ctrl+Z undoes. Hold Alt while dragging to turn off snapping.	矢印キーでブロックを少しずつ動かせます（Shift で 10 ずつ）。Ctrl+D で複製、Delete で削除、Ctrl+Z で元に戻す。ドラッグ中に Alt を押すとスナップしません。
+BLOCKS	ブロック
+Back to the widget	ウィジェットに戻る
+Bar	バー
+Big clock	大きな時計
+Blank widget	空のウィジェット
+Blocks	ブロック
+Bold	太字
+Bring forward	前面へ
+Bring to front	最前面へ
+Button	ボタン
+Center	中央
+Change picture…	画像を変更…
+Choose a picture…	画像を選択…
+Choose what it opens…	開くものを選択…
+Circle	円
+Click a block to change it. Drag the white dot at the corner to resize the widget.	ブロックをクリックして変更します。角の白い点をドラッグするとウィジェットのサイズが変わります。
+Clock face	アナログ時計
+Couldn't open that picture.	その画像を開けませんでした。
+Couldn't open “{0}”.	「{0}」を開けませんでした。
+Couldn't save the file.	ファイルを保存できませんでした。
+Couldn't save the widget.	ウィジェットを保存できませんでした。
+Counts down to	カウントダウンの日時
+Day progress	1日の進み具合
+Delete this widget…	このウィジェットを削除…
+Delete “{0}”? This can't be undone (export it first to keep a copy).	「{0}」を削除しますか？元に戻せません（コピーを残すには先にエクスポートしてください）。
+Drag a block onto your widget, or click it.	ブロックをウィジェットにドラッグするか、クリックします。
+Drag blocks here	ここにブロックをドラッグ
+Drag text, the time, rings, pictures and buttons onto a glass panel. No code needed.	テキスト、時刻、リング、画像、ボタンをガラスのパネルにドラッグ。コードは不要です。
+Duplicate	複製
+Each one asks you before it opens the first time.	それぞれ、初めて開く前に確認します。
+Edit	編集
+Edit in Widget Studio…	Widget Studio で編集…
+Export one as a .glasswidget file, import ones others made. Their buttons ask first	.glasswidget ファイルとして書き出し、他の人が作ったものを読み込めます。そのボタンは先に確認します
+Export this widget…	このウィジェットを書き出す…
+Fill	全体を埋める
+Fit	表示方法
+Front or back…	前面・背面…
+GlassDesk widget	GlassDesk ウィジェット
+Hands	針
+Icon	アイコン
+Icon and temperature	アイコンと気温
+Icon, temperature and place	アイコン、気温、場所
+Import a widget file…	ウィジェットファイルを読み込む…
+It uses the city of the Weather widget (right-click that widget › Change city).	天気ウィジェットの都市を使います（そのウィジェットを右クリック › 都市を変更）。
+It's on your desktop	デスクトップに置きました
+Its buttons open:	ボタンが開くもの：
+Label	ラベル
+Like my clock	時計の設定どおり
+Line	線
+Make your own	自分で作る
+Make your own widgets: drag text, the time, rings, pictures and buttons onto glass	自分だけのウィジェット：テキスト、時刻、リング、画像、ボタンをガラスにドラッグ
+Name	名前
+New	新規
+New widget…	新しいウィジェット…
+Nothing yet. Drag a block from the left.	まだ何もありません。左からブロックをドラッグしてください。
+Number	数値
+OK	OK
+Opacity (%)	不透明度 (%)
+Open Widget Studio	Widget Studio を開く
+Open the widgets folder	ウィジェットのフォルダーを開く
+Opens	開くもの
+Order	重なり順
+PC at a glance	PC をひと目で
+Picture	画像
+Place	位置
+Put on desktop	デスクトップに置く
+Quick links	クイックリンク
+Ring	リング
+Rounded	角丸
+Save	保存
+Save the changes to “{0}”?	「{0}」の変更を保存しますか？
+Saved	保存しました
+Second hand	秒針
+Send backward	背面へ
+Send to back	最背面へ
+Shape	図形
+Share	共有
+Share your widgets	ウィジェットを共有
+Shows	表示内容
+Shows what's playing in any music app. Click it on the desktop to play or pause.	どの音楽アプリで再生中の曲も表示します。デスクトップでクリックすると再生・一時停止します。
+Temperature and place	気温と場所
+Text	テキスト
+Text color	文字の色
+Text size	文字サイズ
+Thickness	太さ
+This button opens “{0}”, but it isn't on this PC.	このボタンは「{0}」を開きますが、この PC にはありません。
+This file isn't a GlassDesk widget, or it's damaged.	このファイルは GlassDesk のウィジェットではないか、壊れています。
+This month	今月
+This week	今週
+This year	今年
+Time	時刻
+Try it	試す
+Web address	Web アドレス
+Whole picture	画像全体
+Wide	横長
+Widget Studio	Widget Studio
+Widget Studio: make your own widget	Widget Studio：自分のウィジェットを作る
+Widget Studio…	Widget Studio…
+Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	ウィジェットはコードを実行できません。表示するだけで、ボタンはアプリ、ファイル、フォルダー、Web ページを開くだけです。他の人から共有されたウィジェットは、ボタンが何かを開く前に確認します。
+Width	幅
+With seconds	秒あり
+You haven't made a widget yet	まだウィジェットを作っていません
+Your widget	あなたのウィジェット
+day	日
+days	日
+days ago	日前
+from someone else	他の人から
+hour	時間
+hours	時間
+minute	分
+minutes	分
+not on the desktop	デスクトップにありません
+“{0}” came from someone else. Its button wants to open:\n\n{1}\n\nOpen it? (You'll only be asked once.)	「{0}」は他の人が作ったものです。ボタンが次を開こうとしています：\n\n{1}\n\n開きますか？（確認は一度だけです）
+Holidays	休暇
+{0} block	{0} 個のブロック
+{0} blocks	{0} 個のブロック
+Where the time goes	時間の進み具合
+My widget	マイウィジェット
+Your text	テキスト
+Drag blocks here from the left, then put it on your desktop.	左からここにブロックをドラッグして、デスクトップに置きましょう。

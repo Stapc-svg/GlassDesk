@@ -981,3 +981,182 @@ How does GlassDesk help you? What should we add?	Чем вам помогает 
 Star GlassDesk on GitHub	Поставить звезду GlassDesk на GitHub
 Send opens GitHub with your answers. Nothing is sent without you.	Кнопка «Отправить» открывает GitHub с вашими ответами. Без вас ничего не отправляется.
 Send on GitHub	Отправить на GitHub
+Productivity	Продуктивность
+Creativity	Творчество
+Utilities	Утилиты
+Developer Tools	Инструменты разработчика
+Entertainment	Развлечения
+Social	Общение
+Games	Игры
+Other	Другое
+Applications	Приложения
+No apps found	Приложения не найдены
+Launchpad settings…	Настройки Launchpad…
+Bring back	Вернуть
+Open in File Explorer	Открыть в проводнике
+{0} more…	Ещё {0}…
+Unknown graphics card	Неизвестная видеокарта
+Graphics	Графика
+Standard	Стандарт
+Now: DirectX	Сейчас: DirectX
+Now: standard	Сейчас: стандарт
+Now: wallpaper only	Сейчас: только обои
+a strong PC: Automatic uses DirectX	мощный ПК: «Автоматически» включает DirectX
+Everything on screen	Всё на экране
+Wallpaper only	Только обои
+What the liquid glass bends	Что преломляет жидкое стекло
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	Всё на экране: и ваши окна (GlassDesk копирует полосу экрана за доком). Только обои: без копии экрана
+A thin bright line around the dock's glass	Тонкая светлая линия вокруг стекла дока
+Windows and stacks	Окна и стопки
+Minimize windows into the dock	Сворачивать окна в док
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	Как в macOS: свёрнутое окно ждёт рядом с корзиной в виде маленькой живой картинки. Нажмите, чтобы вернуть его
+Grid	Сетка
+Folders and fences open as	Папки и зоны открываются как
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	Веер: файлы поднимаются над доком дугой, как в macOS. Сетка: все файлы на стеклянной панели
+A new liquid glass dock	Новый док из жидкого стекла
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	Прозрачное стекло преломляет то, что за ним, и ваши окна тоже. DirectX на мощных ПК
+Minimized windows in the dock	Свёрнутые окна в доке
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	Рядом с корзиной, маленькими живыми картинками. Нажмите, чтобы вернуть окно
+Fences and folders fan out	Зоны и папки раскрываются веером
+Click one in the dock and its files rise above it	Нажмите на неё в доке, и файлы поднимутся над ней
+A new Launchpad	Новый Launchpad
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	Ваши приложения в стеклянном окне, с поиском и категориями. Ctrl + Alt + L
+Screen	Экран
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	Экран: всё на экране, и ваши окна тоже (GlassDesk копирует полосу экрана за доком). Обои: без копии экрана
+Minimized windows	Свёрнутые окна
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	Экран: всё на экране, и ваши окна тоже (GlassDesk копирует полосу экрана вокруг стекла). Обои: без копии экрана
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	Жидкое стекло преломляет то, что за доком, верхней панелью и каждой панелью; матовое и тёмное стекло размывают это. Выкл.: матовая копия обоев
+Liquid glass everywhere	Жидкое стекло повсюду
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	Верхняя панель, Пункт управления, Spotlight, Launchpad, панель виджетов и всплывающие окна дока
+(empty)	(пусто)
+12-hour (2:30)	12-часовой (2:30)
+12-hour with AM/PM	12-часовой с AM/PM
+24-hour (14:30)	24-часовой (14:30)
+A .glasswidget file someone shared with you	Файл .glasswidget, которым с вами поделились
+A web page…	Веб-страницу…
+Add a widget file	Добавить файл виджета
+Add the widget “{0}”?	Добавить виджет «{0}»?
+Align	Выравнивание
+An app or a file…	Приложение или файл…
+Apps and files	Приложения и файлы
+Arrow keys nudge a block (Shift: 10 at a time). Ctrl+D duplicates, Delete removes, Ctrl+Z undoes. Hold Alt while dragging to turn off snapping.	Стрелки сдвигают блок (Shift — по 10). Ctrl+D дублирует, Delete удаляет, Ctrl+Z отменяет. Удерживайте Alt при перетаскивании, чтобы отключить привязку.
+BLOCKS	БЛОКИ
+Back to the widget	Назад к виджету
+Bar	Полоса
+Big clock	Большие часы
+Blank widget	Пустой виджет
+Blocks	Блоки
+Bold	Жирный
+Bring forward	Переместить вперёд
+Bring to front	На передний план
+Button	Кнопка
+Center	По центру
+Change picture…	Сменить картинку…
+Choose a picture…	Выбрать картинку…
+Choose what it opens…	Выбрать, что открывать…
+Circle	Круг
+Click a block to change it. Drag the white dot at the corner to resize the widget.	Нажмите на блок, чтобы изменить его. Потяните белую точку в углу, чтобы изменить размер виджета.
+Clock face	Циферблат
+Couldn't open that picture.	Не удалось открыть эту картинку.
+Couldn't open “{0}”.	Не удалось открыть «{0}».
+Couldn't save the file.	Не удалось сохранить файл.
+Couldn't save the widget.	Не удалось сохранить виджет.
+Counts down to	Отсчёт до
+Day progress	Прогресс дня
+Delete this widget…	Удалить этот виджет…
+Delete “{0}”? This can't be undone (export it first to keep a copy).	Удалить «{0}»? Это нельзя отменить (сначала экспортируйте, чтобы сохранить копию).
+Drag a block onto your widget, or click it.	Перетащите блок на виджет или нажмите на него.
+Drag blocks here	Перетащите блоки сюда
+Drag text, the time, rings, pictures and buttons onto a glass panel. No code needed.	Перетаскивайте текст, время, кольца, картинки и кнопки на стеклянную панель. Без кода.
+Duplicate	Дублировать
+Each one asks you before it opens the first time.	Каждая спросит вас перед первым открытием.
+Edit	Изменить
+Edit in Widget Studio…	Изменить в Widget Studio…
+Export one as a .glasswidget file, import ones others made. Their buttons ask first	Экспортируйте виджет в файл .glasswidget, импортируйте чужие. Их кнопки сначала спрашивают
+Export this widget…	Экспортировать этот виджет…
+Fill	Заполнить
+Fit	Вписать
+Front or back…	Вперёд или назад…
+GlassDesk widget	Виджет GlassDesk
+Hands	Стрелки
+Icon	Значок
+Icon and temperature	Значок и температура
+Icon, temperature and place	Значок, температура и место
+Import a widget file…	Импортировать файл виджета…
+It uses the city of the Weather widget (right-click that widget › Change city).	Используется город из виджета «Погода» (правый клик по нему › Сменить город).
+It's on your desktop	Он на рабочем столе
+Its buttons open:	Его кнопки открывают:
+Label	Подпись
+Like my clock	Как в моих часах
+Line	Линия
+Make your own	Создайте свой
+Make your own widgets: drag text, the time, rings, pictures and buttons onto glass	Создавайте свои виджеты: перетаскивайте текст, время, кольца, картинки и кнопки на стекло
+Name	Название
+New	Новый
+New widget…	Новый виджет…
+Nothing yet. Drag a block from the left.	Пока пусто. Перетащите блок слева.
+Number	Число
+OK	ОК
+Opacity (%)	Непрозрачность (%)
+Open Widget Studio	Открыть Widget Studio
+Open the widgets folder	Открыть папку виджетов
+Opens	Открывает
+Order	Порядок
+PC at a glance	ПК с первого взгляда
+Picture	Картинка
+Place	Положение
+Put on desktop	На рабочий стол
+Quick links	Быстрые ссылки
+Ring	Кольцо
+Rounded	Скруглённый
+Save	Сохранить
+Save the changes to “{0}”?	Сохранить изменения в «{0}»?
+Saved	Сохранено
+Second hand	Секундная стрелка
+Send backward	Переместить назад
+Send to back	На задний план
+Shape	Фигура
+Share	Поделиться
+Share your widgets	Делитесь виджетами
+Shows	Показывает
+Shows what's playing in any music app. Click it on the desktop to play or pause.	Показывает, что играет в любом музыкальном приложении. Нажмите на него на рабочем столе, чтобы включить или поставить паузу.
+Temperature and place	Температура и место
+Text	Текст
+Text color	Цвет текста
+Text size	Размер текста
+Thickness	Толщина
+This button opens “{0}”, but it isn't on this PC.	Эта кнопка открывает «{0}», но этого нет на компьютере.
+This file isn't a GlassDesk widget, or it's damaged.	Этот файл не виджет GlassDesk или повреждён.
+This month	Этот месяц
+This week	Эта неделя
+This year	Этот год
+Time	Время
+Try it	Проверить
+Web address	Веб-адрес
+Whole picture	Целиком
+Wide	Широкий
+Widget Studio	Widget Studio
+Widget Studio: make your own widget	Widget Studio: создайте свой виджет
+Widget Studio…	Widget Studio…
+Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	Виджеты не могут запускать код: они показывают информацию, а кнопки открывают приложение, файл, папку или веб-страницу. Виджет, которым с вами поделились, спрашивает, прежде чем его кнопки что-то откроют.
+Width	Ширина
+With seconds	С секундами
+You haven't made a widget yet	Вы ещё не создали ни одного виджета
+Your widget	Ваш виджет
+day	день
+days	дн.
+days ago	дн. назад
+from someone else	от другого человека
+hour	час
+hours	ч
+minute	мин
+minutes	мин
+not on the desktop	не на рабочем столе
+“{0}” came from someone else. Its button wants to open:\n\n{1}\n\nOpen it? (You'll only be asked once.)	«{0}» создан другим человеком. Его кнопка хочет открыть:\n\n{1}\n\nОткрыть? (Спросим только один раз.)
+Holidays	Праздники
+{0} block	{0} блок
+{0} blocks	блоков: {0}
+Where the time goes	Куда уходит время
+My widget	Мой виджет
+Your text	Ваш текст
+Drag blocks here from the left, then put it on your desktop.	Перетащите сюда блоки слева, а потом поместите виджет на рабочий стол.

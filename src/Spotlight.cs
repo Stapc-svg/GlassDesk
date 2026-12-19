@@ -30,10 +30,10 @@ namespace GlassDesk
         readonly LiquidSurface pill = new LiquidSurface(), panel = new LiquidSurface();
         // (3.2) real glass: Windows blurs what's behind the search field, the buttons and the results
         readonly GlassBehind behind = new GlassBehind();
-        bool Real { get { return GlassBehind.ClearLook(app); } }
+        bool Real { get { return GlassBehind.ClearLook(app) || GlassBehind.Liquid(app); } }
         void SyncGlass()
         {
-            bool want = GlassBehind.Available(app) && Visible && Environment.TickCount - openedAt >= 200;
+            bool want = GlassBehind.Liquid(app) ? (Visible || app.Preview) : GlassBehind.Available(app) && Visible && Environment.TickCount - openedAt >= 200;
             var rs = new List<RectangleF>(); var rad = new List<float>();
             if (want)
             {
@@ -61,6 +61,11 @@ namespace GlassDesk
             Bounds = new Rectangle(wa.X + (wa.Width - w) / 2, wa.Y + (int)(wa.Height * 0.24f), w, h);
             caret = new Timer { Interval = 530 }; caret.Tick += delegate { caretOn = !caretOn; Draw(); };
             anim = new Timer { Interval = 15 }; anim.Tick += delegate { if (Environment.TickCount - openedAt > 220) anim.Stop(); Draw(); };
+            // (3.3) liquid glass: when something moves behind Spotlight, the rims bend the new picture
+            var pump = new Timer { Interval = 40 };
+            pump.Tick += delegate { if (IsDisposed) { pump.Dispose(); return; } if (GlassBehind.Liquid(app) && !anim.Enabled && behind.Pump(canvas)) Draw(); };
+            pump.Start();
+            FormClosed += delegate { pump.Stop(); pump.Dispose(); };
             Deactivate += delegate
             {
                 if (app.Preview) return;
@@ -215,6 +220,7 @@ namespace GlassDesk
             gd(Lang.L("Organize desktop"), "▤", delegate { app.ShowOrganize(); });
             gd(Lang.L("Hide or show all panels"), "◐", delegate { app.ToggleVisible(); });
             gd(Lang.L("Make a new fence"), "+", delegate { app.NewFence(); });
+            gd(Lang.L("Widget Studio: make your own widget"), "★", delegate { app.OpenStudio(null); });
             gd(Lang.L("Peek at desktop"), "◎", delegate { app.Peek(); });
             if (app.Dock != null && !app.Dock.IsDisposed) foreach (var e in app.Dock.Envs()) { string en = e; gd(string.Format(Lang.L("Switch to the {0} dock"), e), "▬", delegate { app.Dock.ShowEnv(en); }); }
             return l;
@@ -311,7 +317,7 @@ namespace GlassDesk
 
         void Glass(Graphics g, LiquidSurface s, RectangleF r, float rad, bool selected)
         {
-            if (Real) { GlassBehind.Paint(g, r, rad, dark, k, selected ? 50 : 0); return; }
+            if (Real) { behind.Paint(g, this, r, rad, dark, k, selected ? 50 : 0); return; }
             LiquidSurface.Shadow(g, r, rad, k);
             using (var clip = Gfx.Round(r, rad)) { var st = g.Save(); g.SetClip(clip, CombineMode.Intersect); s.Draw(g, r, rad); g.Restore(st); }
             // regular glass: a soft fill so text reads on anything (Apple: ~60-80%, a little lighter here)

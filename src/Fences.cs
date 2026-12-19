@@ -45,6 +45,8 @@ namespace GlassDesk
             }
         }
         public void ResetIcon() { Dispose(); iconTried = false; }
+        /// <summary>For screenshots: a ready-made icon.</summary>
+        public void SetIcon(Bitmap b) { Dispose(); icon = b; iconTried = true; }
         public void Dispose() { if (icon != null) { icon.Dispose(); icon = null; } }
 
         /// <summary>Folder that directly contains this item ("" for the Recycle Bin).</summary>

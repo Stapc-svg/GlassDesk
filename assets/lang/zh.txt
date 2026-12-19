@@ -981,3 +981,182 @@ How does GlassDesk help you? What should we add?	GlassDesk 怎样帮到你？我
 Star GlassDesk on GitHub	在 GitHub 上给 GlassDesk 点星
 Send opens GitHub with your answers. Nothing is sent without you.	“发送”会打开带有你答案的 GitHub 页面。没有你的操作，什么都不会发送。
 Send on GitHub	在 GitHub 上发送
+Productivity	效率
+Creativity	创意
+Utilities	实用工具
+Developer Tools	开发者工具
+Entertainment	娱乐
+Social	社交
+Games	游戏
+Other	其他
+Applications	应用程序
+No apps found	未找到应用
+Launchpad settings…	启动台设置…
+Bring back	恢复
+Open in File Explorer	在文件资源管理器中打开
+{0} more…	还有 {0} 个…
+Unknown graphics card	未知显卡
+Graphics	图形
+Standard	标准
+Now: DirectX	当前：DirectX
+Now: standard	当前：标准
+Now: wallpaper only	当前：仅壁纸
+a strong PC: Automatic uses DirectX	高性能电脑：自动模式使用 DirectX
+Everything on screen	屏幕上的一切
+Wallpaper only	仅壁纸
+What the liquid glass bends	液态玻璃折射的内容
+Everything on screen: your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper only: no screen copy	屏幕上的一切：包括你的窗口（GlassDesk 会复制程序坞后面的一条屏幕）。仅壁纸：不复制屏幕
+A thin bright line around the dock's glass	程序坞玻璃周围的一圈细亮线
+Windows and stacks	窗口和堆栈
+Minimize windows into the dock	将窗口最小化到程序坞
+Like macOS: a minimized window waits next to the Recycle Bin as a small live picture. Click it to bring it back	像 macOS 一样：最小化的窗口以实时小图的形式待在回收站旁边。点击即可恢复
+Grid	网格
+Folders and fences open as	文件夹和围栏的打开方式
+Fan: the files rise above the dock in an arc, like macOS. Grid: all of them in a glass panel	扇形：文件像 macOS 一样在程序坞上方呈弧形展开。网格：全部显示在一个玻璃面板中
+A new liquid glass dock	全新的液态玻璃程序坞
+Clear glass that bends what's behind it, your windows too. DirectX on strong PCs	透明玻璃会折射后面的内容，包括你的窗口。高性能电脑使用 DirectX
+Minimized windows in the dock	最小化的窗口在程序坞中
+Next to the Recycle Bin, as small live pictures. Click one to bring it back	在回收站旁边，以实时小图显示。点击即可恢复
+Fences and folders fan out	围栏和文件夹扇形展开
+Click one in the dock and its files rise above it	在程序坞中点击它，文件就会在上方升起
+A new Launchpad	全新的启动台
+Your apps in a glass window, with search and categories. Ctrl + Alt + L	你的应用都在一个玻璃窗口里，可搜索、分类。Ctrl + Alt + L
+Screen	屏幕
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen behind the dock). Wallpaper: no screen copy	屏幕：屏幕上的一切，包括你的窗口（GlassDesk 会复制程序坞后面的一条屏幕）。壁纸：不复制屏幕
+Minimized windows	最小化的窗口
+Screen: everything on screen, your windows too (GlassDesk copies the strip of screen around the glass). Wallpaper: no screen copy	屏幕：屏幕上的一切，包括你的窗口（GlassDesk 会复制玻璃周围的一条屏幕）。壁纸：不复制屏幕
+Liquid glass bends what's behind the dock, the top bar and every panel; Frosted and Dark glass blur it. Off: a frosted copy of your wallpaper	液态玻璃会折射程序坞、顶栏和每个面板后面的内容；磨砂和深色玻璃则会模糊它。关闭：使用壁纸的磨砂副本
+Liquid glass everywhere	处处都是液态玻璃
+The top bar, Control Center, Spotlight, Launchpad, the widget panel and the dock's popups	顶栏、控制中心、聚焦搜索、启动台、小组件面板和程序坞弹窗
+(empty)	（空）
+12-hour (2:30)	12 小时制 (2:30)
+12-hour with AM/PM	12 小时制（上午/下午）
+24-hour (14:30)	24 小时制 (14:30)
+A .glasswidget file someone shared with you	别人分享给你的 .glasswidget 文件
+A web page…	一个网页…
+Add a widget file	添加小组件文件
+Add the widget “{0}”?	添加小组件“{0}”？
+Align	对齐
+An app or a file…	一个应用或文件…
+Apps and files	应用和文件
+Arrow keys nudge a block (Shift: 10 at a time). Ctrl+D duplicates, Delete removes, Ctrl+Z undoes. Hold Alt while dragging to turn off snapping.	方向键微移方块（按住 Shift 每次 10）。Ctrl+D 复制，Delete 删除，Ctrl+Z 撤销。拖动时按住 Alt 可关闭吸附。
+BLOCKS	方块
+Back to the widget	返回小组件
+Bar	进度条
+Big clock	大时钟
+Blank widget	空白小组件
+Blocks	方块
+Bold	粗体
+Bring forward	上移一层
+Bring to front	置于顶层
+Button	按钮
+Center	居中
+Change picture…	更换图片…
+Choose a picture…	选择图片…
+Choose what it opens…	选择它打开的内容…
+Circle	圆形
+Click a block to change it. Drag the white dot at the corner to resize the widget.	点击方块即可修改。拖动角落的白点可调整小组件大小。
+Clock face	表盘
+Couldn't open that picture.	无法打开这张图片。
+Couldn't open “{0}”.	无法打开“{0}”。
+Couldn't save the file.	无法保存文件。
+Couldn't save the widget.	无法保存小组件。
+Counts down to	倒计时至
+Day progress	今日进度
+Delete this widget…	删除此小组件…
+Delete “{0}”? This can't be undone (export it first to keep a copy).	删除“{0}”？此操作无法撤销（可先导出以保留副本）。
+Drag a block onto your widget, or click it.	把方块拖到小组件上，或直接点击它。
+Drag blocks here	把方块拖到这里
+Drag text, the time, rings, pictures and buttons onto a glass panel. No code needed.	把文字、时间、圆环、图片和按钮拖到玻璃面板上。无需写代码。
+Duplicate	复制
+Each one asks you before it opens the first time.	每个按钮在第一次打开前都会先询问你。
+Edit	编辑
+Edit in Widget Studio…	在 Widget Studio 中编辑…
+Export one as a .glasswidget file, import ones others made. Their buttons ask first	导出为 .glasswidget 文件，也可导入别人做的。它们的按钮会先询问
+Export this widget…	导出此小组件…
+Fill	填满
+Fit	适应
+Front or back…	上移或下移…
+GlassDesk widget	GlassDesk 小组件
+Hands	指针
+Icon	图标
+Icon and temperature	图标和温度
+Icon, temperature and place	图标、温度和地点
+Import a widget file…	导入小组件文件…
+It uses the city of the Weather widget (right-click that widget › Change city).	使用天气小组件的城市（右键点击该小组件 › 更改城市）。
+It's on your desktop	已放到桌面上
+Its buttons open:	它的按钮会打开：
+Label	标签
+Like my clock	与我的时钟相同
+Line	线条
+Make your own	自己动手做
+Make your own widgets: drag text, the time, rings, pictures and buttons onto glass	自己做小组件：把文字、时间、圆环、图片和按钮拖到玻璃上
+Name	名称
+New	新建
+New widget…	新建小组件…
+Nothing yet. Drag a block from the left.	还没有内容。从左边拖一个方块过来。
+Number	数值
+OK	确定
+Opacity (%)	不透明度 (%)
+Open Widget Studio	打开 Widget Studio
+Open the widgets folder	打开小组件文件夹
+Opens	打开
+Order	层级
+PC at a glance	电脑一览
+Picture	图片
+Place	位置
+Put on desktop	放到桌面
+Quick links	快捷链接
+Ring	圆环
+Rounded	圆角
+Save	保存
+Save the changes to “{0}”?	保存对“{0}”的更改？
+Saved	已保存
+Second hand	秒针
+Send backward	下移一层
+Send to back	置于底层
+Shape	形状
+Share	分享
+Share your widgets	分享你的小组件
+Shows	显示
+Shows what's playing in any music app. Click it on the desktop to play or pause.	显示任何音乐应用正在播放的内容。在桌面上点击它可播放或暂停。
+Temperature and place	温度和地点
+Text	文字
+Text color	文字颜色
+Text size	文字大小
+Thickness	粗细
+This button opens “{0}”, but it isn't on this PC.	这个按钮会打开“{0}”，但这台电脑上没有它。
+This file isn't a GlassDesk widget, or it's damaged.	这个文件不是 GlassDesk 小组件，或者已损坏。
+This month	本月
+This week	本周
+This year	今年
+Time	时间
+Try it	试一试
+Web address	网址
+Whole picture	完整图片
+Wide	宽
+Widget Studio	Widget Studio
+Widget Studio: make your own widget	Widget Studio：自己做小组件
+Widget Studio…	Widget Studio…
+Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	小组件无法运行代码：它们只显示内容，按钮只能打开应用、文件、文件夹或网页。别人分享给你的小组件，在按钮打开任何东西前都会先询问。
+Width	宽度
+With seconds	显示秒
+You haven't made a widget yet	你还没有做过小组件
+Your widget	你的小组件
+day	天
+days	天
+days ago	天前
+from someone else	来自他人
+hour	小时
+hours	小时
+minute	分钟
+minutes	分钟
+not on the desktop	不在桌面上
+“{0}” came from someone else. Its button wants to open:\n\n{1}\n\nOpen it? (You'll only be asked once.)	“{0}”来自他人。它的按钮想要打开：\n\n{1}\n\n要打开吗？（只会问你一次。）
+Holidays	假期
+{0} block	{0} 个方块
+{0} blocks	{0} 个方块
+Where the time goes	时间去哪儿了
+My widget	我的小组件
+Your text	你的文字
+Drag blocks here from the left, then put it on your desktop.	从左边把方块拖到这里，然后把它放到桌面上。

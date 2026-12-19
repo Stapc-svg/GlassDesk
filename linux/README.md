@@ -28,6 +28,13 @@ sudo pacman -S python-gobject gtk3                                    # Arch / M
 
 ## What you get
 
+**New in 3.3, like GlassDesk for Windows:**
+
+- **A liquid glass dock**: your apps, the apps that are open (point at one for pictures of its windows), folders and fences that fan out, minimized windows and the Trash. Docks for each moment, icon colors and icon packs. Bottom, left or right.
+- **A top bar**: the app in front, Control Center (Wi-Fi, Bluetooth, dark mode, Focus, keep awake, screenshot, brightness, sound, music), Wi-Fi networks, Task Manager, battery, sound, Spotlight, and the clock opens a panel with your widgets.
+- **Spotlight** (Super + Space) and **Applications** (Ctrl + Alt + L).
+- **Hot corners**, rounded screen corners, light and dark wallpapers, Game Mode, light mode for games and a busy PC, and **Settings like macOS System Settings** with search.
+
 - **Fences** sort `~/Desktop` into Apps, Folders, Documents, Images, Music & Video, Archives and Other files, live as files change.
 - **Your own fences**, **folder fences** (show any folder, like Downloads), **rules** (`*.pdf` → School), sort, colors, icon sizes, roll up, "roll up until I point at it".
 - **File stacks:** 4 or more files of the same type fold into one stack. Click it to open it.
@@ -48,12 +55,16 @@ sudo pacman -S python-gobject gtk3                                    # Arch / M
 - Drop a panel onto another of the same kind to stack them, then click the tabs to switch.
 - Double-click a fence title to roll it up. Double-click an icon to open it.
 - Right-click anything for options. Settings is in the tray menu and every right-click menu.
-- Commands: `glassdesk --search`, `glassdesk --toggle`, `glassdesk --settings`, `glassdesk --quit`.
+- Commands: `glassdesk --search`, `glassdesk --toggle`, `glassdesk --settings`, `glassdesk --quit`,
+  and for the Mac desktop `glassdesk --spotlight`, `--apps`, `--control-center`, `--widgets`, `--overview`.
+  `glassdesk --restore` gives back the normal desktop icons and your desktop's own panel.
   Without the optional keybinder package, add `glassdesk --search` as a custom shortcut in your system's keyboard settings.
 
 ## Good to know
 
-- **Wayland:** GlassDesk runs through XWayland (automatic) because Wayland doesn't let apps place their own windows. Everything works the same.
+- **Wayland:** GlassDesk runs through XWayland (automatic) because Wayland doesn't let apps place their own windows. The dock sees the open windows of apps that also run through XWayland; other open apps get their dot and come up when you click them. Global keys only work while a GlassDesk window or an XWayland app has the focus, so add the commands above as custom shortcuts in your system settings.
+- **The dock and your desktop's panel:** GlassDesk can auto-hide the KDE Plasma panel or the Ubuntu Dock while its dock is on (Settings › Dock). Other panels: set them to auto-hide yourself.
+- **Liquid glass** bends your wallpaper: apps on Linux can't read what other windows show, so the middle of the glass is see-through instead. It needs `python3-numpy`; without it the glass is frosted.
 - **Desktop icons:** Settings → General → *Hide the normal desktop icons* works on GNOME (Desktop Icons NG), Cinnamon, MATE and XFCE. On KDE, remove the desktop folder view yourself if you want.
 - Settings live in `~/.config/glassdesk/`. Errors are written to `~/.config/glassdesk/error.log`.
 
