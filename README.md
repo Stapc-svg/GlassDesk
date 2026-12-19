@@ -30,7 +30,8 @@
   <a href="#safe">Is it safe?</a> &nbsp;·&nbsp;
   <a href="#linux">Linux</a> &nbsp;·&nbsp;
   <a href="#android">Android</a> &nbsp;·&nbsp;
-  <a href="#help">Help</a>
+  <a href="#help">Help</a> &nbsp;·&nbsp;
+  <a href="#faq">FAQ</a>
 </p>
 
 ## Why people use GlassDesk
@@ -350,6 +351,58 @@ android/           GlassDesk for Android: home-screen widgets and their settings
 Android: see [android/README.md](android/README.md).
 
 </details>
+
+<a id="faq"></a>
+
+## ❓ FAQ
+
+<details><summary><b>Is it really free? What's the catch?</b></summary>
+
+No catch. GlassDesk is open source under the MIT license: no account, no ads, no tracking and no paid version. It's made by one person in their free time.
+</details>
+
+<details><summary><b>Will it mess up my files?</b></summary>
+
+No. Fences only <i>show</i> your desktop icons in groups; files stay exactly where they are. The cleanup tool moves nothing until you press <b>Tidy</b>, and <b>Undo</b> puts everything back. Uninstall GlassDesk and your normal desktop icons come right back.
+</details>
+
+<details><summary><b>Will it slow down my PC or my games?</b></summary>
+
+It's one ~1 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. Liquid glass is the one heavier option, and GlassDesk tells you before you turn it on. See <a href="#-how-light-is-it">How light is it?</a>
+</details>
+
+<details><summary><b>My antivirus or SmartScreen warns about it. Is it safe?</b></summary>
+
+The installer is new and not code-signed, so SmartScreen may say "Windows protected your PC" (click <b>More info → Run anyway</b>), and a few scanners that share one engine wrongly flag it. The full source is in this repository, and you can build it yourself. More in <a href="../../issues/46">#46</a>.
+</details>
+
+<details><summary><b>How do I get my old taskbar and desktop back?</b></summary>
+
+Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>X</kbd> to turn the dock off and bring the taskbar and every panel back. Exiting GlassDesk from the tray, or uninstalling it, brings back your normal desktop icons.
+</details>
+
+<details><summary><b>Does it work on Windows 10? On a Mac?</b></summary>
+
+Windows 10 and 11, Linux (beta) and Android 8+. There is no macOS version: on a Mac you already have the real thing. 🙂
+</details>
+
+## 🤝 Contributing
+
+Bug reports, ideas and pull requests are all welcome.
+
+- 🐛 **Found a bug?** [Open an issue](../../issues) and attach `%AppData%\GlassDesk\error.log` (or `~/.config/glassdesk/error.log` on Linux).
+- 💡 **Have an idea?** Open an issue and describe what you'd like to see.
+- 🌍 **Speak another language?** Translations live in [`assets/lang`](assets/lang).
+- 🛠️ **Want to code?** See *Build from source* above. The README's animated GIFs are made by [`docs/tools/make_readme_gifs.py`](docs/tools/make_readme_gifs.py).
+
+## 📈 Star history
+
+<a href="https://star-history.com/#Stapc-svg/GlassDesk&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Stapc-svg/GlassDesk&type=Date&theme=dark">
+    <img src="https://api.star-history.com/svg?repos=Stapc-svg/GlassDesk&type=Date" width="70%" alt="GlassDesk star history chart">
+  </picture>
+</a>
 
 ## ⭐ Like GlassDesk?
 
