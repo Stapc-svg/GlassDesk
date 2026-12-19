@@ -10,10 +10,19 @@
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇%20%20Download%20for%20Windows-free-0078D6?style=for-the-badge" height="46" alt="Download GlassDesk for Windows, free"></a>
 </p>
+<p align="center">
+  <a href="#linux"><img src="https://img.shields.io/badge/Download-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download for Linux"></a>
+  <a href="https://snapcraft.io/glassdesk"><img src="https://img.shields.io/badge/Get%20it%20on-Snap%20Store-E95420?style=for-the-badge&logo=snapcraft&logoColor=white" alt="Get it on the Snap Store"></a>
+  <a href="#android"><img src="https://img.shields.io/badge/Download-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+</p>
 <p align="center"><sub>Windows 10 &amp; 11 · a 1.2 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-3.4.0-7C9CFF" alt="Version 3.4.0">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
+  <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
+  <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
+  <img src="https://img.shields.io/badge/size-~1.2%20MB-B57BFF" alt="About 1.2 MB">
   <a href="../../releases"><img src="https://img.shields.io/github/downloads/Stapc-svg/GlassDesk/total?color=5BD68A&label=downloads" alt="Total downloads"></a>
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=flat&color=FFD60A&logo=github" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/open%20source-free%20forever-2EA043" alt="Open source, free forever">
