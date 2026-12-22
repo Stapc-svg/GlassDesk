@@ -11,7 +11,7 @@
    "h": 170,
    "bytes": 2024,
    "sha256": "8931c12afab0b749c892111369358ee393fc5f28f67865d143d6fe048a366163",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "dice",
@@ -23,7 +23,7 @@
    "h": 170,
    "bytes": 1306,
    "sha256": "eb5e1b771f859b50f77d8f3bfe090a98fc6be228abc979c321218b45957a80de",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "exchange-rates",
@@ -35,7 +35,7 @@
    "h": 170,
    "bytes": 1780,
    "sha256": "1f88b57d07ef45613b08d0a4c2e2a1e7f49e92ef713b61a0691ada98e5d60f06",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "habits",
@@ -47,7 +47,7 @@
    "h": 170,
    "bytes": 2375,
    "sha256": "4623fe14c62fb92b8cea38f1e138329acecf4c24172aa110f7ac57edd76a22b0",
-   "added": "",
+   "added": "2026-12-22",
    "featured": true
   },
   {
@@ -60,7 +60,7 @@
    "h": 170,
    "bytes": 2181,
    "sha256": "a75b88ef70e9e140cd71ed0c91868040a656072eb2b79abcae4bb8aa3320f80f",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "now-playing",
@@ -72,7 +72,7 @@
    "h": 170,
    "bytes": 1333,
    "sha256": "e36c18ef2f5b19004bef25ee756e2571e7b56fb32d5cf256fb5a1dab100d0de4",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "pc-rings",
@@ -84,7 +84,7 @@
    "h": 170,
    "bytes": 914,
    "sha256": "225bdab0fa22d218b192f5b6f52e2747fea91239ab288253973cfb1f062bca0e",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "stopwatch",
@@ -96,7 +96,7 @@
    "h": 170,
    "bytes": 1557,
    "sha256": "5f23e351522f4de15fe5e1d05fdfc4cb75f6bf4c37bdd3ce610d0b1945c73f5f",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "tic-tac-toe",
@@ -108,7 +108,7 @@
    "h": 170,
    "bytes": 2040,
    "sha256": "fc09a3997c8dba18266bc3ebf4be75d4de4829ff55ed553ab4273e281140d836",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "top-stories",
@@ -120,7 +120,7 @@
    "h": 360,
    "bytes": 1787,
    "sha256": "03bf6a093cbda2c6a51512fd5c2b3d227e999de411c0821713298be98b002e2b",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "water",
@@ -132,7 +132,7 @@
    "h": 170,
    "bytes": 1771,
    "sha256": "6bf5a493fd844e95e4523dda903b59eb0c5fd4221332355f4fccd022aba658ee",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "word-clock",
@@ -144,7 +144,7 @@
    "h": 170,
    "bytes": 1516,
    "sha256": "6fb7754ed58b666285a7e11102fbf213340ad1dc90378157682552f2e12e4e94",
-   "added": ""
+   "added": "2026-12-22"
   },
   {
    "id": "world-clock",
@@ -156,7 +156,7 @@
    "h": 170,
    "bytes": 2422,
    "sha256": "0defebe1c03d28200cc0d7f63067f6bb902b50b5c85d8bb40a08b229eeb3cf1e",
-   "added": "",
+   "added": "2026-12-22",
    "featured": true
   },
   {
@@ -169,7 +169,7 @@
    "h": 170,
    "bytes": 1318,
    "sha256": "07d0e03ced747ab76d525cc21149778f0fdfc3b0fb21bcf65eb4461e3a664f23",
-   "added": ""
+   "added": "2026-12-22"
   }
  ]
 }
