@@ -2,6 +2,18 @@
  "version": 1,
  "widgets": [
   {
+   "id": "catch-the-star",
+   "name": "Catch the star",
+   "author": "Stapc-svg",
+   "about": "A quick 30-second game: click the star as many times as you can before it runs away. It keeps your best score, so you can always try to beat it.",
+   "category": "Fun",
+   "w": 360,
+   "h": 360,
+   "bytes": 2012,
+   "sha256": "136ce9d0cd51561b0680bae7b99c78d3d2a414270ec718ab1429d94d62cd2c6c",
+   "added": "2026-12-22"
+  },
+  {
    "id": "crypto",
    "name": "Crypto prices",
    "author": "GlassDesk",
