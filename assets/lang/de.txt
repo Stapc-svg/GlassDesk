@@ -1317,7 +1317,6 @@ Widgets can contain mistakes or show wrong information. Only add this one if you
 Add widget	Widget hinzufügen
 Continue	Weiter
 Share this widget…	Dieses Widget teilen…
-GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk lädt nichts hoch. Schick den Code oder die Datei, wem du willst. Im Marktplatz geht es mit „Freigabecode hinzufügen…“ weiter. Alles im Widget wird mitgeschickt, auch Code und Bilder.
 Copy the share code	Freigabecode kopieren
 Save as a file…	Als Datei speichern…
 This widget is too big for a code. Save it as a file instead.	Dieses Widget ist zu groß für einen Code. Speichere es als Datei.
@@ -1326,5 +1325,25 @@ Couldn't copy it. Try again.	Kopieren ging nicht. Versuch es noch einmal.
 A warning before you add	Eine Warnung vor dem Hinzufügen
 You see what a widget can do, and confirm it, every time	Du siehst jedes Mal, was ein Widget darf, und bestätigst es
 Share with a code	Mit einem Code teilen
-Copy a widget as text and send it to a friend. Nothing is uploaded	Kopiere ein Widget als Text und schick es Freunden. Nichts wird hochgeladen
 Right-click the GlassDesk icon by the clock to hide the dock and fences	Rechtsklick auf das GlassDesk-Symbol neben der Uhr blendet Dock und Zäune aus
+Community	Community
+No community widgets yet. Publish the first one!	Noch keine Community-Widgets. Veröffentliche das erste!
+Report this widget	Dieses Widget melden
+Report “{0}”? Do this if it's harmful, hateful, stolen or broken.	„{0}“ melden? Tu das, wenn es schädlich, hasserfüllt, gestohlen oder kaputt ist.
+Thanks. It will be looked at.	Danke. Es wird geprüft.
+Couldn't send it. Try again later.	Senden ging nicht. Versuch es später noch einmal.
+If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.	Wenn du ein Widget veröffentlichst, werden Code, Bilder und der eingegebene Name öffentlich. Es wird geprüft, bevor andere es sehen.
+Publish sends this widget to the GlassDesk community, where it's checked before others can see it. Its code, its pictures and the name above become public, and you agree to the marketplace terms. To share it privately, use the code or the file.	Veröffentlichen schickt das Widget an die GlassDesk-Community. Dort wird es geprüft, bevor andere es sehen. Code, Bilder und der Name oben werden öffentlich, und du stimmst den Marktplatz-Bedingungen zu. Privat teilst du es mit dem Code oder der Datei.
+Sending…	Wird gesendet…
+Publish	Veröffentlichen
+Sent. It shows up in the community once it's been checked.	Gesendet. Nach der Prüfung erscheint es in der Community.
+This widget was already sent.	Dieses Widget wurde schon gesendet.
+This widget is too big to publish (300 KB at most).	Dieses Widget ist zu groß (höchstens 300 KB).
+You've sent a lot of widgets today. Try again tomorrow.	Du hast heute viele Widgets gesendet. Versuch es morgen wieder.
+Too many widgets are waiting to be checked. Try again in a few days.	Es warten zu viele Widgets auf die Prüfung. Versuch es in ein paar Tagen.
+This widget can't be published. Check its name and what it does.	Dieses Widget kann nicht veröffentlicht werden. Prüfe Name und Beschreibung.
+Community widgets	Community-Widgets
+See what other people made: marketplace › Community	Sieh, was andere gemacht haben: Marktplatz › Community
+Publish yours	Veröffentliche deins
+Share this widget › Publish. No account needed	Dieses Widget teilen › Veröffentlichen. Ohne Konto
+Copy a widget as text and send it to a friend	Kopiere ein Widget als Text und schick es Freunden

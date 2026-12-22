@@ -1317,7 +1317,6 @@ Widgets can contain mistakes or show wrong information. Only add this one if you
 Add widget	הוספת הווידג׳ט
 Continue	המשך
 Share this widget…	שיתוף הווידג׳ט הזה…
-GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk לא מעלה שום דבר. שולחים את הקוד או הקובץ למי שרוצים, והוא מוסיף אותו בחנות עם ”הוספת קוד שיתוף…“. כל מה שבווידג׳ט נשלח איתו, כולל הקוד והתמונות.
 Copy the share code	העתקת קוד השיתוף
 Save as a file…	שמירה כקובץ…
 This widget is too big for a code. Save it as a file instead.	הווידג׳ט גדול מדי לקוד. אפשר לשמור אותו כקובץ.
@@ -1326,5 +1325,25 @@ Couldn't copy it. Try again.	ההעתקה נכשלה. אפשר לנסות שוב
 A warning before you add	אזהרה לפני הוספה
 You see what a widget can do, and confirm it, every time	בכל פעם רואים מה ווידג׳ט יכול לעשות, ומאשרים
 Share with a code	שיתוף עם קוד
-Copy a widget as text and send it to a friend. Nothing is uploaded	מעתיקים ווידג׳ט כטקסט ושולחים לחבר. שום דבר לא עולה לרשת
 Right-click the GlassDesk icon by the clock to hide the dock and fences	לחיצה ימנית על הסמל של GlassDesk ליד השעון מסתירה את ה-Dock והגדרות
+Community	קהילה
+No community widgets yet. Publish the first one!	אין עדיין ווידג׳טים מהקהילה. אפשר לפרסם את הראשון!
+Report this widget	דיווח על הווידג׳ט
+Report “{0}”? Do this if it's harmful, hateful, stolen or broken.	לדווח על ”{0}“? כדאי לדווח אם הוא מזיק, פוגעני, גנוב או לא עובד.
+Thanks. It will be looked at.	תודה. זה ייבדק.
+Couldn't send it. Try again later.	השליחה נכשלה. אפשר לנסות שוב מאוחר יותר.
+If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.	כשמפרסמים ווידג׳ט, הקוד, התמונות והשם שהוקלד הופכים לציבוריים. הוא נבדק לפני שאחרים רואים אותו.
+Publish sends this widget to the GlassDesk community, where it's checked before others can see it. Its code, its pictures and the name above become public, and you agree to the marketplace terms. To share it privately, use the code or the file.	פרסום שולח את הווידג׳ט לקהילת GlassDesk, ושם הוא נבדק לפני שאחרים רואים אותו. הקוד, התמונות והשם שלמעלה הופכים לציבוריים, וזו הסכמה לתנאי החנות. לשיתוף פרטי משתמשים בקוד או בקובץ.
+Sending…	שולח…
+Publish	פרסום
+Sent. It shows up in the community once it's been checked.	נשלח. הוא יופיע בקהילה אחרי בדיקה.
+This widget was already sent.	הווידג׳ט הזה כבר נשלח.
+This widget is too big to publish (300 KB at most).	הווידג׳ט גדול מדי לפרסום (עד 300KB).
+You've sent a lot of widgets today. Try again tomorrow.	נשלחו היום הרבה ווידג׳טים. אפשר לנסות שוב מחר.
+Too many widgets are waiting to be checked. Try again in a few days.	יותר מדי ווידג׳טים מחכים לבדיקה. אפשר לנסות בעוד כמה ימים.
+This widget can't be published. Check its name and what it does.	אי אפשר לפרסם את הווידג׳ט. כדאי לבדוק את השם ואת התיאור.
+Community widgets	ווידג׳טים מהקהילה
+See what other people made: marketplace › Community	מה אחרים יצרו: חנות › קהילה
+Publish yours	פרסום הווידג׳ט שלך
+Share this widget › Publish. No account needed	שיתוף הווידג׳ט הזה › פרסום. בלי חשבון
+Copy a widget as text and send it to a friend	מעתיקים ווידג׳ט כטקסט ושולחים לחבר

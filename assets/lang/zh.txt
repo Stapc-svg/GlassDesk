@@ -1317,7 +1317,6 @@ Widgets can contain mistakes or show wrong information. Only add this one if you
 Add widget	添加小组件
 Continue	继续
 Share this widget…	分享这个小组件…
-GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk 不会上传任何内容。把代码或文件发给任何人，对方在市场中用“添加分享码…”即可添加。小组件的全部内容都会一起发送，包括代码和图片。
 Copy the share code	复制分享码
 Save as a file…	保存为文件…
 This widget is too big for a code. Save it as a file instead.	这个小组件太大，无法生成分享码。请保存为文件。
@@ -1326,5 +1325,25 @@ Couldn't copy it. Try again.	无法复制，请重试。
 A warning before you add	添加前会提醒
 You see what a widget can do, and confirm it, every time	每次都能看到小组件能做什么，并由你确认
 Share with a code	用代码分享
-Copy a widget as text and send it to a friend. Nothing is uploaded	把小组件复制成文字发给朋友，不会上传任何内容
 Right-click the GlassDesk icon by the clock to hide the dock and fences	右键点击时钟旁的 GlassDesk 图标可隐藏程序坞和围栏
+Community	社区
+No community widgets yet. Publish the first one!	还没有社区小组件，来发布第一个吧！
+Report this widget	举报这个小组件
+Report “{0}”? Do this if it's harmful, hateful, stolen or broken.	举报“{0}”？如果它有害、含仇恨、盗用或无法使用，请举报。
+Thanks. It will be looked at.	谢谢，我们会查看。
+Couldn't send it. Try again later.	无法发送，请稍后再试。
+If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.	发布小组件后，它的代码、图片和你输入的名字都会公开。其他人看到之前会先经过检查。
+Publish sends this widget to the GlassDesk community, where it's checked before others can see it. Its code, its pictures and the name above become public, and you agree to the marketplace terms. To share it privately, use the code or the file.	“发布”会把小组件发送到 GlassDesk 社区，检查通过后其他人才能看到。代码、图片和上面的名字都会公开，并表示你同意市场条款。想私下分享，请使用分享码或文件。
+Sending…	正在发送…
+Publish	发布
+Sent. It shows up in the community once it's been checked.	已发送，检查通过后会出现在社区中。
+This widget was already sent.	这个小组件已经发送过了。
+This widget is too big to publish (300 KB at most).	这个小组件太大，无法发布（最多 300 KB）。
+You've sent a lot of widgets today. Try again tomorrow.	你今天发送了很多小组件，请明天再试。
+Too many widgets are waiting to be checked. Try again in a few days.	等待检查的小组件太多，请过几天再试。
+This widget can't be published. Check its name and what it does.	无法发布这个小组件，请检查名称和说明。
+Community widgets	社区小组件
+See what other people made: marketplace › Community	看看其他人的作品：市场 › 社区
+Publish yours	发布你的作品
+Share this widget › Publish. No account needed	分享这个小组件 › 发布，无需账号
+Copy a widget as text and send it to a friend	把小组件复制成文字发给朋友

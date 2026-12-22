@@ -1317,7 +1317,6 @@ Widgets can contain mistakes or show wrong information. Only add this one if you
 Add widget	ウィジェットを追加
 Continue	続ける
 Share this widget…	このウィジェットを共有…
-GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk は何もアップロードしません。コードかファイルを好きな相手に送ってください。相手はストアの「共有コードを追加…」で追加できます。コードや画像を含め、中身はすべて一緒に送られます。
 Copy the share code	共有コードをコピー
 Save as a file…	ファイルとして保存…
 This widget is too big for a code. Save it as a file instead.	このウィジェットは大きすぎてコードにできません。ファイルとして保存してください。
@@ -1326,5 +1325,25 @@ Couldn't copy it. Try again.	コピーできませんでした。もう一度お
 A warning before you add	追加の前に確認
 You see what a widget can do, and confirm it, every time	できることを毎回見てから確認できます
 Share with a code	コードで共有
-Copy a widget as text and send it to a friend. Nothing is uploaded	ウィジェットを文字としてコピーし、友だちに送れます。アップロードはしません
 Right-click the GlassDesk icon by the clock to hide the dock and fences	時計の横の GlassDesk アイコンを右クリックすると、Dock とフェンスを隠せます
+Community	コミュニティ
+No community widgets yet. Publish the first one!	まだコミュニティのウィジェットはありません。最初のひとつを公開しましょう！
+Report this widget	このウィジェットを報告
+Report “{0}”? Do this if it's harmful, hateful, stolen or broken.	「{0}」を報告しますか？有害、憎悪的、盗用、または壊れている場合に報告してください。
+Thanks. It will be looked at.	ありがとうございます。確認します。
+Couldn't send it. Try again later.	送信できませんでした。あとでもう一度お試しください。
+If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.	ウィジェットを公開すると、コード、画像、入力した名前が公開されます。ほかの人に見える前に確認されます。
+Publish sends this widget to the GlassDesk community, where it's checked before others can see it. Its code, its pictures and the name above become public, and you agree to the marketplace terms. To share it privately, use the code or the file.	「公開」を押すと GlassDesk コミュニティに送られ、確認後にほかの人が見られるようになります。コード、画像、上の名前は公開され、ストアの規約に同意したことになります。個人的に共有するには、コードかファイルを使ってください。
+Sending…	送信中…
+Publish	公開
+Sent. It shows up in the community once it's been checked.	送信しました。確認後にコミュニティに表示されます。
+This widget was already sent.	このウィジェットは送信済みです。
+This widget is too big to publish (300 KB at most).	大きすぎて公開できません（最大 300 KB）。
+You've sent a lot of widgets today. Try again tomorrow.	今日はたくさん送信しました。明日もう一度お試しください。
+Too many widgets are waiting to be checked. Try again in a few days.	確認待ちが多すぎます。数日後にお試しください。
+This widget can't be published. Check its name and what it does.	このウィジェットは公開できません。名前と説明を確認してください。
+Community widgets	コミュニティのウィジェット
+See what other people made: marketplace › Community	ほかの人の作品を見る：ストア › コミュニティ
+Publish yours	あなたの作品を公開
+Share this widget › Publish. No account needed	このウィジェットを共有 › 公開。アカウント不要
+Copy a widget as text and send it to a friend	ウィジェットを文字としてコピーし、友だちに送れます

@@ -4,13 +4,15 @@ Everything in this folder shows up in the marketplace inside GlassDesk (**right-
 
 ## Share your widget
 
-GlassDesk doesn't upload widgets, and this folder doesn't take submissions. You share directly with people:
-
 1. Make a widget with **Widget Studio** or the **code editor** ([how to write one](../docs/WIDGET-CODE.md)).
-2. Choose **Share › Share this widget…** and press **Copy the share code** (or **Save as a file…**).
-3. Paste it in a chat, a forum or anywhere you like. The other person opens the marketplace, picks **Add a share code…** and pastes it. They see a warning and what the widget can do before it's added.
+2. Choose **Share › Share this widget…**, and fill in your name, what it does and a category.
+3. Press **Publish**. No account needed. Once it's been checked, everyone finds it in the marketplace under **Community**.
 
-Only share things you made or may share: everything in the widget goes with it, including its code and pictures.
+To share privately instead, press **Copy the share code** and paste it in a chat. The other person picks **Add a share code…** in the marketplace.
+
+Only share things you made or may share: the widget's code, its pictures and the name you type become public.
+
+**What the server keeps:** the widget, and a scrambled form of your internet address until the next day, to limit how many widgets one person can send. To have a widget taken down, press **Report this widget** or open an issue.
 
 ## What a widget can and can't do
 
@@ -26,6 +28,5 @@ GlassDesk shows what a widget wants **before** you add it, and asks again if an 
 
 ## For the maintainer
 
-Only you choose what's in the marketplace. To add a widget, save it as a file, put it in `marketplace/widgets/` and push. To remove one, delete its file. [A GitHub Action](../.github/workflows/marketplace.yml) then rebuilds `index.json`. If someone else made the widget, read its code and check each site in `Sites=` first.
-
-The widgets made by GlassDesk are written in `source/`; `pack.sh` turns them into widget files.
+- **Community widgets** wait on the server's `/admin` page ([`server/worker.js`](../server/worker.js), a Cloudflare Worker with a D1 database). Read the code and the sites it uses, try it with **Download to try it**, then approve or reject it. Reported widgets are at the top of **Approved**.
+- **GlassDesk's own widgets** are in this folder. Put a file in `widgets/` and push; [a GitHub Action](../.github/workflows/marketplace.yml) rebuilds `index.json`. The ones we wrote are in `source/`; `pack.sh` turns them into widget files.

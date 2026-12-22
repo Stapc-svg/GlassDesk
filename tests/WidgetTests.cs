@@ -53,6 +53,14 @@ namespace GlassDesk
             using (var ms = new MemoryStream()) { using (var z = new System.IO.Compression.DeflateStream(ms, System.IO.Compression.CompressionMode.Compress, true)) z.Write(new byte[50000000], 0, 50000000); foreach (var c in new[] { "", "hello", "GLASSDESK1.", "GLASSDESK1.!!!!", code.Substring(0, code.Length / 2), "GLASSDESK1." + Convert.ToBase64String(ms.ToArray()) }) { bool no = false; try { Market.FromCode(c); } catch (InvalidDataException) { no = true; } Chk("a bad code: " + (c.Length > 24 ? c.Substring(0, 24) + "… (" + c.Length + ")" : c), no, "it was taken"); } }
             var fresh = new Settings(); Chk("a new install shows only widgets", !fresh.DockOn && !fresh.ShowFences && !fresh.HideDesktopIcons && fresh.ShowClock && fresh.MarketTerms == 0, "");
             fresh.DockOn = fresh.ShowFences = fresh.HideDesktopIcons = true; fresh.MarketTerms = 1; fresh.Save(); fresh = Settings.Load(); Chk("people who update keep their dock and fences", fresh.DockOn && fresh.ShowFences && fresh.HideDesktopIcons && fresh.MarketTerms == 1, "");
+            // ---- the community server (only when a local copy is running)
+            string srv = Environment.GetEnvironmentVariable("GLASSDESK_TEST_SERVER"); if (!string.IsNullOrEmpty(srv))
+            {
+                Market.Server = srv + "/v1/"; var mine = SubmitForm.Ready(a1, "Ana \u05d0", "Shows the moon \u2605", "Fun"); int n = Market.Publish(mine); Chk("publish a code widget", n == 201, n + ""); n = Market.Publish(mine); Chk("the same one twice", n == 409, n + ""); var st = MyWidgets.Template("stats"); n = Market.Publish(SubmitForm.Ready(st, "Ana", "Made of blocks", "System")); Chk("publish a Studio widget", n == 201, n + "");
+                Chk("nothing shows before it's approved", Market.People().Count == 0, ""); using (var wc = new System.Net.WebClient()) { wc.Headers["X-Password"] = "correct horse battery"; var li = (JsArr)((JsObj)Js.ParseJson(wc.UploadString(srv + "/admin/api", "{\"do\":\"list\",\"state\":\"waiting\"}"))).Get("widgets"); foreach (JsObj jo in li.L) { wc.Headers["X-Password"] = "correct horse battery"; wc.UploadString(srv + "/admin/api", "{\"do\":\"move\",\"state\":\"approved\",\"id\":\"" + jo.Get("id") + "\"}"); } }
+                System.Threading.Thread.Sleep(300); var pl = Market.People(); foreach (var i in pl) Market.Fetch(i); Chk("both come back whole", pl.Count == 2 && pl.TrueForAll(i => i.Community && i.Design != null && i.Design.Imported) && pl.Exists(i => i.Author == "Ana \u05d0" && i.Design.Code == a1.Code) && pl.Exists(i => i.Design.Blocks.Count == st.Blocks.Count), pl.Count + ""); Chk("report", Market.Report(pl[0].Id) && !Market.Report("../x"), "");
+                Market.Server = "http://127.0.0.1:9/v1/"; Chk("no connection is said calmly", Market.Publish(mine) == 0, "");
+            }
             Console.WriteLine("\nwidgets: " + ok + " passed, " + bad + " failed"); return bad;
         }
     }

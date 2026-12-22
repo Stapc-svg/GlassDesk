@@ -1317,7 +1317,6 @@ Widgets can contain mistakes or show wrong information. Only add this one if you
 Add widget	Добавить виджет
 Continue	Продолжить
 Share this widget…	Поделиться этим виджетом…
-GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk ничего не загружает в интернет. Отправьте код или файл кому угодно. Его добавляют в магазине через «Добавить код…». Передаётся всё содержимое виджета, включая код и картинки.
 Copy the share code	Скопировать код
 Save as a file…	Сохранить как файл…
 This widget is too big for a code. Save it as a file instead.	Виджет слишком большой для кода. Сохраните его как файл.
@@ -1326,5 +1325,25 @@ Couldn't copy it. Try again.	Не удалось скопировать. Поп�
 A warning before you add	Предупреждение перед добавлением
 You see what a widget can do, and confirm it, every time	Каждый раз видно, что может виджет, и нужно подтвердить
 Share with a code	Поделиться кодом
-Copy a widget as text and send it to a friend. Nothing is uploaded	Скопируйте виджет как текст и отправьте другу. Ничего не публикуется
 Right-click the GlassDesk icon by the clock to hide the dock and fences	Правый щелчок по значку GlassDesk у часов скрывает док и ограждения
+Community	Сообщество
+No community widgets yet. Publish the first one!	Виджетов сообщества пока нет. Опубликуйте первый!
+Report this widget	Пожаловаться на виджет
+Report “{0}”? Do this if it's harmful, hateful, stolen or broken.	Пожаловаться на «{0}»? Сделайте это, если он вредный, оскорбительный, краденый или сломан.
+Thanks. It will be looked at.	Спасибо. Мы проверим.
+Couldn't send it. Try again later.	Не удалось отправить. Попробуйте позже.
+If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.	Если вы публикуете виджет, его код, картинки и введённое имя станут открытыми. Его проверят, прежде чем увидят другие.
+Publish sends this widget to the GlassDesk community, where it's checked before others can see it. Its code, its pictures and the name above become public, and you agree to the marketplace terms. To share it privately, use the code or the file.	Кнопка «Опубликовать» отправит виджет в сообщество GlassDesk. Его проверят, прежде чем увидят другие. Код, картинки и имя выше станут открытыми, и вы соглашаетесь с условиями магазина. Чтобы поделиться лично, используйте код или файл.
+Sending…	Отправка…
+Publish	Опубликовать
+Sent. It shows up in the community once it's been checked.	Отправлено. Появится в сообществе после проверки.
+This widget was already sent.	Этот виджет уже отправляли.
+This widget is too big to publish (300 KB at most).	Виджет слишком большой (не больше 300 КБ).
+You've sent a lot of widgets today. Try again tomorrow.	Сегодня вы отправили много виджетов. Попробуйте завтра.
+Too many widgets are waiting to be checked. Try again in a few days.	Слишком много виджетов ждут проверки. Попробуйте через несколько дней.
+This widget can't be published. Check its name and what it does.	Этот виджет нельзя опубликовать. Проверьте название и описание.
+Community widgets	Виджеты сообщества
+See what other people made: marketplace › Community	Посмотрите, что сделали другие: магазин › Сообщество
+Publish yours	Опубликуйте свой
+Share this widget › Publish. No account needed	Поделиться этим виджетом › Опубликовать. Без аккаунта
+Copy a widget as text and send it to a friend	Скопируйте виджет как текст и отправьте другу

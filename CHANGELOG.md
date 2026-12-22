@@ -1,11 +1,19 @@
 # Changelog
 
+## 3.6.0
+
+- **Community widgets.** The marketplace has a new **Community** page with widgets other people made.
+- **Publish your widget**: Share › Share this widget… › **Publish**. No account needed. Every widget is checked by hand before others can see it, and you can send 5 a day.
+- **Report this widget**, on every community widget's page.
+- The terms of service now cover publishing, so you're asked to agree once more.
+- Share codes and files still work, for sharing privately.
+
 ## 3.5.1
 
 - **New installs show only the widgets.** The dock, the top bar and the fences are off until you turn them on (right-click the GlassDesk icon by the clock), and your normal desktop icons and taskbar stay. If you update, everything stays as you had it; choose **Show only widgets** from the same icon to get the new way.
 - **A warning before every widget you add**, with what it can do. Updates that want more ask again.
 - **Marketplace terms of service**, shown the first time you open it. Nothing is loaded from the internet until you agree.
-- **Share widgets with a code.** Copy a widget as text, paste it in a chat, and the other person adds it with **Add a share code…**. Or save it as a file. GlassDesk uploads nothing, and the marketplace no longer sends people to GitHub.
+- **Share widgets with a code.** Copy a widget as text, paste it in a chat, and the other person adds it with **Add a share code…**. Or save it as a file. The marketplace no longer sends people to GitHub.
 - New in the marketplace: **Catch the star**, a 30-second game.
 
 ## 3.5.0
