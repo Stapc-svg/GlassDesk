@@ -399,6 +399,10 @@ namespace GlassDesk
             {
                 switch (id)
                 {
+                    case "market":   // a shopping bag
+                        using (var p = Gfx.Round(new RectangleF(r.X + r.Width * 0.08f, r.Y + r.Height * 0.32f, r.Width * 0.84f, r.Height * 0.66f), r.Width * 0.16f)) g.FillPath(b, p);
+                        g.DrawArc(pen, cx - r.Width * 0.22f, r.Y + r.Height * 0.04f, r.Width * 0.44f, r.Height * 0.5f, 180, 180);
+                        break;
                     case "general":   // a gear: ring, teeth and a hole
                         for (int i = 0; i < 8; i++)
                         {

@@ -1,6 +1,6 @@
 # GlassDesk widget marketplace
 
-Everything in this folder shows up in the marketplace inside GlassDesk (**right-click a widget › Get more widgets**, or **Settings › Widgets**).
+Everything in this folder shows up in the marketplace inside GlassDesk (**right-click a widget › Get more widgets**, or **Settings › Marketplace**).
 
 ## Share your widget
 

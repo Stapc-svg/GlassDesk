@@ -18,7 +18,7 @@
 <p align="center"><sub>Windows 10 &amp; 11 · a 1.6 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.6.0-7C9CFF" alt="Version 3.6.0">
+  <img src="https://img.shields.io/badge/version-3.6.1-7C9CFF" alt="Version 3.6.1">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">

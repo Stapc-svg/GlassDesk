@@ -136,6 +136,11 @@ namespace GlassDesk
                 n.Click += delegate { if (search.Box.Text.Length > 0) { searchText = ""; search.Box.Text = ""; } ShowPage(idx); };
                 navs.Add(n); side.Controls.Add(n);
                 y += (int)(36 * k);
+                if (i == OrganizerPage)      // (3.6.1) not a page: it opens the marketplace
+                {
+                    var mk = new NavItem(P, k, "market", Lang.L("Marketplace"), ColorTranslator.FromHtml("#FF375F")) { Location = new Point((int)(16 * k), y), Font = fBody, BackColor = Color.Transparent };
+                    mk.Click += delegate { app.OpenMarket(null); }; side.Controls.Add(mk); y += (int)(36 * k);
+                }
             }
             ResumeLayout();
             ShowPage(page);
@@ -263,6 +268,14 @@ namespace GlassDesk
                 }
             }
             int lpad = pad; pad = (int)(18 * k);
+            // two controls side by side: Windows only sizes such a panel later, so its size is worked out here (3.6.1)
+            var pair = right as FlowLayoutPanel;
+            if (pair != null && pair.AutoSize)
+            {
+                int tall = 0, wide = 0; foreach (Control c in pair.Controls) tall = Math.Max(tall, c.Height);
+                foreach (Control c in pair.Controls) { int up = (tall - c.Height) / 2; c.Margin = new Padding(wide == 0 ? 0 : (int)(10 * k), up, 0, 0); wide += c.Margin.Left + c.Width; }
+                pair.AutoSize = false; pair.Size = new Size(wide, tall);
+            }
             int rw = right == null ? 0 : right.Width;
             var t = new Label { UseMnemonic = false, Text = title, Font = fBody, ForeColor = P.Text, BackColor = Color.Transparent, AutoSize = false, AutoEllipsis = true,
                 Location = new Point(lpad, rowY + (string.IsNullOrEmpty(sub) ? (h - (int)(20 * k)) / 2 : h / 2 - (int)(20 * k))), Size = new Size(card.Width - rw - 2 * pad - lpad, (int)(20 * k)) };
@@ -577,12 +590,9 @@ namespace GlassDesk
         void MyWidgetsSection()
         {
             if (S.DockOn || S.ShowFences) Row(Lang.L("Show only widgets"), "Turns off the dock, the top bar and the fences", Button(Lang.L("Only widgets"), false, delegate { app.OnlyWidgets(); Refresh(0); }));
-            Section(Lang.L("Get more"));
-            Row(Lang.L("Widget marketplace"), "More widgets, all free",
-                Button(Lang.L("Open the marketplace"), true, delegate { app.OpenMarket(null); }));
             Section(Lang.L("Make your own"));
             Row(Lang.L("Widget Studio"), "Drag text, rings and pictures onto a card",
-                Button(Lang.L("Open Widget Studio"), false, delegate { app.OpenStudio(null); }));
+                Button(Lang.L("Open Widget Studio"), true, delegate { app.OpenStudio(null); }));
             Row(Lang.L("Code editor"), "Write a widget and watch it change as you type",
                 Button(Lang.L("Open the code editor"), false, delegate { app.OpenCode(null); }));
             foreach (var d in app.MyDesigns())

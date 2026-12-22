@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.6.1
+
+- **Marketplace** is now in the Settings sidebar.
+- Fixed: the **Edit** button and switch of your own widgets, and **Rename** and **Delete** of your own fences, were in the wrong place or hidden in Settings.
+
 ## 3.6.0
 
 - **Community widgets.** The marketplace has a new **Community** page with widgets other people made.
