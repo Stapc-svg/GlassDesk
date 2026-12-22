@@ -2,8 +2,9 @@
 //
 // A widget is a list of blocks (text, the time, a ring, a picture, a button...) on a glass panel. It is saved as a
 // small text file, %AppData%\GlassDesk\widgets\<id>.glasswidget, with its pictures inside, so it can be shared.
-// There is no code in a widget: it can only show things and, with a button, open an app, a file, a folder or a
+// A widget made of blocks has no code: it can only show things and, with a button, open an app, a file, a folder or a
 // web page. Buttons in a widget you imported ask you once before they open anything.
+// (3.5) A widget can also be written in code: then Code holds its script, which runs in our own sandbox (Script.cs, WidgetCode.cs).
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -116,6 +117,12 @@ namespace GlassDesk
         public bool Imported;
         public readonly HashSet<string> Allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // what you let an imported widget open
         public List<WBlock> Blocks = new List<WBlock>();
+        // (3.5) widgets written in code, and widgets from the marketplace
+        public string Code = "", Author = "", About = "", Category = "", StoreId = "", StoreHash = "";
+        public int Refresh = 60;                                    // seconds between runs of draw()
+        public List<string> Hosts = new List<string>();             // the only sites the script may read
+        public List<string> Uses2 = new List<string>();             // music, weather: what else it may see
+        public bool IsCode { get { return Code.Length > 0; } }
 
         public static string NewId() { return Guid.NewGuid().ToString("N").Substring(0, 10); }
         public static string Folder { get { return Path.Combine(Settings.Folder, "widgets"); } }
@@ -127,11 +134,12 @@ namespace GlassDesk
             var d = (WDesign)MemberwiseClone();
             d.Blocks = new List<WBlock>();
             foreach (var b in Blocks) d.Blocks.Add(b.Clone());
+            d.Hosts = new List<string>(Hosts); d.Uses2 = new List<string>(Uses2);
             return d;
         }
 
-        public bool Uses(string kind) { foreach (var b in Blocks) if (b.Kind == kind) return true; return false; }
-        public bool UsesStats { get { foreach (var b in Blocks) if ((b.Kind == "value" || b.Kind == "ring" || b.Kind == "bar") && (b.Source == "cpu" || b.Source == "memory" || b.Source == "battery" || b.Source == "disk")) return true; return false; } }
+        public bool Uses(string kind) { if (Uses2.Contains(kind)) return true; foreach (var b in Blocks) if (b.Kind == kind) return true; return false; }
+        public bool UsesStats { get { if (IsCode) return Market.Says(Code, "system"); foreach (var b in Blocks) if ((b.Kind == "value" || b.Kind == "ring" || b.Kind == "bar") && (b.Source == "cpu" || b.Source == "memory" || b.Source == "battery" || b.Source == "disk")) return true; return false; } }
         public bool UsesSeconds { get { foreach (var b in Blocks) if (b.Kind == "analog" && b.Seconds || b.Kind == "time" && b.Format.Contains("ss") || b.Kind == "music") return true; return false; } }
 
         // ---- the file ----
@@ -154,6 +162,14 @@ namespace GlassDesk
             Action<string, string> w = (k, v) => sb.Append(k).Append('=').Append(Esc(v)).Append("\r\n");
             w("GlassWidget", "1"); w("Id", Id); w("Name", Name); w("Size", W + "," + H);
             if (Imported) { w("Imported", "1"); w("Allowed", string.Join("|", new List<string>(Allowed).ToArray())); }
+            if (Author != "") w("Author", Author); if (About != "") w("About", About); if (Category != "") w("Category", Category);
+            if (StoreId != "") { w("Store", StoreId); w("StoreHash", StoreHash); }
+            if (IsCode)
+            {
+                w("Refresh", Refresh.ToString(CultureInfo.InvariantCulture));
+                if (Hosts.Count > 0) w("Sites", string.Join("|", Hosts.ToArray())); if (Uses2.Count > 0) w("Uses", string.Join("|", Uses2.ToArray()));
+                w("Code", Code); return sb.ToString();
+            }
             foreach (var b in Blocks)
             {
                 sb.Append("[block]\r\n");
@@ -201,6 +217,12 @@ namespace GlassDesk
                         else if (k == "Id" && IsId(v)) d.Id = v;
                         else if (k == "Name") d.Name = Clip(v, 60);
                         else if (k == "Size") { var p = v.Split(','); d.W = Clamp(int.Parse(p[0], CultureInfo.InvariantCulture), 80, 1200); d.H = Clamp(int.Parse(p[1], CultureInfo.InvariantCulture), 50, 1200); }
+                        else if (k == "Author") d.Author = Clip(v, 40); else if (k == "About") d.About = Clip(v, 300); else if (k == "Category") d.Category = Clip(v, 20);
+                        else if (k == "Store") d.StoreId = Clip(v, 60); else if (k == "StoreHash") d.StoreHash = Clip(v, 64);
+                        else if (k == "Refresh") d.Refresh = Clamp(int.Parse(v, CultureInfo.InvariantCulture), 1, 86400);
+                        else if (k == "Sites") { foreach (var a in v.Split('|')) if (WidgetNet.IsHost(a) && d.Hosts.Count < 5 && !d.Hosts.Contains(a)) d.Hosts.Add(a); }
+                        else if (k == "Uses") { foreach (var a in v.Split('|')) if ((a == "music" || a == "weather") && !d.Uses2.Contains(a)) d.Uses2.Add(a); }
+                        else if (k == "Code") { if (v.Length <= 200000) d.Code = v; }
                         else if (k == "Imported") d.Imported = v == "1";
                         else if (k == "Allowed") foreach (var a in v.Split('|')) if (a.Length > 0) d.Allowed.Add(a);
                         continue;
@@ -337,7 +359,7 @@ namespace GlassDesk
             g.Restore(st);
         }
 
-        static Font Fnt(Theme T, float px, bool bold) { return Gfx.F(T.FontName, Math.Max(4f, px), bold ? FontStyle.Bold : FontStyle.Regular); }
+        static Font Fnt(Theme T, float px, bool bold) { if (MacType.Is(T.FontName)) return MacType.Pick(T, Math.Max(4f, px), bold ? "bold" : "regular", px); return Gfx.F(T.FontName, Math.Max(4f, px), bold ? FontStyle.Bold : FontStyle.Regular); }
         static StringFormat Fmt(string align, bool wrap)
         {
             var f = new StringFormat
@@ -352,6 +374,7 @@ namespace GlassDesk
 
         static void Txt(Graphics g, string text, Font f, Color c, RectangleF r, StringFormat sf, bool shadow, Theme T)
         {
+            f = MacType.For(text, f);
             if (shadow)
                 using (var sh = new SolidBrush(Color.FromArgb(T.Dark ? 140 : 90, 0, 0, 0)))
                     g.DrawString(text, f, sh, new RectangleF(r.X, r.Y + Math.Max(1f, f.Size * 0.05f), r.Width, r.Height), sf);
@@ -614,7 +637,8 @@ namespace GlassDesk
         }
 
         // ---- a small set of icons, drawn (no icon fonts needed) ----
-        public static readonly string[] Icons = { "heart", "star", "sun", "moon", "cloud", "bolt", "music", "home", "mail", "bell", "check", "play", "folder", "gear", "game", "coffee", "photo", "globe" };
+        public static readonly string[] Icons = { "heart", "star", "sun", "moon", "cloud", "bolt", "music", "home", "mail", "bell", "check", "play", "folder", "gear", "game", "coffee", "photo", "globe",
+            "drop", "flame", "leaf", "clock", "calendar", "chart", "up", "down", "plus", "minus", "x", "refresh", "list", "note", "book", "person", "pin", "chip", "memory", "disk", "battery", "heat", "speaker", "next", "pause" };
 
         public static void Glyph(Graphics g, string name, RectangleF r, Color c)
         {
@@ -686,9 +710,9 @@ namespace GlassDesk
                         break;
                     case "game":
                         using (var rp = Gfx.Round(new RectangleF(x + d * 0.06f, y + d * 0.28f, d * 0.88f, d * 0.46f), d * 0.22f)) g.FillPath(br, rp);
-                        using (var dark = new Pen(Color.FromArgb(200, 0, 0, 0), d * 0.07f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        using (var dark = new Pen(c.GetBrightness() < 0.4f ? Color.FromArgb(230, 255, 255, 255) : Color.FromArgb(200, 0, 0, 0), d * 0.07f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                         { g.DrawLine(dark, P(0.2f, 0.51f), P(0.36f, 0.51f)); g.DrawLine(dark, P(0.28f, 0.43f), P(0.28f, 0.59f)); }
-                        using (var dark = new SolidBrush(Color.FromArgb(200, 0, 0, 0))) { g.FillEllipse(dark, x + d * 0.62f, y + d * 0.4f, d * 0.09f, d * 0.09f); g.FillEllipse(dark, x + d * 0.72f, y + d * 0.52f, d * 0.09f, d * 0.09f); }
+                        using (var dark = new SolidBrush(c.GetBrightness() < 0.4f ? Color.FromArgb(230, 255, 255, 255) : Color.FromArgb(200, 0, 0, 0))) { g.FillEllipse(dark, x + d * 0.62f, y + d * 0.4f, d * 0.09f, d * 0.09f); g.FillEllipse(dark, x + d * 0.72f, y + d * 0.52f, d * 0.09f, d * 0.09f); }
                         break;
                     case "coffee":
                         using (var rp = Gfx.Round(new RectangleF(x + d * 0.14f, y + d * 0.34f, d * 0.54f, d * 0.5f), d * 0.1f)) g.FillPath(br, rp);
@@ -705,6 +729,37 @@ namespace GlassDesk
                         g.DrawEllipse(pen, x + d * 0.32f, y + d * 0.1f, d * 0.36f, d * 0.8f);
                         g.DrawLine(pen, P(0.1f, 0.5f), P(0.9f, 0.5f));
                         break;
+                    case "drop":
+                        p.AddBezier(P(0.5f, 0.06f), P(0.62f, 0.26f), P(0.82f, 0.44f), P(0.82f, 0.62f)); p.AddArc(x + d * 0.18f, y + d * 0.3f, d * 0.64f, d * 0.64f, 0, 180); p.AddBezier(P(0.18f, 0.62f), P(0.18f, 0.44f), P(0.38f, 0.26f), P(0.5f, 0.06f));
+                        g.FillPath(br, p); break;
+                    case "flame":
+                        p.AddBezier(P(0.54f, 0.04f), P(0.6f, 0.26f), P(0.86f, 0.4f), P(0.84f, 0.66f)); p.AddBezier(P(0.84f, 0.66f), P(0.82f, 0.86f), P(0.66f, 0.96f), P(0.5f, 0.96f)); p.AddBezier(P(0.5f, 0.96f), P(0.3f, 0.96f), P(0.15f, 0.84f), P(0.16f, 0.62f));
+                        p.AddBezier(P(0.16f, 0.62f), P(0.16f, 0.48f), P(0.26f, 0.4f), P(0.3f, 0.28f)); p.AddBezier(P(0.3f, 0.28f), P(0.36f, 0.36f), P(0.38f, 0.42f), P(0.4f, 0.46f)); p.AddBezier(P(0.4f, 0.46f), P(0.52f, 0.34f), P(0.55f, 0.2f), P(0.54f, 0.04f));
+                        g.FillPath(br, p); break;
+                    case "leaf":
+                        p.AddBezier(P(0.88f, 0.12f), P(0.4f, 0.1f), P(0.1f, 0.3f), P(0.18f, 0.72f)); p.AddBezier(P(0.18f, 0.72f), P(0.6f, 0.86f), P(0.92f, 0.6f), P(0.88f, 0.12f)); g.FillPath(br, p); g.DrawLine(pen, P(0.12f, 0.9f), P(0.26f, 0.68f)); break;
+                    case "clock": g.DrawEllipse(pen, x + d * 0.1f, y + d * 0.1f, d * 0.8f, d * 0.8f); g.DrawLines(pen, new[] { P(0.5f, 0.28f), P(0.5f, 0.52f), P(0.66f, 0.62f) }); break;
+                    case "calendar": using (var rp = Gfx.Round(new RectangleF(x + d * 0.1f, y + d * 0.16f, d * 0.8f, d * 0.74f), d * 0.14f)) g.DrawPath(pen, rp); g.DrawLine(pen, P(0.12f, 0.4f), P(0.88f, 0.4f)); g.DrawLine(pen, P(0.32f, 0.06f), P(0.32f, 0.22f)); g.DrawLine(pen, P(0.68f, 0.06f), P(0.68f, 0.22f)); break;
+                    case "chart": for (int i = 0; i < 3; i++) { float hh = i == 0 ? 0.36f : i == 1 ? 0.6f : 0.84f; using (var rp = Gfx.Round(new RectangleF(x + d * (0.1f + i * 0.29f), y + d * (0.94f - hh), d * 0.21f, d * hh), d * 0.06f)) g.FillPath(br, rp); } break;
+                    case "up": g.DrawLine(pen, P(0.5f, 0.88f), P(0.5f, 0.14f)); g.DrawLines(pen, new[] { P(0.18f, 0.44f), P(0.5f, 0.12f), P(0.82f, 0.44f) }); break;
+                    case "down": g.DrawLine(pen, P(0.5f, 0.12f), P(0.5f, 0.86f)); g.DrawLines(pen, new[] { P(0.18f, 0.56f), P(0.5f, 0.88f), P(0.82f, 0.56f) }); break;
+                    case "plus": g.DrawLine(pen, P(0.5f, 0.12f), P(0.5f, 0.88f)); g.DrawLine(pen, P(0.12f, 0.5f), P(0.88f, 0.5f)); break;
+                    case "minus": g.DrawLine(pen, P(0.12f, 0.5f), P(0.88f, 0.5f)); break;
+                    case "x": g.DrawLine(pen, P(0.2f, 0.2f), P(0.8f, 0.8f)); g.DrawLine(pen, P(0.8f, 0.2f), P(0.2f, 0.8f)); break;
+                    case "refresh": g.DrawArc(pen, x + d * 0.14f, y + d * 0.14f, d * 0.72f, d * 0.72f, -30, 290); g.DrawLines(pen, new[] { P(0.86f, 0.1f), P(0.84f, 0.34f), P(0.6f, 0.32f) }); break;
+                    case "list": for (int i = 0; i < 3; i++) { float ly = 0.2f + i * 0.3f; g.FillEllipse(br, x + d * 0.04f, y + d * (ly - 0.07f), d * 0.14f, d * 0.14f); g.DrawLine(pen, P(0.34f, ly), P(0.94f, ly)); } break;
+                    case "note": using (var rp = Gfx.Round(new RectangleF(x + d * 0.1f, y + d * 0.08f, d * 0.8f, d * 0.84f), d * 0.14f)) g.DrawPath(pen, rp); g.DrawLine(pen, P(0.3f, 0.36f), P(0.7f, 0.36f)); g.DrawLine(pen, P(0.3f, 0.58f), P(0.58f, 0.58f)); break;
+                    case "book": g.DrawLine(pen, P(0.5f, 0.24f), P(0.5f, 0.86f)); p.AddBezier(P(0.5f, 0.24f), P(0.36f, 0.12f), P(0.2f, 0.12f), P(0.08f, 0.16f)); p.AddLine(P(0.08f, 0.16f), P(0.08f, 0.78f)); p.AddBezier(P(0.08f, 0.78f), P(0.2f, 0.74f), P(0.36f, 0.74f), P(0.5f, 0.86f)); p.AddBezier(P(0.5f, 0.86f), P(0.64f, 0.74f), P(0.8f, 0.74f), P(0.92f, 0.78f)); p.AddLine(P(0.92f, 0.78f), P(0.92f, 0.16f)); p.AddBezier(P(0.92f, 0.16f), P(0.8f, 0.12f), P(0.64f, 0.12f), P(0.5f, 0.24f)); g.DrawPath(pen, p); break;
+                    case "person": g.FillEllipse(br, x + d * 0.3f, y + d * 0.08f, d * 0.4f, d * 0.4f); p.AddArc(x + d * 0.12f, y + d * 0.56f, d * 0.76f, d * 0.76f, 180, 180); p.CloseFigure(); g.FillPath(br, p); break;
+                    case "pin": p.AddArc(x + d * 0.2f, y + d * 0.06f, d * 0.6f, d * 0.6f, 160, 220); p.AddLine(P(0.78f, 0.46f), P(0.5f, 0.96f)); p.CloseFigure(); p.AddEllipse(x + d * 0.39f, y + d * 0.25f, d * 0.22f, d * 0.22f); g.FillPath(br, p); break;
+                    case "branch": g.DrawLine(pen, P(0.28f, 0.3f), P(0.28f, 0.7f)); g.DrawBezier(pen, P(0.74f, 0.36f), P(0.74f, 0.56f), P(0.28f, 0.44f), P(0.28f, 0.68f)); g.DrawEllipse(pen, x + d * 0.17f, y + d * 0.07f, d * 0.22f, d * 0.22f); g.DrawEllipse(pen, x + d * 0.17f, y + d * 0.71f, d * 0.22f, d * 0.22f); g.DrawEllipse(pen, x + d * 0.63f, y + d * 0.13f, d * 0.22f, d * 0.22f); break;
+                    case "next": p.AddPolygon(new[] { P(0.08f, 0.2f), P(0.5f, 0.5f), P(0.08f, 0.8f) }); p.AddPolygon(new[] { P(0.48f, 0.2f), P(0.9f, 0.5f), P(0.48f, 0.8f) }); g.FillPath(br, p); break;
+                    case "chip": using (var rp = Gfx.Round(new RectangleF(x + d * 0.22f, y + d * 0.22f, d * 0.56f, d * 0.56f), d * 0.1f)) g.DrawPath(pen, rp); g.FillRectangle(br, x + d * 0.4f, y + d * 0.4f, d * 0.2f, d * 0.2f); for (int i = 0; i < 2; i++) { float q = 0.38f + i * 0.24f; g.DrawLine(pen, P(q, 0.06f), P(q, 0.2f)); g.DrawLine(pen, P(q, 0.8f), P(q, 0.94f)); g.DrawLine(pen, P(0.06f, q), P(0.2f, q)); g.DrawLine(pen, P(0.8f, q), P(0.94f, q)); } break;
+                    case "memory": using (var rp = Gfx.Round(new RectangleF(x + d * 0.04f, y + d * 0.24f, d * 0.92f, d * 0.44f), d * 0.08f)) g.DrawPath(pen, rp); for (int i = 0; i < 3; i++) { g.FillRectangle(br, x + d * (0.17f + i * 0.25f), y + d * 0.36f, d * 0.15f, d * 0.2f); g.DrawLine(pen, P(0.24f + i * 0.25f, 0.7f), P(0.24f + i * 0.25f, 0.84f)); } break;
+                    case "disk": using (var rp = Gfx.Round(new RectangleF(x + d * 0.08f, y + d * 0.2f, d * 0.84f, d * 0.6f), d * 0.14f)) g.DrawPath(pen, rp); g.DrawLine(pen, P(0.1f, 0.56f), P(0.9f, 0.56f)); g.FillEllipse(br, x + d * 0.7f, y + d * 0.63f, d * 0.1f, d * 0.1f); break;
+                    case "battery": using (var rp = Gfx.Round(new RectangleF(x + d * 0.04f, y + d * 0.28f, d * 0.8f, d * 0.44f), d * 0.12f)) g.DrawPath(pen, rp); g.FillRectangle(br, x + d * 0.14f, y + d * 0.38f, d * 0.5f, d * 0.24f); g.DrawLine(pen, P(0.94f, 0.44f), P(0.94f, 0.56f)); break;
+                    case "heat": g.DrawArc(pen, x + d * 0.38f, y + d * 0.06f, d * 0.24f, d * 0.24f, 180, 180); g.DrawLine(pen, P(0.38f, 0.18f), P(0.38f, 0.56f)); g.DrawLine(pen, P(0.62f, 0.18f), P(0.62f, 0.56f)); g.DrawArc(pen, x + d * 0.28f, y + d * 0.5f, d * 0.44f, d * 0.44f, -57, 294); g.FillEllipse(br, x + d * 0.4f, y + d * 0.62f, d * 0.2f, d * 0.2f); g.DrawLine(pen, P(0.5f, 0.36f), P(0.5f, 0.66f)); break;
+                    case "speaker": p.AddPolygon(new[] { P(0.04f, 0.36f), P(0.22f, 0.36f), P(0.46f, 0.14f), P(0.46f, 0.86f), P(0.22f, 0.64f), P(0.04f, 0.64f) }); g.FillPath(br, p); g.DrawArc(pen, x + d * 0.36f, y + d * 0.32f, d * 0.36f, d * 0.36f, -50, 100); g.DrawArc(pen, x + d * 0.24f, y + d * 0.14f, d * 0.72f, d * 0.72f, -50, 100); break;
                     default:
                         g.FillEllipse(br, x + d * 0.3f, y + d * 0.3f, d * 0.4f, d * 0.4f); break;
                 }
@@ -718,7 +773,21 @@ namespace GlassDesk
         public WDesign Design;
         WBlock hotBtn;
 
+        /// <summary>(3.5) The running script of a widget written in code (null for one made of blocks).</summary>
+        public WidgetCode Code; string codeOf; WidgetCode.TapArea hotTap;
         public CustomWidget(App app, WDesign d) : base(app, d.WidgetId) { Design = d; MinPanel = new Size(60, 40); }
+        void EnsureCode()
+        {
+            if (!Design.IsCode) { Code = null; return; }
+            string key = Design.Serialize(); if (Code != null && codeOf == key) return;
+            if (Code != null) { Code.Changed = null; Code.SaveStore(true); }
+            codeOf = key; hotTap = null; Code = new WidgetCode(App, Design) { Sample = App.Preview };
+            Code.Changed = delegate { try { if (IsHandleCreated) BeginInvoke(new Action(delegate { if (Code != null) { Code.Run(T.Dark); Redraw(); } })); } catch { } };
+        }
+        /// <summary>Once a second: runs the script again when its time has come.</summary>
+        public void CodeTick(bool slowPc) { EnsureCode(); if (Code == null) return; Code.SaveStore(false); if (Code.Due(App.Now) && (!slowPc || App.Now.Second % 5 == 0)) { Code.Run(T.Dark); Redraw(); } }
+        protected override void Dispose(bool disposing) { if (disposing && Code != null) { Code.Changed = null; Code.SaveStore(true); } base.Dispose(disposing); }
+        PointF Unit(Point p) { float s; var a = Area(out s); return new PointF((p.X - a.X) / s, (p.Y - a.Y) / s); }
         protected override Size BaseSize { get { return new Size(Design.W, Design.H); } }
         protected override string RolledHint() { return Design.Uses("time") ? App.Now.ToString(Cfg.Clock24 ? "HH:mm" : "h:mm tt", CultureInfo.CurrentCulture) : ""; }
 
@@ -736,7 +805,21 @@ namespace GlassDesk
         {
             float s;
             var area = Area(out s);
-            bool shadow = Cfg.GlassStyle == "transparent" || (MacLook || Cfg.GlassStyle == "liquid") && T.Dark;
+            EnsureCode();
+            if (Code != null)
+            {
+                if (!Code.Ready || codeDark != T.Dark) { codeDark = T.Dark; Code.Run(T.Dark); }
+                if (Code.HasBack)
+                {
+                    var pr = new RectangleF(Panel.X, Panel.Y, Panel.Width, Panel.Height); float rad = T.S(PanelRadius); var st0 = g.Save();
+                    if (TabH > 0) g.SetClip(new RectangleF(pr.X, pr.Y + TabH, pr.Width, pr.Height - TabH), CombineMode.Intersect);
+                    using (var path = CardLook ? MacCard.Smooth(pr, rad) : Gfx.Round(pr, rad)) Code.PaintBack(g, path, pr, T);
+                    g.Restore(st0); if (CardLook) MacCard.Edge(g, pr, rad, T.Dark);
+                }
+                using (var card = CardLook ? MacCard.Smooth(new RectangleF(Panel.X, Panel.Y, Panel.Width, Panel.Height), T.S(PanelRadius)) : Gfx.Round(new RectangleF(Panel.X, Panel.Y, Panel.Width, Panel.Height), T.S(PanelRadius))) Code.Paint(g, area, s, T, hotTap, card);
+                return;
+            }
+            bool shadow = !CardLook && (Cfg.GlassStyle == "transparent" || (MacLook || Cfg.GlassStyle == "liquid") && T.Dark);
             WRender.Draw(g, Design, area, s, T, App, shadow);
             if (hotBtn != null && hotBtn.Kind == "button")
             {
@@ -747,6 +830,7 @@ namespace GlassDesk
             }
         }
 
+        bool codeDark = true;
         WBlock ClickableAt(Point p)
         {
             float s;
@@ -762,9 +846,10 @@ namespace GlassDesk
             return null;
         }
 
-        protected override bool IsDragArea(Point p) { return ClickableAt(p) == null; }
+        protected override bool IsDragArea(Point p) { if (Code != null) return Code.Error == null && Code.TapAt(Unit(p)) == null; return ClickableAt(p) == null; }
         protected override void OnHover(Point p)
         {
+            if (Code != null) { var t = Code.TapAt(Unit(p)); Cursor = t != null || Code.Error != null ? Cursors.Hand : Cursors.Default; if (!ReferenceEquals(t, hotTap)) { hotTap = t; Redraw(); } return; }
             var b = ClickableAt(p);
             Cursor = b != null ? Cursors.Hand : Cursors.Default;
             if (!ReferenceEquals(b, hotBtn)) { hotBtn = b; Redraw(); }
@@ -772,7 +857,12 @@ namespace GlassDesk
 
         protected override void OnClickAt(Point p, MouseButtons btn)
         {
-            if (btn == MouseButtons.Left)
+            if (btn == MouseButtons.Left && Code != null)
+            {
+                if (Code.Error != null) { Code.Reset(); Redraw(); return; }
+                if (Code.Click(Unit(p))) { hotTap = Code.TapAt(Unit(p)); Redraw(); string to = Code.TakeOpening(); if (to != null) MyWidgets.Run(App, Design, new WBlock { Target = to }); return; }
+            }
+            else if (btn == MouseButtons.Left)
             {
                 var b = ClickableAt(p);
                 if (b != null && b.Kind == "music") { var m = App.MusicW; if (m != null) m.PlayPause(); return; }
@@ -780,7 +870,7 @@ namespace GlassDesk
             }
             base.OnClickAt(p, btn);
         }
-        protected override void OnDoubleClickAt(Point p) { if (ClickableAt(p) == null) App.OpenStudio(Design.Id); }
+        protected override void OnDoubleClickAt(Point p) { if (Code != null ? Code.TapAt(Unit(p)) == null : ClickableAt(p) == null) App.OpenStudio(Design.Id); }
     }
 
     /// <summary>Your widgets: which are on the desktop, opening buttons safely, importing and exporting.</summary>
@@ -813,7 +903,7 @@ namespace GlassDesk
         public static string ExportTo(WDesign d, string path)
         {
             var copy = d.Clone();
-            copy.Imported = false; copy.Allowed.Clear();
+            copy.Imported = false; copy.Allowed.Clear(); copy.StoreId = copy.StoreHash = "";
             File.WriteAllText(path, copy.Serialize(), new UTF8Encoding(false));
             return path;
         }
@@ -824,7 +914,7 @@ namespace GlassDesk
         {
             var d = WDesign.Load(path);
             d.Id = WDesign.NewId();
-            d.Imported = true;
+            d.Imported = true; d.StoreId = d.StoreHash = "";
             d.Allowed.Clear();
             d.Save();
             return d;
@@ -834,6 +924,7 @@ namespace GlassDesk
         public static List<string> Targets(WDesign d)
         {
             var l = new List<string>();
+            if (d.IsCode) return l;
             foreach (var b in d.Blocks) if (b.Kind == "button" && !string.IsNullOrEmpty(b.Target) && !l.Contains(b.Target)) l.Add(b.Target);
             return l;
         }

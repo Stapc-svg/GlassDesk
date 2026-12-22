@@ -18,9 +18,9 @@ namespace GlassDesk
         public bool SingleClickOpen = false;
         public bool Stacks = true;
         public bool WallAccent = false;            // take the accent color from the wallpaper
-        /// <summary>Each widget's look: "glass" (the default) or "mac" (solid cards like macOS widgets).</summary>
+        /// <summary>Each widget's look: "card" (macOS-style cards, the default since 3.5), "mac" (liquid glass) or "glass".</summary>
         public Dictionary<string, string> WidgetStyles = new Dictionary<string, string>();
-        public string StyleOf(string id) { string v; return WidgetStyles.TryGetValue(id, out v) ? v : "glass"; }
+        public string StyleOf(string id) { string v; return WidgetStyles.TryGetValue(id, out v) ? v : id == "clock" && ClockStyle == "mine" ? "glass" : "card"; }      // your own clock photos stay after the update
         public bool ShowDay = true, ShowClip = true, AllDrives = true; public string CalendarIcs = ""; public List<string> CalendarFeeds { get { var l = new List<string>(); foreach (var x in (CalendarIcs ?? "").Split(' ')) if (x.Trim().Length > 0) l.Add(x.Trim()); return l; } }                // the "Today" progress rings widget                 // 4+ files of the same type in a fence become one stack
         public bool PerDisplayLayouts = true;      // remember a layout for each monitor setup
         public string DisplayKey = "";             // the monitor setup the current layout belongs to
@@ -334,7 +334,7 @@ namespace GlassDesk
                 case "AutoBackup": AutoBackup = B(v); return;
             }
             if (k.StartsWith("cat.")) Categories[k.Substring(4)] = B(v);
-            else if (k.StartsWith("wstyle.")) { if (v == "mac" || v == "glass") WidgetStyles[k.Substring(7)] = v; }
+            else if (k.StartsWith("wstyle.")) { if (v == "mac" || v == "glass" || v == "card") WidgetStyles[k.Substring(7)] = v; }
             else if (k.StartsWith("folder.")) { string p = Unesc(v); if (p.Length > 0 && !FolderFences.Contains(p)) FolderFences.Add(p); }
             else if (k.StartsWith("custom.")) { string id = v.Trim(); if (id.Length > 0 && !CustomFences.Contains(id)) CustomFences.Add(id); }
             else if (k.StartsWith("pin."))
@@ -544,6 +544,20 @@ namespace GlassDesk
             }
             t.FontName = Lang.Font(Pick("SF Pro Text", "Segoe UI Variable Text", "Segoe UI", "DejaVu Sans"));
             t.DisplayFont = Lang.Font(Pick("SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "DejaVu Sans"));
+            return t;
+        }
+
+        /// <summary>The same theme, but dark or light, for the switch in the code editor.</summary>
+        public Theme Card2(bool dark) { var t = (Theme)MemberwiseClone(); t.Dark = dark; return t.CardTheme(); }
+        /// <summary>(3.5) The macOS card: solid black or white, our own typeface.</summary>
+        public Theme CardTheme()
+        {
+            var t = Mac(); t.LookId = "card";
+            t.TintTop = t.TintBottom = t.Tint = Dark ? Color.FromArgb(255, 36, 36, 38) : Color.FromArgb(255, 252, 252, 254);
+            t.Text = Dark ? Color.FromArgb(255, 255, 255, 255) : Color.FromArgb(255, 0, 0, 0);
+            t.SubText = Dark ? Color.FromArgb(255, 157, 157, 164) : Color.FromArgb(255, 124, 124, 130);
+            t.Track = Dark ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(20, 0, 0, 0);
+            if (MacType.Ready && Lang.Code != "zh" && Lang.Code != "zh-TW" && Lang.Code != "ja" && Lang.Code != "he") { t.FontName = MacType.Text; t.DisplayFont = MacType.Display; }
             return t;
         }
 

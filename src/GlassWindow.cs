@@ -64,6 +64,7 @@ namespace GlassDesk
         /// <summary>Creates a font without ever throwing (some fonts reject some styles in GDI+).</summary>
         public static Font SafeFont(string name, float px, FontStyle st)
         {
+            if (MacType.Is(name)) { var own = MacType.Get(name, px, st); if (own != null) return own; }
             string[] names = { name, "Segoe UI", "Arial" };
             FontStyle[] styles = { st, FontStyle.Regular };
             foreach (string n in names)
@@ -196,7 +197,7 @@ namespace GlassDesk
         int lastMoveDraw;
         bool UsesBackdrop { get { return !T.Solid && (Cfg.GlassStyle == "frosted" || Cfg.GlassStyle == "blur"); } }
         /// <summary>True when this panel is drawn as liquid glass (its own style, or the glass style for everything).</summary>
-        public bool LiquidOn { get { return MacLook || Cfg.GlassStyle == "liquid" && !App.Theme.Solid; } }
+        public bool LiquidOn { get { return MacLook && !CardLook || Cfg.GlassStyle == "liquid" && !App.Theme.Solid; } }
 
         /// <summary>Paints the matching piece of the blurred wallpaper inside the panel: the actual glass blur.</summary>
         void DrawBackdrop(Graphics g, GraphicsPath path) { DrawBackdrop(g, path, false); }
@@ -226,10 +227,13 @@ namespace GlassDesk
         protected abstract void PaintContent(Graphics g);
         /// <summary>True when this panel uses the macOS widget look instead of glass.</summary>
         protected virtual bool MacLook { get { return false; } }
-        protected float PanelRadius { get { return MacLook ? 22 : Cfg.Radius; } }
+        /// <summary>(3.5) The macOS card: solid, with smooth corners. (MacLook without it is the liquid glass version.)</summary>
+        protected virtual bool CardLook { get { return false; } }
+        protected float PanelRadius { get { return CardLook ? MacCard.Radius : MacLook ? 22 : Cfg.Radius; } }
         /// <summary>The card behind a macOS-style widget; the weather widget paints a sky instead.</summary>
         protected virtual void PaintMacBack(Graphics g, GraphicsPath path, RectangleF pr)
         {
+            if (CardLook) { MacCard.Fill(g, path, pr, T.Dark); return; }
             // liquid glass like macOS: the desktop bent through clear glass, a whisper of tint, light on the rim
             LiquidBack(g);
             using (var b = new SolidBrush(LiquidTint)) g.FillPath(b, path);
@@ -398,6 +402,7 @@ namespace GlassDesk
             using (var g = Graphics.FromImage(bmp))
             {
                 Gfx.Setup(g);
+                if (CardLook) g.TextRenderingHint = TextRenderingHint.AntiAlias;   // our typeface spaces its letters evenly this way
                 g.Clear(Color.Transparent);
                 float ps = PressScale;
                 if (ps != 1f)
@@ -467,6 +472,15 @@ namespace GlassDesk
 
         void DrawMacChrome(Graphics g, float r)
         {
+            if (CardLook)
+            {
+                var cr = new RectangleF(Panel.X, Panel.Y, Panel.Width, Panel.Height);
+                if (cr.Width < 4 || cr.Height < 4) return;
+                MacCard.Shadow(g, cr, r, pad, App.Theme.Scale, hover);
+                using (var path = MacCard.Smooth(cr, r)) PaintMacBack(g, path, cr);
+                MacCard.Edge(g, cr, r, T.Dark);
+                return;
+            }
             // a soft drop shadow, then the solid card: no tint, light or rim, like macOS widgets
             for (int i = pad; i >= 1; i--)
             {
@@ -975,7 +989,7 @@ namespace GlassDesk
             if (MacLook)
             {
                 // macOS widgets name themselves in their app's color, in normal case
-                using (var b = new SolidBrush(T.Accent)) g.DrawString(text, Gfx.F(T.DisplayFont, T.Sf(13.5f), FontStyle.Bold), b, new RectangleF(r.X, r.Y - T.Sf(2), r.Width, r.Height + T.Sf(4)), Gfx.Left);
+                using (var b = new SolidBrush(T.Accent)) { var tf = MacType.For(text, MacType.Pick(T, T.Sf(15), "semibold", 15)); g.DrawString(text, tf, b, new RectangleF(r.X, r.Y, r.Width, r.Height + T.Sf(4)), MacType.Fmt(0, false, false)); }
                 return;
             }
             var f = Gfx.F(T.FontName, T.Sf(11), FontStyle.Bold);

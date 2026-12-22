@@ -95,6 +95,7 @@ namespace GlassDesk
             foreach (var d in app.MyDesigns())
                 if (d.Id == id)
                 {
+                    if (d.IsCode) { app.OpenCode(id); return; }
                     New(d.Clone());
                     isNew = false;
                     savedText = doc.Serialize();
@@ -343,12 +344,15 @@ namespace GlassDesk
             g.SetClip(canvas);
             MakeCanvasCache(scr);
             if (canvasBg != null) g.DrawImageUnscaled(canvasBg, (int)canvas.X, (int)canvas.Y);
-            // the glass panel
+            // the panel: a macOS card or glass, whatever this widget has on the desktop
+            bool card = app.Settings.StyleOf(doc.WidgetId) == "card"; var hint = g.TextRenderingHint;
+            if (card) { g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; MacCard.Draw(g, wArea, MacCard.Radius * cs, T.Dark, cs); }
             float r = Math.Max(10, app.Settings.Radius) * cs;
+            if (!card)
             for (int i = 6; i >= 1; i--)
                 using (var p = Gfx.Round(RectangleF.Inflate(new RectangleF(wArea.X, wArea.Y + 4 * k, wArea.Width, wArea.Height), i * 2.4f * k, i * 2.4f * k), r + i * 2.4f * k))
                 using (var b = new SolidBrush(Color.FromArgb(10, 0, 0, 0))) g.FillPath(b, p);
-            using (var p = Gfx.Round(wArea, r))
+            if (!card) using (var p = Gfx.Round(wArea, r))
             {
                 var st2 = g.Save();
                 g.SetClip(p, CombineMode.Intersect);
@@ -360,7 +364,7 @@ namespace GlassDesk
                 using (var pen = new Pen(T.Dark ? Color.FromArgb(60, 255, 255, 255) : Color.FromArgb(120, 255, 255, 255), 1f)) g.DrawPath(pen, p);
             }
             // the blocks, drawn exactly as on the desktop
-            WRender.Draw(g, doc, wArea, cs, T, app, T.Dark);
+            WRender.Draw(g, doc, wArea, cs, card ? app.CardTheme : T, app, !card && T.Dark); g.TextRenderingHint = hint;
             if (doc.Blocks.Count == 0)
                 Txt(g, Lang.L("Drag blocks here"), F(14, false), Color.FromArgb(180, T.Text), wArea, Gfx.Center);
             // selection, hover and the snapping guides
@@ -675,7 +679,7 @@ namespace GlassDesk
             }
             Section(g, Lang.L("Good to know"));
             Note(g, Lang.L("Arrow keys nudge a block (Shift: 10 at a time). Ctrl+D duplicates, Delete removes, Ctrl+Z undoes. Hold Alt while dragging to turn off snapping."));
-            Note(g, Lang.L("Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything."));
+            Note(g, Lang.L("Widgets made here run no code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything."));
         }
 
         static readonly string[][] AlignOpts = { new[] { "left", "Left" }, new[] { "center", "Center" }, new[] { "right", "Right" } };
@@ -933,6 +937,9 @@ namespace GlassDesk
                 string id = t[0];
                 m.Items.Add(Lang.L(t[1]), null, delegate { if (AskSave()) { New(MyWidgets.Template(id)); Snap(); } });
             }
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Lang.L("Write one with code…"), null, delegate { app.OpenCode(null); });
+            m.Items.Add(Lang.L("Get one from the marketplace…"), null, delegate { app.OpenMarket(null); });
             m.Show(Cursor.Position);
         }
 
@@ -955,6 +962,7 @@ namespace GlassDesk
         {
             var m = app.NewMenu();
             m.Items.Add(Lang.L("Export this widget…"), null, delegate { CommitEdit(); app.ExportMine(doc); });
+            m.Items.Add(Lang.L("Share in the marketplace…"), null, delegate { CommitEdit(); if (doc.Blocks.Count > 0) app.SubmitWidget(doc, this); });
             m.Items.Add(Lang.L("Import a widget file…"), null, delegate { ImportDialog(); });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Open the widgets folder"), null, delegate
@@ -983,7 +991,8 @@ namespace GlassDesk
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 if (!AskSave()) return;
                 var d = app.ImportMine(dlg.FileName);
-                if (d != null) { New(d.Clone()); isNew = false; savedText = doc.Serialize(); }
+                if (d != null && d.IsCode) app.OpenCode(d.Id);
+                else if (d != null) { New(d.Clone()); isNew = false; savedText = doc.Serialize(); }
             }
         }
 

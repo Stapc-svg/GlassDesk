@@ -1138,7 +1138,7 @@ Wide	Широкий
 Widget Studio	Widget Studio
 Widget Studio: make your own widget	Widget Studio: создайте свой виджет
 Widget Studio…	Widget Studio…
-Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	Виджеты не могут запускать код: они показывают информацию, а кнопки открывают приложение, файл, папку или веб-страницу. Виджет, которым с вами поделились, спрашивает, прежде чем его кнопки что-то откроют.
+Widgets made here run no code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	Виджеты не могут запускать код: они показывают информацию, а кнопки открывают приложение, файл, папку или веб-страницу. Виджет, которым с вами поделились, спрашивает, прежде чем его кнопки что-то откроют.
 Width	Ширина
 With seconds	С секундами
 You haven't made a widget yet	Вы ещё не создали ни одного виджета
@@ -1160,3 +1160,135 @@ Where the time goes	Куда уходит время
 My widget	Мой виджет
 Your text	Ваш текст
 Drag blocks here from the left, then put it on your desktop.	Перетащите сюда блоки слева, а потом поместите виджет на рабочий стол.
+This widget was made by someone else, so you can't share it as yours.	Этот виджет сделал другой человек, поэтому им нельзя поделиться как своим.
+What it can do	Что он может делать
+Marketplace…	Магазин виджетов…
+Code editor…	Редактор кода…
+Edit the code…	Изменить код…
+Share in the marketplace…	Поделиться в магазине…
+Show in the marketplace	Показать в магазине
+Get more widgets…	Больше виджетов…
+New widget with code…	Новый виджет с кодом…
+Cut	Вырезать
+Copy	Копировать
+Paste	Вставить
+Select all	Выделить всё
+Code editor	Редактор кода
+Fix the mistake first, then save	Сначала исправьте ошибку, потом сохраните
+With blocks, no code…	Из блоков, без кода…
+Submit to the marketplace…	Отправить в магазин…
+Copy the code	Копировать код
+Running	Работает
+Line {0}	Строка {0}
+every second	каждую секунду
+every {0} seconds	каждые {0} сек.
+no internet	без интернета
+Marketplace: get more widgets	Магазин: больше виджетов
+Code editor: write your own widget	Редактор кода: напишите свой виджет
+This widget's file isn't the one that was checked, so it wasn't used.	Файл этого виджета не совпадает с проверенным, поэтому он не был использован.
+Gets data from {0}	Получает данные с {0}
+Sees which song is playing, and can pause or skip it	Видит, какая песня играет, и может поставить её на паузу или пропустить
+Sees your weather and the city you picked	Видит вашу погоду и выбранный город
+Opens pages when you click, and asks you first	Открывает страницы по щелчку и сначала спрашивает
+Sees how busy your PC is	Видит загрузку вашего компьютера
+Can't use the internet	Не может использовать интернет
+Can't see your files or start programs	Не видит ваши файлы и не запускает программы
+Widget marketplace	Магазин виджетов
+Can't be loaded right now	Сейчас не удаётся загрузить
+Hidden. It's still in your widgets	Скрыт. Он остался в ваших виджетах
+Updated	Обновлено
+Add	Добавить
+Update	Обновить
+Marketplace	Магазин
+Discover	Обзор
+All widgets	Все виджеты
+Added	Добавленные
+Make your own…	Создать свой…
+Share a widget…	Поделиться виджетом…
+Looking for new widgets…	Поиск новых виджетов…
+Offline	Нет сети
+{0} widgets	Виджетов: {0}
+Results for “{0}”	Результаты для «{0}»
+Back	Назад
+Widgets you add show up here	Здесь появятся добавленные виджеты
+Nothing found	Ничего не найдено
+Add to desktop	На рабочий стол
+Removed	Удалено
+by {0}	автор: {0}
+See the code	Посмотреть код
+Make a widget first, then share it here	Сначала сделайте виджет, потом поделитесь им здесь
+How sharing works…	Как это работает…
+Share a widget	Поделиться виджетом
+Share “{0}”	Поделиться «{0}»
+Your name or nickname	Ваше имя или псевдоним
+What it does, in one or two sentences	Что он делает, в одном-двух предложениях
+Category	Категория
+What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	Что дальше: GlassDesk сохранит виджет в файл и откроет страницу загрузки GitHub. Войдите (это бесплатно), перетащите туда файл и нажмите «Propose changes». После проверки его сможет найти каждый. Всё содержимое виджета станет открытым, включая код и картинки.
+Save and open GitHub	Сохранить и открыть GitHub
+Get more	Больше виджетов
+Open the marketplace	Открыть магазин
+Open the code editor	Открыть редактор кода
+Made with code	Сделан с кодом
+from the marketplace	из магазина
+Use Glass for the clock	Стекло для часов
+More widgets, all free	Больше виджетов, все бесплатные
+Drag text, rings and pictures onto a card	Перетащите текст, кольца и картинки на карточку
+Write a widget and watch it change as you type	Пишите виджет и смотрите, как он меняется
+Small widgets that live on your desktop.	Небольшие виджеты на вашем рабочем столе.
+Photos and the drawn sky come with the Glass style	Фото и нарисованное небо доступны в стиле «Стекло»
+Problem on line {0}	Ошибка в строке {0}
+This widget has a problem	С этим виджетом что-то не так
+Write one with code…	Написать с кодом…
+Get one from the marketplace…	Взять из магазина…
+Double-click to write a note.	Дважды щёлкните, чтобы написать заметку.
+Download	Загрузка
+Upload	Отдача
+Break	Перерыв
+{0} session today	Сеансов сегодня: {0}
+{0} sessions today	Сеансов сегодня: {0}
+Click to start	Щёлкните, чтобы начать
+Nothing played yet	Пока ничего не играло
+Unknown artist	Неизвестный исполнитель
+Play a song in Spotify, YouTube or any player	Включите песню в Spotify, YouTube или любом плеере
+Start here	С чего начать
+About your widget. size: small, medium, large or [w, h]	О виджете. size: small, medium, large или [ширина, высота]
+Draws the widget. Runs again every “refresh” seconds	Рисует виджет. Повторяется каждые «refresh» секунд
+The widget's size, and whether it's on the dark look	Размер виджета и включён ли тёмный вид
+Draw	Рисование
+Words. weight: light, regular, semibold, bold	Текст. weight: light, regular, semibold, bold
+A box, with round corners if you like	Прямоугольник, можно со скруглёнными углами
+A circle around x, y	Круг вокруг x, y
+A line	Линия
+A line through many points: charts, waves	Линия через много точек: графики, волны
+A progress ring. value goes from 0 to 1	Кольцо прогресса. value от 0 до 1
+A progress bar. value goes from 0 to 1	Полоса прогресса. value от 0 до 1
+heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…	heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…
+Fills the whole widget with a color or a gradient	Заливает весь виджет цветом или градиентом
+Colors	Цвета
+Change with the light and dark look by themselves	Сами меняются для светлого и тёмного вида
+Also indigo, purple, pink, brown, gray, or "#ff8800"	Ещё indigo, purple, pink, brown, gray или "#ff8800"
+From one color to the next	От одного цвета к другому
+The same color, see-through	Тот же цвет, но прозрачный
+Clicks	Щелчки
+A button. style: tinted, filled or plain	Кнопка. style: tinted, filled или plain
+Makes any place clickable	Делает любое место нажимаемым
+Opens a web page. Only inside a button or tap	Открывает веб-страницу. Только внутри button или tap
+Remember	Память
+Kept even after a restart. example is for the marketplace picture	Сохраняется и после перезапуска. example нужен для картинки в магазине
+The time. Also "dddd", "d MMMM", "HH:mm:ss"	Время. Ещё "dddd", "d MMMM", "HH:mm:ss"
+The time in another city: London, New York, Dubai, Sydney…	Время в другом городе: London, New York, Dubai, Sydney…
+Your PC	Ваш ПК
+Numbers from 0 to 1. battery is null without one	Числа от 0 до 1. Без батареи battery равно null
+Needs uses: ["weather"] in widget({ … })	Нужно uses: ["weather"] в widget({ … })
+Needs uses: ["music"] in widget({ … })	Нужно uses: ["music"] в widget({ … })
+Internet	Интернет
+Data from a site (null until it's there). Needs sites: ["…"]	Данные с сайта (null, пока не пришли). Нужно sites: ["…"]
+Finance	Финансы
+News	Новости
+Health	Здоровье
+Fun	Развлечения
+Every widget, redrawn	Все виджеты перерисованы
+Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets › Widget style › Glass	Чистые карточки, как на Mac, светлые или тёмные. Вернуть прежний вид: Настройки › Виджеты › Стиль виджетов › Стекло
+More widgets, all free. Right-click a widget › Get more widgets	Больше виджетов, все бесплатные. Правый щелчок по виджету › Больше виджетов
+Write a widget with code	Напишите виджет с кодом
+A code editor with a live preview. Settings › Widgets › Code editor	Редактор кода с живым просмотром. Настройки › Виджеты › Редактор кода

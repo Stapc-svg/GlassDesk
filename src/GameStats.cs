@@ -148,7 +148,7 @@ namespace GlassDesk
         }
     }
 
-    internal class GameWidget : Widget
+    internal partial class GameWidget : Widget
     {
         GpuReader gpu;
         readonly object gate = new object();
@@ -205,6 +205,7 @@ namespace GlassDesk
 
         protected override void PaintContent(Graphics g)
         {
+            if (MacLook) { PaintCard(g); return; }
             Rectangle r = Inner;
             Title(g, Lang.L("Game stats"), new Rectangle(r.X, r.Y, r.Width, T.S(20)));
             Txt(g, sName.Length > 0 ? sName : Lang.L("Graphics card"), Gfx.F(T.FontName, T.Sf(11), FontStyle.Regular), T.SubText, new RectangleF(r.X + T.Sf(110), r.Y, r.Width - T.Sf(110), T.Sf(20)), Gfx.Right);

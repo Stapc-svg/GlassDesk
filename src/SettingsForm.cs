@@ -576,9 +576,14 @@ namespace GlassDesk
         /// <summary>(3.4) Widget Studio and the widgets you made.</summary>
         void MyWidgetsSection()
         {
+            Section(Lang.L("Get more"));
+            Row(Lang.L("Widget marketplace"), "More widgets, all free",
+                Button(Lang.L("Open the marketplace"), true, delegate { app.OpenMarket(null); }));
             Section(Lang.L("Make your own"));
-            Row(Lang.L("Widget Studio"), "Drag text, the time, rings, pictures and buttons onto a glass panel. No code needed.",
-                Button(Lang.L("Open Widget Studio"), true, delegate { app.OpenStudio(null); }));
+            Row(Lang.L("Widget Studio"), "Drag text, rings and pictures onto a card",
+                Button(Lang.L("Open Widget Studio"), false, delegate { app.OpenStudio(null); }));
+            Row(Lang.L("Code editor"), "Write a widget and watch it change as you type",
+                Button(Lang.L("Open the code editor"), false, delegate { app.OpenCode(null); }));
             foreach (var d in app.MyDesigns())
             {
                 string id = d.Id;
@@ -586,7 +591,7 @@ namespace GlassDesk
                 row.Controls.Add(Button(Lang.L("Edit"), false, delegate { app.OpenStudio(id); }));
                 row.Controls.Add(Toggle(app.IsOnDesktop(id), v => app.SetMineShown(id, v)));
                 int n = d.Blocks.Count;
-                Row(d.Name, string.Format(Lang.L(n == 1 ? "{0} block" : "{0} blocks"), n) + (d.Imported ? "  ·  " + Lang.L("from someone else") : ""), row);
+                Row(d.Name, (d.IsCode ? Lang.L("Made with code") : string.Format(Lang.L(n == 1 ? "{0} block" : "{0} blocks"), n)) + (d.StoreId.Length > 0 ? "  ·  " + Lang.L("from the marketplace") : d.Imported ? "  ·  " + Lang.L("from someone else") : ""), row);
             }
             Row(Lang.L("Add a widget file"), "A .glasswidget file someone shared with you", Button(Lang.L("Import…"), false, delegate
             {
@@ -597,7 +602,7 @@ namespace GlassDesk
 
         void PageWidgets()
         {
-            H1(Lang.L("Widgets"), "Small glass widgets that live on your desktop.");
+            H1(Lang.L("Widgets"), "Small widgets that live on your desktop.");
             DesktopPreviewCard();
             MyWidgetsSection();
             Section(Lang.L("Size"));
@@ -606,25 +611,28 @@ namespace GlassDesk
                 S.WidgetZoom.Clear(); S.Save(); app.ApplySettings();
             }));
             Section(Lang.L("Style"));
-            int nMac = 0; foreach (var id in app.AllWidgetIds()) if (S.StyleOf(id) == "mac") nMac++;
-            int sel = nMac == 0 ? 0 : nMac == app.AllWidgetIds().Length ? 1 : -1;
-            var ws = new Segmented(P, k, new[] { Lang.L("Glass"), Lang.L("Liquid glass") }, sel) { Font = fSmall };
-            ws.SelectionChanged += delegate { if (ws.SelectedIndex < 0) return; if (ws.SelectedIndex == 1 && !app.ConfirmLiquid()) { Refresh(0); return; } app.SetWidgetStyle(null, ws.SelectedIndex == 1 ? "mac" : "glass"); };
+            string[] looks = { "card", "mac", "glass" }; int sel = -2; foreach (var id in app.AllWidgetIds()) { int i = Array.IndexOf(looks, S.StyleOf(id)); sel = sel == -2 || sel == i ? i : -1; }
+            var ws = new Segmented(P, k, new[] { Lang.L("macOS"), Lang.L("Liquid glass"), Lang.L("Glass") }, sel) { Font = fSmall };
+            ws.SelectionChanged += delegate { if (ws.SelectedIndex < 0) return; if (ws.SelectedIndex == 1 && !app.ConfirmLiquid()) { Refresh(0); return; } app.SetWidgetStyle(null, looks[ws.SelectedIndex]); };
             Row(Lang.L("Widget style"), sel < 0 ? Lang.L("Mixed — right-click a widget › Style to change just that one") : Lang.L("For all widgets — or right-click one › Style to change just that one"), ws);
             LiquidRows();
             Section(Lang.L("Clock"));
             thumbFor = "clock"; Row(Lang.L("Clock"), "Time, date and a friendly greeting", Toggle(S.ShowClock, v => S.ShowClock = v));
             Row(Lang.L("Show seconds"), "Updates every second (otherwise once a minute)", Toggle(S.ShowSeconds, v => S.ShowSeconds = v));
-            string[] cstyles = { "photo", "mine", "drawn", "off" };
-            var cs = new Segmented(P, k, new[] { Lang.L("Photos"), Lang.L("My photos"), Lang.L("Drawn sky"), Lang.L("Off") }, Math.Max(0, Array.IndexOf(cstyles, S.ClockStyle))) { Font = fSmall };
-            cs.SelectionChanged += delegate
+            if (S.StyleOf("clock") == "glass")      // the macOS card and liquid glass have their own background
             {
-                if (cstyles[cs.SelectedIndex] == "mine" && string.IsNullOrEmpty(S.ClockPhotos) && !app.ChooseClockPhotos()) { cs.SelectedIndex = Math.Max(0, Array.IndexOf(cstyles, S.ClockStyle)); return; }
-                S.ClockStyle = cstyles[cs.SelectedIndex]; S.Save(); app.ApplySettings(); Refresh(0);
-            };
-            Row(Lang.L("Clock background"), S.ClockStyle == "mine" ? "Your own photos — a new one every 30 minutes" : "Changes with the time of day: morning, day, sunset and night", cs);
-            Row(Lang.L("My clock photos"), string.IsNullOrEmpty(S.ClockPhotos) ? Lang.L("Pick a folder with your own pictures") : S.ClockPhotos,
-                Button(Lang.L("Choose…"), false, delegate { if (app.ChooseClockPhotos()) Refresh(0); }));
+                string[] cstyles = { "photo", "mine", "drawn", "off" };
+                var cs = new Segmented(P, k, new[] { Lang.L("Photos"), Lang.L("My photos"), Lang.L("Drawn sky"), Lang.L("Off") }, Math.Max(0, Array.IndexOf(cstyles, S.ClockStyle))) { Font = fSmall };
+                cs.SelectionChanged += delegate
+                {
+                    if (cstyles[cs.SelectedIndex] == "mine" && string.IsNullOrEmpty(S.ClockPhotos) && !app.ChooseClockPhotos()) { cs.SelectedIndex = Math.Max(0, Array.IndexOf(cstyles, S.ClockStyle)); return; }
+                    S.ClockStyle = cstyles[cs.SelectedIndex]; S.Save(); app.ApplySettings(); Refresh(0);
+                };
+                Row(Lang.L("Clock background"), S.ClockStyle == "mine" ? "Your own photos — a new one every 30 minutes" : "Changes with the time of day: morning, day, sunset and night", cs);
+                Row(Lang.L("My clock photos"), string.IsNullOrEmpty(S.ClockPhotos) ? Lang.L("Pick a folder with your own pictures") : S.ClockPhotos,
+                    Button(Lang.L("Choose…"), false, delegate { if (app.ChooseClockPhotos()) Refresh(0); }));
+            }
+            else Row(Lang.L("Clock background"), "Photos and the drawn sky come with the Glass style", Button(Lang.L("Use Glass for the clock"), false, delegate { app.SetWidgetStyle("clock", "glass"); Refresh(0); }));
             Row(Lang.L("24-hour time"), "Turn off for 12-hour time with AM / PM", Toggle(S.Clock24, v => S.Clock24 = v));
             Section(Lang.L("More widgets"));
             thumbFor = "system"; Row(Lang.L("System monitor"), "CPU, memory, disk and battery", Toggle(S.ShowSystem, v => S.ShowSystem = v));

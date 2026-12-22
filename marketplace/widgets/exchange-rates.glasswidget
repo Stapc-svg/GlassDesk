@@ -1,0 +1,10 @@
+GlassWidget=1
+Id=store
+Name=Exchange rates
+Size=360,170
+Author=GlassDesk
+About=What one dollar, euro, pound or shekel is worth today. Click a coin to switch. Rates by Exchange Rate API, once a day.
+Category=Finance
+Refresh=3600
+Sites=open.er-api.com
+Code=widget({\n  name: "Exchange rates", size: "medium", refresh: 3600, category: "Finance", author: "GlassDesk",\n  about: "What one dollar, euro, pound or shekel is worth today. Click a coin to switch. Rates by Exchange Rate API, once a day.",\n  sites: ["open.er-api.com"]\n})\n\nconst money = { USD: ["$", "US dollar"], EUR: ["€", "Euro"], GBP: ["£", "British pound"], ILS: ["₪", "Shekel"] }\nconst example = { rates: { USD: 1, EUR: 0.936, GBP: 0.782, ILS: 3.71, JPY: 161.6 } }\n\nfunction draw() {\n  const base = store.get("base", "USD"), url = "https://open.er-api.com/v6/latest/" + base\n  const data = load(url, 21600, example)\n\n  Object.keys(money).forEach((code, i) => {\n    const x = 18 + i * 42, on = code == base\n    button(money[code][0], x, 16, 34, 34, () => store.set("base", code), { size: 16, weight: "bold", style: on ? "filled" : "tinted", color: "green" })\n  })\n  text(money[base][1], width - 18, 24, { size: 14, weight: "semibold", align: "right" })\n\n  if (!data?.rates) { text(loadError(url) ?? "Loading…", 18, 90, { color: "secondary" }); return }\n  const others = Object.keys(money).filter(c => c != base)\n  others.forEach((code, i) => {\n    const x = 18 + i * 112\n    text(data.rates[code]?.toFixed(3) ?? "–", x, 72, { size: 25, weight: "bold" })\n    text(code, x, 104, { size: 13, color: "secondary" })\n  })\n  text("Rates by Exchange Rate API", 18, 142, { size: 10.5, color: "secondary" })\n  tap(14, 136, 170, 22, () => open("https://www.exchangerate-api.com"))\n}\n

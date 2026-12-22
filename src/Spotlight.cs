@@ -221,6 +221,8 @@ namespace GlassDesk
             gd(Lang.L("Hide or show all panels"), "◐", delegate { app.ToggleVisible(); });
             gd(Lang.L("Make a new fence"), "+", delegate { app.NewFence(); });
             gd(Lang.L("Widget Studio: make your own widget"), "★", delegate { app.OpenStudio(null); });
+            gd(Lang.L("Marketplace: get more widgets"), "★", delegate { app.OpenMarket(null); });
+            gd(Lang.L("Code editor: write your own widget"), "★", delegate { app.OpenCode(null); });
             gd(Lang.L("Peek at desktop"), "◎", delegate { app.Peek(); });
             if (app.Dock != null && !app.Dock.IsDisposed) foreach (var e in app.Dock.Envs()) { string en = e; gd(string.Format(Lang.L("Switch to the {0} dock"), e), "▬", delegate { app.Dock.ShowEnv(en); }); }
             return l;

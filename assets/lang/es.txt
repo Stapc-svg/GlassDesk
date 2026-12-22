@@ -1138,7 +1138,7 @@ Wide	Ancho
 Widget Studio	Widget Studio
 Widget Studio: make your own widget	Widget Studio: crea tu propio widget
 Widget Studio…	Widget Studio…
-Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	Los widgets no pueden ejecutar código: muestran cosas, y los botones abren una app, un archivo, una carpeta o una página web. Un widget que alguien te comparte pregunta antes de que sus botones abran algo.
+Widgets made here run no code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	Los widgets no pueden ejecutar código: muestran cosas, y los botones abren una app, un archivo, una carpeta o una página web. Un widget que alguien te comparte pregunta antes de que sus botones abran algo.
 Width	Ancho
 With seconds	Con segundos
 You haven't made a widget yet	Aún no has creado ningún widget
@@ -1160,3 +1160,135 @@ Where the time goes	A dónde va el tiempo
 My widget	Mi widget
 Your text	Tu texto
 Drag blocks here from the left, then put it on your desktop.	Arrastra bloques aquí desde la izquierda y luego ponlo en tu escritorio.
+This widget was made by someone else, so you can't share it as yours.	Este widget lo hizo otra persona, así que no puedes compartirlo como tuyo.
+What it can do	Lo que puede hacer
+Marketplace…	Tienda de widgets…
+Code editor…	Editor de código…
+Edit the code…	Editar el código…
+Share in the marketplace…	Compartir en la tienda…
+Show in the marketplace	Mostrar en la tienda
+Get more widgets…	Obtener más widgets…
+New widget with code…	Nuevo widget con código…
+Cut	Cortar
+Copy	Copiar
+Paste	Pegar
+Select all	Seleccionar todo
+Code editor	Editor de código
+Fix the mistake first, then save	Corrige primero el error y luego guarda
+With blocks, no code…	Con bloques, sin código…
+Submit to the marketplace…	Enviar a la tienda…
+Copy the code	Copiar el código
+Running	En marcha
+Line {0}	Línea {0}
+every second	cada segundo
+every {0} seconds	cada {0} segundos
+no internet	sin internet
+Marketplace: get more widgets	Tienda: consigue más widgets
+Code editor: write your own widget	Editor de código: escribe tu propio widget
+This widget's file isn't the one that was checked, so it wasn't used.	El archivo de este widget no es el que se revisó, así que no se ha usado.
+Gets data from {0}	Obtiene datos de {0}
+Sees which song is playing, and can pause or skip it	Ve qué canción suena y puede pausarla o saltarla
+Sees your weather and the city you picked	Ve tu tiempo y la ciudad que elegiste
+Opens pages when you click, and asks you first	Abre páginas cuando haces clic, y te pregunta antes
+Sees how busy your PC is	Ve lo ocupado que está tu PC
+Can't use the internet	No puede usar internet
+Can't see your files or start programs	No puede ver tus archivos ni iniciar programas
+Widget marketplace	Tienda de widgets
+Can't be loaded right now	Ahora mismo no se puede cargar
+Hidden. It's still in your widgets	Oculto. Sigue entre tus widgets
+Updated	Actualizado
+Add	Añadir
+Update	Actualizar
+Marketplace	Tienda
+Discover	Descubrir
+All widgets	Todos los widgets
+Added	Añadidos
+Make your own…	Crea el tuyo…
+Share a widget…	Compartir un widget…
+Looking for new widgets…	Buscando widgets nuevos…
+Offline	Sin conexión
+{0} widgets	{0} widgets
+Results for “{0}”	Resultados de «{0}»
+Back	Atrás
+Widgets you add show up here	Los widgets que añadas aparecerán aquí
+Nothing found	No se encontró nada
+Add to desktop	Añadir al escritorio
+Removed	Quitado
+by {0}	de {0}
+See the code	Ver el código
+Make a widget first, then share it here	Primero crea un widget y luego compártelo aquí
+How sharing works…	Cómo funciona compartir…
+Share a widget	Compartir un widget
+Share “{0}”	Compartir «{0}»
+Your name or nickname	Tu nombre o apodo
+What it does, in one or two sentences	Qué hace, en una o dos frases
+Category	Categoría
+What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	Qué pasa después: GlassDesk guarda el widget como archivo y abre la página de subida de GitHub. Inicia sesión (es gratis), suelta allí el archivo y pulsa «Propose changes». Cuando se haya revisado, todos podrán encontrarlo en la tienda. Todo lo que hay en el widget será público, incluidos el código y las imágenes.
+Save and open GitHub	Guardar y abrir GitHub
+Get more	Consigue más
+Open the marketplace	Abrir la tienda
+Open the code editor	Abrir el editor de código
+Made with code	Hecho con código
+from the marketplace	de la tienda
+Use Glass for the clock	Usar Cristal en el reloj
+More widgets, all free	Más widgets, todos gratis
+Drag text, rings and pictures onto a card	Arrastra texto, anillos e imágenes a una tarjeta
+Write a widget and watch it change as you type	Escribe un widget y míralo cambiar mientras tecleas
+Small widgets that live on your desktop.	Pequeños widgets que viven en tu escritorio.
+Photos and the drawn sky come with the Glass style	Las fotos y el cielo dibujado vienen con el estilo Cristal
+Problem on line {0}	Problema en la línea {0}
+This widget has a problem	Este widget tiene un problema
+Write one with code…	Escribir uno con código…
+Get one from the marketplace…	Conseguir uno en la tienda…
+Double-click to write a note.	Haz doble clic para escribir una nota.
+Download	Descarga
+Upload	Subida
+Break	Descanso
+{0} session today	{0} sesión hoy
+{0} sessions today	{0} sesiones hoy
+Click to start	Haz clic para empezar
+Nothing played yet	Aún no ha sonado nada
+Unknown artist	Artista desconocido
+Play a song in Spotify, YouTube or any player	Pon una canción en Spotify, YouTube o cualquier reproductor
+Start here	Empieza aquí
+About your widget. size: small, medium, large or [w, h]	Sobre tu widget. size: small, medium, large o [ancho, alto]
+Draws the widget. Runs again every “refresh” seconds	Dibuja el widget. Se repite cada «refresh» segundos
+The widget's size, and whether it's on the dark look	El tamaño del widget y si está en modo oscuro
+Draw	Dibujar
+Words. weight: light, regular, semibold, bold	Palabras. weight: light, regular, semibold, bold
+A box, with round corners if you like	Un cuadro, con esquinas redondas si quieres
+A circle around x, y	Un círculo alrededor de x, y
+A line	Una línea
+A line through many points: charts, waves	Una línea por muchos puntos: gráficos, olas
+A progress ring. value goes from 0 to 1	Un anillo de progreso. value va de 0 a 1
+A progress bar. value goes from 0 to 1	Una barra de progreso. value va de 0 a 1
+heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…	heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…
+Fills the whole widget with a color or a gradient	Llena todo el widget con un color o un degradado
+Colors	Colores
+Change with the light and dark look by themselves	Cambian solos con el modo claro y oscuro
+Also indigo, purple, pink, brown, gray, or "#ff8800"	También indigo, purple, pink, brown, gray o "#ff8800"
+From one color to the next	De un color al siguiente
+The same color, see-through	El mismo color, transparente
+Clicks	Clics
+A button. style: tinted, filled or plain	Un botón. style: tinted, filled o plain
+Makes any place clickable	Hace que cualquier zona responda a los clics
+Opens a web page. Only inside a button or tap	Abre una página web. Solo dentro de un button o tap
+Remember	Recordar
+Kept even after a restart. example is for the marketplace picture	Se guarda incluso al reiniciar. example es para la imagen de la tienda
+The time. Also "dddd", "d MMMM", "HH:mm:ss"	La hora. También "dddd", "d MMMM", "HH:mm:ss"
+The time in another city: London, New York, Dubai, Sydney…	La hora en otra ciudad: London, New York, Dubai, Sydney…
+Your PC	Tu PC
+Numbers from 0 to 1. battery is null without one	Números de 0 a 1. battery es null si no hay batería
+Needs uses: ["weather"] in widget({ … })	Necesita uses: ["weather"] en widget({ … })
+Needs uses: ["music"] in widget({ … })	Necesita uses: ["music"] en widget({ … })
+Internet	Internet
+Data from a site (null until it's there). Needs sites: ["…"]	Datos de un sitio (null hasta que lleguen). Necesita sites: ["…"]
+Finance	Finanzas
+News	Noticias
+Health	Salud
+Fun	Diversión
+Every widget, redrawn	Todos los widgets, rediseñados
+Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets › Widget style › Glass	Tarjetas limpias como en un Mac, claras u oscuras. Para el aspecto anterior: Configuración › Widgets › Estilo de widgets › Cristal
+More widgets, all free. Right-click a widget › Get more widgets	Más widgets, todos gratis. Clic derecho en un widget › Obtener más widgets
+Write a widget with code	Escribe un widget con código
+A code editor with a live preview. Settings › Widgets › Code editor	Un editor de código con vista previa en vivo. Configuración › Widgets › Editor de código

@@ -1,0 +1,43 @@
+# Checks shared widgets in pull requests, and rebuilds marketplace/index.json when they are merged.
+# It only reads the files. It never runs a widget's code.
+name: Marketplace
+
+on:
+  pull_request:
+    paths: ["marketplace/**"]
+  push:
+    branches: ["main"]
+    paths: ["marketplace/widgets/**", "marketplace/build_index.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-${{ github.ref }}
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 marketplace/build_index.py --check
+
+  index:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # the whole history, for the day each widget was added
+      - run: python3 marketplace/build_index.py
+      - name: Save the new index
+        run: |
+          git diff --quiet -- marketplace/index.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Marketplace: update the index" -- marketplace/index.json
+          git push
