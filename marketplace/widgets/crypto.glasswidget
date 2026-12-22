@@ -1,0 +1,10 @@
+GlassWidget=1
+Id=store
+Name=Crypto prices
+Size=360,170
+Author=GlassDesk
+About=Bitcoin, Ethereum and Solana in US dollars, and how much they moved in the last 24 hours. From CoinGecko.
+Category=Finance
+Refresh=120
+Sites=api.coingecko.com
+Code=widget({\n  name: "Crypto prices", size: "medium", refresh: 120, category: "Finance", author: "GlassDesk",\n  about: "Bitcoin, Ethereum and Solana in US dollars, and how much they moved in the last 24 hours. From CoinGecko.",\n  sites: ["api.coingecko.com"]\n})\n\nconst coins = [["bitcoin", "Bitcoin", "BTC", "#f7931a"], ["ethereum", "Ethereum", "ETH", "#627eea"], ["solana", "Solana", "SOL", "#14c98b"]]\nconst url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true"\nconst example = { bitcoin: { usd: 64250, usd_24h_change: 2.41 }, ethereum: { usd: 3180.5, usd_24h_change: -1.18 }, solana: { usd: 148.32, usd_24h_change: 4.06 } }\n\nfunction draw() {\n  const data = load(url, 120, example)\n  coins.forEach(([id, name, short, color], i) => {\n    const y = 14 + i * 49, coin = data?.[id]\n    circle(37, y + 21, 17, { color })\n    text(short[0], 37, y + 10, { size: 17, weight: "bold", color: "white", align: "center" })\n    text(name, 66, y + 3, { size: 14.5, weight: "semibold" })\n    text(short, 66, y + 23, { size: 11.5, color: "secondary" })\n    if (i > 0) line(66, y - 4, width - 18, y - 4, { color: "track" })\n    if (!coin) { text(loadError(url) ?? "…", width - 18, y + 11, { size: 12, color: "secondary", align: "right" }); return }\n    const change = coin.usd_24h_change ?? 0\n    text("$" + format(coin.usd, coin.usd >= 1000 ? "#,0" : "#,0.00"), width - 18, y + 2, { size: 15.5, weight: "semibold", align: "right" })\n    text((change >= 0 ? "+" : "−") + Math.abs(change).toFixed(2) + "%", width - 18, y + 23, { size: 12, weight: "semibold", align: "right", color: change >= 0 ? "green" : "red" })\n  })\n  tap(0, 0, width, height, () => open("https://www.coingecko.com"))\n}\n

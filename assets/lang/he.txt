@@ -1138,7 +1138,7 @@ Wide	רחב
 Widget Studio	Widget Studio
 Widget Studio: make your own widget	Widget Studio: צרו וידג׳ט משלכם
 Widget Studio…	Widget Studio…
-Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	וידג׳טים לא יכולים להריץ קוד: הם מציגים דברים, והכפתורים פותחים אפליקציה, קובץ, תיקייה או דף אינטרנט. וידג׳ט שמישהו משתף איתכם שואל לפני שהכפתורים שלו פותחים משהו.
+Widgets made here run no code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	וידג׳טים לא יכולים להריץ קוד: הם מציגים דברים, והכפתורים פותחים אפליקציה, קובץ, תיקייה או דף אינטרנט. וידג׳ט שמישהו משתף איתכם שואל לפני שהכפתורים שלו פותחים משהו.
 Width	רוחב
 With seconds	עם שניות
 You haven't made a widget yet	עדיין לא יצרתם וידג׳ט
@@ -1160,3 +1160,135 @@ Where the time goes	לאן הזמן הולך
 My widget	הווידג׳ט שלי
 Your text	הטקסט שלך
 Drag blocks here from the left, then put it on your desktop.	גררו לכאן בלוקים משמאל, ואז הציבו אותו על שולחן העבודה.
+This widget was made by someone else, so you can't share it as yours.	את הווידג׳ט הזה יצר מישהו אחר, ולכן אי אפשר לשתף אותו כשלך.
+What it can do	מה הוא יכול לעשות
+Marketplace…	חנות הווידג׳טים…
+Code editor…	עורך הקוד…
+Edit the code…	עריכת הקוד…
+Share in the marketplace…	שיתוף בחנות…
+Show in the marketplace	הצגה בחנות
+Get more widgets…	עוד ווידג׳טים…
+New widget with code…	ווידג׳ט חדש עם קוד…
+Cut	גזירה
+Copy	העתקה
+Paste	הדבקה
+Select all	בחירת הכול
+Code editor	עורך הקוד
+Fix the mistake first, then save	קודם מתקנים את הטעות, ואז שומרים
+With blocks, no code…	עם בלוקים, בלי קוד…
+Submit to the marketplace…	שליחה לחנות…
+Copy the code	העתקת הקוד
+Running	פועל
+Line {0}	שורה {0}
+every second	בכל שנייה
+every {0} seconds	כל {0} שניות
+no internet	בלי אינטרנט
+Marketplace: get more widgets	חנות: עוד ווידג׳טים
+Code editor: write your own widget	עורך הקוד: כתיבת ווידג׳ט משלך
+This widget's file isn't the one that was checked, so it wasn't used.	הקובץ של הווידג׳ט הזה אינו הקובץ שנבדק, ולכן לא נעשה בו שימוש.
+Gets data from {0}	מקבל נתונים מ-{0}
+Sees which song is playing, and can pause or skip it	רואה איזה שיר מתנגן, ויכול להשהות או לדלג
+Sees your weather and the city you picked	רואה את מזג האוויר שלך ואת העיר שבחרת
+Opens pages when you click, and asks you first	פותח דפים בלחיצה, ושואל אותך קודם
+Sees how busy your PC is	רואה כמה המחשב עמוס
+Can't use the internet	לא יכול להשתמש באינטרנט
+Can't see your files or start programs	לא יכול לראות את הקבצים שלך או להפעיל תוכנות
+Widget marketplace	חנות הווידג׳טים
+Can't be loaded right now	אי אפשר לטעון כרגע
+Hidden. It's still in your widgets	הוסתר. הוא עדיין ברשימת הווידג׳טים שלך
+Updated	עודכן
+Add	הוספה
+Update	עדכון
+Marketplace	חנות
+Discover	גילוי
+All widgets	כל הווידג׳טים
+Added	נוספו
+Make your own…	יצירת ווידג׳ט משלך…
+Share a widget…	שיתוף ווידג׳ט…
+Looking for new widgets…	מחפש ווידג׳טים חדשים…
+Offline	לא מקוון
+{0} widgets	{0} ווידג׳טים
+Results for “{0}”	תוצאות עבור ”{0}“
+Back	חזרה
+Widgets you add show up here	ווידג׳טים שיתווספו יופיעו כאן
+Nothing found	לא נמצא דבר
+Add to desktop	הוספה לשולחן העבודה
+Removed	הוסר
+by {0}	מאת {0}
+See the code	הצגת הקוד
+Make a widget first, then share it here	קודם יוצרים ווידג׳ט, ואז משתפים אותו כאן
+How sharing works…	איך השיתוף עובד…
+Share a widget	שיתוף ווידג׳ט
+Share “{0}”	שיתוף ”{0}“
+Your name or nickname	השם או הכינוי שלך
+What it does, in one or two sentences	מה הוא עושה, במשפט או שניים
+Category	קטגוריה
+What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	מה קורה עכשיו: GlassDesk שומר את הווידג׳ט כקובץ ופותח את דף ההעלאה של GitHub. מתחברים (בחינם), גוררים לשם את הקובץ ולוחצים על ”Propose changes“. אחרי בדיקה, כולם יוכלו למצוא אותו בחנות. כל מה שבווידג׳ט הופך לציבורי, כולל הקוד והתמונות.
+Save and open GitHub	שמירה ופתיחת GitHub
+Get more	עוד ווידג׳טים
+Open the marketplace	פתיחת החנות
+Open the code editor	פתיחת עורך הקוד
+Made with code	נוצר עם קוד
+from the marketplace	מהחנות
+Use Glass for the clock	שימוש בזכוכית לשעון
+More widgets, all free	עוד ווידג׳טים, כולם בחינם
+Drag text, rings and pictures onto a card	גוררים טקסט, טבעות ותמונות על כרטיס
+Write a widget and watch it change as you type	כותבים ווידג׳ט ורואים אותו משתנה תוך כדי הקלדה
+Small widgets that live on your desktop.	ווידג׳טים קטנים שנמצאים על שולחן העבודה שלך.
+Photos and the drawn sky come with the Glass style	תמונות והשמיים המצוירים שייכים לסגנון זכוכית
+Problem on line {0}	בעיה בשורה {0}
+This widget has a problem	יש בעיה בווידג׳ט הזה
+Write one with code…	כתיבה עם קוד…
+Get one from the marketplace…	בחירה מהחנות…
+Double-click to write a note.	לחיצה כפולה כדי לכתוב פתק.
+Download	הורדה
+Upload	העלאה
+Break	הפסקה
+{0} session today	סשן {0} היום
+{0} sessions today	{0} סשנים היום
+Click to start	לחיצה כדי להתחיל
+Nothing played yet	עוד לא התנגן כלום
+Unknown artist	אמן לא ידוע
+Play a song in Spotify, YouTube or any player	מפעילים שיר ב-Spotify, ב-YouTube או בכל נגן
+Start here	מתחילים כאן
+About your widget. size: small, medium, large or [w, h]	על הווידג׳ט. size: small, medium, large או [רוחב, גובה]
+Draws the widget. Runs again every “refresh” seconds	מצייר את הווידג׳ט. רץ שוב כל ”refresh“ שניות
+The widget's size, and whether it's on the dark look	גודל הווידג׳ט, והאם הוא במראה כהה
+Draw	ציור
+Words. weight: light, regular, semibold, bold	מילים. weight: light, regular, semibold, bold
+A box, with round corners if you like	תיבה, עם פינות עגולות אם רוצים
+A circle around x, y	עיגול סביב x, y
+A line	קו
+A line through many points: charts, waves	קו דרך הרבה נקודות: גרפים, גלים
+A progress ring. value goes from 0 to 1	טבעת התקדמות. value בין 0 ל-1
+A progress bar. value goes from 0 to 1	פס התקדמות. value בין 0 ל-1
+heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…	heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…
+Fills the whole widget with a color or a gradient	ממלא את כל הווידג׳ט בצבע או במעבר צבעים
+Colors	צבעים
+Change with the light and dark look by themselves	משתנים לבד עם המראה הבהיר והכהה
+Also indigo, purple, pink, brown, gray, or "#ff8800"	גם indigo, purple, pink, brown, gray, או "#ff8800"
+From one color to the next	מצבע אחד לאחר
+The same color, see-through	אותו צבע, שקוף
+Clicks	לחיצות
+A button. style: tinted, filled or plain	כפתור. style: tinted, filled או plain
+Makes any place clickable	הופך כל מקום ללחיץ
+Opens a web page. Only inside a button or tap	פותח דף אינטרנט. רק בתוך button או tap
+Remember	זיכרון
+Kept even after a restart. example is for the marketplace picture	נשמר גם אחרי הפעלה מחדש. example הוא לתמונה בחנות
+The time. Also "dddd", "d MMMM", "HH:mm:ss"	השעה. גם "dddd", "d MMMM", "HH:mm:ss"
+The time in another city: London, New York, Dubai, Sydney…	השעה בעיר אחרת: London, New York, Dubai, Sydney…
+Your PC	המחשב שלך
+Numbers from 0 to 1. battery is null without one	מספרים בין 0 ל-1. בלי סוללה battery הוא null
+Needs uses: ["weather"] in widget({ … })	צריך uses: ["weather"] בתוך widget({ … })
+Needs uses: ["music"] in widget({ … })	צריך uses: ["music"] בתוך widget({ … })
+Internet	אינטרנט
+Data from a site (null until it's there). Needs sites: ["…"]	נתונים מאתר (null עד שהם מגיעים). צריך sites: ["…"]
+Finance	כספים
+News	חדשות
+Health	בריאות
+Fun	כיף
+Every widget, redrawn	כל הווידג׳טים צוירו מחדש
+Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets › Widget style › Glass	כרטיסים נקיים כמו ב-Mac, בהירים או כהים. למראה הקודם: הגדרות › ווידג'טים › סגנון ווידג'טים › זכוכית
+More widgets, all free. Right-click a widget › Get more widgets	עוד ווידג׳טים, כולם בחינם. לחיצה ימנית על ווידג׳ט › עוד ווידג׳טים
+Write a widget with code	כתיבת ווידג׳ט עם קוד
+A code editor with a live preview. Settings › Widgets › Code editor	עורך קוד עם תצוגה חיה. הגדרות › ווידג'טים › עורך הקוד

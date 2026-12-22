@@ -15,6 +15,9 @@ namespace GlassDesk
         public Theme Theme;
         Theme macTheme, macFrom;
         /// <summary>The macOS widget look, made from the current theme (light or dark, size).</summary>
+        Theme cardTheme, cardFrom, cardDark, cardLight, variantFrom;
+        public Theme CardVariant(bool dark) { if (!ReferenceEquals(variantFrom, Theme)) { variantFrom = Theme; cardDark = Theme.Card2(true); cardLight = Theme.Card2(false); } return dark ? cardDark : cardLight; }
+        public Theme CardTheme { get { if (cardTheme == null || !ReferenceEquals(cardFrom, Theme)) { cardTheme = Theme.CardTheme(); cardFrom = Theme; } return cardTheme; } }
         public Theme MacTheme { get { if (macTheme == null || !ReferenceEquals(macFrom, Theme)) { macTheme = Theme.Mac(); macFrom = Theme; } return macTheme; } }
         public float DpiScale = 1f;
         public readonly SysStats Stats = new SysStats();
@@ -263,6 +266,7 @@ namespace GlassDesk
         public void SetMineShown(string designId, bool on)
         {
             if (on) Settings.MyWidgets.Add(designId); else Settings.MyWidgets.Remove(designId);
+            if (preview) { Rebuild(); return; }
             Settings.Save(); ApplySettings();
         }
 
@@ -279,12 +283,29 @@ namespace GlassDesk
                 w.Close(); w.Dispose();
             }
             Settings.MyWidgets.Remove(designId);
-            try { var f = Path.Combine(WDesign.Folder, designId + ".glasswidget"); if (File.Exists(f)) File.Delete(f); } catch (Exception ex) { Program.Log(ex); }
+            try { var f = Path.Combine(WDesign.Folder, designId + ".glasswidget"); if (File.Exists(f)) File.Delete(f); f = Path.Combine(WDesign.Folder, designId + ".data"); if (File.Exists(f)) File.Delete(f); } catch (Exception ex) { Program.Log(ex); }
+            if (preview) { Rebuild(); return; }
             Settings.Save(); ApplySettings();
+        }
+
+        CodeStudio codeStudio; MarketForm market;
+        static void Front(Form f) { f.Show(); if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate(); }
+        CodeStudio Code2() { if (codeStudio == null || codeStudio.IsDisposed) { codeStudio = new CodeStudio(this); codeStudio.FormClosed += delegate { codeStudio = null; }; } return codeStudio; }
+        /// <summary>(3.5) The code editor, with one of your widgets (null = a new one).</summary>
+        public void OpenCode(string designId) { var c = Code2(); if (designId != null) foreach (var d in MyDesigns()) if (d.Id == designId) { c.Open(d, false); break; } Front(c); }
+        /// <summary>Someone else's widget, as a copy of your own to look at and change.</summary>
+        public void OpenCodeCopy(WDesign d) { var c = Code2(); c.Open(d, true); Front(c); }
+        /// <summary>(3.5) The marketplace. id: a widget to show straight away.</summary>
+        public void OpenMarket(string id) { if (market == null || market.IsDisposed) { market = new MarketForm(this); market.FormClosed += delegate { market = null; }; } if (id != null) market.Go("all", id); Front(market); }
+        public void SubmitWidget(WDesign d, Form owner)
+        {
+            if (d.Imported) { MessageBox.Show(Lang.L("This widget was made by someone else, so you can't share it as yours."), "GlassDesk"); return; }
+            using (var f = new SubmitForm(this, d)) f.ShowDialog(owner);
         }
 
         public void OpenStudio(string designId)
         {
+            if (designId != null) foreach (var d in MyDesigns()) if (d.Id == designId && d.IsCode) { OpenCode(designId); return; }
             if (studio == null || studio.IsDisposed)
             {
                 studio = new WidgetStudio(this);
@@ -295,6 +316,7 @@ namespace GlassDesk
             if (studio.WindowState == FormWindowState.Minimized) studio.WindowState = FormWindowState.Normal;
             studio.Activate();
         }
+        public MarketForm MakeMarket() { return market = new MarketForm(this); }
         public WidgetStudio MakeStudio() { return new WidgetStudio(this); }
 
         public void ExportMine(WDesign d)
@@ -316,6 +338,7 @@ namespace GlassDesk
                 var peek = WDesign.Load(file);
                 var targets = MyWidgets.Targets(peek);
                 string msg = string.Format(Lang.L("Add the widget “{0}”?"), peek.Name);
+                if (peek.IsCode) { msg += "\n\n" + Lang.L("What it can do") + ":"; foreach (var r in Market.Rights(peek)) msg += "\n  •  " + r[1]; }
                 if (targets.Count > 0)
                     msg += "\n\n" + Lang.L("Its buttons open:") + "\n  " + string.Join("\n  ", targets.ToArray()) + "\n\n" + Lang.L("Each one asks you before it opens the first time.");
                 if (MessageBox.Show(msg, "GlassDesk", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return null;
@@ -341,6 +364,11 @@ namespace GlassDesk
                 if (!w.Visible || w.IsRolled) continue;
                 var d = w.Design;
                 bool slow = Settings.LowPower;
+                if (d.IsCode)
+                {
+                    if (d.UsesStats) stats = true; if (d.Uses("music") && music != null) music.Listen(); if (d.Uses("weather") && weather != null && !preview) weather.Wake();
+                    w.CodeTick(slow); continue;
+                }
                 bool redraw = (d.UsesSeconds && (!slow || mineTick % 5 == 0))
                     || ((d.UsesStats || d.Uses("music") || d.Uses("weather")) && mineTick % (slow ? 5 : 2) == 0)
                     || minute;
@@ -1627,7 +1655,7 @@ namespace GlassDesk
             m.Items.Add(new ToolStripMenuItem(Lang.L("Dock"), null, delegate { Settings.DockOn = !Settings.DockOn; Settings.DockAsked = true; Settings.Save(); ApplyDock(); BuildTrayMenu(); }) { Checked = Settings.DockOn });
             m.Items.Add(Lang.L("Rescue: dock off, taskbar back    Ctrl+Alt+X"), null, delegate { Rescue(); });
             m.Items.Add(Lang.L("New fence…"), null, delegate { NewFence(); });
-            m.Items.Add(Lang.L("Widget Studio…"), null, delegate { OpenStudio(null); });
+            var mk = new ToolStripMenuItem(Lang.L("Widgets")); mk.DropDownItems.Add(Lang.L("Marketplace…"), null, delegate { OpenMarket(null); }); mk.DropDownItems.Add(Lang.L("Widget Studio…"), null, delegate { OpenStudio(null); }); mk.DropDownItems.Add(Lang.L("Code editor…"), null, delegate { OpenCode(null); }); m.Items.Add(mk);
             m.Items.Add(Lang.L("Add a rule…"), null, delegate { AddRule(null); });
             m.Items.Add(Lang.L("Edit note"), null, delegate { if (!notes.Visible) { Settings.ShowNotes = true; ApplySettings(); } notes.Edit(); });
             m.Items.Add(Lang.L("Organize desktop…"), null, delegate { ShowOrganize(); });
@@ -1649,9 +1677,11 @@ namespace GlassDesk
             if (mw != null)
             {
                 string did = mw.Design.Id;
-                m.Items.Add(Lang.L("Edit in Widget Studio…"), null, delegate { OpenStudio(did); });
-                m.Items.Add(Lang.L("Duplicate"), null, delegate { var c = mw.Design.Clone(); c.Id = WDesign.NewId(); c.Name = mw.Design.Name + " 2"; PutOnDesktop(c, true); });
+                m.Items.Add(Lang.L(mw.Design.IsCode ? "Edit the code…" : "Edit in Widget Studio…"), null, delegate { OpenStudio(did); });
+                m.Items.Add(Lang.L("Duplicate"), null, delegate { var c = mw.Design.Clone(); c.Id = WDesign.NewId(); c.StoreId = c.StoreHash = ""; c.Name = mw.Design.Name + " 2"; PutOnDesktop(c, true); });
                 m.Items.Add(Lang.L("Export…"), null, delegate { ExportMine(mw.Design); });
+                if (!mw.Design.Imported) m.Items.Add(Lang.L("Share in the marketplace…"), null, delegate { SubmitWidget(mw.Design, null); });
+                if (mw.Design.StoreId.Length > 0) m.Items.Add(Lang.L("Show in the marketplace"), null, delegate { OpenMarket(mw.Design.StoreId); });
                 m.Items.Add(new ToolStripSeparator());
             }
             if (w == notes) m.Items.Add(Lang.L("Edit note"), null, delegate { notes.Edit(); });
@@ -1685,14 +1715,14 @@ namespace GlassDesk
             }
             // each widget picks its own look
             var style = new ToolStripMenuItem(Lang.L("Style"));
-            foreach (var opt in new[] { new[] { "glass", "Glass" }, new[] { "mac", "Liquid glass" } })
+            foreach (var opt in new[] { new[] { "card", "macOS" }, new[] { "mac", "Liquid glass" }, new[] { "glass", "Glass" } })
             {
                 string id = opt[0];
                 var it = new ToolStripMenuItem(Lang.L(opt[1])) { Checked = Settings.StyleOf(w.Id) == id };
                 it.Click += delegate { if (id == "mac" && !ConfirmLiquid()) return; SetWidgetStyle(w.Id, id); };
                 style.DropDownItems.Add(it);
             }
-            if (w == clock && Settings.StyleOf("clock") != "mac")
+            if (w == clock && Settings.StyleOf("clock") == "glass")
             {
                 style.DropDownItems.Add(new ToolStripSeparator());
                 foreach (var opt in new[] { new[] { "photo", "Photos" }, new[] { "mine", "My photos" }, new[] { "drawn", "Drawn sky" }, new[] { "off", "No picture" } })
@@ -1703,7 +1733,7 @@ namespace GlassDesk
                     style.DropDownItems.Add(it);
                 }
             }
-            if (w == weather && Settings.StyleOf("weather") != "mac")
+            if (w == weather && Settings.StyleOf("weather") == "glass")
             {
                 style.DropDownItems.Add(new ToolStripSeparator());
                 var it = new ToolStripMenuItem(Lang.L("Weather picture")) { Checked = Settings.WeatherScene };
@@ -1744,7 +1774,9 @@ namespace GlassDesk
                     if (MessageBox.Show(string.Format(Lang.L("Delete “{0}”? This can't be undone (export it first to keep a copy)."), mw.Design.Name), "GlassDesk",
                         MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.OK) DeleteMine(mw.Design.Id);
                 });
+            m.Items.Add(Lang.L("Get more widgets…"), null, delegate { OpenMarket(null); });
             m.Items.Add(Lang.L("New widget…"), null, delegate { OpenStudio(null); });
+            m.Items.Add(Lang.L("New widget with code…"), null, delegate { OpenCode(null); });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Settings…"), null, delegate { ShowSettings(SettingsForm.WidgetsPage); });
             m.Show(Cursor.Position);
@@ -1892,7 +1924,7 @@ namespace GlassDesk
             Settings.FenceIcons["cat.folders"] = "large";
             Settings.CountdownTitle = "Summer trip"; Settings.CountdownDate = "2026-11-29";
             Settings.ShowWeather = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_WEATHER") == "1"; Settings.ShowPhotos = false;
-            if (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_MAC") == "1") foreach (var wid in AllWidgetIds()) Settings.WidgetStyles[wid] = "mac";
+            if (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_MAC") != null) foreach (var wid in AllWidgetIds()) Settings.WidgetStyles[wid] = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_MAC") == "0" ? "glass" : "mac";
             Settings.LiquidKind = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LIQUID") ?? Settings.LiquidKind;
             string cp = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLOCKPHOTOS");
             if (!string.IsNullOrEmpty(cp)) { Settings.ClockPhotos = cp; Settings.ClockStyle = "mine"; }

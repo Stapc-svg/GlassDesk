@@ -12,7 +12,7 @@ using System.Windows.Forms;
 namespace GlassDesk
 {
     // ================================================================ Weather
-    internal class WeatherWidget : Widget
+    internal partial class WeatherWidget : Widget
     {
         class Day { public DateTime Date; public double Max, Min; public int Code; }
         class Hour { public DateTime Time; public double Temp; public int Code; }
@@ -332,6 +332,7 @@ namespace GlassDesk
         protected override void PaintMacBack(Graphics g, GraphicsPath path, RectangleF pr)
         {
             Color top, bot;
+            if (CardLook) { Sky(out top, out bot); MacCard.Fill(g, path, pr, top, bot); return; }
             bool wet = code >= 51 && code != 71 && code != 73 && code != 75 && code != 77 && code != 85 && code != 86;
             if (!isDay) { top = Color.FromArgb(255, 14, 24, 56); bot = Color.FromArgb(255, 44, 58, 104); }
             else if (code >= 95) { top = Color.FromArgb(255, 52, 60, 80); bot = Color.FromArgb(255, 96, 104, 128); }
@@ -376,6 +377,7 @@ namespace GlassDesk
 
             // ── header: place, today's high / low
             string city = string.IsNullOrEmpty(place) ? Lang.L("Weather") : place.Split(',')[0];
+            if (MacLook) { PaintCard(g, city); return; }
             if (IsSmall) { PaintSmall(g, r, ink, sub, city); return; }
             if (IsMedium) { PaintMedium(g, r, ink, sub, city); return; }
             Txt(g, city, Gfx.F(T.FontName, T.Sf(13.5f), FontStyle.Bold), ink, new RectangleF(r.X, r.Y - T.Sf(1), r.Width * .62f, T.Sf(20)), Gfx.Left);
@@ -461,7 +463,7 @@ namespace GlassDesk
         }
 
         /// <summary>Simple drawn weather icons (no image files needed).</summary>
-        void WeatherIcon(Graphics g, RectangleF b, int c, bool day)
+        public static void WeatherIcon(Graphics g, RectangleF b, int c, bool day)
         {
             float s = b.Width;
             bool cloudy = c != 0, rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82), snow = (c >= 71 && c <= 77) || c == 85 || c == 86, storm = c >= 95, fog = c == 45 || c == 48;
@@ -512,7 +514,7 @@ namespace GlassDesk
     }
 
     // ================================================================ To-do
-    internal class TodoWidget : Widget
+    internal partial class TodoWidget : Widget
     {
         protected override Color MacColor { get { return Color.FromArgb(255, 10, 132, 255); } }
         public TodoWidget(App app) : base(app, "todo") { }
@@ -547,8 +549,8 @@ namespace GlassDesk
             Rectangle r = Inner;
             var list = Read();
             int left = list.FindAll(t => !t.Done).Count;
-            Title(g, Lang.L("To-do"), new Rectangle(r.X, r.Y, r.Width, T.S(20)));
-            if (MacLook)
+            if (MacLook) Header(g, r, left); else Title(g, Lang.L("To-do"), new Rectangle(r.X, r.Y, r.Width, T.S(20)));
+            if (MacLook) { } else if (MacLook)
             {
                 // like Reminders: a big count of what's left in the corner
                 Txt(g, left.ToString(CultureInfo.InvariantCulture), Gfx.F(T.DisplayFont, T.Sf(24), FontStyle.Bold), T.Text, new RectangleF(r.X, r.Y - T.Sf(8), r.Width, T.Sf(32)), Gfx.Right);
@@ -621,7 +623,7 @@ namespace GlassDesk
     }
 
     // ================================================================ Photo frame
-    internal class PhotoWidget : Widget
+    internal partial class PhotoWidget : Widget
     {
         static readonly string[] Exts = { ".jpg", ".jpeg", ".png", ".bmp", ".gif" };
         Bitmap shown; string shownName = "";
@@ -739,6 +741,7 @@ namespace GlassDesk
         {
             var pr = new RectangleF(Panel.X + 1, Panel.Y + 1, Panel.Width - 2, Panel.Height - 2);
             float rad = Math.Max(0, T.S(PanelRadius) - 1);
+            if (shown == null && MacLook) { PaintEmpty(g); return; }
             if (shown == null)
             {
                 Rectangle r = Inner;
@@ -746,7 +749,7 @@ namespace GlassDesk
                 Txt(g, Lang.L("Double-click to choose a folder of photos"), Gfx.F(T.FontName, T.Sf(13.5f), FontStyle.Regular), T.SubText, new RectangleF(r.X, r.Y + T.Sf(36), r.Width, T.Sf(60)), Gfx.TopLeftWrap);
                 return;
             }
-            using (var path = Gfx.Round(pr, rad))
+            using (var path = CardLook ? MacCard.Smooth(pr, rad) : Gfx.Round(pr, rad))
             {
                 var st = g.Save();
                 g.SetClip(path);
@@ -792,7 +795,7 @@ namespace GlassDesk
 namespace GlassDesk
 {
     // ================================================================ Countdown
-    internal class CountdownWidget : Widget
+    internal partial class CountdownWidget : Widget
     {
         protected override Color MacColor { get { return Color.FromArgb(255, 255, 69, 58); } }
         public CountdownWidget(App app) : base(app, "countdown") { }
@@ -805,6 +808,7 @@ namespace GlassDesk
 
         protected override void PaintContent(Graphics g)
         {
+            if (MacLook) { PaintCard(g); return; }
             Rectangle r = Inner;
             Title(g, Lang.L("Countdown"), new Rectangle(r.X, r.Y, r.Width, T.S(20)));
             DateTime target;
@@ -841,7 +845,7 @@ namespace GlassDesk
     }
 
     // ================================================================ Quote of the day
-    internal class QuoteWidget : Widget
+    internal partial class QuoteWidget : Widget
     {
         protected override Color MacColor { get { return Color.FromArgb(255, 175, 82, 222); } }
         public QuoteWidget(App app) : base(app, "quote") { }
@@ -880,6 +884,7 @@ namespace GlassDesk
 
         protected override void PaintContent(Graphics g)
         {
+            if (MacLook) { PaintCard(g); return; }
             Rectangle r = Inner;
             Title(g, Lang.L("Quote of the day"), new Rectangle(r.X, r.Y, r.Width, T.S(20)));
             var q = Current;

@@ -351,7 +351,7 @@ namespace GlassDesk
             {
                 new[] { "settings", Lang.L("Open Settings") }, new[] { "organize", Lang.L("Organize desktop") }, new[] { "hide", Lang.L("Hide or show all panels") },
                 new[] { "new fence", Lang.L("Make a new fence") }, new[] { "dark", Lang.L("Dark mode") }, new[] { "light", Lang.L("Light mode") },
-                new[] { "widget studio", Lang.L("Widget Studio: make your own widget") },
+                new[] { "widget studio", Lang.L("Widget Studio: make your own widget") }, new[] { "marketplace", Lang.L("Marketplace: get more widgets") }, new[] { "code editor", Lang.L("Code editor: write your own widget") },
             };
             foreach (var c in cmds)
                 if (acts.Count < 3 && ql.Length >= 3 && c[0].StartsWith(ql))
@@ -364,7 +364,7 @@ namespace GlassDesk
                         else if (id == "organize") app.ShowOrganize();
                         else if (id == "hide") app.ToggleVisible();
                         else if (id == "new fence") app.NewFence();
-                        else if (id == "widget studio") app.OpenStudio(null);
+                        else if (id == "widget studio") app.OpenStudio(null); else if (id == "marketplace") app.OpenMarket(null); else if (id == "code editor") app.OpenCode(null);
                         else { app.Settings.Theme = id == "dark" ? "Dark" : "Light"; app.Settings.Save(); app.ApplySettings(); }
                     } });
                 }

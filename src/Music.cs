@@ -13,7 +13,7 @@ using System.Windows.Forms;
 
 namespace GlassDesk
 {
-    internal class MusicWidget : Widget
+    internal partial class MusicWidget : Widget
     {
         string title = "", artist = "", status = "";   // status: Playing, Paused, Stopped... "" = nothing open
         int pos, dur;                                  // seconds
@@ -270,6 +270,7 @@ namespace GlassDesk
 
         protected override void PaintContent(Graphics g)
         {
+            if (MacLook) { PaintCard(g); return; }
             Rectangle r = Inner;
             bool live = status != "" && title.Length > 0;
             string showTitle = live ? title : Cfg.LastSong, showArtist = live ? artist : Cfg.LastArtist;

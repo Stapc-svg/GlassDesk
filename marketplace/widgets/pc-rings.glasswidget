@@ -1,0 +1,9 @@
+GlassWidget=1
+Id=store
+Name=PC rings
+Size=170,170
+Author=GlassDesk
+About=Processor, memory and disk as three rings inside each other.
+Category=System
+Refresh=2
+Code=widget({\n  name: "PC rings", size: "small", refresh: 2, category: "System", author: "GlassDesk",\n  about: "Processor, memory and disk as three rings inside each other."\n})\n\nfunction draw() {\n  const pc = system(), middle = width / 2\n  const rings = [["CPU", pc.cpu, "#fa114f"], ["RAM", pc.memory, dark ? "#a6ff00" : "#6cc600"], ["Disk", pc.disk, "#00c8e6"]]\n  rings.forEach(([name, value, color], i) => ring(middle, 64, 50 - i * 14, value, { color, line: 12.5 }))\n  rings.forEach(([name, value, color], i) => {\n    const x = 34 + i * 51\n    text(Math.round(value * 100) + "%", x, 121, { size: 14.5, weight: "bold", color, align: "center" })\n    text(name, x, 140, { size: 10.5, color: "secondary", align: "center" })\n  })\n}\n

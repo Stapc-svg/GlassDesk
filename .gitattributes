@@ -1,0 +1,3 @@
+# Widget files must stay exactly as they were uploaded: the app checks their SHA-256.
+*.glasswidget -text
+marketplace/index.json text eol=lf

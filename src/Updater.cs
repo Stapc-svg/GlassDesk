@@ -20,6 +20,8 @@ namespace GlassDesk
             // .NET Framework 4.5 needs TLS 1.2 switched on for modern sites
             try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; } catch { }
         }
+        /// <summary>Makes sure TLS 1.2 is on.</summary>
+        public static void Ready() { }
         class Client : WebClient
         {
             protected override WebRequest GetWebRequest(Uri address)

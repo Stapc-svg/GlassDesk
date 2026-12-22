@@ -1,0 +1,10 @@
+GlassWidget=1
+Id=store
+Name=Top tech stories
+Size=360,360
+Author=GlassDesk
+About=The six stories Hacker News is talking about right now. Click one to read it.
+Category=News
+Refresh=600
+Sites=hacker-news.firebaseio.com
+Code=widget({\n  name: "Top tech stories", size: "large", refresh: 600, category: "News", author: "GlassDesk",\n  about: "The six stories Hacker News is talking about right now. Click one to read it.",\n  sites: ["hacker-news.firebaseio.com"]\n})\n\nconst site = "https://hacker-news.firebaseio.com/v0/"\nconst example = ["A tiny game that fits in a QR code", "What I learned from drawing one icon a day", "Why old keyboards feel so good", "A map of every lighthouse in Europe", "How satellites find their way home", "Teaching a robot to fold paper planes"]\n\nfunction draw() {\n  icon("book", 18, 17, 18, { color: "orange" })\n  text("Top stories", 44, 15, { size: 16, weight: "semibold", color: "orange" })\n\n  const ids = load(site + "topstories.json", 900, [1, 2, 3, 4, 5, 6])\n  if (!ids) { text(loadError(site + "topstories.json") ?? "Loading…", 18, 56, { color: "secondary" }); return }\n  ids.slice(0, 6).forEach((id, i) => {\n    const y = 50 + i * 50\n    if (i > 0) line(18, y - 3, width - 18, y - 3, { color: "track" })\n    const story = load(site + "item/" + id + ".json", 3600, { title: example[i], score: 412 - i * 57, descendants: 180 - i * 23 })\n    if (!story) { text("…", 18, y + 10, { color: "secondary" }); return }\n    text(story.title, 18, y + 4, { size: 13.5, weight: "semibold", width: width - 36 })\n    text(`${story.score} points  ·  ${story.descendants ?? 0} comments`, 18, y + 24, { size: 11, color: "secondary" })\n    tap(8, y - 2, width - 16, 48, () => open("https://news.ycombinator.com/item?id=" + id))\n  })\n}\n

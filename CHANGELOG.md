@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.5.0
+
+- **Every widget is redrawn to look like it belongs on a Mac.** Solid cards with smooth corners, big clear numbers, and lots of space, in light and dark: clock, calendar, weather, notes, to-do, music, system, network, GitHub, focus, countdown, today, quote, photos, quick settings and game stats.
+  - This is the new default. **To go back**: Settings › Widgets › Widget style › **Glass** or **Liquid glass**, for all widgets, or right-click one › Style. If you picked your own photos for the clock, the clock keeps its Glass look and your photos.
+  - The cards use a new typeface, *GlassDesk Sans*, made from [Inter](https://github.com/rsms/inter) (free, SIL Open Font License). Hebrew, Chinese and Japanese text uses the Windows fonts.
+- **Write your own widgets with code.** Settings › Widgets › Code editor, or tray icon › Widgets.
+  - A small language that looks like JavaScript, with the code on the left and your widget on the right. It changes as you type, and you can click it.
+  - Text, shapes, rings, bars, charts, icons, gradients, buttons, the time in 24 cities, CPU, memory, weather, music, data from the internet, and a memory that survives a restart. Every function is explained in the editor: click one to add it.
+  - A mistake turns its line red and says what's wrong in plain words.
+  - Five examples to start from, and a [full guide](docs/WIDGET-CODE.md).
+- **The widget marketplace.** Settings › Widgets, or right-click any widget › **Get more widgets**. Add a widget with one click, and hide, update or remove it the same way.
+  - 14 widgets to begin with: World clock, Moon, Year in dots, Habits, Water, Crypto prices, Exchange rates, Top tech stories, PC rings, Tic-tac-toe, Stopwatch, Word clock, Dice and Now playing mini. They're built in, so they work offline too.
+  - **Share yours**: Share › Share in the marketplace… saves the file and opens GitHub, where you propose it. [How it works](marketplace/README.md).
+- **Safe to try.** A widget written in code runs in GlassDesk's own sandbox. It can't see your files, start programs, or stop GlassDesk from working (endless loops and widgets that eat memory are stopped).
+  - It can only reach the sites in its list, over https, and never anything on your home network.
+  - You see what a widget can do **before** you add it. If an update wants more, you're asked again.
+  - Every file from the marketplace must match its checksum, or it isn't used.
+- Widget Studio shows the new cards, and has **Share in the marketplace**.
+
 ## 3.4.0
 
 Windows 3.3.0 and 3.3.1 never had a release of their own, so this update also brings them: the new dock, minimized windows in the dock, fences and folders that fan out, the new Applications window and liquid glass everywhere (see 3.3.1 and 3.3.0 below).

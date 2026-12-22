@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.4.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.5.0.0")]
 
 namespace GlassDesk
 {
@@ -27,6 +27,9 @@ namespace GlassDesk
             if (args.Length >= 2 && args[0] == "--preview-settings") return PreviewSettings(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-dock") return PreviewDock(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-studio") return PreviewStudio(args[1], args.Length > 2 && args[2] == "light");
+            if (args.Length >= 3 && args[0] == "--pack-widget") return PackWidget(args[1], args[2]);
+            if (args.Length >= 2 && args[0] == "--preview-market") return PreviewMarket(args[1], args.Length > 2 && args[2] == "light");
+            if (args.Length >= 3 && args[0] == "--test-window") return TestWindow(args[1], args[2]);
             if (args.Length >= 2 && args[0] == "--test-studio") return TestStudio(args[1]);
 
             bool first;
@@ -150,6 +153,34 @@ namespace GlassDesk
             File.WriteAllText(Path.Combine(dir, "layout.txt"), sb.ToString());
             using (var logo = App.LogoBitmap(256, app.Theme.Accent)) logo.Save(Path.Combine(dir, "logo.png"), ImageFormat.Png);
             return 0;
+        }
+
+        /// <summary>(3.5) Turns a script into a .glasswidget file, the same way the code editor does (for the marketplace folder).</summary>
+        static int PackWidget(string js, string file)
+        {
+            try
+            {
+                var app = new App(true); app.StartPreview(true); var d = new WDesign { Code = File.ReadAllText(js).Replace("\r", ""), Id = "store" }; WidgetCode.Apply(d, WidgetCode.Inspect(app, d.Code));
+                foreach (bool dark in new[] { true, false }) { var c = new WidgetCode(app, d) { Sample = true }; c.Run(dark); if (c.Error != null) throw new ScriptError(c.Error, c.ErrorLine); foreach (var t in c.Taps.ToArray()) { c.Click(new System.Drawing.PointF(t.R.X + t.R.Width / 2, t.R.Y + t.R.Height / 2)); if (c.Error != null) throw new ScriptError("click: " + c.Error, c.ErrorLine); } }
+                MyWidgets.ExportTo(d, file); return 0;
+            }
+            catch (Exception ex) { var se = ex as ScriptError; Console.Error.WriteLine(js + ": " + (se != null ? "line " + se.Line + ": " + se.Message : ex.ToString())); return 1; }
+        }
+        /// <summary>(3.5) Pictures of the marketplace, the code editor and every marketplace widget.</summary>
+        static int PreviewMarket(string dir, bool light)
+        {
+            Directory.CreateDirectory(dir); var app = new App(true); app.StartPreview(!light); app.FixedNow = new DateTime(2026, 12, 22, 14, 32, 41); app.Stats.Cpu = 0.34f; app.Stats.RamTotal = 16UL << 30; app.Stats.RamUsed = 9UL << 30; app.Stats.DiskTotal = 512L << 30; app.Stats.DiskFree = 190L << 30;
+            var f = app.MakeMarket(); Action<string> shot = n => { using (var b = f.Render()) b.Save(Path.Combine(dir, n + ".png"), ImageFormat.Png); }; shot("discover"); f.Go("all", null); shot("all"); f.Go("all", "crypto"); shot("detail"); f.Go("all", "tic-tac-toe"); shot("detail-safe"); f.Go("c:Time", null); shot("time"); f.Go("mine", null); shot("mine");
+            using (var s = new SubmitForm(app, new WDesign { Name = "My clock", Code = "x" })) using (var b = s.Render()) b.Save(Path.Combine(dir, "submit.png"), ImageFormat.Png);
+            foreach (var i in Market.Offline()) { Market.Fetch(i); var run = new WidgetCode(app, i.Design) { Sample = true }; run.Run(!light); using (var b = new System.Drawing.Bitmap(i.W + 32, i.H + 32)) { using (var g = System.Drawing.Graphics.FromImage(b)) { Gfx.Setup(g); CodePicture.Draw(g, run, new System.Drawing.RectangleF(16, 16, i.W, i.H), 1, app.CardVariant(!light), null); } b.Save(Path.Combine(dir, "w-" + i.Id + ".png"), ImageFormat.Png); } }
+            foreach (var t in CodeStudio.Templates) { var d = new WDesign { Code = CodeStudio.Template(t[0]) }; WidgetCode.Apply(d, WidgetCode.Inspect(app, d.Code)); var run = new WidgetCode(app, d) { Sample = true }; for (int i = 0; i < 30; i++) { app.Stats.Cpu = 0.3f + 0.25f * (float)Math.Sin(i * 0.7) + i * 0.004f; run.Run(!light); } using (var b = new System.Drawing.Bitmap(d.W + 32, d.H + 32)) { using (var g = System.Drawing.Graphics.FromImage(b)) { Gfx.Setup(g); CodePicture.Draw(g, run, new System.Drawing.RectangleF(16, 16, d.W, d.H), 1, app.CardVariant(!light), null); } b.Save(Path.Combine(dir, "t-" + t[0] + ".png"), ImageFormat.Png); } }
+            return 0;
+        }
+        /// <summary>(3.5) Opens the marketplace or the code editor for real, and keeps writing its state to a file, for tests with a real mouse and keyboard.</summary>
+        static int TestWindow(string what, string dump)
+        {
+            var app = new App(true); app.StartPreview(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LIGHT") != "1"); GlassForm f = what == "code" ? (GlassForm)new CodeStudio(app) : app.MakeMarket(); f.StartPosition = System.Windows.Forms.FormStartPosition.Manual; f.Location = new System.Drawing.Point(300, 120);
+            var t = new System.Windows.Forms.Timer { Interval = 200 }; t.Tick += delegate { try { var c = f as CodeStudio; File.WriteAllText(dump, c != null ? c.TestState + "code=\n" + c.Box.Code : ((MarketForm)f).TestState); } catch { } }; t.Start(); System.Windows.Forms.Application.Run(f); return 0;
         }
 
         /// <summary>(3.4) Opens Widget Studio for real (with the preview desktop) and keeps writing the open widget to a

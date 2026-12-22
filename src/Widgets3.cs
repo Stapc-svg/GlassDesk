@@ -11,7 +11,7 @@ using System.Windows.Forms;
 namespace GlassDesk
 {
     // ================================================================ GitHub stats
-    internal class GitHubWidget : Widget
+    internal partial class GitHubWidget : Widget
     {
         public class Stats
         {
@@ -119,6 +119,7 @@ namespace GlassDesk
 
         protected override void PaintContent(Graphics g)
         {
+            if (MacLook) { PaintCard(g); return; }
             Rectangle r = Inner;
             Title(g, Lang.L("GitHub"), new Rectangle(r.X, r.Y, r.Width, T.S(20)));
             // the cat-shaped mark is GitHub's; we just show a simple octagon-free dot instead
@@ -174,7 +175,7 @@ namespace GlassDesk
     }
 
     // ================================================================ Network meter
-    internal class NetworkWidget : Widget
+    internal partial class NetworkWidget : Widget
     {
         long lastRx = -1, lastTx = -1; DateTime lastAt;
         public double Down, Up;                  // bytes per second
@@ -246,6 +247,7 @@ namespace GlassDesk
 
         protected override void PaintContent(Graphics g)
         {
+            if (MacLook) { PaintCard(g); return; }
             Rectangle r = Inner;
             Title(g, Lang.L("Network"), new Rectangle(r.X, r.Y, r.Width, T.S(20)));
             Txt(g, adapter.Length > 0 ? adapter : "offline", Gfx.F(T.FontName, T.Sf(11.5f), FontStyle.Regular), T.SubText, new RectangleF(r.X, r.Y, r.Width, T.Sf(20)), Gfx.Right);
@@ -270,7 +272,7 @@ namespace GlassDesk
     }
 
     // ================================================================ Focus timer (Pomodoro)
-    internal class FocusWidget : Widget
+    internal partial class FocusWidget : Widget
     {
         bool running, onBreak;
         int left;                                // seconds left
@@ -318,6 +320,7 @@ namespace GlassDesk
 
         protected override void PaintContent(Graphics g)
         {
+            if (MacLook) { PaintCard(g); return; }
             Rectangle r = Inner;
             Title(g, onBreak ? "Break" : "Focus", new Rectangle(r.X, r.Y, r.Width, T.S(20)));
             Txt(g, sessions + (sessions == 1 ? " session today" : " sessions today"), Gfx.F(T.FontName, T.Sf(11.5f), FontStyle.Regular), T.SubText, new RectangleF(r.X, r.Y, r.Width, T.Sf(20)), Gfx.Right);

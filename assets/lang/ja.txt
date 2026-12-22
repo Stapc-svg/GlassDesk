@@ -1138,7 +1138,7 @@ Wide	横長
 Widget Studio	Widget Studio
 Widget Studio: make your own widget	Widget Studio：自分のウィジェットを作る
 Widget Studio…	Widget Studio…
-Widgets can't run code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	ウィジェットはコードを実行できません。表示するだけで、ボタンはアプリ、ファイル、フォルダー、Web ページを開くだけです。他の人から共有されたウィジェットは、ボタンが何かを開く前に確認します。
+Widgets made here run no code: they show things, and buttons open an app, a file, a folder or a web page. A widget someone shares with you asks before its buttons open anything.	ウィジェットはコードを実行できません。表示するだけで、ボタンはアプリ、ファイル、フォルダー、Web ページを開くだけです。他の人から共有されたウィジェットは、ボタンが何かを開く前に確認します。
 Width	幅
 With seconds	秒あり
 You haven't made a widget yet	まだウィジェットを作っていません
@@ -1160,3 +1160,135 @@ Where the time goes	時間の進み具合
 My widget	マイウィジェット
 Your text	テキスト
 Drag blocks here from the left, then put it on your desktop.	左からここにブロックをドラッグして、デスクトップに置きましょう。
+This widget was made by someone else, so you can't share it as yours.	このウィジェットはほかの人が作ったものなので、自分のものとして共有できません。
+What it can do	できること
+Marketplace…	ウィジェットストア…
+Code editor…	コードエディター…
+Edit the code…	コードを編集…
+Share in the marketplace…	ストアで共有…
+Show in the marketplace	ストアで表示
+Get more widgets…	ウィジェットを追加…
+New widget with code…	コードで新しいウィジェット…
+Cut	切り取り
+Copy	コピー
+Paste	貼り付け
+Select all	すべて選択
+Code editor	コードエディター
+Fix the mistake first, then save	先に間違いを直してから保存してください
+With blocks, no code…	ブロックで作る（コード不要）…
+Submit to the marketplace…	ストアに送る…
+Copy the code	コードをコピー
+Running	実行中
+Line {0}	{0} 行目
+every second	毎秒
+every {0} seconds	{0} 秒ごと
+no internet	インターネットなし
+Marketplace: get more widgets	ストア：ウィジェットを追加
+Code editor: write your own widget	コードエディター：自分のウィジェットを書く
+This widget's file isn't the one that was checked, so it wasn't used.	このウィジェットのファイルは確認済みのものと違うため、使用しませんでした。
+Gets data from {0}	{0} からデータを取得します
+Sees which song is playing, and can pause or skip it	再生中の曲を見て、一時停止やスキップができます
+Sees your weather and the city you picked	天気と選んだ都市を見ます
+Opens pages when you click, and asks you first	クリックするとページを開きます（先に確認します）
+Sees how busy your PC is	PC の使用状況を見ます
+Can't use the internet	インターネットは使えません
+Can't see your files or start programs	ファイルを見たりプログラムを起動したりできません
+Widget marketplace	ウィジェットストア
+Can't be loaded right now	今は読み込めません
+Hidden. It's still in your widgets	非表示にしました。ウィジェットの一覧には残っています
+Updated	更新しました
+Add	追加
+Update	更新
+Marketplace	ストア
+Discover	見つける
+All widgets	すべてのウィジェット
+Added	追加済み
+Make your own…	自分で作る…
+Share a widget…	ウィジェットを共有…
+Looking for new widgets…	新しいウィジェットを探しています…
+Offline	オフライン
+{0} widgets	{0} 個のウィジェット
+Results for “{0}”	「{0}」の検索結果
+Back	戻る
+Widgets you add show up here	追加したウィジェットがここに表示されます
+Nothing found	見つかりませんでした
+Add to desktop	デスクトップに追加
+Removed	削除しました
+by {0}	作者：{0}
+See the code	コードを見る
+Make a widget first, then share it here	先にウィジェットを作ってから、ここで共有してください
+How sharing works…	共有のしくみ…
+Share a widget	ウィジェットを共有
+Share “{0}”	「{0}」を共有
+Your name or nickname	名前またはニックネーム
+What it does, in one or two sentences	何をするものか、1〜2文で
+Category	カテゴリ
+What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	このあと：GlassDesk がウィジェットをファイルに保存し、GitHub のアップロードページを開きます。サインイン（無料）してファイルをドロップし、「Propose changes」を押してください。確認が終わると、だれでもストアで見つけられます。コードや画像を含め、ウィジェットの中身はすべて公開されます。
+Save and open GitHub	保存して GitHub を開く
+Get more	もっと追加
+Open the marketplace	ストアを開く
+Open the code editor	コードエディターを開く
+Made with code	コードで作成
+from the marketplace	ストアから
+Use Glass for the clock	時計にガラスを使う
+More widgets, all free	もっとたくさんのウィジェット、すべて無料
+Drag text, rings and pictures onto a card	文字、リング、画像をカードにドラッグします
+Write a widget and watch it change as you type	入力するそばから変わるのを見ながら書けます
+Small widgets that live on your desktop.	デスクトップに置く小さなウィジェットです。
+Photos and the drawn sky come with the Glass style	写真と描いた空は「ガラス」スタイルで使えます
+Problem on line {0}	{0} 行目に問題があります
+This widget has a problem	このウィジェットに問題があります
+Write one with code…	コードで書く…
+Get one from the marketplace…	ストアから選ぶ…
+Double-click to write a note.	ダブルクリックしてメモを書きます。
+Download	ダウンロード
+Upload	アップロード
+Break	休憩
+{0} session today	今日 {0} 回
+{0} sessions today	今日 {0} 回
+Click to start	クリックして開始
+Nothing played yet	まだ何も再生していません
+Unknown artist	不明なアーティスト
+Play a song in Spotify, YouTube or any player	Spotify、YouTube などで曲を再生してください
+Start here	はじめに
+About your widget. size: small, medium, large or [w, h]	ウィジェットの情報。size は small、medium、large または [幅, 高さ]
+Draws the widget. Runs again every “refresh” seconds	ウィジェットを描きます。「refresh」秒ごとに実行します
+The widget's size, and whether it's on the dark look	ウィジェットの大きさと、ダーク表示かどうか
+Draw	描く
+Words. weight: light, regular, semibold, bold	文字。weight は light、regular、semibold、bold
+A box, with round corners if you like	四角。角を丸くもできます
+A circle around x, y	x, y を中心とする円
+A line	線
+A line through many points: charts, waves	たくさんの点を通る線：グラフや波
+A progress ring. value goes from 0 to 1	進み具合のリング。value は 0 から 1
+A progress bar. value goes from 0 to 1	進み具合のバー。value は 0 から 1
+heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…	heart, star, sun, moon, bolt, check, clock, drop, flame, leaf…
+Fills the whole widget with a color or a gradient	ウィジェット全体を色やグラデーションで塗ります
+Colors	色
+Change with the light and dark look by themselves	ライトとダークに合わせて自動で変わります
+Also indigo, purple, pink, brown, gray, or "#ff8800"	ほかに indigo、purple、pink、brown、gray、"#ff8800" など
+From one color to the next	ある色から次の色へ
+The same color, see-through	同じ色を半透明に
+Clicks	クリック
+A button. style: tinted, filled or plain	ボタン。style は tinted、filled、plain
+Makes any place clickable	好きな場所をクリックできるようにします
+Opens a web page. Only inside a button or tap	ウェブページを開きます。button か tap の中だけ
+Remember	記憶
+Kept even after a restart. example is for the marketplace picture	再起動しても残ります。example はストアの画像用です
+The time. Also "dddd", "d MMMM", "HH:mm:ss"	時刻。"dddd"、"d MMMM"、"HH:mm:ss" も使えます
+The time in another city: London, New York, Dubai, Sydney…	ほかの都市の時刻：London、New York、Dubai、Sydney…
+Your PC	あなたの PC
+Numbers from 0 to 1. battery is null without one	0 から 1 の数。バッテリーがないとき battery は null
+Needs uses: ["weather"] in widget({ … })	widget({ … }) に uses: ["weather"] が必要です
+Needs uses: ["music"] in widget({ … })	widget({ … }) に uses: ["music"] が必要です
+Internet	インターネット
+Data from a site (null until it's there). Needs sites: ["…"]	サイトのデータ（届くまで null）。sites: ["…"] が必要です
+Finance	お金
+News	ニュース
+Health	健康
+Fun	お楽しみ
+Every widget, redrawn	すべてのウィジェットを描き直しました
+Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets › Widget style › Glass	Mac のようなすっきりしたカード、ライトとダーク。前の見た目は 設定 › ウィジェット › ウィジェットのスタイル › ガラス
+More widgets, all free. Right-click a widget › Get more widgets	もっとたくさん、すべて無料。ウィジェットを右クリック › ウィジェットを追加
+Write a widget with code	コードでウィジェットを書く
+A code editor with a live preview. Settings › Widgets › Code editor	ライブプレビュー付きのコードエディター。設定 › ウィジェット › コードエディター
