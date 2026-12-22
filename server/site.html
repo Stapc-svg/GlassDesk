@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GlassDesk Marketplace: free widgets for your Windows desktop</title>
+<meta name="description" content="Free widgets for GlassDesk on Windows: clocks, habits, weather, games and more. Download one, or copy its code into GlassDesk.">
+<meta property="og:title" content="GlassDesk Marketplace">
+<meta property="og:description" content="Free widgets for your Windows desktop.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/assets/logo.png">
+<style nonce="NONCE">
+@font-face{font-family:GD;src:url(https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/Text-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:GD;src:url(https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/Text-Bold.ttf);font-weight:600 700;font-display:swap}
+@font-face{font-family:GDD;src:url(https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/Display-Bold.ttf);font-weight:700;font-display:swap}
+:root{--bg:#f4f4f8;--card:#fff;--ink:#14131c;--sub:#63616f;--line:#dfdee8;--blue:#0a62e6;--on:#fff;--red:#c4271b;--tile:linear-gradient(150deg,#c9d4ff,#e6cdf7 60%,#ffd9cf);--sh:0 10px 24px rgba(40,30,90,.22)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0c17;--card:#1a1824;--ink:#f5f4fa;--sub:#a6a3b5;--line:#302d3f;--blue:#7fb0ff;--on:#0b1430;--red:#ff8a80;--tile:linear-gradient(150deg,#27336f,#4b2a72 60%,#6d3350);--sh:0 12px 28px rgba(0,0,0,.45)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 GD,"Segoe UI",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.in{max-width:1160px;margin:0 auto;padding:0 20px}
+header{background:#0e0a26;color:#fff;position:relative;overflow:hidden}
+header:before{content:"";position:absolute;inset:-30% -10%;background:radial-gradient(34% 60% at 62% 20%,#5b3df5cc,transparent),radial-gradient(30% 60% at 92% 80%,#d936c8b0,transparent),radial-gradient(28% 50% at 48% 100%,#1c7dffa0,transparent)}
+header .in{position:relative}
+header .top{z-index:1;display:flex;align-items:center;gap:12px;padding-top:18px;padding-bottom:0}
+.top img{width:36px;height:36px}.top b{font-size:18px;margin-right:auto}
+.top a{color:#fff;text-decoration:none;padding:10px 4px;white-space:nowrap}.top a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;min-height:400px;gap:24px}
+h1{font:700 clamp(38px,5.4vw,64px)/1.02 GDD,GD,"Segoe UI",sans-serif;letter-spacing:-.03em;margin:0 0 16px;text-wrap:balance}
+.hero p{font-size:19px;color:#dcd7f2;margin:0 0 24px;max-width:34ch}
+.wall{height:400px;position:relative;perspective:1300px}
+.wall div{position:absolute;inset:70px -90px -110px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-content:center;transform:rotateX(16deg) rotateY(-22deg) rotateZ(8deg)}
+.wall img{width:100%;display:block;box-shadow:0 20px 34px rgba(4,0,24,.5)}.wall .m{grid-column:span 2}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink);font-weight:600}
+.b:hover{border-color:var(--blue)}.b.main{background:var(--blue);border-color:var(--blue);color:var(--on)}.b.main:hover{filter:brightness(1.1)}
+.hero .b{background:#fff;color:#14131c;border-color:#fff}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 0}
+.bar .in{display:flex;gap:12px;align-items:center}
+#q{width:210px;min-height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+#q::placeholder{color:var(--sub);opacity:1}
+#cats{display:flex;gap:2px;overflow-x:auto;padding:3px;scrollbar-width:none}
+#cats button{border:0;background:none;border-radius:999px;padding:0 11px;min-height:40px;white-space:nowrap;color:var(--sub)}
+#cats button:hover{color:var(--ink)}#cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+main.in{padding-top:32px;padding-bottom:72px;min-height:60vh}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px 20px}
+.w{background:none;border:0;padding:0;text-align:left;display:block;width:100%}
+.tile{height:220px;border-radius:22px;background:var(--tile);display:grid;place-items:center;overflow:hidden;padding:20px;transition:transform .2s}
+.w:hover .tile{transform:translateY(-4px)}
+.tile img,.tile .art{max-width:100%;max-height:100%;box-shadow:var(--sh)}.tile img{display:block}
+.art{display:grid;place-items:center;background:#1c1a27;color:#fff;font:700 64px/1 GDD,GD,sans-serif;border-radius:24px}
+.w h3{font-size:17px;margin:12px 4px 0}.w p{margin:0 4px;color:var(--sub);font-size:14.5px}
+.say{color:var(--sub);padding:40px 0;text-align:center}
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:26px;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(8,5,20,.6)}
+.d{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.d .tile{height:auto;min-height:320px;border-radius:0;padding:32px}
+.i{padding:28px;min-width:0;overflow-wrap:anywhere}.i h2{font:700 28px/1.15 GDD,GD,sans-serif;letter-spacing:-.02em;margin:0 44px 2px 0}
+.i h3{font-size:15px;margin:20px 0 6px}.i ul{margin:0;padding-left:20px}.i li{margin:3px 0}
+.s{color:var(--sub);font-size:14.5px}.warn{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:20px 0 16px;font-size:14.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:20px}
+.link{background:none;border:0;padding:10px 0;color:var(--red);font-size:14.5px;text-decoration:underline}
+#note{min-height:24px;margin:12px 0 0;font-weight:600}
+.how{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:48px 0}
+.how .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px}
+.how h2{font:700 26px/1.2 GDD,GD,sans-serif;letter-spacing:-.02em;margin:0 0 10px}.how ol,.how p{margin:0 0 16px}.how ol{padding-left:22px}.how li{margin:6px 0}
+footer{padding:28px 0 48px;color:var(--sub);font-size:14.5px}footer .in{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+footer button{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline}
+#terms{padding:28px}#terms h2{margin:0 50px 10px 0}
+@media (max-width:820px){.hero{grid-template-columns:1fr;padding-top:36px}.wall{height:250px}.wall div{inset:0 -60px auto 20px;align-content:start}.bar .in{flex-direction:column;align-items:stretch}#q{width:100%}.d{grid-template-columns:1fr}.d .tile{min-height:0;padding:24px 56px}.top a.g{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="in top"><img src="https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/assets/logo.png" alt=""><b>GlassDesk</b><a class="g" href="https://github.com/Stapc-svg/GlassDesk">GitHub</a><a href="https://github.com/Stapc-svg/GlassDesk/releases/latest">Get GlassDesk</a></div>
+  <div class="in hero"><div><h1>Widgets for your desktop</h1><p>All free. Pick one, add it to GlassDesk, and it's on your Windows desktop.</p><a class="b" href="#widgets">See the widgets</a></div><div class="wall" aria-hidden="true"><div id="wall"></div></div></div>
+</header>
+<div class="bar" id="widgets"><div class="in"><input id="q" type="search" placeholder="Search widgets" aria-label="Search widgets"><div id="cats" role="group" aria-label="Categories"></div></div></div>
+<main class="in"><div id="grid"></div><p class="say" id="say" role="status">Loading widgets…</p></main>
+<section class="how"><div class="in">
+  <div><h2>Add one to your desktop</h2><ol><li>Get <a href="https://github.com/Stapc-svg/GlassDesk/releases/latest">GlassDesk for Windows</a> (3.6 or newer).</li><li>Pick a widget here and press <b>Copy code</b>.</li><li>In GlassDesk, open <b>Settings › Marketplace</b>, choose <b>Add a share code…</b> and paste.</li></ol><p class="s">Downloaded the file instead? Go to Settings › Widgets › Add a widget file.</p></div>
+  <div><h2>Made your own?</h2><p>In GlassDesk, choose <b>Share this widget… › Publish</b>. You don't need an account. Once it's been checked, it shows up here and in the app.</p><p><a href="https://github.com/Stapc-svg/GlassDesk/blob/main/docs/WIDGET-CODE.md">How to write a widget</a></p></div>
+</div></section>
+<footer><div class="in"><span>GlassDesk is free and open source.</span><button id="t" type="button">Terms of service</button><a href="https://github.com/Stapc-svg/GlassDesk/issues">Report a problem</a></div></footer>
+<dialog id="dlg" aria-labelledby="dn"></dialog>
+<dialog id="terms" aria-labelledby="th"><button class="x" type="button" aria-label="Close">✕</button><h2 id="th">Marketplace terms of service</h2><ul>
+<li>Widgets come as they are. There's no promise that they work, or that what they show is right.</li><li>You choose what you add. Look at what a widget can do first, and only add it if you trust it.</li><li>Some widgets get data from other websites. Those websites see your IP address and have their own rules.</li><li>Don't rely on a widget for decisions about money, health or safety.</li><li>Only share what you made or may share. Nothing harmful, hateful or stolen.</li><li>If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.</li><li>Widgets can be changed or taken out of the marketplace at any time.</li></ul></dialog>
+<script nonce="NONCE">
+const RAW = "https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/marketplace/", $ = i => document.getElementById(i)
+const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); e.append(...kids.filter(k => k != null)); return e }
+let all = [], cat = "All"
+const dark = matchMedia("(prefers-color-scheme: dark)")
+const okId = i => /^[a-z0-9-]{3,50}$/.test(i.id) && /^[0-9a-f]{64}$/.test(i.sha256) && i.w >= 40 && i.h >= 40
+
+// the widget's picture, with the round corners it has on the desktop
+function picture(i, tall, forceDark) {
+  const s = Math.min(1, tall / i.h), round = e => { e.style.borderRadius = 24 / i.w * 100 + "% / " + 24 / i.h * 100 + "%"; return e }
+  const art = () => { const a = el("div", { className: "art", ariaHidden: "true" }, (i.name.match(/[\p{L}\p{N}]/u) || ["★"])[0].toUpperCase()); let n = 0; for (const c of i.id) n = (n * 31 + c.charCodeAt(0)) % 360; a.style.cssText = `width:${i.w * s}px;aspect-ratio:${i.w}/${i.h};background:linear-gradient(145deg,hsl(${n} 62% 46%),hsl(${(n + 50) % 360} 62% 30%))`; return round(a) }
+  if (i.community) return art()
+  const m = el("img", { alt: "", width: i.w, height: i.h, loading: "lazy", src: RAW + "previews/" + i.id + (forceDark || dark.matches ? "-dark.png" : "-light.png") })
+  m.style.cssText = `width:${i.w * s}px;height:auto`; m.onerror = () => { if (m.src.includes("/main/")) m.src = m.src.replace("/main/", "/dock-2.3/"); else m.replaceWith(art()) }; return round(m)
+}
+
+function cats() {
+  const has = ["All", ...(all.some(i => i.community) ? ["Community"] : []), ...new Set(all.map(i => i.category).sort())]
+  $("cats").replaceChildren(...has.map(c => { const b = el("button", { type: "button", textContent: c, onclick: () => { cat = c; cats(); show() } }); b.setAttribute("aria-pressed", c === cat); return b }))
+}
+function show() {
+  const q = $("q").value.trim().toLowerCase()
+  const l = all.filter(i => (cat === "All" || (cat === "Community" ? i.community : i.category === cat)) && (i.name + " " + i.about + " " + i.author + " " + i.category).toLowerCase().includes(q))
+  $("grid").replaceChildren(...l.map(i => el("button", { type: "button", className: "w", onclick: () => { location.hash = i.id } }, el("div", { className: "tile" }, picture(i, 180)), el("h3", { textContent: i.name }), el("p", { textContent: i.community ? "Community, by " + i.author : i.category }))))
+  $("say").hidden = l.length > 0; if (!l.length) $("say").textContent = "No widgets found. Try another word."
+}
+
+// ---------- one widget
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("")
+async function file(i) {
+  if (i.file) return i.file
+  const r = await fetch((i.community ? "/v1/" : RAW) + "widgets/" + i.id + ".glasswidget"); if (!r.ok) throw Error("This widget can't be loaded right now.")
+  const b = await r.arrayBuffer(); if (hex(await crypto.subtle.digest("SHA-256", b)) !== i.sha256) throw Error("This file isn't the one that was checked, so it wasn't used. Try again in a few minutes.")
+  return i.file = b
+}
+function rights(b) {
+  const lines = new TextDecoder().decode(b).replace(/\r/g, "").split("\n"), get = k => (lines.find(l => l.startsWith(k + "=")) || "").slice(k.length + 1), code = get("Code"), says = w => RegExp("\\b" + w + "\\b").test(code.replace(/\\[nt]/g, " "))
+  const sites = get("Sites").split("|").filter(Boolean), uses = get("Uses").split("|"), out = []
+  out.push(sites.length ? "Gets data from " + sites.join(", ") : "Can't use the internet")
+  if (uses.includes("music")) out.push("Sees which song is playing, and can pause or skip it")
+  if (uses.includes("weather")) out.push("Sees your weather and the city you picked")
+  if (says("system")) out.push("Sees how busy your PC is")
+  if (says("open")) out.push("Opens web pages when you click, and asks you first")
+  if (!code) out.push("Its buttons can open things. GlassDesk shows what, and asks you first")
+  else out.push("Can't see your files or start programs"); return out
+}
+// the same share code that GlassDesk makes
+async function shareCode(b, i) {
+  const z = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); let s = ""; for (const c of z) s += String.fromCharCode(c)
+  return "GLASSDESK1." + i.sha256.slice(0, 8) + btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+}
+function openWidget(i) {
+  const note = el("p", { id: "note", role: "status" }), list = el("ul", {}, el("li", { textContent: "Checking…" }))
+  const act = f => async () => { note.textContent = ""; try { await f(await file(i)) } catch (e) { note.textContent = e.message || "That didn't work. Try again." } }
+  const copy = el("button", { type: "button", className: "b main", textContent: "Copy code", onclick: act(async b => { const c = await shareCode(b, i); if (c.length > 60000) throw Error("This widget is too big for a code. Download it instead."); await navigator.clipboard.writeText(c); note.textContent = "Copied. In GlassDesk: Settings › Marketplace › Add a share code…" }) })
+  const down = el("button", { type: "button", className: "b", textContent: "Download", onclick: act(b => { const a = el("a", { href: URL.createObjectURL(new Blob([b])), download: i.id + ".glasswidget" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); note.textContent = "Downloaded. In GlassDesk: Settings › Widgets › Add a widget file" }) })
+  const report = i.community && el("button", { type: "button", className: "link", textContent: "Report this widget", onclick: async () => { if (!confirm(`Report “${i.name}”? Do this if it's harmful, hateful, stolen or broken.`)) return; let ok = false; try { ok = (await fetch("/v1/report", { method: "POST", body: JSON.stringify({ id: i.id }) })).ok } catch {} note.textContent = ok ? "Thanks. It will be looked at." : "Couldn't send it. Try again later." } })
+  $("dlg").replaceChildren(el("div", { className: "d" }, el("div", { className: "tile" }, picture(i, 330)), el("div", { className: "i" },
+    el("button", { type: "button", className: "x", ariaLabel: "Close", textContent: "✕", onclick: () => $("dlg").close() }), el("h2", { id: "dn", textContent: i.name }), el("div", { className: "s", textContent: "by " + i.author + ", " + i.category + ", " + i.w + " × " + i.h }), el("p", { textContent: i.about }),
+    el("h3", { textContent: "What it can do" }), list, el("div", { className: "warn", textContent: "Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it." }), el("div", { className: "row" }, copy, down), note, report || null)))
+  if (!$("dlg").open) $("dlg").showModal(); copy.focus()
+  file(i).then(b => list.replaceChildren(...rights(b).map(t => el("li", { textContent: t }))), e => list.replaceChildren(el("li", { textContent: e.message })))
+}
+const route = () => { const i = all.find(x => x.id === location.hash.slice(1)); if (i) openWidget(i); else if ($("dlg").open) $("dlg").close() }
+$("dlg").onclose = () => { if (all.some(x => x.id === location.hash.slice(1))) history.replaceState(null, "", location.pathname) }
+for (const d of [$("dlg"), $("terms")]) d.onclick = e => { if (e.target === d && (e.offsetX < 0 || e.offsetY < 0 || e.offsetX > d.offsetWidth || e.offsetY > d.offsetHeight)) d.close() }
+$("terms").querySelector(".x").onclick = () => $("terms").close(); $("t").onclick = () => $("terms").showModal()
+$("q").oninput = show; onhashchange = route; dark.onchange = show
+
+const list = async (u, community) => { const r = await fetch(u); if (!r.ok) throw Error(); return (await r.json()).widgets.filter(okId).map(i => ({ ...i, community })) }
+Promise.allSettled([list(RAW + "index.json", false), list("/v1/index.json", true)]).then(([a, b]) => {
+  const own = a.value || []; all = [...own, ...(b.value || []).filter(i => !own.some(o => o.id === i.id))]
+  if (!all.length) { $("say").textContent = "The widgets can't be loaded right now. Check your connection and try again."; return }
+  for (const id of ["moon", "world-clock", "pc-rings", "habits", "tic-tac-toe", "water", "now-playing", "dice", "crypto", "exchange-rates"]) { const i = own.find(x => x.id === id); if (i) { const p = picture(i, 999, true); p.style.width = "100%"; p.loading = "eager"; if (i.w > 200) p.className = "m"; $("wall").append(p) } }
+  cats(); show(); route()
+})
+</script>
+</body>
+</html>

@@ -1,5 +1,7 @@
 # GlassDesk widget marketplace
 
+**Browse it on the web:** https://glassdesk-community.glassdeskmarketplace.workers.dev
+
 Everything in this folder shows up in the marketplace inside GlassDesk (**right-click a widget › Get more widgets**, or **Settings › Marketplace**).
 
 ## Share your widget
@@ -29,4 +31,5 @@ GlassDesk shows what a widget wants **before** you add it, and asks again if an 
 ## For the maintainer
 
 - **Community widgets** wait on the server's `/admin` page ([`server/worker.js`](../server/worker.js), a Cloudflare Worker with a D1 database). Read the code and the sites it uses, try it with **Download to try it**, then approve or reject it. Reported widgets are at the top of **Approved**.
-- **GlassDesk's own widgets** are in this folder. Put a file in `widgets/` and push; [a GitHub Action](../.github/workflows/marketplace.yml) rebuilds `index.json`. The ones we wrote are in `source/`; `pack.sh` turns them into widget files.
+- **GlassDesk's own widgets** are in this folder. Put a file in `widgets/` and push; [a GitHub Action](../.github/workflows/marketplace.yml) rebuilds `index.json`. The ones we wrote are in `source/`; `pack.sh` turns them into widget files. After that, `GlassDesk.exe --widget-pictures marketplace/previews` draws their pictures for the website.
+- **The website** is `server/site.html`. Run `server/build.py`, then paste `server/worker.js` into the Cloudflare Worker and press Deploy.

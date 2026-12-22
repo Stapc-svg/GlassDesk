@@ -28,6 +28,7 @@ namespace GlassDesk
             if (args.Length >= 2 && args[0] == "--preview-dock") return PreviewDock(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 2 && args[0] == "--preview-studio") return PreviewStudio(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 3 && args[0] == "--pack-widget") return PackWidget(args[1], args[2]);
+            if (args.Length >= 2 && args[0] == "--widget-pictures") return WidgetPictures(args[1]);
             if (args.Length >= 2 && args[0] == "--preview-market") return PreviewMarket(args[1], args.Length > 2 && args[2] == "light");
             if (args.Length >= 3 && args[0] == "--test-window") return TestWindow(args[1], args[2]);
             if (args.Length >= 2 && args[0] == "--test-studio") return TestStudio(args[1]);
@@ -165,6 +166,21 @@ namespace GlassDesk
                 MyWidgets.ExportTo(d, file); return 0;
             }
             catch (Exception ex) { var se = ex as ScriptError; Console.Error.WriteLine(js + ": " + (se != null ? "line " + se.Line + ": " + se.Message : ex.ToString())); return 1; }
+        }
+        /// <summary>A picture of every marketplace widget for the website: ID-dark.png and ID-light.png, twice the normal size.</summary>
+        static int WidgetPictures(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            foreach (bool dark in new[] { true, false })
+            {
+                var app = new App(true); app.StartPreview(dark); app.FixedNow = new DateTime(2026, 12, 22, 14, 32, 41); app.Stats.Cpu = 0.34f; app.Stats.RamTotal = 16UL << 30; app.Stats.RamUsed = 9UL << 30; app.Stats.DiskTotal = 512L << 30; app.Stats.DiskFree = 190L << 30;
+                foreach (var i in Market.Offline())
+                {
+                    Market.Fetch(i); var c = new WidgetCode(app, i.Design) { Sample = true }; c.Run(dark);
+                    using (var b = new System.Drawing.Bitmap(i.W * 2, i.H * 2, PixelFormat.Format32bppArgb)) { using (var g = System.Drawing.Graphics.FromImage(b)) { Gfx.Setup(g); CodePicture.Draw(g, c, new System.Drawing.RectangleF(0, 0, i.W * 2, i.H * 2), 2, app.CardVariant(dark), null); } b.Save(Path.Combine(dir, i.Id + (dark ? "-dark.png" : "-light.png")), ImageFormat.Png); }
+                }
+            }
+            return 0;
         }
         /// <summary>(3.5) Pictures of the marketplace, the code editor and every marketplace widget.</summary>
         static int PreviewMarket(string dir, bool light)
