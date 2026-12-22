@@ -576,6 +576,7 @@ namespace GlassDesk
         /// <summary>(3.4) Widget Studio and the widgets you made.</summary>
         void MyWidgetsSection()
         {
+            if (S.DockOn || S.ShowFences) Row(Lang.L("Show only widgets"), "Turns off the dock, the top bar and the fences", Button(Lang.L("Only widgets"), false, delegate { app.OnlyWidgets(); Refresh(0); }));
             Section(Lang.L("Get more"));
             Row(Lang.L("Widget marketplace"), "More widgets, all free",
                 Button(Lang.L("Open the marketplace"), true, delegate { app.OpenMarket(null); }));
@@ -593,6 +594,7 @@ namespace GlassDesk
                 int n = d.Blocks.Count;
                 Row(d.Name, (d.IsCode ? Lang.L("Made with code") : string.Format(Lang.L(n == 1 ? "{0} block" : "{0} blocks"), n)) + (d.StoreId.Length > 0 ? "  ·  " + Lang.L("from the marketplace") : d.Imported ? "  ·  " + Lang.L("from someone else") : ""), row);
             }
+            Row(Lang.L("Add a share code"), "Paste a code someone sent you", Button(Lang.L("Paste a code…"), false, delegate { app.AddShared(this); Refresh(0); }));
             Row(Lang.L("Add a widget file"), "A .glasswidget file someone shared with you", Button(Lang.L("Import…"), false, delegate
             {
                 using (var dlg = new OpenFileDialog { Filter = Lang.L("GlassDesk widget") + " (*.glasswidget)|*.glasswidget" })
@@ -681,7 +683,7 @@ namespace GlassDesk
             H1(Lang.L("Organizer"), "Your desktop files, sorted into glass fences automatically.");
             DesktopPreviewCard();
             Section(Lang.L("Desktop fences"));
-            Row(Lang.L("Show desktop fences"), "Group desktop items by type", Toggle(S.ShowFences, v => S.ShowFences = v));
+            Row(Lang.L("Show desktop fences"), "Group desktop items by type", Toggle(S.ShowFences, v => { app.SetFences(v); Refresh(0); }));
             Row(Lang.L("Hide empty fences"), "Only show a fence when it has something in it", Toggle(S.HideEmptyFences, v => S.HideEmptyFences = v));
             Row(Lang.L("Hide Windows desktop icons"), "Recommended: the fences replace the normal icons, so nothing overlaps", Toggle(S.HideDesktopIcons, v => S.HideDesktopIcons = v));
             Row(Lang.L("Stack similar files"), "4 or more files of the same type become one stack — click it to open", Toggle(S.Stacks, v => S.Stacks = v));

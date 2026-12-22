@@ -27,7 +27,8 @@ namespace GlassDesk
 
     internal static class Market
     {
-        public const string Site = "https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/marketplace/", Page = "https://github.com/Stapc-svg/GlassDesk/tree/main/marketplace", Upload = "https://github.com/Stapc-svg/GlassDesk/upload/main/marketplace/widgets";
+        public const string Site = "https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/marketplace/", Page = "https://github.com/Stapc-svg/GlassDesk/tree/main/marketplace";
+        public const int Terms = 1;      // raise this when the terms change, and everyone is asked again
         const int MaxIndex = 2 * 1024 * 1024, MaxFile = 3 * 1024 * 1024;
         static string Folder { get { return Path.Combine(Settings.Folder, "marketplace"); } }
 
@@ -84,6 +85,23 @@ namespace GlassDesk
             if (d.IsCode ? Says(d.Code, "open") : MyWidgets.Targets(d).Count > 0) l.Add(new[] { "up", Lang.L("Opens pages when you click, and asks you first") }); if (d.IsCode && Says(d.Code, "system")) l.Add(new[] { "chip", Lang.L("Sees how busy your PC is") });
             if (d.Hosts.Count == 0) l.Add(new[] { "check", Lang.L("Can't use the internet") }); l.Add(new[] { "check", Lang.L("Can't see your files or start programs") }); return l;
         }
+        // ---- share codes: a whole widget as text you can paste in a chat. Nothing is uploaded anywhere.
+        const string CodeHead = "GLASSDESK1."; public const int MaxCode = 60000;
+        public static string ToCode(WDesign d)
+        {
+            string f = Path.GetTempFileName(); try { MyWidgets.ExportTo(d, f); var b = File.ReadAllBytes(f); using (var ms = new MemoryStream()) { using (var z = new System.IO.Compression.DeflateStream(ms, System.IO.Compression.CompressionMode.Compress, true)) z.Write(b, 0, b.Length); return CodeHead + Sha(b).Substring(0, 8) + Convert.ToBase64String(ms.ToArray()).Replace('+', '-').Replace('/', '_').TrimEnd('='); } } finally { try { File.Delete(f); } catch { } }
+        }
+        /// <summary>The widget file inside a share code. Throws InvalidDataException for anything else.</summary>
+        public static byte[] FromCode(string s)
+        {
+            var sb = new StringBuilder(); foreach (char c in s ?? "") if (!char.IsWhiteSpace(c) && c != '`' && c != '\u200b') sb.Append(c); s = sb.ToString(); if (!s.StartsWith(CodeHead, StringComparison.Ordinal) || s.Length > MaxCode * 2) throw new InvalidDataException(Lang.L("This isn't a GlassDesk share code, or a part of it is missing."));
+            try
+            {
+                string sum = s.Substring(CodeHead.Length, 8); s = s.Substring(CodeHead.Length + 8).Replace('-', '+').Replace('_', '/'); s += new string('=', (4 - s.Length % 4) % 4);
+                using (var z = new System.IO.Compression.DeflateStream(new MemoryStream(Convert.FromBase64String(s)), System.IO.Compression.CompressionMode.Decompress)) using (var o = new MemoryStream()) { var b = new byte[16384]; int n; while ((n = z.Read(b, 0, b.Length)) > 0) { o.Write(b, 0, n); if (o.Length > MaxFile) throw new InvalidDataException(); } var r = o.ToArray(); if (Sha(r).Substring(0, 8) != sum || !Encoding.UTF8.GetString(r).StartsWith("GlassWidget=", StringComparison.Ordinal)) throw new InvalidDataException(); return r; }
+            }
+            catch (Exception) { throw new InvalidDataException(Lang.L("This isn't a GlassDesk share code, or a part of it is missing.")); }
+        }
         /// <summary>True when an update wants more than the version you have.</summary>
         public static bool WantsMore(WDesign old, WDesign now) { foreach (var h in now.Hosts) if (!old.Hosts.Contains(h)) return true; foreach (var u in now.Uses2) if (!old.Uses2.Contains(u)) return true; return false; }
     }
@@ -99,9 +117,34 @@ namespace GlassDesk
             Text = Lang.L("Widget marketplace"); Center(1120, 760);
             box = new TextBox { BorderStyle = BorderStyle.None, BackColor = T.Dark ? Color.FromArgb(55, 55, 60) : Color.FromArgb(230, 230, 235), ForeColor = Ink, Font = MacType.Is(CT.FontName) && !Native.IsWindows ? Gfx.F("DejaVu Sans", 12.5f * k, FontStyle.Regular) : Gfx.F("Segoe UI", 13.5f * k, FontStyle.Regular) };
             box.TextChanged += delegate { find = box.Text.Trim(); if (find.Length > 0 && page != "all" && page != "mine") page = "all"; open = null; scroll = 0; Invalidate(); }; Controls.Add(box); box.Bounds = new Rectangle((int)(46 * k), (int)(HeadH + 22 * k), (int)(SideW - 66 * k), (int)(20 * k));
-            tick.Tick += delegate { if (toast != null && Environment.TickCount - toastAt > 2200) { toast = null; dirty = true; } if (dirty) { dirty = false; Invalidate(); } }; tick.Start(); if (!app.Preview) Refresh2();
+            tick.Tick += delegate { if (toast != null && Environment.TickCount - toastAt > 2200) { toast = null; dirty = true; } if (dirty) { dirty = false; Invalidate(); } }; tick.Start(); if (!app.Preview && Agreed) Refresh2();
         }
         protected override void Dispose(bool d) { if (d) { tick.Dispose(); foreach (var i in all) if (i.Pic != null) i.Pic.Dispose(); } base.Dispose(d); }
+
+        bool Agreed { get { return app.Settings.MarketTerms >= Market.Terms; } }
+        StoreItem ask;      // the widget you're being warned about
+        /// <summary>A card in the middle of a dimmed window. Nothing behind it can be clicked.</summary>
+        RectangleF Sheet(Graphics g, float w, float h)
+        {
+            hits.Clear(); using (var b = new SolidBrush(Color.FromArgb(T.Dark ? 150 : 96, 0, 0, 0))) g.FillRectangle(b, 0, 0, Width, Height); w = Math.Min(w, Width - 40 * k); h = Math.Min(h, Height - 40 * k); var r = new RectangleF((Width - w) / 2, (Height - h) / 2, w, h);
+            using (var p = MacCard.Smooth(r, 22 * k)) { using (var b = new SolidBrush(Bg)) g.FillPath(b, p); using (var pen = new Pen(Line)) g.DrawPath(pen, p); } return r;
+        }
+        void TermsSheet(Graphics g)
+        {
+            var r = Sheet(g, 660 * k, 600 * k); float x = r.X + 32 * k, w = r.Width - 64 * k, y = r.Y + 28 * k; Say(g, Lang.L("Marketplace terms of service"), 24, "bold", Ink, x, y, w, 0); y += 40 * k; y += Para(g, Lang.L("Please read this before you use the marketplace."), 14, "regular", Sub, x, y, w, 40 * k) + 16 * k;
+            string[][] t = { new[] { "star", Lang.L("Widgets come as they are. There's no promise that they work, or that what they show is right.") }, new[] { "check", Lang.L("You choose what you add. Look at what a widget can do first, and only add it if you trust it.") }, new[] { "globe", Lang.L("Some widgets get data from other websites. Those websites see your IP address and have their own rules.") }, new[] { "chart", Lang.L("Don't rely on a widget for decisions about money, health or safety.") }, new[] { "heart", Lang.L("Only share what you made or may share. Nothing harmful, hateful or stolen.") }, new[] { "down", Lang.L("Widgets can be changed or taken out of the marketplace at any time.") } };
+            foreach (var l in t) { using (var b = new SolidBrush(Blue)) g.FillEllipse(b, x, y, 28 * k, 28 * k); WRender.Glyph(g, l[0], new RectangleF(x + 7 * k, y + 7 * k, 14 * k, 14 * k), Color.White); y += Math.Max(30 * k, Para(g, l[1], 14, "regular", Ink, x + 42 * k, y + 3 * k, w - 42 * k, 70 * k) + 3 * k) + 18 * k; }
+            float by = r.Bottom - 54 * k, bx = Pill(g, Lang.L("Agree and continue"), x + w, by, true, delegate { app.Settings.MarketTerms = Market.Terms; if (!app.Preview) { app.Settings.Save(); Refresh2(); } }); Pill(g, Lang.L("Not now"), bx - 8 * k, by, false, delegate { Close(); });
+        }
+        void AskSheet(Graphics g, StoreItem i)
+        {
+            var l = Market.Rights(i.Design); bool update = Mine(i) != null; var r = Sheet(g, 520 * k, (278 + l.Count * 32) * k); float x = r.X + 28 * k, w = r.Width - 56 * k, y = r.Y + 26 * k; Color warn = Sys.Get("orange", T.Dark);
+            using (var b = new SolidBrush(warn)) using (var p = MacCard.Smooth(new RectangleF(x, y, 44 * k, 44 * k), 12 * k)) g.FillPath(b, p); using (var pen = new Pen(Color.White, 4 * k) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(pen, x + 22 * k, y + 11 * k, x + 22 * k, y + 24 * k); using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, x + 19.4f * k, y + 29.5f * k, 5.2f * k, 5.2f * k);
+            Say(g, string.Format(Lang.L(update ? "Update “{0}”?" : "Add “{0}”?"), i.Name), 19, "bold", Ink, x + 58 * k, y + 1 * k, w - 58 * k, 0); Say(g, i.Author.Length > 0 ? string.Format(Lang.L("by {0}"), i.Author) : "", 13, "regular", Sub, x + 58 * k, y + 26 * k, w - 58 * k, 0); y += 62 * k;
+            Para(g, Lang.L("Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it."), 14, "regular", Ink, x, y, w, 62 * k); y += 66 * k; Say(g, Lang.L("What it can do"), 13, "semibold", Sub, x, y, w, 0); y += 26 * k;
+            foreach (var a in l) { WRender.Glyph(g, a[0], new RectangleF(x + 2 * k, y + 2 * k, 14 * k, 14 * k), a[0] == "check" ? Sys.Get("green", T.Dark) : Blue); Say(g, a[1], 13.5f, "regular", Ink, x + 26 * k, y, w - 26 * k, 0); y += 32 * k; }
+            float by = r.Bottom - 54 * k, bx = Pill(g, Lang.L(update ? "Update" : "Add widget"), x + w, by, true, delegate { ask = null; Get(i, true); }); Pill(g, Lang.L("Cancel"), bx - 8 * k, by, false, delegate { ask = null; });
+        }
 
         void Refresh2()
         {
@@ -109,7 +152,7 @@ namespace GlassDesk
             ThreadPool.QueueUserWorkItem(delegate
             {
                 List<StoreItem> l = null; try { l = Market.Online(); } catch (Exception ex) { Program.Log(new Exception("Marketplace: " + ex.Message, ex)); }
-                Later(delegate { loading = false; failed = l == null; if (l != null) { online = true; foreach (var n in l) { var o = all.Find(x => x.Id == n.Id && x.Hash == n.Hash); if (o != null) { n.Design = o.Design; n.Run = o.Run; n.Pic = o.Pic; n.PicKey = o.PicKey; } } if (open != null) open = l.Find(x => x.Id == open.Id); all = l; } });
+                Later(delegate { loading = false; failed = l == null; if (l != null) { online = true; foreach (var n in l) { var o = all.Find(x => x.Id == n.Id && x.Hash == n.Hash); if (o != null) { n.Design = o.Design; n.Run = o.Run; n.Pic = o.Pic; n.PicKey = o.PicKey; } } if (open != null) open = l.Find(x => x.Id == open.Id); ask = null; all = l; } });
             });
         }
         void Later(Action a) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(delegate { a(); dirty = true; })); } catch { } }
@@ -135,14 +178,15 @@ namespace GlassDesk
         {
             Want(i); if (i.Design == null) return; var have = Mine(i);
             if (have != null && have.StoreHash == i.Hash) { app.SetMineShown(have.Id, !app.IsOnDesktop(have.Id)); Toast(Lang.L(app.IsOnDesktop(have.Id) ? "It's on your desktop" : "Hidden. It's still in your widgets")); return; }
-            if (!agreed && (have == null ? i.AsksFirst : Market.WantsMore(have, i.Design))) { open = i; scroll = 0; Invalidate(); return; }      // first show what it may do
+            if (!agreed && (have == null || Market.WantsMore(have, i.Design))) { ask = i; Invalidate(); return; }      // (3.5.1) always a warning first, with what it may do
             var d = i.Design.Clone(); if (have != null) { d.Id = have.Id; foreach (var a in have.Allowed) d.Allowed.Add(a); } else d.Id = WDesign.NewId();
             try { app.PutOnDesktop(d, have == null || app.IsOnDesktop(have.Id)); Toast(Lang.L(have == null ? "It's on your desktop" : "Updated")); } catch (Exception ex) { Program.Log(ex); MessageBox.Show(Lang.L("Couldn't save the widget.") + "\n" + ex.Message, Text); }
         }
         string Word(StoreItem i, out bool main) { var d = Mine(i); main = d == null; if (d == null) return Lang.L("Add"); if (d.StoreHash != i.Hash) { main = true; return Lang.L("Update"); } return Lang.L(app.IsOnDesktop(d.Id) ? "Hide" : "Show"); }
 
         public void Go(string p, string id) { page = p; open = id == null ? null : all.Find(x => x.Id == id); scroll = 0; Invalidate(); }
-        public string TestState { get { return "page=" + page + "\nopen=" + (open == null ? "" : open.Id) + "\ncount=" + all.Count + "\nfind=" + find + "\nmine=" + string.Join(",", app.MyDesigns().ConvertAll(d => d.StoreId + (app.IsOnDesktop(d.Id) ? "+" : "-")).ToArray()) + "\ntoast=" + toast + "\nonline=" + online + "\n"; } }
+        public void AskFor(string id) { ask = all.Find(x => x.Id == id); if (ask != null) { Want(ask); if (ask.Design == null) ask = null; } }
+        public string TestState { get { return "page=" + page + "\nopen=" + (open == null ? "" : open.Id) + "\ncount=" + all.Count + "\nfind=" + find + "\nmine=" + string.Join(",", app.MyDesigns().ConvertAll(d => d.StoreId + (app.IsOnDesktop(d.Id) ? "+" : "-")).ToArray()) + "\ntoast=" + toast + "\nask=" + (ask == null ? "" : ask.Id) + "\nterms=" + Agreed + "\nonline=" + online + "\n"; } }
 
         // ---- drawing ----
         static readonly string[] CatIcons = { "clock", "check", "chip", "sun", "chart", "book", "heart", "game", "star" };
@@ -153,7 +197,7 @@ namespace GlassDesk
             var sb = new RectangleF(14 * k, HeadH + 14 * k, SideW - 28 * k, 32 * k); Gfx.FillRound(g, box.BackColor, sb, 9 * k); using (var pen = new Pen(Sub, 1.6f * k)) { g.DrawEllipse(pen, sb.X + 10 * k, sb.Y + 9.5f * k, 9 * k, 9 * k); g.DrawLine(pen, sb.X + 18 * k, sb.Y + 17.5f * k, sb.X + 22 * k, sb.Y + 21.5f * k); }
             float y = sb.Bottom + 14 * k; Item(g, ref y, "discover", "star", Lang.L("Discover")); Item(g, ref y, "all", "list", Lang.L("All widgets")); Item(g, ref y, "mine", "down", Lang.L("Added")); y += 14 * k; Say(g, Lang.L("Categories"), 11.5f, "semibold", Sub, 20 * k, y, SideW, 0); y += 22 * k;
             for (int i = 0; i < WidgetCode.Categories.Length; i++) { string c = WidgetCode.Categories[i]; if (all.Exists(x => x.Category == c)) Item(g, ref y, "c:" + c, CatIcons[i], Lang.L(c)); }
-            float by = Height - 84 * k; Link(g, Lang.L("Make your own…"), by, delegate { app.OpenCode(null); }); Link(g, Lang.L("Share a widget…"), by + 24 * k, delegate { ShareMenu(); }); Say(g, loading ? Lang.L("Looking for new widgets…") : failed ? Lang.L("Offline") : online ? string.Format(Lang.L("{0} widgets"), all.Count) : "", 11, "regular", Sub, 20 * k, by + 52 * k, SideW - 30 * k, 0);
+            float by = Height - 108 * k; Link(g, Lang.L("Add a share code…"), by, delegate { app.AddShared(this); }); by += 24 * k; Link(g, Lang.L("Make your own…"), by, delegate { app.OpenCode(null); }); Link(g, Lang.L("Share a widget…"), by + 24 * k, delegate { ShareMenu(); }); Say(g, loading ? Lang.L("Looking for new widgets…") : failed ? Lang.L("Offline") : online ? string.Format(Lang.L("{0} widgets"), all.Count) : "", 11, "regular", Sub, 20 * k, by + 52 * k, SideW - 30 * k, 0);
 
             body = new RectangleF(SideW + 1, 0, Width - SideW - 2, Height); var st = g.Save(); g.SetClip(body); int keep = hits.Count;
             if (open != null) Detail(g, open); else List(g);
@@ -162,6 +206,7 @@ namespace GlassDesk
             if (open != null) Back(g); if (top > 0) Say(g, open != null ? open.Name : Head(), 14, "semibold", Ink, body.X + 110 * k, 18 * k, body.Width - 220 * k, 1); g.Restore(st);
             if (contentH > body.Height) { float th = Math.Max(40 * k, body.Height * body.Height / contentH); Gfx.FillRound(g, Color.FromArgb(60, T.Dark ? Color.White : Color.Black), new RectangleF(Width - 10 * k, HeadH + (body.Height - HeadH - th - 6 * k) * scroll / Math.Max(1, contentH - body.Height), 5 * k, th), 2.5f * k); }
             if (toast != null) { float tw = WidthOf(g, toast, 13.5f, "semibold") + 40 * k; var tr = new RectangleF(body.X + (body.Width - tw) / 2, Height - 62 * k, tw, 38 * k); Gfx.FillRound(g, T.Dark ? Color.FromArgb(245, 72, 72, 78) : Color.FromArgb(235, 30, 30, 34), tr, 19 * k); Say(g, toast, 13.5f, "semibold", Color.White, tr.X, tr.Y + 9.5f * k, tw, 1); }
+            bool over = !Agreed || ask != null; if (box.Visible == over) box.Visible = !over; if (!Agreed) TermsSheet(g); else if (ask != null) AskSheet(g, ask);
         }
         void Item(Graphics g, ref float y, string id, string icon, string text)
         {
@@ -229,7 +274,7 @@ namespace GlassDesk
         {
             Want(i); float x = body.X + 28 * k, w = body.Width - 56 * k, y = 18 * k - scroll;
             y += 44 * k; float ph = Math.Min(330 * k, Math.Max(230 * k, i.H * k + 70 * k)); var pr = new RectangleF(x, y, w, ph); Backdrop2(g, pr, Seed(i.Id)); Show3(g, i, pr, k); y += ph + 22 * k;
-            bool m; string t = Word(i, out m); var have = Mine(i); float right = x + w, top = y + 4 * k; if (i.Design != null) right = Pill(g, m && have == null ? Lang.L("Add to desktop") : t, right, top, m, delegate { Get(i, true); }) - 8 * k; if (have != null) { string hid = have.Id; Pill(g, Lang.L("Remove"), right, top, false, delegate { app.DeleteMine(hid); Toast(Lang.L("Removed")); }); }
+            bool m; string t = Word(i, out m); var have = Mine(i); float right = x + w, top = y + 4 * k; if (i.Design != null) right = Pill(g, m && have == null ? Lang.L("Add to desktop") : t, right, top, m, delegate { Get(i, false); }) - 8 * k; if (have != null) { string hid = have.Id; Pill(g, Lang.L("Remove"), right, top, false, delegate { app.DeleteMine(hid); Toast(Lang.L("Removed")); }); }
             Say(g, i.Name, 26, "bold", Ink, x, y, w * 0.6f, 0); Say(g, (i.Author.Length > 0 ? string.Format(Lang.L("by {0}"), i.Author) + "   ·   " : "") + Lang.L(i.Category), 13, "regular", Sub, x, y + 36 * k, w * 0.6f, 0); y += 68 * k; y += Para(g, i.About, 14.5f, "regular", Ink, x, y, Math.Min(w, 620 * k), 200 * k) + 20 * k;
             if (i.Design != null)
             {
@@ -247,10 +292,10 @@ namespace GlassDesk
             if (n == 0) m.Items.Add(new ToolStripMenuItem(Lang.L("Make a widget first, then share it here")) { Enabled = false }); m.Items.Add(new ToolStripSeparator()); m.Items.Add(Lang.L("How sharing works…"), null, delegate { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Market.Page) { UseShellExecute = true }); } catch { } }); m.Show(Cursor.Position);
         }
         protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); scroll = Math.Max(0, Math.Min(Math.Max(0, contentH - body.Height), scroll - e.Delta * 0.8f * k)); Invalidate(); }
-        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) { e.Handled = true; if (open != null) { open = null; scroll = 0; Invalidate(); } else if (find.Length > 0) box.Text = ""; else Close(); } }
+        protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) { e.Handled = true; if (ask != null) { ask = null; Invalidate(); } else if (!Agreed) Close(); else if (open != null) { open = null; scroll = 0; Invalidate(); } else if (find.Length > 0) box.Text = ""; else Close(); } }
     }
 
-    /// <summary>The little form before a widget goes to the marketplace: who made it, what it is, and how the rest works.</summary>
+    /// <summary>Sharing a widget: who made it and what it is, then a code to paste in a chat, or a file. Nothing is uploaded.</summary>
     internal class SubmitForm : PlainForm
     {
         readonly WDesign d; readonly TextBox who, what; string cat; public string FileMade;
@@ -263,18 +308,36 @@ namespace GlassDesk
         {
             float x = 24 * k, w = Width - 48 * k; Say(g, string.Format(Lang.L("Share “{0}”"), d.Name), 18, "bold", Ink, x, 18 * k, w - 40 * k, 0); Say(g, Lang.L("Your name or nickname"), 12.5f, "semibold", Sub, x, 80 * k, w, 0); Gfx.FillRound(g, who.BackColor, new RectangleF(x, 104 * k, w, 38 * k), 10 * k); Say(g, Lang.L("What it does, in one or two sentences"), 12.5f, "semibold", Sub, x, 156 * k, w, 0); Gfx.FillRound(g, what.BackColor, new RectangleF(x, 180 * k, w, 76 * k), 10 * k); Say(g, Lang.L("Category"), 12.5f, "semibold", Sub, x, 270 * k, w, 0); float cx = x, cy = 294 * k;
             foreach (var c in WidgetCode.Categories) { string cc = c, t = Lang.L(c); float cw = WidthOf(g, t, 12.5f, "semibold") + 24 * k; if (cx + cw > x + w) { cx = x; cy += 34 * k; } var r = new RectangleF(cx, cy, cw, 28 * k); Gfx.FillRound(g, cat == c ? Blue : Hot(r) ? Color.FromArgb(50, Sub) : Fill, r, 14 * k); Say(g, t, 12.5f, "semibold", cat == c ? Color.White : Ink, r.X, r.Y + 5.5f * k, cw, 1); On(r, delegate { cat = cc; }); cx += cw + 7 * k; }
-            Para(g, Lang.L("What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures."), 12.5f, "regular", Sub, x, 384 * k, w, 110 * k); Pill(g, Lang.L("Save and open GitHub"), x + w, Height - 52 * k, true, Go);
+            Para(g, Lang.L("GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures."), 12.5f, "regular", Sub, x, 384 * k, w, 110 * k); if (note != null) Say(g, note, 12.5f, "semibold", Blue, x, Height - 84 * k, w, 0); float bx = Pill(g, Lang.L("Copy the share code"), x + w, Height - 52 * k, true, Copy); Pill(g, Lang.L("Save as a file…"), bx - 8 * k, Height - 52 * k, false, SaveIt);
         }
-        void Go()
+        string note; public string LastCode;
+        bool Filled() { if (who.Text.Trim().Length == 0) { who.Focus(); return false; } if (what.Text.Trim().Length < 5) { what.Focus(); return false; } return true; }
+        void Copy()
         {
-            if (who.Text.Trim().Length == 0) { who.Focus(); return; } if (what.Text.Trim().Length < 5) { what.Focus(); return; }
-            try { string f = Export(app, d, who.Text.Trim(), what.Text.Trim(), cat, Path.Combine(Settings.Folder, "share")); FileMade = f; if (app.Preview) return; System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Path.GetDirectoryName(f)) { UseShellExecute = true }); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Market.Upload) { UseShellExecute = true }); Close(); }
-            catch (Exception ex) { Program.Log(ex); MessageBox.Show(Lang.L("Couldn't save the file.") + "\n" + ex.Message, Text); }
+            if (!Filled()) return; try { string c = Market.ToCode(Ready(d, who.Text.Trim(), what.Text.Trim(), cat)); if (c.Length > Market.MaxCode) { note = Lang.L("This widget is too big for a code. Save it as a file instead."); return; } LastCode = c; if (!app.Preview) Clipboard.SetText(c); note = Lang.L("Copied. Now paste it in a chat."); }
+            catch (Exception ex) { Program.Log(ex); note = Lang.L("Couldn't copy it. Try again."); }
         }
-        public static string Export(App app, WDesign d, string who, string what, string cat, string folder)
+        void SaveIt()
         {
-            var c = d.Clone(); c.Author = who; c.About = what.Replace("\r", "").Replace("\n", " "); c.Category = cat; var id = new StringBuilder(); foreach (char ch in d.Name.ToLowerInvariant()) if (ch >= 'a' && ch <= 'z' || ch >= '0' && ch <= '9') id.Append(ch); else if (id.Length > 0 && id[id.Length - 1] != '-') id.Append('-'); string n = id.ToString().Trim('-'); if (n.Length < 3) n = "widget-" + c.Id; if (n.Length > 40) n = n.Substring(0, 40).Trim('-');
-            Directory.CreateDirectory(folder); foreach (var old in Directory.GetFiles(folder, "*.glasswidget")) File.Delete(old); return MyWidgets.ExportTo(c, Path.Combine(folder, n + ".glasswidget"));
+            if (!Filled()) return; using (var dlg = new SaveFileDialog { Filter = Lang.L("GlassDesk widget") + " (*.glasswidget)|*.glasswidget", FileName = Slug(d) + ".glasswidget" })
+            { if (dlg.ShowDialog(this) != DialogResult.OK) return; try { MyWidgets.ExportTo(Ready(d, who.Text.Trim(), what.Text.Trim(), cat), dlg.FileName); note = Lang.L("Saved"); } catch (Exception ex) { Program.Log(ex); MessageBox.Show(Lang.L("Couldn't save the file.") + "\n" + ex.Message, Text); } }
+        }
+        public static WDesign Ready(WDesign d, string who, string what, string cat) { var c = d.Clone(); c.Author = who; c.About = what.Replace("\r", "").Replace("\n", " "); c.Category = cat; return c; }
+        static string Slug(WDesign d) { var id = new StringBuilder(); foreach (char ch in d.Name.ToLowerInvariant()) if (ch >= 'a' && ch <= 'z' || ch >= '0' && ch <= '9') id.Append(ch); else if (id.Length > 0 && id[id.Length - 1] != '-') id.Append('-'); string n = id.ToString().Trim('-'); if (n.Length < 3) n = "widget-" + d.Id; return n.Length > 40 ? n.Substring(0, 40).Trim('-') : n; }
+    }
+
+    /// <summary>(3.5.1) Where you paste a share code someone sent you.</summary>
+    internal class PasteForm : PlainForm
+    {
+        readonly TextBox t; string note; public byte[] Result;
+        public PasteForm(App app) : base(app)
+        {
+            Text = Lang.L("Add a share code"); Center(520, 330); t = new TextBox { Multiline = true, MaxLength = Market.MaxCode * 2, BorderStyle = BorderStyle.None, BackColor = T.Dark ? Color.FromArgb(50, 50, 55) : Color.FromArgb(240, 240, 243), ForeColor = Ink, Font = Gfx.F("Consolas", 13 * k, FontStyle.Regular) }; t.Bounds = new Rectangle((int)(36 * k), (int)(108 * k), Width - (int)(72 * k), (int)(120 * k)); Controls.Add(t); t.TextChanged += delegate { note = null; Invalidate(); };
+        }
+        protected override void Body(Graphics g)
+        {
+            float x = 24 * k, w = Width - 48 * k; Say(g, Lang.L("Add a share code"), 18, "bold", Ink, x, 18 * k, w - 40 * k, 0); Say(g, Lang.L("Paste the code someone sent you"), 12.5f, "semibold", Sub, x, 70 * k, w, 0); Gfx.FillRound(g, t.BackColor, new RectangleF(x, 98 * k, w, 140 * k), 10 * k);
+            if (note != null) Say(g, note, 12.5f, "semibold", Sys.Get("red", T.Dark), x, 248 * k, w, 0); float bx = Pill(g, Lang.L("Continue"), x + w, Height - 52 * k, true, delegate { try { Result = Market.FromCode(t.Text); DialogResult = DialogResult.OK; Close(); } catch (InvalidDataException ex) { note = ex.Message; } }); Pill(g, Lang.L("Cancel"), bx - 8 * k, Height - 52 * k, false, Close);
         }
     }
 }

@@ -48,6 +48,11 @@ namespace GlassDesk
             string cache = Path.Combine(Settings.Folder, "marketplace"); Directory.CreateDirectory(cache); File.WriteAllText(Path.Combine(cache, "fine.glasswidget"), "GlassWidget=1\nName=Changed\nSize=170,170\nCode=function draw() {}\n");
             string said = null; try { Market.Fetch(l[0]); } catch (Exception ex) { said = ex.GetType().Name; } Chk("a file that was swapped isn't used", l[0].Design == null && said != null, "it was used");
             var a1 = all.Find(i => i.Id == "moon").Design; var a2 = a1.Clone(); a2.Hosts.Add("new.example.com"); Chk("an update that wants more asks again", Market.WantsMore(a1, a2) && !Market.WantsMore(a2, a1), "");
+            // ---- share codes, and what a new install starts with
+            string code = Market.ToCode(SubmitForm.Ready(a1, "Me", "The moon", "Fun")); File.WriteAllBytes(path, Market.FromCode("  `" + code.Substring(0, 40) + "\n" + code.Substring(40) + "` ")); var back = MyWidgets.Import(path); Chk("a share code brings back the same widget", back.Code == a1.Code && back.Author == "Me" && back.Imported && back.Allowed.Count == 0, "different");
+            using (var ms = new MemoryStream()) { using (var z = new System.IO.Compression.DeflateStream(ms, System.IO.Compression.CompressionMode.Compress, true)) z.Write(new byte[50000000], 0, 50000000); foreach (var c in new[] { "", "hello", "GLASSDESK1.", "GLASSDESK1.!!!!", code.Substring(0, code.Length / 2), "GLASSDESK1." + Convert.ToBase64String(ms.ToArray()) }) { bool no = false; try { Market.FromCode(c); } catch (InvalidDataException) { no = true; } Chk("a bad code: " + (c.Length > 24 ? c.Substring(0, 24) + "… (" + c.Length + ")" : c), no, "it was taken"); } }
+            var fresh = new Settings(); Chk("a new install shows only widgets", !fresh.DockOn && !fresh.ShowFences && !fresh.HideDesktopIcons && fresh.ShowClock && fresh.MarketTerms == 0, "");
+            fresh.DockOn = fresh.ShowFences = fresh.HideDesktopIcons = true; fresh.MarketTerms = 1; fresh.Save(); fresh = Settings.Load(); Chk("people who update keep their dock and fences", fresh.DockOn && fresh.ShowFences && fresh.HideDesktopIcons && fresh.MarketTerms == 1, "");
             Console.WriteLine("\nwidgets: " + ok + " passed, " + bad + " failed"); return bad;
         }
     }

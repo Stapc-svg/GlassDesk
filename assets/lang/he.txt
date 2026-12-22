@@ -669,7 +669,6 @@ When to show it	מתי להציג אותו
 Widget in the dock	ווידג'ט ב-Dock
 Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	האפליקציות, החלונות הפתוחים, הגדֵרות והווידג'טים שלך בפס זכוכית. הגדרות › Dock.
 Your apps, open windows, fences and widgets.	האפליקציות, החלונות הפתוחים, הגדֵרות והווידג'טים שלך.
-Your dock is on	ה-Dock שלך פועל
 battery	סוללה
 charging	בטעינה
 click for Task Manager	לחץ למנהל המשימות
@@ -1165,7 +1164,6 @@ What it can do	מה הוא יכול לעשות
 Marketplace…	חנות הווידג׳טים…
 Code editor…	עורך הקוד…
 Edit the code…	עריכת הקוד…
-Share in the marketplace…	שיתוף בחנות…
 Show in the marketplace	הצגה בחנות
 Get more widgets…	עוד ווידג׳טים…
 New widget with code…	ווידג׳ט חדש עם קוד…
@@ -1176,7 +1174,6 @@ Select all	בחירת הכול
 Code editor	עורך הקוד
 Fix the mistake first, then save	קודם מתקנים את הטעות, ואז שומרים
 With blocks, no code…	עם בלוקים, בלי קוד…
-Submit to the marketplace…	שליחה לחנות…
 Copy the code	העתקת הקוד
 Running	פועל
 Line {0}	שורה {0}
@@ -1223,8 +1220,6 @@ Share “{0}”	שיתוף ”{0}“
 Your name or nickname	השם או הכינוי שלך
 What it does, in one or two sentences	מה הוא עושה, במשפט או שניים
 Category	קטגוריה
-What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	מה קורה עכשיו: GlassDesk שומר את הווידג׳ט כקובץ ופותח את דף ההעלאה של GitHub. מתחברים (בחינם), גוררים לשם את הקובץ ולוחצים על ”Propose changes“. אחרי בדיקה, כולם יוכלו למצוא אותו בחנות. כל מה שבווידג׳ט הופך לציבורי, כולל הקוד והתמונות.
-Save and open GitHub	שמירה ופתיחת GitHub
 Get more	עוד ווידג׳טים
 Open the marketplace	פתיחת החנות
 Open the code editor	פתיחת עורך הקוד
@@ -1292,3 +1287,44 @@ Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets
 More widgets, all free. Right-click a widget › Get more widgets	עוד ווידג׳טים, כולם בחינם. לחיצה ימנית על ווידג׳ט › עוד ווידג׳טים
 Write a widget with code	כתיבת ווידג׳ט עם קוד
 A code editor with a live preview. Settings › Widgets › Code editor	עורך קוד עם תצוגה חיה. הגדרות › ווידג'טים › עורך הקוד
+Show only widgets	הצגת ווידג׳טים בלבד
+Only widgets	רק ווידג׳טים
+Turns off the dock, the top bar and the fences	מכבה את ה-Dock, את הסרגל העליון ואת הגדרות
+Add a share code	הוספת קוד שיתוף
+Add a share code…	הוספת קוד שיתוף…
+Paste a code someone sent you	מדביקים קוד ששלחו לך
+Paste a code…	הדבקת קוד…
+Paste the code someone sent you	מדביקים כאן את הקוד ששלחו לך
+Your widgets are ready	הווידג׳טים שלך מוכנים
+Drag them anywhere. Right-click one to change it, hide it or get more.	אפשר לגרור אותם לכל מקום. לחיצה ימנית לשינוי, להסתרה או לעוד ווידג׳טים.
+Want a tidy desktop?	רוצה שולחן עבודה מסודר?
+Turn on Fences: right-click the GlassDesk icon by the clock. Your icons are sorted by type.	מפעילים גדרות: לחיצה ימנית על הסמל של GlassDesk ליד השעון. הסמלים ממוינים לפי סוג.
+Want a dock?	רוצה Dock?
+Turn it on from the same icon. It comes with a top bar and Launchpad.	מפעילים אותו מאותו סמל. הוא מגיע עם סרגל עליון ו-Launchpad.
+This isn't a GlassDesk share code, or a part of it is missing.	זה לא קוד שיתוף של GlassDesk, או שחסר בו חלק.
+Marketplace terms of service	תנאי השימוש בחנות
+Please read this before you use the marketplace.	יש לקרוא לפני השימוש בחנות.
+Widgets come as they are. There's no promise that they work, or that what they show is right.	הווידג׳טים ניתנים כמו שהם. אין הבטחה שהם עובדים או שמה שהם מציגים נכון.
+You choose what you add. Look at what a widget can do first, and only add it if you trust it.	הבחירה מה להוסיף היא שלך. קודם בודקים מה ווידג׳ט יכול לעשות, ומוסיפים רק אם סומכים עליו.
+Some widgets get data from other websites. Those websites see your IP address and have their own rules.	חלק מהווידג׳טים מקבלים נתונים מאתרים אחרים. האתרים האלה רואים את כתובת ה-IP שלך ויש להם כללים משלהם.
+Don't rely on a widget for decisions about money, health or safety.	אין להסתמך על ווידג׳ט בהחלטות על כסף, בריאות או בטיחות.
+Only share what you made or may share. Nothing harmful, hateful or stolen.	משתפים רק מה שיצרת או שמותר לך לשתף. שום דבר מזיק, פוגעני או גנוב.
+Widgets can be changed or taken out of the marketplace at any time.	ווידג׳טים יכולים להשתנות או לרדת מהחנות בכל זמן.
+Agree and continue	הסכמה והמשך
+Update “{0}”?	לעדכן את ”{0}“?
+Add “{0}”?	להוסיף את ”{0}“?
+Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it.	בווידג׳טים יכולות להיות טעויות או מידע שגוי. כדאי להוסיף רק אם סומכים על מי שיצר אותו.
+Add widget	הוספת הווידג׳ט
+Continue	המשך
+Share this widget…	שיתוף הווידג׳ט הזה…
+GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk לא מעלה שום דבר. שולחים את הקוד או הקובץ למי שרוצים, והוא מוסיף אותו בחנות עם ”הוספת קוד שיתוף…“. כל מה שבווידג׳ט נשלח איתו, כולל הקוד והתמונות.
+Copy the share code	העתקת קוד השיתוף
+Save as a file…	שמירה כקובץ…
+This widget is too big for a code. Save it as a file instead.	הווידג׳ט גדול מדי לקוד. אפשר לשמור אותו כקובץ.
+Copied. Now paste it in a chat.	הועתק. עכשיו מדביקים בצ׳אט.
+Couldn't copy it. Try again.	ההעתקה נכשלה. אפשר לנסות שוב.
+A warning before you add	אזהרה לפני הוספה
+You see what a widget can do, and confirm it, every time	בכל פעם רואים מה ווידג׳ט יכול לעשות, ומאשרים
+Share with a code	שיתוף עם קוד
+Copy a widget as text and send it to a friend. Nothing is uploaded	מעתיקים ווידג׳ט כטקסט ושולחים לחבר. שום דבר לא עולה לרשת
+Right-click the GlassDesk icon by the clock to hide the dock and fences	לחיצה ימנית על הסמל של GlassDesk ליד השעון מסתירה את ה-Dock והגדרות

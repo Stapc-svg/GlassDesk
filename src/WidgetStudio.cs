@@ -962,7 +962,7 @@ namespace GlassDesk
         {
             var m = app.NewMenu();
             m.Items.Add(Lang.L("Export this widget…"), null, delegate { CommitEdit(); app.ExportMine(doc); });
-            m.Items.Add(Lang.L("Share in the marketplace…"), null, delegate { CommitEdit(); if (doc.Blocks.Count > 0) app.SubmitWidget(doc, this); });
+            m.Items.Add(Lang.L("Share this widget…"), null, delegate { CommitEdit(); if (doc.Blocks.Count > 0) app.SubmitWidget(doc, this); });
             m.Items.Add(Lang.L("Import a widget file…"), null, delegate { ImportDialog(); });
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Lang.L("Open the widgets folder"), null, delegate

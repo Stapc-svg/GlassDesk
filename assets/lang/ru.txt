@@ -669,7 +669,6 @@ When to show it	Когда показывать
 Widget in the dock	Виджет в доке
 Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	Приложения, окна, ограждения и виджеты в стеклянной панели. Настройки › Док.
 Your apps, open windows, fences and widgets.	Ваши приложения, окна, ограждения и виджеты.
-Your dock is on	Ваш док включён
 battery	батарея
 charging	заряжается
 click for Task Manager	клик — Диспетчер задач
@@ -1165,7 +1164,6 @@ What it can do	Что он может делать
 Marketplace…	Магазин виджетов…
 Code editor…	Редактор кода…
 Edit the code…	Изменить код…
-Share in the marketplace…	Поделиться в магазине…
 Show in the marketplace	Показать в магазине
 Get more widgets…	Больше виджетов…
 New widget with code…	Новый виджет с кодом…
@@ -1176,7 +1174,6 @@ Select all	Выделить всё
 Code editor	Редактор кода
 Fix the mistake first, then save	Сначала исправьте ошибку, потом сохраните
 With blocks, no code…	Из блоков, без кода…
-Submit to the marketplace…	Отправить в магазин…
 Copy the code	Копировать код
 Running	Работает
 Line {0}	Строка {0}
@@ -1223,8 +1220,6 @@ Share “{0}”	Поделиться «{0}»
 Your name or nickname	Ваше имя или псевдоним
 What it does, in one or two sentences	Что он делает, в одном-двух предложениях
 Category	Категория
-What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	Что дальше: GlassDesk сохранит виджет в файл и откроет страницу загрузки GitHub. Войдите (это бесплатно), перетащите туда файл и нажмите «Propose changes». После проверки его сможет найти каждый. Всё содержимое виджета станет открытым, включая код и картинки.
-Save and open GitHub	Сохранить и открыть GitHub
 Get more	Больше виджетов
 Open the marketplace	Открыть магазин
 Open the code editor	Открыть редактор кода
@@ -1292,3 +1287,44 @@ Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets
 More widgets, all free. Right-click a widget › Get more widgets	Больше виджетов, все бесплатные. Правый щелчок по виджету › Больше виджетов
 Write a widget with code	Напишите виджет с кодом
 A code editor with a live preview. Settings › Widgets › Code editor	Редактор кода с живым просмотром. Настройки › Виджеты › Редактор кода
+Show only widgets	Показывать только виджеты
+Only widgets	Только виджеты
+Turns off the dock, the top bar and the fences	Выключает док, верхнюю панель и ограждения
+Add a share code	Добавить код
+Add a share code…	Добавить код…
+Paste a code someone sent you	Вставьте код, который вам прислали
+Paste a code…	Вставить код…
+Paste the code someone sent you	Вставьте код, который вам прислали
+Your widgets are ready	Ваши виджеты готовы
+Drag them anywhere. Right-click one to change it, hide it or get more.	Перетащите их куда угодно. Правый щелчок: изменить, скрыть или найти ещё.
+Want a tidy desktop?	Нужен порядок на рабочем столе?
+Turn on Fences: right-click the GlassDesk icon by the clock. Your icons are sorted by type.	Включите ограждения: правый щелчок по значку GlassDesk у часов. Значки сортируются по типу.
+Want a dock?	Нужен док?
+Turn it on from the same icon. It comes with a top bar and Launchpad.	Включите его там же. С ним появятся верхняя панель и Launchpad.
+This isn't a GlassDesk share code, or a part of it is missing.	Это не код GlassDesk, или в нём не хватает части.
+Marketplace terms of service	Условия использования магазина
+Please read this before you use the marketplace.	Прочтите это, прежде чем пользоваться магазином.
+Widgets come as they are. There's no promise that they work, or that what they show is right.	Виджеты предоставляются как есть. Никто не обещает, что они работают или показывают верные данные.
+You choose what you add. Look at what a widget can do first, and only add it if you trust it.	Вы сами решаете, что добавлять. Сначала посмотрите, что может виджет, и добавляйте, только если доверяете ему.
+Some widgets get data from other websites. Those websites see your IP address and have their own rules.	Некоторые виджеты получают данные с других сайтов. Эти сайты видят ваш IP-адрес, и у них свои правила.
+Don't rely on a widget for decisions about money, health or safety.	Не полагайтесь на виджет в вопросах денег, здоровья или безопасности.
+Only share what you made or may share. Nothing harmful, hateful or stolen.	Делитесь только тем, что сделали сами или вправе распространять. Ничего вредного, оскорбительного или краденого.
+Widgets can be changed or taken out of the marketplace at any time.	Виджеты могут измениться или исчезнуть из магазина в любое время.
+Agree and continue	Согласиться и продолжить
+Update “{0}”?	Обновить «{0}»?
+Add “{0}”?	Добавить «{0}»?
+Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it.	В виджетах бывают ошибки и неверные данные. Добавляйте этот, только если доверяете автору.
+Add widget	Добавить виджет
+Continue	Продолжить
+Share this widget…	Поделиться этим виджетом…
+GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk ничего не загружает в интернет. Отправьте код или файл кому угодно. Его добавляют в магазине через «Добавить код…». Передаётся всё содержимое виджета, включая код и картинки.
+Copy the share code	Скопировать код
+Save as a file…	Сохранить как файл…
+This widget is too big for a code. Save it as a file instead.	Виджет слишком большой для кода. Сохраните его как файл.
+Copied. Now paste it in a chat.	Скопировано. Теперь вставьте в чат.
+Couldn't copy it. Try again.	Не удалось скопировать. Попробуйте ещё раз.
+A warning before you add	Предупреждение перед добавлением
+You see what a widget can do, and confirm it, every time	Каждый раз видно, что может виджет, и нужно подтвердить
+Share with a code	Поделиться кодом
+Copy a widget as text and send it to a friend. Nothing is uploaded	Скопируйте виджет как текст и отправьте другу. Ничего не публикуется
+Right-click the GlassDesk icon by the clock to hide the dock and fences	Правый щелчок по значку GlassDesk у часов скрывает док и ограждения

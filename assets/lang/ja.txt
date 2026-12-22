@@ -669,7 +669,6 @@ When to show it	表示するタイミング
 Widget in the dock	Dock 内のウィジェット
 Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	アプリ、開いているウィンドウ、フェンス、ウィジェットをガラスのバーに。設定 › Dock。
 Your apps, open windows, fences and widgets.	アプリ、開いているウィンドウ、フェンス、ウィジェット。
-Your dock is on	Dock がオンです
 battery	バッテリー
 charging	充電中
 click for Task Manager	クリックでタスク マネージャー
@@ -1165,7 +1164,6 @@ What it can do	できること
 Marketplace…	ウィジェットストア…
 Code editor…	コードエディター…
 Edit the code…	コードを編集…
-Share in the marketplace…	ストアで共有…
 Show in the marketplace	ストアで表示
 Get more widgets…	ウィジェットを追加…
 New widget with code…	コードで新しいウィジェット…
@@ -1176,7 +1174,6 @@ Select all	すべて選択
 Code editor	コードエディター
 Fix the mistake first, then save	先に間違いを直してから保存してください
 With blocks, no code…	ブロックで作る（コード不要）…
-Submit to the marketplace…	ストアに送る…
 Copy the code	コードをコピー
 Running	実行中
 Line {0}	{0} 行目
@@ -1223,8 +1220,6 @@ Share “{0}”	「{0}」を共有
 Your name or nickname	名前またはニックネーム
 What it does, in one or two sentences	何をするものか、1〜2文で
 Category	カテゴリ
-What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	このあと：GlassDesk がウィジェットをファイルに保存し、GitHub のアップロードページを開きます。サインイン（無料）してファイルをドロップし、「Propose changes」を押してください。確認が終わると、だれでもストアで見つけられます。コードや画像を含め、ウィジェットの中身はすべて公開されます。
-Save and open GitHub	保存して GitHub を開く
 Get more	もっと追加
 Open the marketplace	ストアを開く
 Open the code editor	コードエディターを開く
@@ -1292,3 +1287,44 @@ Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets
 More widgets, all free. Right-click a widget › Get more widgets	もっとたくさん、すべて無料。ウィジェットを右クリック › ウィジェットを追加
 Write a widget with code	コードでウィジェットを書く
 A code editor with a live preview. Settings › Widgets › Code editor	ライブプレビュー付きのコードエディター。設定 › ウィジェット › コードエディター
+Show only widgets	ウィジェットだけを表示
+Only widgets	ウィジェットだけ
+Turns off the dock, the top bar and the fences	Dock、上のバー、フェンスをオフにします
+Add a share code	共有コードを追加
+Add a share code…	共有コードを追加…
+Paste a code someone sent you	もらったコードを貼り付けます
+Paste a code…	コードを貼り付け…
+Paste the code someone sent you	もらったコードを貼り付けてください
+Your widgets are ready	ウィジェットの準備ができました
+Drag them anywhere. Right-click one to change it, hide it or get more.	好きな場所にドラッグできます。右クリックで変更、非表示、追加ができます。
+Want a tidy desktop?	デスクトップを整理しますか？
+Turn on Fences: right-click the GlassDesk icon by the clock. Your icons are sorted by type.	フェンスをオン：時計の横の GlassDesk アイコンを右クリック。アイコンが種類ごとに並びます。
+Want a dock?	Dock を使いますか？
+Turn it on from the same icon. It comes with a top bar and Launchpad.	同じアイコンからオンにできます。上のバーと Launchpad も付いています。
+This isn't a GlassDesk share code, or a part of it is missing.	GlassDesk の共有コードではないか、一部が欠けています。
+Marketplace terms of service	ストアの利用規約
+Please read this before you use the marketplace.	ストアを使う前にお読みください。
+Widgets come as they are. There's no promise that they work, or that what they show is right.	ウィジェットは現状のまま提供されます。動作や表示内容の正しさは保証されません。
+You choose what you add. Look at what a widget can do first, and only add it if you trust it.	何を追加するかは自分で決めます。できることを確かめ、信頼できるものだけを追加してください。
+Some widgets get data from other websites. Those websites see your IP address and have their own rules.	ほかのサイトからデータを取得するウィジェットもあります。そのサイトには IP アドレスが伝わり、独自の規約があります。
+Don't rely on a widget for decisions about money, health or safety.	お金、健康、安全に関わる判断をウィジェットに頼らないでください。
+Only share what you made or may share. Nothing harmful, hateful or stolen.	自分で作ったもの、共有してよいものだけを共有してください。有害なもの、憎悪的なもの、盗んだものは禁止です。
+Widgets can be changed or taken out of the marketplace at any time.	ウィジェットはいつでも変更されたり、ストアから外されたりすることがあります。
+Agree and continue	同意して続ける
+Update “{0}”?	「{0}」を更新しますか？
+Add “{0}”?	「{0}」を追加しますか？
+Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it.	ウィジェットには間違いや誤った情報が含まれることがあります。作者を信頼できる場合だけ追加してください。
+Add widget	ウィジェットを追加
+Continue	続ける
+Share this widget…	このウィジェットを共有…
+GlassDesk doesn't upload anything. Send the code or the file to anyone you like. They add it in the marketplace with “Add a share code…”. Everything in the widget goes with it, including its code and pictures.	GlassDesk は何もアップロードしません。コードかファイルを好きな相手に送ってください。相手はストアの「共有コードを追加…」で追加できます。コードや画像を含め、中身はすべて一緒に送られます。
+Copy the share code	共有コードをコピー
+Save as a file…	ファイルとして保存…
+This widget is too big for a code. Save it as a file instead.	このウィジェットは大きすぎてコードにできません。ファイルとして保存してください。
+Copied. Now paste it in a chat.	コピーしました。チャットに貼り付けてください。
+Couldn't copy it. Try again.	コピーできませんでした。もう一度お試しください。
+A warning before you add	追加の前に確認
+You see what a widget can do, and confirm it, every time	できることを毎回見てから確認できます
+Share with a code	コードで共有
+Copy a widget as text and send it to a friend. Nothing is uploaded	ウィジェットを文字としてコピーし、友だちに送れます。アップロードはしません
+Right-click the GlassDesk icon by the clock to hide the dock and fences	時計の横の GlassDesk アイコンを右クリックすると、Dock とフェンスを隠せます
