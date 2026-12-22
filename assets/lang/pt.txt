@@ -669,7 +669,6 @@ When to show it	Quando mostrar
 Widget in the dock	Widget no dock
 Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	Seus apps, janelas abertas, cercas e widgets em uma barra de vidro. Configurações › Dock.
 Your apps, open windows, fences and widgets.	Seus apps, janelas abertas, cercas e widgets.
-Your dock is on	Seu dock está ligado
 battery	bateria
 charging	carregando
 click for Task Manager	clique para o Gerenciador de Tarefas
@@ -1165,7 +1164,6 @@ What it can do	O que ele pode fazer
 Marketplace…	Loja de widgets…
 Code editor…	Editor de código…
 Edit the code…	Editar o código…
-Share in the marketplace…	Compartilhar na loja…
 Show in the marketplace	Mostrar na loja
 Get more widgets…	Obter mais widgets…
 New widget with code…	Novo widget com código…
@@ -1176,7 +1174,6 @@ Select all	Selecionar tudo
 Code editor	Editor de código
 Fix the mistake first, then save	Corrija o erro primeiro e depois salve
 With blocks, no code…	Com blocos, sem código…
-Submit to the marketplace…	Enviar para a loja…
 Copy the code	Copiar o código
 Running	Funcionando
 Line {0}	Linha {0}
@@ -1223,8 +1220,6 @@ Share “{0}”	Compartilhar “{0}”
 Your name or nickname	Seu nome ou apelido
 What it does, in one or two sentences	O que ele faz, em uma ou duas frases
 Category	Categoria
-What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	O que acontece depois: o GlassDesk salva o widget como arquivo e abre a página de envio do GitHub. Entre (é grátis), solte o arquivo lá e clique em “Propose changes”. Depois de verificado, todos podem encontrá-lo na loja. Tudo no widget se torna público, incluindo o código e as imagens.
-Save and open GitHub	Salvar e abrir o GitHub
 Get more	Obtenha mais
 Open the marketplace	Abrir a loja
 Open the code editor	Abrir o editor de código
@@ -1292,3 +1287,63 @@ Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets
 More widgets, all free. Right-click a widget › Get more widgets	Mais widgets, todos grátis. Clique direito num widget › Obter mais widgets
 Write a widget with code	Escreva um widget com código
 A code editor with a live preview. Settings › Widgets › Code editor	Um editor de código com prévia ao vivo. Configurações › Widgets › Editor de código
+Show only widgets	Mostrar só os widgets
+Only widgets	Só widgets
+Turns off the dock, the top bar and the fences	Desliga o dock, a barra superior e as cercas
+Add a share code	Adicionar um código
+Add a share code…	Adicionar um código…
+Paste a code someone sent you	Cole um código que enviaram a você
+Paste a code…	Colar um código…
+Paste the code someone sent you	Cole o código que enviaram a você
+Your widgets are ready	Seus widgets estão prontos
+Drag them anywhere. Right-click one to change it, hide it or get more.	Arraste-os para onde quiser. Clique direito em um para mudar, ocultar ou obter mais.
+Want a tidy desktop?	Quer uma área de trabalho organizada?
+Turn on Fences: right-click the GlassDesk icon by the clock. Your icons are sorted by type.	Ative as cercas: clique direito no ícone do GlassDesk perto do relógio. Os ícones são separados por tipo.
+Want a dock?	Quer um dock?
+Turn it on from the same icon. It comes with a top bar and Launchpad.	Ative-o no mesmo ícone. Ele vem com barra superior e Launchpad.
+This isn't a GlassDesk share code, or a part of it is missing.	Isto não é um código do GlassDesk, ou falta uma parte.
+Marketplace terms of service	Termos de uso da loja
+Please read this before you use the marketplace.	Leia isto antes de usar a loja.
+Widgets come as they are. There's no promise that they work, or that what they show is right.	Os widgets são oferecidos como estão. Não há promessa de que funcionem ou de que o que mostram esteja certo.
+You choose what you add. Look at what a widget can do first, and only add it if you trust it.	Você escolhe o que adiciona. Veja antes o que um widget pode fazer e só adicione se confiar nele.
+Some widgets get data from other websites. Those websites see your IP address and have their own rules.	Alguns widgets obtêm dados de outros sites. Esses sites veem seu endereço IP e têm as próprias regras.
+Don't rely on a widget for decisions about money, health or safety.	Não use um widget para decidir sobre dinheiro, saúde ou segurança.
+Only share what you made or may share. Nothing harmful, hateful or stolen.	Compartilhe só o que você fez ou pode compartilhar. Nada nocivo, de ódio ou roubado.
+Widgets can be changed or taken out of the marketplace at any time.	Os widgets podem mudar ou sair da loja a qualquer momento.
+Agree and continue	Aceitar e continuar
+Update “{0}”?	Atualizar “{0}”?
+Add “{0}”?	Adicionar “{0}”?
+Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it.	Widgets podem ter erros ou mostrar informações erradas. Só adicione este se confiar em quem o fez.
+Add widget	Adicionar widget
+Continue	Continuar
+Share this widget…	Compartilhar este widget…
+Copy the share code	Copiar o código
+Save as a file…	Salvar como arquivo…
+This widget is too big for a code. Save it as a file instead.	Este widget é grande demais para um código. Salve como arquivo.
+Copied. Now paste it in a chat.	Copiado. Agora cole em uma conversa.
+Couldn't copy it. Try again.	Não foi possível copiar. Tente de novo.
+A warning before you add	Um aviso antes de adicionar
+You see what a widget can do, and confirm it, every time	Você vê o que um widget pode fazer e confirma, toda vez
+Share with a code	Compartilhe com um código
+Right-click the GlassDesk icon by the clock to hide the dock and fences	Clique direito no ícone do GlassDesk perto do relógio para ocultar o dock e as cercas
+Community	Comunidade
+No community widgets yet. Publish the first one!	Ainda não há widgets da comunidade. Publique o primeiro!
+Report this widget	Denunciar este widget
+Report “{0}”? Do this if it's harmful, hateful, stolen or broken.	Denunciar “{0}”? Faça isso se for nocivo, de ódio, roubado ou não funcionar.
+Thanks. It will be looked at.	Obrigado. Vamos verificar.
+Couldn't send it. Try again later.	Não foi possível enviar. Tente mais tarde.
+If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.	Se você publicar um widget, o código, as imagens e o nome digitado ficam públicos. Ele é verificado antes que outros o vejam.
+Publish sends this widget to the GlassDesk community, where it's checked before others can see it. Its code, its pictures and the name above become public, and you agree to the marketplace terms. To share it privately, use the code or the file.	Publicar envia este widget à comunidade GlassDesk, onde é verificado antes que outros o vejam. O código, as imagens e o nome acima ficam públicos, e você aceita os termos da loja. Para compartilhar em particular, use o código ou o arquivo.
+Sending…	Enviando…
+Publish	Publicar
+Sent. It shows up in the community once it's been checked.	Enviado. Ele aparece na comunidade depois de verificado.
+This widget was already sent.	Este widget já foi enviado.
+This widget is too big to publish (300 KB at most).	Este widget é grande demais para publicar (300 KB no máximo).
+You've sent a lot of widgets today. Try again tomorrow.	Você já enviou muitos widgets hoje. Tente amanhã.
+Too many widgets are waiting to be checked. Try again in a few days.	Há widgets demais esperando. Tente daqui a alguns dias.
+This widget can't be published. Check its name and what it does.	Este widget não pode ser publicado. Confira o nome e o que ele faz.
+Community widgets	Widgets da comunidade
+See what other people made: marketplace › Community	Veja o que outras pessoas fizeram: loja › Comunidade
+Publish yours	Publique o seu
+Share this widget › Publish. No account needed	Compartilhar este widget › Publicar. Sem conta
+Copy a widget as text and send it to a friend	Copie um widget como texto e mande a um amigo

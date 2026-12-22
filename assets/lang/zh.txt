@@ -669,7 +669,6 @@ When to show it	何时显示
 Widget in the dock	程序坞中的小组件
 Your apps, open windows, fences and widgets in a glass bar. Settings › Dock.	你的应用、窗口、围栏和小组件都在一条玻璃栏中。设置 › 程序坞。
 Your apps, open windows, fences and widgets.	你的应用、打开的窗口、围栏和小组件。
-Your dock is on	你的程序坞已开启
 battery	电池
 charging	正在充电
 click for Task Manager	单击打开任务管理器
@@ -1165,7 +1164,6 @@ What it can do	它能做什么
 Marketplace…	小组件市场…
 Code editor…	代码编辑器…
 Edit the code…	编辑代码…
-Share in the marketplace…	分享到市场…
 Show in the marketplace	在市场中查看
 Get more widgets…	获取更多小组件…
 New widget with code…	用代码新建小组件…
@@ -1176,7 +1174,6 @@ Select all	全选
 Code editor	代码编辑器
 Fix the mistake first, then save	请先修正错误，再保存
 With blocks, no code…	用积木搭建，无需代码…
-Submit to the marketplace…	提交到市场…
 Copy the code	复制代码
 Running	运行中
 Line {0}	第 {0} 行
@@ -1223,8 +1220,6 @@ Share “{0}”	分享“{0}”
 Your name or nickname	你的名字或昵称
 What it does, in one or two sentences	用一两句话说明它的用途
 Category	类别
-What happens next: GlassDesk saves the widget as a file and opens GitHub's upload page. Sign in (free), drop the file there and press “Propose changes”. Once it's been checked, everyone can find it in the marketplace. Everything in the widget becomes public, including its code and pictures.	接下来：GlassDesk 会把小组件保存为文件，并打开 GitHub 的上传页面。登录（免费），把文件拖进去，然后按“Propose changes”。检查通过后，所有人都能在市场中找到它。小组件里的所有内容都会公开，包括代码和图片。
-Save and open GitHub	保存并打开 GitHub
 Get more	获取更多
 Open the marketplace	打开市场
 Open the code editor	打开代码编辑器
@@ -1292,3 +1287,63 @@ Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets
 More widgets, all free. Right-click a widget › Get more widgets	更多小组件，全部免费。右键点击小组件 › 获取更多小组件
 Write a widget with code	用代码编写小组件
 A code editor with a live preview. Settings › Widgets › Code editor	带实时预览的代码编辑器。设置 › 小组件 › 代码编辑器
+Show only widgets	只显示小组件
+Only widgets	仅小组件
+Turns off the dock, the top bar and the fences	关闭程序坞、顶部栏和围栏
+Add a share code	添加分享码
+Add a share code…	添加分享码…
+Paste a code someone sent you	粘贴别人发给你的代码
+Paste a code…	粘贴代码…
+Paste the code someone sent you	粘贴别人发给你的代码
+Your widgets are ready	小组件已就绪
+Drag them anywhere. Right-click one to change it, hide it or get more.	可拖到任意位置。右键点击可更改、隐藏或获取更多。
+Want a tidy desktop?	想要整洁的桌面？
+Turn on Fences: right-click the GlassDesk icon by the clock. Your icons are sorted by type.	开启围栏：右键点击时钟旁的 GlassDesk 图标。图标会按类型整理。
+Want a dock?	想要程序坞？
+Turn it on from the same icon. It comes with a top bar and Launchpad.	在同一图标中开启，还附带顶部栏和启动台。
+This isn't a GlassDesk share code, or a part of it is missing.	这不是 GlassDesk 分享码，或者内容不完整。
+Marketplace terms of service	市场服务条款
+Please read this before you use the marketplace.	使用市场前请先阅读。
+Widgets come as they are. There's no promise that they work, or that what they show is right.	小组件按原样提供，不保证能正常工作，也不保证显示的内容正确。
+You choose what you add. Look at what a widget can do first, and only add it if you trust it.	由你决定添加什么。请先查看小组件能做什么，信任它再添加。
+Some widgets get data from other websites. Those websites see your IP address and have their own rules.	有些小组件会从其他网站获取数据。这些网站能看到你的 IP 地址，并有自己的规则。
+Don't rely on a widget for decisions about money, health or safety.	涉及金钱、健康或安全的决定，请勿依赖小组件。
+Only share what you made or may share. Nothing harmful, hateful or stolen.	只分享你自己制作或有权分享的内容，不得有害、含仇恨或盗用。
+Widgets can be changed or taken out of the marketplace at any time.	小组件可能随时更改或从市场下架。
+Agree and continue	同意并继续
+Update “{0}”?	更新“{0}”？
+Add “{0}”?	添加“{0}”？
+Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it.	小组件可能有错误或显示错误信息。只有信任作者时才添加。
+Add widget	添加小组件
+Continue	继续
+Share this widget…	分享这个小组件…
+Copy the share code	复制分享码
+Save as a file…	保存为文件…
+This widget is too big for a code. Save it as a file instead.	这个小组件太大，无法生成分享码。请保存为文件。
+Copied. Now paste it in a chat.	已复制，现在粘贴到聊天中。
+Couldn't copy it. Try again.	无法复制，请重试。
+A warning before you add	添加前会提醒
+You see what a widget can do, and confirm it, every time	每次都能看到小组件能做什么，并由你确认
+Share with a code	用代码分享
+Right-click the GlassDesk icon by the clock to hide the dock and fences	右键点击时钟旁的 GlassDesk 图标可隐藏程序坞和围栏
+Community	社区
+No community widgets yet. Publish the first one!	还没有社区小组件，来发布第一个吧！
+Report this widget	举报这个小组件
+Report “{0}”? Do this if it's harmful, hateful, stolen or broken.	举报“{0}”？如果它有害、含仇恨、盗用或无法使用，请举报。
+Thanks. It will be looked at.	谢谢，我们会查看。
+Couldn't send it. Try again later.	无法发送，请稍后再试。
+If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.	发布小组件后，它的代码、图片和你输入的名字都会公开。其他人看到之前会先经过检查。
+Publish sends this widget to the GlassDesk community, where it's checked before others can see it. Its code, its pictures and the name above become public, and you agree to the marketplace terms. To share it privately, use the code or the file.	“发布”会把小组件发送到 GlassDesk 社区，检查通过后其他人才能看到。代码、图片和上面的名字都会公开，并表示你同意市场条款。想私下分享，请使用分享码或文件。
+Sending…	正在发送…
+Publish	发布
+Sent. It shows up in the community once it's been checked.	已发送，检查通过后会出现在社区中。
+This widget was already sent.	这个小组件已经发送过了。
+This widget is too big to publish (300 KB at most).	这个小组件太大，无法发布（最多 300 KB）。
+You've sent a lot of widgets today. Try again tomorrow.	你今天发送了很多小组件，请明天再试。
+Too many widgets are waiting to be checked. Try again in a few days.	等待检查的小组件太多，请过几天再试。
+This widget can't be published. Check its name and what it does.	无法发布这个小组件，请检查名称和说明。
+Community widgets	社区小组件
+See what other people made: marketplace › Community	看看其他人的作品：市场 › 社区
+Publish yours	发布你的作品
+Share this widget › Publish. No account needed	分享这个小组件 › 发布，无需账号
+Copy a widget as text and send it to a friend	把小组件复制成文字发给朋友

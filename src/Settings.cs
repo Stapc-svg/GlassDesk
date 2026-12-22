@@ -67,7 +67,7 @@ namespace GlassDesk
         public int PhotoMinutes = 10;
 
         // Organizer
-        public bool ShowFences = true, HideEmptyFences = true, HideDesktopIcons = true;
+        public bool ShowFences = false, HideEmptyFences = true, HideDesktopIcons = false;     // (3.5.1) new installs start with only the widgets; the fences and the dock are one click away
         public Dictionary<string, bool> Categories = new Dictionary<string, bool>();
         public List<string> FolderFences = new List<string>();
         public List<string> CustomFences = new List<string>();     // ids of fences you made yourself
@@ -83,7 +83,8 @@ namespace GlassDesk
         public bool CleanShots = true, CleanInstallers = true, CleanDesktop = true, CleanBig = true;
         public string CleanLastAsk = "";                              // yyyy-MM-dd of the last reminder
         // 2.3: the dock
-        public bool DockOn = true;                                    // new installs start with the dock; people who update are asked
+        public bool DockOn = false;                                   // (3.5.1) off on new installs; people who update keep what they had
+        public int MarketTerms = 0;                                   // (3.5.1) the version of the marketplace terms you agreed to
         public bool DockAsked = true;
         public string DockEdge = "bottom";                            // bottom | left | right
         public string DockShow = "smart";                             // always | smart (hide when a window needs the space) | auto
@@ -284,6 +285,7 @@ namespace GlassDesk
                 case "SmartCleanup": SmartCleanup = B(v); return; case "CleanShots": CleanShots = B(v); return; case "CleanInstallers": CleanInstallers = B(v); return;
                 case "CleanDesktop": CleanDesktop = B(v); return; case "CleanBig": CleanBig = B(v); return; case "CleanLastAsk": CleanLastAsk = v.Trim(); return;
                 case "DockOn": DockOn = B(v); dockOnSeen = true; return;
+                case "MarketTerms": int.TryParse(v, out MarketTerms); return;
                 case "DockAsked": DockAsked = B(v); dockAskedSeen = true; return;
                 case "DockEdge": { string e = v.Trim(); if (e == "bottom" || e == "left" || e == "right") DockEdge = e; } return;
                 case "DockShow": { string e = v.Trim(); if (e == "always" || e == "smart" || e == "auto") DockShow = e; } return;
@@ -410,7 +412,7 @@ namespace GlassDesk
                 w("SearchHotkey", b(SearchHotkey));
                 w("ShowQuick", b(ShowQuick)); w("ShowGame", b(ShowGame)); w("DoubleClickHide", b(DoubleClickHide)); w("PeekHotkey", b(PeekHotkey));
                 w("SmartCleanup", b(SmartCleanup)); w("CleanShots", b(CleanShots)); w("CleanInstallers", b(CleanInstallers)); w("CleanDesktop", b(CleanDesktop)); w("CleanBig", b(CleanBig)); w("CleanLastAsk", CleanLastAsk ?? "");
-                w("DockOn", b(DockOn)); w("DockAsked", b(DockAsked)); w("DockEdge", DockEdge); w("DockShow", DockShow); w("DockReserve", b(DockReserve));
+                w("MarketTerms", MarketTerms.ToString()); w("DockOn", b(DockOn)); w("DockAsked", b(DockAsked)); w("DockEdge", DockEdge); w("DockShow", DockShow); w("DockReserve", b(DockReserve));
                 w("DockIcon", DockIcon.ToString(CultureInfo.InvariantCulture)); w("DockMag", DockMag.ToString(CultureInfo.InvariantCulture)); w("DockEffect", DockEffect); w("DockLook", DockLook); w("DockIconStyle", DockIconStyle); w("DockIconTint", DockIconTint); w("MenuBarLook", MenuBarLook); w("MenuBarShows", MenuBarShows); w("MenuBarBattery", MenuBarBattery); w("LaunchpadOrder", LaunchpadOrder); w("LaunchpadFolders", LaunchpadFolders); w("ScreenCorners", ScreenCorners.ToString(CultureInfo.InvariantCulture)); w("WallpaperLight", WallpaperLight); w("WallpaperDark", WallpaperDark); w("GameBanner", b(GameBanner)); w("CycleKey", b(CycleKey)); w("WinKeyLaunchpad", b(WinKeyLaunchpad)); w("GlassLook", GlassLook); w("RealGlass", b(RealGlass)); w("GlassAmount", GlassAmount.ToString(CultureInfo.InvariantCulture)); w("MenuBarTrayHidden", MenuBarTrayHidden); w("MenuBarHeight", MenuBarHeight.ToString(CultureInfo.InvariantCulture));
                 w("DockOpacity", DockOpacity.ToString(CultureInfo.InvariantCulture)); w("DockRadius", DockRadius.ToString(CultureInfo.InvariantCulture));
                 w("DockBorder", b(DockBorder)); w("DockShine", b(DockShine)); w("DockLabels", b(DockLabels)); w("DockDots", b(DockDots)); w("DockRunning", b(DockRunning)); w("DockPreviews", b(DockPreviews));

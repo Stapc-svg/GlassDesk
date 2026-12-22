@@ -319,6 +319,13 @@ namespace GlassDesk
         public MarketForm MakeMarket() { return market = new MarketForm(this); }
         public WidgetStudio MakeStudio() { return new WidgetStudio(this); }
 
+        /// <summary>(3.5.1) Adds a widget from a share code. It goes through the same warning as a file.</summary>
+        public void AddShared(Form owner)
+        {
+            byte[] b; using (var f = new PasteForm(this)) { if (f.ShowDialog(owner) != DialogResult.OK) return; b = f.Result; }
+            string t = Path.GetTempFileName(); try { File.WriteAllBytes(t, b); ImportMine(t); } catch (Exception ex) { Program.Log(ex); } finally { try { File.Delete(t); } catch { } }
+        }
+
         public void ExportMine(WDesign d)
         {
             using (var dlg = new SaveFileDialog { Filter = Lang.L("GlassDesk widget") + " (*.glasswidget)|*.glasswidget", FileName = SafeName(d.Name) + ".glasswidget" })
@@ -341,7 +348,8 @@ namespace GlassDesk
                 if (peek.IsCode) { msg += "\n\n" + Lang.L("What it can do") + ":"; foreach (var r in Market.Rights(peek)) msg += "\n  •  " + r[1]; }
                 if (targets.Count > 0)
                     msg += "\n\n" + Lang.L("Its buttons open:") + "\n  " + string.Join("\n  ", targets.ToArray()) + "\n\n" + Lang.L("Each one asks you before it opens the first time.");
-                if (MessageBox.Show(msg, "GlassDesk", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return null;
+                msg += "\n\n" + Lang.L("Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it.");
+                if (MessageBox.Show(msg, "GlassDesk", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK) return null;
                 var d = MyWidgets.Import(file);
                 PutOnDesktop(d, true);
                 return d;
@@ -900,7 +908,7 @@ namespace GlassDesk
             string id = "cust." + Guid.NewGuid().ToString("N").Substring(0, 8);
             Settings.CustomFences.Add(id);
             Settings.Titles[id] = name;
-            Settings.ShowFences = true;
+            if (!Settings.ShowFences) { Settings.ShowFences = Settings.HideDesktopIcons = true; if (!preview) ApplySystemSettings(); }
             Settings.Save();
             Rebuild();
             if (settingsForm != null && !settingsForm.IsDisposed) settingsForm.RefreshPage();
@@ -1188,6 +1196,11 @@ namespace GlassDesk
             if (Settings.HideDesktopIcons) { Native.SetDesktopIconsVisible(false); iconsHiddenByUs = true; }
             else if (iconsHiddenByUs) { Native.SetDesktopIconsVisible(true); iconsHiddenByUs = false; }
         }
+
+        /// <summary>(3.5.1) Fences take the place of the normal desktop icons, so the two always change together.</summary>
+        public void SetFences(bool on) { Settings.ShowFences = Settings.HideDesktopIcons = on; Settings.Save(); ApplySettings(); BuildTrayMenu(); }
+        /// <summary>(3.5.1) Just the widgets: no dock, no top bar, no fences, and your normal desktop icons and taskbar.</summary>
+        public void OnlyWidgets() { Settings.DockOn = false; Settings.DockAsked = true; SetFences(false); ApplyDock(); BuildTrayMenu(); }
 
         public void ShowSettings() { ShowSettings(-1); }
         public void ShowSettings(int page)
@@ -1653,6 +1666,8 @@ namespace GlassDesk
             m.Items.Add(Lang.L("Peek at desktop    Ctrl+Alt+Space"), null, delegate { Peek(); });
             m.Items.Add(Lang.L("Spotlight") + (SpotlightKey.Length > 0 ? "    " + SpotlightKey.Replace(" ", "") : ""), null, delegate { ShowSpotlight(); });
             m.Items.Add(new ToolStripMenuItem(Lang.L("Dock"), null, delegate { Settings.DockOn = !Settings.DockOn; Settings.DockAsked = true; Settings.Save(); ApplyDock(); BuildTrayMenu(); }) { Checked = Settings.DockOn });
+            m.Items.Add(new ToolStripMenuItem(Lang.L("Fences"), null, delegate { SetFences(!Settings.ShowFences); }) { Checked = Settings.ShowFences });
+            if (Settings.DockOn || Settings.ShowFences) m.Items.Add(Lang.L("Show only widgets"), null, delegate { OnlyWidgets(); });
             m.Items.Add(Lang.L("Rescue: dock off, taskbar back    Ctrl+Alt+X"), null, delegate { Rescue(); });
             m.Items.Add(Lang.L("New fence…"), null, delegate { NewFence(); });
             var mk = new ToolStripMenuItem(Lang.L("Widgets")); mk.DropDownItems.Add(Lang.L("Marketplace…"), null, delegate { OpenMarket(null); }); mk.DropDownItems.Add(Lang.L("Widget Studio…"), null, delegate { OpenStudio(null); }); mk.DropDownItems.Add(Lang.L("Code editor…"), null, delegate { OpenCode(null); }); m.Items.Add(mk);
@@ -1680,7 +1695,7 @@ namespace GlassDesk
                 m.Items.Add(Lang.L(mw.Design.IsCode ? "Edit the code…" : "Edit in Widget Studio…"), null, delegate { OpenStudio(did); });
                 m.Items.Add(Lang.L("Duplicate"), null, delegate { var c = mw.Design.Clone(); c.Id = WDesign.NewId(); c.StoreId = c.StoreHash = ""; c.Name = mw.Design.Name + " 2"; PutOnDesktop(c, true); });
                 m.Items.Add(Lang.L("Export…"), null, delegate { ExportMine(mw.Design); });
-                if (!mw.Design.Imported) m.Items.Add(Lang.L("Share in the marketplace…"), null, delegate { SubmitWidget(mw.Design, null); });
+                if (!mw.Design.Imported) m.Items.Add(Lang.L("Share this widget…"), null, delegate { SubmitWidget(mw.Design, null); });
                 if (mw.Design.StoreId.Length > 0) m.Items.Add(Lang.L("Show in the marketplace"), null, delegate { OpenMarket(mw.Design.StoreId); });
                 m.Items.Add(new ToolStripSeparator());
             }
@@ -1892,7 +1907,7 @@ namespace GlassDesk
         // =============================================================== preview (used to make screenshots)
         public void StartPreview(bool dark)
         {
-            Settings = new Settings();
+            Settings = new Settings { ShowFences = true, HideDesktopIcons = true, DockOn = true, MarketTerms = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_TERMS") == "0" ? 0 : Market.Terms };      // pictures show everything
             Lang.Init(Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_LANG") ?? "en");
             Settings.Theme = dark ? "Dark" : "Light";
             Settings.GlassStyle = Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_CLEAR") == "1" ? "clear" : (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_STYLE") ?? "frosted");

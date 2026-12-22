@@ -851,9 +851,9 @@ namespace GlassDesk
 
         public WelcomeForm(App app) : this(app, string.Format(Lang.L("Welcome to GlassDesk {0}"), App.Version), Lang.L("A few things to try first."), new List<Tip>
         {
-            new Tip("dock", Lang.L("Your dock is on"), Lang.L("Apps, open windows, fences and widgets at the bottom. Right-click it for options.")),
-            new Tip("fences", Lang.L("Fences tidy your desktop"), Lang.L("Icons are sorted by type. Drag a fence's title onto the dock to keep it there.")),
-            new Tip("palette", Lang.L("Make it yours"), Lang.L("Themes, liquid glass and a style for each widget. Right-click a widget → Style.")),
+            new Tip("palette", Lang.L("Your widgets are ready"), Lang.L("Drag them anywhere. Right-click one to change it, hide it or get more.")),
+            new Tip("fences", Lang.L("Want a tidy desktop?"), Lang.L("Turn on Fences: right-click the GlassDesk icon by the clock. Your icons are sorted by type.")),
+            new Tip("dock", Lang.L("Want a dock?"), Lang.L("Turn it on from the same icon. It comes with a top bar and Launchpad.")),
             new Tip("shield", Lang.L("Something wrong? Ctrl + Alt + X"), Lang.L("Turns the dock off and brings the taskbar and every panel back on screen.")),
         }, Lang.L("Get started")) { }
 

@@ -113,7 +113,7 @@ namespace GlassDesk
         void OpenMenu() { var m = app.NewMenu(); int n = 0; foreach (var d in app.MyDesigns()) { if (!d.IsCode) continue; n++; var dd = d; m.Items.Add(d.Name, null, delegate { Open(dd, false); }); } if (n == 0) m.Items.Add(new ToolStripMenuItem(Lang.L("You haven't made a widget yet")) { Enabled = false }); m.Show(Cursor.Position); }
         void ShareMenu()
         {
-            var m = app.NewMenu(); m.Items.Add(Lang.L("Submit to the marketplace…"), null, delegate { if (problem == null) app.SubmitWidget(doc, this); else Toast(Lang.L("Fix the mistake first, then save")); }); m.Items.Add(Lang.L("Export this widget…"), null, delegate { app.ExportMine(doc); }); m.Items.Add(Lang.L("Copy the code"), null, delegate { try { Clipboard.SetText(box.Code); } catch { } });
+            var m = app.NewMenu(); m.Items.Add(Lang.L("Share this widget…"), null, delegate { if (problem == null) app.SubmitWidget(doc, this); else Toast(Lang.L("Fix the mistake first, then save")); }); m.Items.Add(Lang.L("Export this widget…"), null, delegate { app.ExportMine(doc); }); m.Items.Add(Lang.L("Copy the code"), null, delegate { try { Clipboard.SetText(box.Code); } catch { } });
             if (!isNew) { m.Items.Add(new ToolStripSeparator()); m.Items.Add(Lang.L("Delete this widget…"), null, delegate { if (MessageBox.Show(string.Format(Lang.L("Delete “{0}”? This can't be undone (export it first to keep a copy)."), doc.Name), Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK) return; app.DeleteMine(doc.Id); New(Template("hello")); }); } m.Show(Cursor.Position);
         }
 

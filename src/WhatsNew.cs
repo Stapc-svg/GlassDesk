@@ -14,6 +14,17 @@ namespace GlassDesk
         {
             return new List<KeyValuePair<Version, WelcomeForm.Tip[]>>
             {
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 6, 0), new[]
+                {
+                    new WelcomeForm.Tip("sizes", Lang.L("Community widgets"), Lang.L("See what other people made: marketplace › Community")),
+                    new WelcomeForm.Tip("palette", Lang.L("Publish yours"), Lang.L("Share this widget › Publish. No account needed")),
+                }),
+                new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 5, 1), new[]
+                {
+                    new WelcomeForm.Tip("shield", Lang.L("A warning before you add"), Lang.L("You see what a widget can do, and confirm it, every time")),
+                    new WelcomeForm.Tip("sizes", Lang.L("Share with a code"), Lang.L("Copy a widget as text and send it to a friend")),
+                    new WelcomeForm.Tip("palette", Lang.L("Show only widgets"), Lang.L("Right-click the GlassDesk icon by the clock to hide the dock and fences")),
+                }),
                 new KeyValuePair<Version, WelcomeForm.Tip[]>(new Version(3, 5, 0), new[]
                 {
                     new WelcomeForm.Tip("palette", Lang.L("Every widget, redrawn"), Lang.L("Clean cards like on a Mac, light or dark. For the old look: Settings › Widgets › Widget style › Glass")),

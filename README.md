@@ -18,7 +18,7 @@
 <p align="center"><sub>Windows 10 &amp; 11 · a 1.6 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.5.0-7C9CFF" alt="Version 3.5.0">
+  <img src="https://img.shields.io/badge/version-3.6.1-7C9CFF" alt="Version 3.6.1">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
@@ -74,7 +74,7 @@
 </table>
 
 - **Get more widgets**: world clock, habits, moon, exchange rates, tic-tac-toe and more. You see what each one can do before you add it.
-- **Write your own** in a small JavaScript-like language. [Read the guide](docs/WIDGET-CODE.md), then [share it with everyone](marketplace/README.md).
+- **Write your own** in a small JavaScript-like language. [Read the guide](docs/WIDGET-CODE.md), then [publish it to the community](marketplace/README.md) or send it to a friend as a code.
 - **Safe**: widgets run in a sandbox. They can't see your files or start programs, and they only reach the sites they list.
 
 ## 🎨 No code? Use Widget Studio
@@ -156,7 +156,7 @@ Share them as `.glasswidget` files. Buttons in a widget someone else made ask be
 
 1. Download **`GlassDesk-Setup-<version>.msi`** from [the latest release](../../releases/latest).
 2. Double-click it. It installs just for you, with no admin password.
-3. That's it. GlassDesk starts, sorts your desktop, and a welcome screen shows you around.
+3. That's it. Your widgets appear and a welcome screen shows you around. Want your desktop sorted, or a dock? Right-click the GlassDesk icon by the clock and turn on **Fences** or **Dock**.
 
 > **"Windows protected your PC"?** GlassDesk is new and not code-signed yet, so SmartScreen may ask. Click **More info → Run anyway**.
 

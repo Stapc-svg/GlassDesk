@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.6.1
+
+- **Marketplace** is now in the Settings sidebar.
+- Fixed: the **Edit** button and switch of your own widgets, and **Rename** and **Delete** of your own fences, were in the wrong place or hidden in Settings.
+
+## 3.6.0
+
+- **Community widgets.** The marketplace has a new **Community** page with widgets other people made.
+- **Publish your widget**: Share › Share this widget… › **Publish**. No account needed. Every widget is checked by hand before others can see it, and you can send 5 a day.
+- **Report this widget**, on every community widget's page.
+- The terms of service now cover publishing, so you're asked to agree once more.
+- Share codes and files still work, for sharing privately.
+
+## 3.5.1
+
+- **New installs show only the widgets.** The dock, the top bar and the fences are off until you turn them on (right-click the GlassDesk icon by the clock), and your normal desktop icons and taskbar stay. If you update, everything stays as you had it; choose **Show only widgets** from the same icon to get the new way.
+- **A warning before every widget you add**, with what it can do. Updates that want more ask again.
+- **Marketplace terms of service**, shown the first time you open it. Nothing is loaded from the internet until you agree.
+- **Share widgets with a code.** Copy a widget as text, paste it in a chat, and the other person adds it with **Add a share code…**. Or save it as a file. The marketplace no longer sends people to GitHub.
+- New in the marketplace: **Catch the star**, a 30-second game.
+
 ## 3.5.0
 
 - **Every widget is redrawn to look like it belongs on a Mac.** Solid cards with smooth corners, big clear numbers, and lots of space, in light and dark: clock, calendar, weather, notes, to-do, music, system, network, GitHub, focus, countdown, today, quote, photos, quick settings and game stats.
@@ -12,12 +33,11 @@
   - Five examples to start from, and a [full guide](docs/WIDGET-CODE.md).
 - **The widget marketplace.** Settings › Widgets, or right-click any widget › **Get more widgets**. Add a widget with one click, and hide, update or remove it the same way.
   - 14 widgets to begin with: World clock, Moon, Year in dots, Habits, Water, Crypto prices, Exchange rates, Top tech stories, PC rings, Tic-tac-toe, Stopwatch, Word clock, Dice and Now playing mini. They're built in, so they work offline too.
-  - **Share yours**: Share › Share in the marketplace… saves the file and opens GitHub, where you propose it. [How it works](marketplace/README.md).
 - **Safe to try.** A widget written in code runs in GlassDesk's own sandbox. It can't see your files, start programs, or stop GlassDesk from working (endless loops and widgets that eat memory are stopped).
   - It can only reach the sites in its list, over https, and never anything on your home network.
   - You see what a widget can do **before** you add it. If an update wants more, you're asked again.
   - Every file from the marketplace must match its checksum, or it isn't used.
-- Widget Studio shows the new cards, and has **Share in the marketplace**.
+- Widget Studio shows the new cards.
 
 ## 3.4.0
 

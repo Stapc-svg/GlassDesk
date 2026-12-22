@@ -1,17 +1,18 @@
 # GlassDesk widget marketplace
 
-Everything in this folder shows up in the marketplace inside GlassDesk (**right-click a widget › Get more widgets**, or **Settings › Widgets**).
+Everything in this folder shows up in the marketplace inside GlassDesk (**right-click a widget › Get more widgets**, or **Settings › Marketplace**).
 
 ## Share your widget
 
-1. Make a widget in GlassDesk, with **Widget Studio** (drag and drop) or the **code editor** ([how to write one](../docs/WIDGET-CODE.md)).
-2. Choose **Share › Share in the marketplace…**, and fill in your name, what the widget does and a category.
-3. GlassDesk saves a `.glasswidget` file and opens GitHub's upload page. Sign in (it's free), drop the file there and press **Propose changes**, then **Create pull request**.
-4. A check runs by itself. Once the pull request is merged, everyone can add your widget.
+1. Make a widget with **Widget Studio** or the **code editor** ([how to write one](../docs/WIDGET-CODE.md)).
+2. Choose **Share › Share this widget…**, and fill in your name, what it does and a category.
+3. Press **Publish**. No account needed. Once it's been checked, everyone finds it in the marketplace under **Community**.
 
-To update a widget, upload the new version with the same file name.
+To share privately instead, press **Copy the share code** and paste it in a chat. The other person picks **Add a share code…** in the marketplace.
 
-**Please share only things you made or may share.** Everything in the file becomes public, including the code and pictures, under this project's [MIT license](../LICENSE). No logos, characters or photos that belong to someone else, and no personal information.
+Only share things you made or may share: the widget's code, its pictures and the name you type become public.
+
+**What the server keeps:** the widget, and a scrambled form of your internet address until the next day, to limit how many widgets one person can send. To have a widget taken down, press **Report this widget** or open an issue.
 
 ## What a widget can and can't do
 
@@ -27,11 +28,5 @@ GlassDesk shows what a widget wants **before** you add it, and asks again if an 
 
 ## For the maintainer
 
-Before you merge a pull request:
-
-- Only files in `marketplace/widgets/` should change. Look closely at anything else.
-- The green check means the file is well formed. It doesn't mean the widget is good, so read the code. In GlassDesk: **Import**, then **Edit the code**.
-- Look at `Sites=` and make sure each site fits what the widget does.
-- To take a widget out, delete its file.
-
-`index.json` is made by `build_index.py`, and [a GitHub Action](../.github/workflows/marketplace.yml) runs it after every merge. The widgets made by GlassDesk are written in `source/`; `pack.sh` turns them into widget files.
+- **Community widgets** wait on the server's `/admin` page ([`server/worker.js`](../server/worker.js), a Cloudflare Worker with a D1 database). Read the code and the sites it uses, try it with **Download to try it**, then approve or reject it. Reported widgets are at the top of **Approved**.
+- **GlassDesk's own widgets** are in this folder. Put a file in `widgets/` and push; [a GitHub Action](../.github/workflows/marketplace.yml) rebuilds `index.json`. The ones we wrote are in `source/`; `pack.sh` turns them into widget files.

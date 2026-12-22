@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 Stapc-svg")]
 [assembly: System.Reflection.AssemblyProduct("GlassDesk")]
 [assembly: System.Reflection.AssemblyDescription("Glass desktop organizer with widgets")]
-[assembly: System.Reflection.AssemblyVersion("3.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("3.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.6.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.6.1.0")]
 
 namespace GlassDesk
 {
@@ -170,8 +170,8 @@ namespace GlassDesk
         static int PreviewMarket(string dir, bool light)
         {
             Directory.CreateDirectory(dir); var app = new App(true); app.StartPreview(!light); app.FixedNow = new DateTime(2026, 12, 22, 14, 32, 41); app.Stats.Cpu = 0.34f; app.Stats.RamTotal = 16UL << 30; app.Stats.RamUsed = 9UL << 30; app.Stats.DiskTotal = 512L << 30; app.Stats.DiskFree = 190L << 30;
-            var f = app.MakeMarket(); Action<string> shot = n => { using (var b = f.Render()) b.Save(Path.Combine(dir, n + ".png"), ImageFormat.Png); }; shot("discover"); f.Go("all", null); shot("all"); f.Go("all", "crypto"); shot("detail"); f.Go("all", "tic-tac-toe"); shot("detail-safe"); f.Go("c:Time", null); shot("time"); f.Go("mine", null); shot("mine");
-            using (var s = new SubmitForm(app, new WDesign { Name = "My clock", Code = "x" })) using (var b = s.Render()) b.Save(Path.Combine(dir, "submit.png"), ImageFormat.Png);
+            var f = app.MakeMarket(); Action<string> shot = n => { using (var b = f.Render()) b.Save(Path.Combine(dir, n + ".png"), ImageFormat.Png); }; shot("discover"); f.Go("all", null); shot("all"); f.Go("all", "crypto"); shot("detail"); f.Go("all", "tic-tac-toe"); shot("detail-safe"); f.Go("c:Time", null); shot("time"); string srv = Environment.GetEnvironmentVariable("GLASSDESK_TEST_SERVER"); f.Go("people", null); shot("people-empty"); if (!string.IsNullOrEmpty(srv)) { f.WithPeople(srv); f.Go("people", null); shot("people"); f.Go("people", f.FirstPerson); shot("people-detail"); } f.Go("mine", null); shot("mine");
+            app.Settings.MarketTerms = 0; shot("terms"); app.Settings.MarketTerms = Market.Terms; f.Go("all", null); f.AskFor("crypto"); shot("warning"); using (var s = new PasteForm(app)) using (var b = s.Render()) b.Save(Path.Combine(dir, "paste.png"), ImageFormat.Png); using (var s = new SubmitForm(app, new WDesign { Name = "My clock", Code = "x" })) using (var b = s.Render()) b.Save(Path.Combine(dir, "submit.png"), ImageFormat.Png);
             foreach (var i in Market.Offline()) { Market.Fetch(i); var run = new WidgetCode(app, i.Design) { Sample = true }; run.Run(!light); using (var b = new System.Drawing.Bitmap(i.W + 32, i.H + 32)) { using (var g = System.Drawing.Graphics.FromImage(b)) { Gfx.Setup(g); CodePicture.Draw(g, run, new System.Drawing.RectangleF(16, 16, i.W, i.H), 1, app.CardVariant(!light), null); } b.Save(Path.Combine(dir, "w-" + i.Id + ".png"), ImageFormat.Png); } }
             foreach (var t in CodeStudio.Templates) { var d = new WDesign { Code = CodeStudio.Template(t[0]) }; WidgetCode.Apply(d, WidgetCode.Inspect(app, d.Code)); var run = new WidgetCode(app, d) { Sample = true }; for (int i = 0; i < 30; i++) { app.Stats.Cpu = 0.3f + 0.25f * (float)Math.Sin(i * 0.7) + i * 0.004f; run.Run(!light); } using (var b = new System.Drawing.Bitmap(d.W + 32, d.H + 32)) { using (var g = System.Drawing.Graphics.FromImage(b)) { Gfx.Setup(g); CodePicture.Draw(g, run, new System.Drawing.RectangleF(16, 16, d.W, d.H), 1, app.CardVariant(!light), null); } b.Save(Path.Combine(dir, "t-" + t[0] + ".png"), ImageFormat.Png); } }
             return 0;
@@ -461,6 +461,7 @@ namespace GlassDesk
             var app = new App(true);
             app.StartPreview(!light);
             app.Dock = new DockWindow(app);
+            if (Environment.GetEnvironmentVariable("GLASSDESK_PREVIEW_MINE") == "1") { foreach (var i in Market.Offline()) if (i.Id == "tic-tac-toe" || i.Id == "world-clock") { Market.Fetch(i); var d = i.Design.Clone(); d.Id = WDesign.NewId(); app.PutOnDesktop(d, i.Id == "world-clock"); } app.Settings.CustomFences.Add("cust.x"); app.Settings.Titles["cust.x"] = "Homework"; }
             var f = new SettingsForm(app, 0);
             f.StartPosition = FormStartPosition.Manual; f.Location = new System.Drawing.Point(0, 0);
             f.Show();

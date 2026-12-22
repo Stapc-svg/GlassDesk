@@ -136,6 +136,11 @@ namespace GlassDesk
                 n.Click += delegate { if (search.Box.Text.Length > 0) { searchText = ""; search.Box.Text = ""; } ShowPage(idx); };
                 navs.Add(n); side.Controls.Add(n);
                 y += (int)(36 * k);
+                if (i == OrganizerPage)      // (3.6.1) not a page: it opens the marketplace
+                {
+                    var mk = new NavItem(P, k, "market", Lang.L("Marketplace"), ColorTranslator.FromHtml("#FF375F")) { Location = new Point((int)(16 * k), y), Font = fBody, BackColor = Color.Transparent };
+                    mk.Click += delegate { app.OpenMarket(null); }; side.Controls.Add(mk); y += (int)(36 * k);
+                }
             }
             ResumeLayout();
             ShowPage(page);
@@ -263,6 +268,14 @@ namespace GlassDesk
                 }
             }
             int lpad = pad; pad = (int)(18 * k);
+            // two controls side by side: Windows only sizes such a panel later, so its size is worked out here (3.6.1)
+            var pair = right as FlowLayoutPanel;
+            if (pair != null && pair.AutoSize)
+            {
+                int tall = 0, wide = 0; foreach (Control c in pair.Controls) tall = Math.Max(tall, c.Height);
+                foreach (Control c in pair.Controls) { int up = (tall - c.Height) / 2; c.Margin = new Padding(wide == 0 ? 0 : (int)(10 * k), up, 0, 0); wide += c.Margin.Left + c.Width; }
+                pair.AutoSize = false; pair.Size = new Size(wide, tall);
+            }
             int rw = right == null ? 0 : right.Width;
             var t = new Label { UseMnemonic = false, Text = title, Font = fBody, ForeColor = P.Text, BackColor = Color.Transparent, AutoSize = false, AutoEllipsis = true,
                 Location = new Point(lpad, rowY + (string.IsNullOrEmpty(sub) ? (h - (int)(20 * k)) / 2 : h / 2 - (int)(20 * k))), Size = new Size(card.Width - rw - 2 * pad - lpad, (int)(20 * k)) };
@@ -576,12 +589,10 @@ namespace GlassDesk
         /// <summary>(3.4) Widget Studio and the widgets you made.</summary>
         void MyWidgetsSection()
         {
-            Section(Lang.L("Get more"));
-            Row(Lang.L("Widget marketplace"), "More widgets, all free",
-                Button(Lang.L("Open the marketplace"), true, delegate { app.OpenMarket(null); }));
+            if (S.DockOn || S.ShowFences) Row(Lang.L("Show only widgets"), "Turns off the dock, the top bar and the fences", Button(Lang.L("Only widgets"), false, delegate { app.OnlyWidgets(); Refresh(0); }));
             Section(Lang.L("Make your own"));
             Row(Lang.L("Widget Studio"), "Drag text, rings and pictures onto a card",
-                Button(Lang.L("Open Widget Studio"), false, delegate { app.OpenStudio(null); }));
+                Button(Lang.L("Open Widget Studio"), true, delegate { app.OpenStudio(null); }));
             Row(Lang.L("Code editor"), "Write a widget and watch it change as you type",
                 Button(Lang.L("Open the code editor"), false, delegate { app.OpenCode(null); }));
             foreach (var d in app.MyDesigns())
@@ -593,6 +604,7 @@ namespace GlassDesk
                 int n = d.Blocks.Count;
                 Row(d.Name, (d.IsCode ? Lang.L("Made with code") : string.Format(Lang.L(n == 1 ? "{0} block" : "{0} blocks"), n)) + (d.StoreId.Length > 0 ? "  ·  " + Lang.L("from the marketplace") : d.Imported ? "  ·  " + Lang.L("from someone else") : ""), row);
             }
+            Row(Lang.L("Add a share code"), "Paste a code someone sent you", Button(Lang.L("Paste a code…"), false, delegate { app.AddShared(this); Refresh(0); }));
             Row(Lang.L("Add a widget file"), "A .glasswidget file someone shared with you", Button(Lang.L("Import…"), false, delegate
             {
                 using (var dlg = new OpenFileDialog { Filter = Lang.L("GlassDesk widget") + " (*.glasswidget)|*.glasswidget" })
@@ -681,7 +693,7 @@ namespace GlassDesk
             H1(Lang.L("Organizer"), "Your desktop files, sorted into glass fences automatically.");
             DesktopPreviewCard();
             Section(Lang.L("Desktop fences"));
-            Row(Lang.L("Show desktop fences"), "Group desktop items by type", Toggle(S.ShowFences, v => S.ShowFences = v));
+            Row(Lang.L("Show desktop fences"), "Group desktop items by type", Toggle(S.ShowFences, v => { app.SetFences(v); Refresh(0); }));
             Row(Lang.L("Hide empty fences"), "Only show a fence when it has something in it", Toggle(S.HideEmptyFences, v => S.HideEmptyFences = v));
             Row(Lang.L("Hide Windows desktop icons"), "Recommended: the fences replace the normal icons, so nothing overlaps", Toggle(S.HideDesktopIcons, v => S.HideDesktopIcons = v));
             Row(Lang.L("Stack similar files"), "4 or more files of the same type become one stack — click it to open", Toggle(S.Stacks, v => S.Stacks = v));
