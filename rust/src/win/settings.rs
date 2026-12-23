@@ -5,6 +5,7 @@ use crate::ui::{self, Act, Facts, Key, PanelFact, Ui, WidgetFact};
 pub(super) const DOCK: usize = 4;
 pub(super) struct Shown { hwnd: HWND, ui: Ui, own: (f64, f64, Option<(f64, Instant)>) }
 
+impl Shown { pub(super) fn forget(&mut self) { self.ui.forget() } }
 /// Opens the settings, or brings them to the front.
 pub(super) fn open(page: Option<usize>) {
     let there = app(|a| a.shown.as_mut().map(|s| { if let Some(p) = page { let mut u = Ui::new(p); u.pics = std::mem::take(&mut s.ui.pics); s.ui = u } s.hwnd })).flatten();
@@ -68,6 +69,8 @@ impl App {
     /// A setting changed: do what belongs to it.
     pub(super) fn changed(&mut self, k: &str) {
         match k {
+            "WallAccent" => { self.wall_key.0.clear(); self.wallpaper(); self.restyle() } "GlassStyle" | "LiquidKind" => { self.wall_key.0.clear(); self.restyle(); self.wallpaper() } "WidgetLook" => { for (k, _) in self.cfg.all("wstyle.") { self.cfg.remove(&format!("wstyle.{k}")) } self.sync() }
+            "WallpaperOn" | "WallpaperMinutes" => self.wall_next = Instant::now() + Duration::from_secs(if k == "WallpaperOn" { 1 } else { 60 * self.cfg.num("WallpaperMinutes", 30.0) as u64 }), "PhotoMinutes" => self.photo_next = Instant::now() + Duration::from_secs(60 * self.cfg.num("PhotoMinutes", 10.0) as u64), "PerDisplayLayouts" => self.monitors(), "Language" => { crate::lang::choose(&self.cfg); if let Some(s) = &mut self.shown { s.forget() } self.restyle(); self.sync() }
             "Theme" | "Accent" | "Radius" | "Opacity" | "Clock24" | "ShowSeconds" => self.restyle(),
             "UiScale" => self.rescale(),
             "Hotkey" | "PeekHotkey" => self.keys(),
@@ -102,7 +105,7 @@ fn scale(h: HWND) -> f32 { (unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(
 fn perform(h: HWND, a: Act) {
     match a {
         Act::Flip(k, def) => { app(|a| { let v = !a.cfg.on(&k, def); a.cfg.set_on(&k, v); a.changed(&k) }); }
-        Act::Set(k, v) => { app(|a| if a.cfg.get(&k) != Some(v.as_str()) { a.cfg.set(&k, &v); a.changed(&k) }); if k == "Theme" { os::title_bar(h) } }
+        Act::Set(k, v) => { app(|a| if a.cfg.get(&k) != Some(v.as_str()) { a.cfg.set(&k, &v); if k == "Accent" { a.cfg.set_on("WallAccent", false) } a.changed(&k) }); if k == "Theme" { os::title_bar(h) } }
         Act::Do(s) => { let (k, id) = s.split_once(':').unwrap_or((&s, "")); command(h, k, id); app(|a| a.touch()); }
         _ => {}
     }
@@ -120,9 +123,14 @@ fn command(h: HWND, k: &str, id: &str) {
         "resetdock" => if os::sure(h, "Reset the dock", "Take everything out of this dock and start with the first one again?") { app(|a| { for (k, _) in a.cfg.all("dockfence.") { a.cfg.remove(&format!("dockfence.{k}")) } a.cfg.set_list("dock.", &[]); a.cfg.set_on("DockOn", false); a.dock_apply(); a.cfg.set_on("DockOn", true); a.changed("DockOn") }); },
         "startup" => if !os::startup_set(!os::startup_on()) { os::message(h, "Start with Windows", "Windows didn't let GlassDesk change this.") },
         "widget" => { app(|a| { let on = a.widget_on(id); a.show_widget(id, !on) }); }
-        "delwidget" => delete_widget(h, id),
+        "delwidget" => delete_widget(h, id), "theme" => { app(|a| a.theme(id)); os::title_bar(h) }
+        "mymenu" => { let mut m = os::Menu::new(); m.add("Edit…", "edit", false).add("Share…", "share", false).line().add("Delete…", "delete", false); match m.show(h).as_deref() { Some("edit") => sheets::edit_mine(id), Some("share") => sheets::share(id), Some("delete") => delete_widget(h, id), _ => {} } }
+        "studio" => sheets::studio("blank"), "code" => sheets::edit(None, ""), "photofolder" | "calendars" => extra::act(h, k, ""), "ghuser" => extra::act(h, "github", ""), "organize" => sheets::organize(), "cleanup" => sheets::cleanup(), "keys" => sheets::news(1),
+        "check" => more::check(true), "export" => more::save_layout(h), "importfile" => more::open_layout(h), "backups" => { if let Some(p) = app(|a| { a.backup(None); a.home.join("backups") }) { let _ = fs::create_dir_all(&p); os::open(&p.to_string_lossy()) } }
+        "wallfolder" => if let Some(p) = os::pick_folder(h) { app(|a| { a.cfg.set_text("WallpaperFolder", &p); a.cfg.set_on("WallpaperOn", true); a.next_wallpaper() }); }, "wallnext" => { app(|a| a.next_wallpaper()); } "wallnone" => { app(|a| { a.cfg.remove("WallpaperLight"); a.cfg.remove("WallpaperDark") }); }
+        "walllight" | "walldark" => if let Some(p) = os::pick(h, "Pictures\0*.jpg;*.jpeg;*.png;*.bmp\0") { app(|a| { a.cfg.set_text(if k == "walllight" { "WallpaperLight" } else { "WallpaperDark" }, &p); a.wall_mode = None; a.day_and_night() }); },
         "city" | "countdown" => act(k, ""), "notes" | "todo" => act("edit", k),
-        "market" => os::open(MARKET), "github" => os::open("https://github.com/Stapc-svg/GlassDesk"),
+        "market" => sheets::marketplace(None), "github" => os::open("https://github.com/Stapc-svg/GlassDesk"),
         "folder" => { if let Some(p) = app(|a| a.home.clone()) { os::open(&p.to_string_lossy()) } }
         "addfile" => add_file(h), "paste" => add_code(h),
         "color" => { let old = app(|a| ui::accent(&a.cfg)).unwrap_or(gfx::WHITE); if let Some(c) = os::pick_color(h, old) { app(|a| { a.cfg.set("Accent", &c); a.changed("Accent") }); } }

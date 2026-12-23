@@ -112,6 +112,7 @@ impl Sheet for Maker {
     fn name(&self) -> String { "GlassDesk Widget Studio".into() }
     fn size(&self) -> [f32; 4] { [1160.0, 760.0, 860.0, 520.0] }
     fn every(&self) -> u32 { 250 }
+    fn doc(&self) -> (String, Option<String>) { (self.id.clone(), Some(self.doc.write())) }
     fn unsaved(&self) -> Option<String> { self.dirty.then(|| format!("Close “{}” without saving the changes?", self.doc.name)) }
     fn cursor(&self) -> u8 { let (x, y) = self.k.mouse; if self.k.hand() { return 1 } if !self.over_canvas(x, y) { return 0 } match self.grip(x, y) { Some((_, 0)) => 4, Some((0, _)) => 5, Some(_) => 6, None => if self.hit(x, y).is_some() { 3 } else { 0 } } }
     fn tell(&mut self, k: &str, v: &str) {

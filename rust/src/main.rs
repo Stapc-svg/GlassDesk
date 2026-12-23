@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod bar; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod info; mod maker; mod market; mod sheet; mod ui; mod themes;
+mod bar; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod info; mod lang; mod maker; mod market; mod news; mod sheet; mod tidy; mod ui; mod themes;
 mod views; mod when;
 #[cfg(test)] mod tests;
 #[cfg(windows)] mod os;
@@ -27,6 +27,7 @@ fn main() {
         Some("--view") => view(&a, dark),
         Some("--settings") => settings(&a, dark),
         Some("--sheet") => sheets(&a, dark),
+        #[cfg(not(windows))] Some("--words") => words(&a[1]),
         _ => start(),
     }
 }
@@ -37,11 +38,13 @@ fn start() {
     let test = std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty()).map(std::path::PathBuf::from);
     let user = std::env::var("USERNAME").unwrap_or_default();
     let quiet = std::env::args().any(|a| a == "--startup");
-    if test.is_none() && os::there(&format!("GlassDesk_SingleInstance_{user}")) { if quiet { return } os::message(Default::default(), "GlassDesk 4 (test version)", "Your normal GlassDesk is open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again."); return }
+    if test.is_none() && os::there(&format!("GlassDesk_SingleInstance_{user}")) { if quiet { return } os::message(Default::default(), "GlassDesk Rust", "Your normal GlassDesk is open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again."); return }
     // started a second time: the first one opens its settings
     if !os::alone("GlassDesk_Rust") { if !quiet { os::tell("GlassDeskRust", win::WM_SETTINGS) } return }
     let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
-    let home = test.clone().unwrap_or(data.join("GlassDesk 4"));
+    let home = test.clone().unwrap_or(data.join("GlassDesk Rust"));
+    // the first test versions had another name
+    if test.is_none() && !home.exists() { let _ = std::fs::rename(data.join("GlassDesk 4"), &home); }
     win::run(home, if test.is_some() { None } else { Some(data.join("GlassDesk")) });
 }
 /// glassdesk --view search|apps|control WALLPAPER OUT.png [WORDS] [light]: the windows that open over everything, for tests.
@@ -117,7 +120,7 @@ fn desk(a: &[String], w: &code::World) {
 fn sheets(a: &[String], dark: bool) {
     use sheet::*;
     let wall = std::fs::read(&a[2]).ok().and_then(|b| gfx::decode(&b)); let cfg = cfg::Cfg::default(); let world = code::World { cfg: info::sample(), ..code::World::sample(dark) };
-    let mut s: Box<dyn Sheet> = match a[1].as_str() { "code" => Box::new(editor::Editor::fresh("hello")), "share" => Box::new(maker::Share::new(maker::start("clock"), "Stapc")), n if n.starts_with("make:") => Box::new(maker::Maker::new(maker::start(&n[5..]), "")), n => { let mut m = market::Market::new(n != "terms"); if let Some(i) = n.strip_prefix("market:") { m.show(i) } Box::new(m) } };
+    let mut s: Box<dyn Sheet> = match a[1].as_str() { "code" => Box::new(editor::Editor::fresh("hello")), "share" => Box::new(maker::Share::new(maker::start("clock"), "Stapc")), "welcome" => Box::new(news::News::new(0, "Win + Space")), "keys" => Box::new(news::News::new(1, "Win + Space")), "cleanup" | "organize" => { let q = |p: &str, n: &str, t: &str, s: u64| tidy::Entry { path: p.into(), name: n.into(), to: t.into(), note: "3 weeks old".into(), size: s << 20, on: t != "big" }; let c = a[1] == "cleanup"; let l = if c { vec![q("a", "Screenshot 2026-11-02.png", "shots", 2), q("b", "Screenshot 2026-11-03.png", "shots", 3), q("c", "SteamSetup.exe", "installers", 120), q("d", "game-demo.zip", "big", 2300)] } else { vec![q("a", "Budget.xlsx", "cat.docs", 1), q("b", "Blender.lnk", "cat.apps", 1)] }; Box::new(tidy::Tidy::new(if c { tidy::Kind::Cleanup } else { tidy::Kind::Organize }, l, vec![("cat.apps".into(), "Apps & Shortcuts".into()), ("cat.docs".into(), "Documents".into())], true, false)) } n if n.starts_with("make:") => Box::new(maker::Maker::new(maker::start(&n[5..]), "")), n => { let mut m = market::Market::new(n != "terms"); if let Some(i) = n.strip_prefix("market:") { m.show(i) } Box::new(m) } };
     let host = Host { dark, accent: ui::accent(&cfg), cfg: &cfg, icon: &|_| None, wall: wall.as_ref(), net: std::rc::Rc::new(code::NoNet), world: &world };
     let n: Vec<f32> = a[4..].iter().filter_map(|x| x.parse().ok()).collect(); let z = s.size(); let (w, h, k) = (*n.first().unwrap_or(&z[0]), *n.get(1).unwrap_or(&z[1]), *n.get(2).unwrap_or(&1.0));
     let mut c = gfx::Canvas::new(w, h, k); s.draw(&mut c, w, h, &host);
@@ -128,4 +131,13 @@ fn sheets(a: &[String], dark: bool) {
         for _ in 0..12 { s.on(Ev::Tick, &host); } s.draw(&mut gfx::Canvas::new(w, h, k), w, h, &host);
     }
     for _ in 0..12 { s.on(Ev::Tick, &host); } let mut c = gfx::Canvas::new(w, h, k); s.draw(&mut c, w, h, &host); c.save(&a[3]);
+}
+
+/// For translating: every word the windows show that a language doesn't have yet.
+#[cfg(not(windows))]
+fn words(l: &str) {
+    let mut c = cfg::Cfg::default(); c.set("Language", l); lang::choose(&c); lang::MISSING.lock().unwrap().clear();
+    let f = ui::sample(|_, _| None); ui::pages(&f, &c); for k in ["DockEdge", "DockShow", "DockTaskbar", "DockEffect", "DockLook", "DockIconStyle", "MenuBarLook", "MenuBarIsland", "MenuBarBattery", "corner0", "GlassStyle", "LiquidKind", "WidgetLook", "DockStackView", "DockIconPack", "ClockStyle"] { for o in ui::options(k) { lang::t(o.1); } }
+    for n in ["welcome", "keys", "cleanup", "organize", "market", "market:catch-the-star", "terms", "share", "code", "make:clock"] { sheets(&["--sheet".into(), n.into(), "".into(), "/tmp/w.png".into()], true) }
+    let mut l: Vec<String> = lang::MISSING.lock().unwrap().iter().cloned().collect(); l.sort(); for w in l { println!("{}", w.replace('\n', "\\n")) }
 }

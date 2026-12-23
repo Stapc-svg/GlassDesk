@@ -163,7 +163,7 @@ impl App {
         self.sync()
     }
     pub(super) fn roll(&mut self, id: &str) {
-        let Some(i) = self.by(id) else { return }; let on = !self.wins[i].roll; self.wins[i].roll = on; if on { self.cfg.set(&format!("col.{id}"), "1") } else { self.cfg.remove(&format!("col.{id}")) } self.paint(i)
+        let Some(i) = self.by(id) else { return }; let on = !self.wins[i].roll; self.wins[i].roll = on; if !on { self.raise(i) } if on { self.cfg.set(&format!("col.{id}"), "1") } else { self.cfg.remove(&format!("col.{id}")) } self.paint(i)
     }
 
     // ---------- other monitors ----------

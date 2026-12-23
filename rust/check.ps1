@@ -76,7 +76,7 @@ Start-Sleep 12; Shot "5-explorer-restarted"
 $k = [U]::Windows($p.Id).Count; "windows before Explorer restarted: $n, after: $k" | Tee-Object -Append out\numbers.txt
 if ($k -lt $n) { Write-Host "::warning::Panels are missing after Explorer restarted." }
 # the settings window: starting GlassDesk a second time opens it
-$startup = Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk 4.lnk"
+$startup = Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk Rust.lnk"
 Start-Process target\release\glassdesk.exe; Start-Sleep 4
 $w = Place "GlassDesk settings"; $x = $w[0] + 8; $y = $w[1] + 31   # where the inside of the window starts
 Shot "a-general" $w
@@ -113,6 +113,19 @@ $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $p.Refr
 if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
 if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log." }
 Stop-Process -Id $p.Id
+
+# the other windows, and liquid glass
+$keep = Get-Content home\settings.ini
+$new = "ShowFences=1","Theme=Dark","Clock24=1","MarketTerms=2","GlassStyle=liquid","Look=ocean","Accent=4FC3F7","Opacity=40","Radius=18","WidgetLook=mac","ShowNotes=1","ShowQuick=1","ShowGame=1","ShowClip=1","ShowMusic=1","ShowGitHub=1","GitHubUser=Stapc-svg","ShowPhotos=1","PhotoFolder=$($env:WINDIR.Replace('\','\\'))\\Web\\Wallpaper\\Windows","ShowWeather=1","WeatherCity=Haifa","group.0=quick,clip","col.music=1","CalendarIcs=https://www.gov.uk/bank-holidays/england-and-wales.ics","NotesText=Weekend trip\n- Pack the tent"
+foreach ($t in @("q-liquid", "", 22), @("r-market", "gd:market", 14), @("s-code", "gd:code", 8), @("t-studio", "gd:studio clock", 8), @("u-organize", "gd:organize", 8), @("v-cleanup", "gd:cleanup", 8), @("w-welcome", "gd:welcome", 8), @("x-appearance", "gd:settings 1", 8), @("y-hebrew", "gd:settings 2", 8)) {
+  Remove-Item home\error.log -ErrorAction SilentlyContinue; $l = $new; if ($t[0] -eq "y-hebrew") { $l += "Language=he" }
+  Set-Content home\settings.ini ($l -join "`r`n"); $env:GLASSDESK_DO = $t[1]; $p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep $t[2]
+  if ($p.HasExited) { Write-Host "::warning::It closed by itself while showing $($t[0])." } else { Shot $t[0] }
+  if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log after $($t[0])." }
+  if ($t[0] -eq "q-liquid") { $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $p.Refresh(); "with liquid glass and 14 widgets: private memory {0:n1} MB   processor in 20 quiet seconds: {1:n2} s" -f ($p.PrivateMemorySize64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu) | Tee-Object -Append out\numbers.txt }
+  if (-not $p.HasExited) { Stop-Process -Id $p.Id }; Start-Sleep 1
+}
+$env:GLASSDESK_DO = ""; Set-Content home\settings.ini $keep
 
 # the same desktop and settings in the version people download today, to compare
 try {

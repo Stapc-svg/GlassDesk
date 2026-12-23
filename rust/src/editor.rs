@@ -67,6 +67,7 @@ impl Sheet for Editor {
     fn name(&self) -> String { "GlassDesk code editor".into() }
     fn size(&self) -> [f32; 4] { [1200.0, 780.0, 860.0, 520.0] }
     fn every(&self) -> u32 { 350 }
+    fn doc(&self) -> (String, Option<String>) { let mut d = self.doc.clone(); d.code = self.box_.text(); d.blocks.clear(); (self.id.clone(), (self.box_.bad == 0).then(|| d.write())) }
     fn unsaved(&self) -> Option<String> { self.dirty().then(|| format!("Close “{}” without saving the changes?", self.doc.name)) }
     fn cursor(&self) -> u8 { if self.k.hand() { return 1 } let (x, y) = self.k.mouse; if y > HEAD && x < self.view[0] && x > GUTTER && y < self.docs[1] + self.docs[3] - FOOT { return 2 } if self.run.as_ref().is_some_and(|r| r.hit((x - self.w[0]) / self.w[2], (y - self.w[1]) / self.w[2])) { 1 } else { 0 } }
     fn tell(&mut self, k: &str, v: &str) { match k { "paste" => self.box_.paste(v), "say" => self.say(v), "saved" => { self.id = v.into(); self.saved = self.box_.text(); self.say("Saved") } "shown" => { self.id = v.into(); self.saved = self.box_.text(); self.say("It's on your desktop") } _ => {} } }

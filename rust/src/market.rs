@@ -88,7 +88,7 @@ impl Sheet for Market {
             ("list", "site") => { self.state = if v.is_empty() { 2 } else { 1 }; if let Some(l) = read(v, false) { let old = std::mem::take(&mut self.all); self.all = l.into_iter().map(|mut i| { if let Some(o) = old.iter().find(|o| o.id == i.id && o.sum == i.sum) { i.design = o.design.clone(); i.asked = o.asked } i }).chain(old.iter().filter(|o| o.people).cloned()).collect() } }
             ("list", "people") => { self.people = if v.is_empty() { 2 } else { 1 }; if let Some(l) = read(v, true) { self.all.retain(|i| !i.people); let have: Vec<String> = self.all.iter().map(|i| i.id.clone()).collect(); self.all.extend(l.into_iter().filter(|i| !have.contains(&i.id))) } }
             ("file", id) => if let Some(i) = self.all.iter_mut().find(|i| i.id == id) { if v.is_empty() { i.problem = Some("Can't be loaded right now".into()); } else { i.take(v) } },
-            ("say", _) => self.say(v), _ => {}
+            ("say", _) => self.say(v), ("open", _) => self.show(v), _ => {}
         }
     }
     fn on(&mut self, v: Ev, e: &Host) -> (bool, Vec<String>) {

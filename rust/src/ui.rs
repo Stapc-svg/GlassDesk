@@ -7,7 +7,7 @@ use tiny_skia::Pixmap;
 /// What happens when something is clicked. `Flip` and `Set` change a setting, `Do` asks the app for more.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Act { Page(usize), Search, Clear, Flip(String, bool), Set(String, String), Slide { key: String, min: f32, max: f32, step: f32 }, Do(String) }
-pub enum Ctl { Toggle(bool, Act), Button(&'static str, Act, bool), Choice(String, Act), Slider { key: &'static str, min: f32, max: f32, step: f32, value: f32, shows: String }, Themes(String), Colors(Rgba) }
+pub enum Ctl { Toggle(bool, Act), Button(&'static str, Act, bool), Choice(String, Act), Slider { key: &'static str, min: f32, max: f32, step: f32, value: f32, shows: String }, Themes(String), Gallery(String), Colors(Rgba) }
 pub struct Row { pub title: String, pub sub: String, pub ctls: Vec<Ctl>, pub pic: Option<Rc<Pixmap>> }
 pub struct Page { pub name: &'static str, icon: &'static str, tile: [&'static str; 2], pub about: &'static str, pub parts: Vec<(&'static str, Vec<Row>)> }
 
@@ -28,6 +28,7 @@ pub fn about(id: &str) -> &'static str {
     }
 }
 fn row(title: &str, sub: &str, ctls: Vec<Ctl>) -> Row { Row { title: title.into(), sub: sub.into(), ctls, pic: None } }
+fn file_name(p: &str) -> String { p.rsplit(['\\', '/']).next().unwrap_or("").to_string() }
 fn todo(what: &str) -> Act { Act::Do(what.into()) }
 
 /// What a setting can be, when it isn't just on or off: (value, name). The first one is what it is when nothing was chosen.
@@ -38,6 +39,8 @@ pub fn options(k: &str) -> &'static [(&'static str, &'static str)] {
         "DockLook" => &[("auto", "Same as GlassDesk"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("midnight", "Midnight"), ("aurora", "Aurora")],
         "DockIconStyle" => &[("default", "Normal"), ("dark", "Dark"), ("clear", "Clear"), ("tinted", "One color"), ("glass", "Colored glass"), ("mono", "White"), ("vivid", "Vivid"), ("pastel", "Pastel")],
         "MenuBarLook" => &[("auto", "Like the dock"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("black", "Black")], "MenuBarIsland" => &[("notch", "Notch"), ("pill", "Pill"), ("off", "Nothing")], "MenuBarBattery" => &[("percent", "Picture and number"), ("icon", "Picture"), ("text", "Number")],
+        "GlassStyle" => &[("frosted", "Frosted"), ("liquid", "Liquid glass"), ("clear", "Clear")], "LiquidKind" => &[("clear", "Clear"), ("regular", "A little frosted")], "WidgetLook" => &[("card", "Cards"), ("mac", "Liquid glass"), ("glass", "Glass")],
+        "Language" => &[("auto", "Same as Windows"), ("en", "English"), ("he", "עברית"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"), ("pt", "Português"), ("ru", "Русский"), ("zh", "简体中文"), ("ja", "日本語")],
         k if k.starts_with("corner") => &[("none", "Nothing"), ("mission", "Mission Control"), ("launchpad", "Applications"), ("spotlight", "Search"), ("desktop", "Show the desktop"), ("widgets", "Your widgets"), ("control", "Control Center")],
         _ => &[],
     }
@@ -47,8 +50,12 @@ pub fn chosen(c: &Cfg, k: &str) -> String {
     if let Some(n) = k.strip_prefix("corner").and_then(|n| n.parse::<usize>().ok()) { return c.get("HotCorners").unwrap_or("").split(',').nth(n).map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).unwrap_or("none".into()) }
     c.get(k).map(|v| v.trim().to_string()).filter(|v| options(k).iter().any(|o| o.0 == v)).unwrap_or_else(|| options(k).first().map_or("", |o| o.0).to_string())
 }
-/// Everything there is to set.
+/// Everything there is to set, in your language.
 pub fn pages(f: &Facts, c: &Cfg) -> Vec<Page> {
+    use crate::lang::t; let mut l = all_pages(f, c);
+    for p in &mut l { p.name = t(p.name); p.about = t(p.about); for (n, rows) in &mut p.parts { *n = t(n); for r in rows { r.title = t(&r.title).to_string(); r.sub = t(&r.sub).to_string(); for k in &mut r.ctls { match k { Ctl::Button(b, ..) if !b.is_empty() => *b = t(b), Ctl::Choice(b, _) => *b = t(b).to_string(), _ => {} } } } } } l
+}
+fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
     let flip = |k: &str, def: bool| Ctl::Toggle(c.on(k, def), Act::Flip(k.into(), def));
     let slide = |key: &'static str, min: f32, max: f32, step: f32, def: f32, unit: &str| { let v = (c.num(key, def as f64) as f32).clamp(min, max); Ctl::Slider { key, min, max, step, value: v, shows: format!("{v:.0}{unit}") } };
     let button = |t: &'static str, a: &str| Ctl::Button(t, todo(a), false);
@@ -58,14 +65,15 @@ pub fn pages(f: &Facts, c: &Cfg) -> Vec<Page> {
     let keys = |k: &str, says: &str| if f.taken.iter().any(|t| t == k) { format!("{k} doesn't work now, because another app uses it") } else { says.to_string() };
     let widgets = |mine: bool| f.widgets.iter().filter(|w| w.mine == mine).map(|w| {
         let mut l = vec![Ctl::Toggle(w.on, todo(&format!("widget:{}", w.id)))];
-        if mine { l.insert(0, Ctl::Button("Delete…", todo(&format!("delwidget:{}", w.id)), false)) }
-        match w.id.as_str() { "weather" => l.insert(0, button("City…", "city")), "countdown" => l.insert(0, button("Set date…", "countdown")), "notes" => l.insert(0, button("Write…", "notes")), "todo" => l.insert(0, button("Edit…", "todo")), _ => {} }
+        if mine { l.insert(0, Ctl::Button("More…", todo(&format!("mymenu:{}", w.id)), false)) }
+        match w.id.as_str() { "weather" => l.insert(0, button("City…", "city")), "countdown" => l.insert(0, button("Set date…", "countdown")), "notes" => l.insert(0, button("Write…", "notes")), "todo" => l.insert(0, button("Edit…", "todo")), "photos" => l.insert(0, button("Folder…", "photofolder")), "github" => l.insert(0, button("Username…", "ghuser")), "calendar" => l.insert(0, button("Online calendars…", "calendars")), _ => {} }
         let sub = match w.id.as_str() { "weather" if !f.place.is_empty() => format!("{} · {}", f.place, w.about), "countdown" if !f.countdown.is_empty() => f.countdown.clone(), _ => w.about.clone() };
         Row { title: w.name.clone(), sub, ctls: l, pic: w.pic.clone() }
     }).collect::<Vec<_>>();
     let mut own = widgets(true);
-    own.push(row("Find more widgets", "Free widgets from other people, on the GlassDesk website", vec![main("Open website", "market")]));
-    own.push(row("Add a widget", "A .glasswidget file, or a code you copied from the website", vec![button("Add file…", "addfile"), button("Paste code", "paste")]));
+    own.insert(0, row("Marketplace", "More widgets, all free. See what a widget can do before you add it", vec![main("Open marketplace", "market")]));
+    own.push(row("Make your own", "Put blocks on a card, or write it with code", vec![button("Widget Studio…", "studio"), button("Code editor…", "code")]));
+    own.push(row("Add a widget", "A .glasswidget file, or a share code you copied", vec![button("Add file…", "addfile"), button("Paste code", "paste")]));
     let files = |n: usize| if n == 1 { "1 file".to_string() } else { format!("{n} files") };
     let mut panels: Vec<Row> = f.panels.iter().map(|p| {
         let mut l = vec![Ctl::Button("Rename…", todo(&format!("rename:{}", p.id)), false)];
@@ -85,16 +93,24 @@ pub fn pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Peek at your desktop", &keys("Ctrl + Alt + Space", "Ctrl + Alt + Space brings your panels in front of your open windows. Press it again, or Esc, to go back"), vec![flip("PeekHotkey", true)])]),
             ("On the desktop", vec![
                 row("Lock positions", "Panels and widgets can't be moved or resized by accident", vec![flip("LockPositions", false)]),
-                row("Open with a single click", "Open files in panels with one click instead of two", vec![flip("SingleClickOpen", false)])]) ] },
+                row("Open with a single click", "Open files in panels with one click instead of two", vec![flip("SingleClickOpen", false)]),
+                row("A layout for every set of monitors", "Dock or undock a laptop, and everything goes back to its place for those monitors", vec![flip("PerDisplayLayouts", true)])]),
+            ("Language", vec![row("Language", "Words that aren't translated yet stay in English", vec![pick("Language")])]),
+            ("Updates", vec![row("Look for updates by itself", "A few times a day. Nothing is installed without asking", vec![flip("AutoUpdate", true)]), row("Look now", "", vec![button("Look for updates", "check")])]),
+            ("Backup", vec![row("Daily backups", "Of your settings. Keeps the last 7", vec![flip("AutoBackup", true), button("Open folder", "backups")]), row("Your layout as a file", "Panels, rules, widgets and the look, for another PC", vec![button("Save…", "export"), button("Open…", "importfile")])]) ] },
         Page { name: "Appearance", icon: "", tile: ["#4C4F5C", "#23252E"], about: "Light or dark, your color, and the glass.", parts: vec![
             ("Light or dark", vec![Row { title: String::new(), sub: "light dark theme mode auto".into(), ctls: vec![Ctl::Themes(c.get("Theme").unwrap_or("Auto").trim().to_string())], pic: None }]),
-            ("Color", vec![row("Accent color", "For switches, badges and highlights", vec![Ctl::Colors(accent(c))])]),
+            ("Theme", vec![Row { title: String::new(), sub: "theme gallery mica acrylic ocean neon".into(), ctls: vec![Ctl::Gallery(crate::themes::now(c).id.into())], pic: None }]),
+            ("Color", vec![row("Accent color", "For switches, badges and highlights", vec![Ctl::Colors(accent(c))]), row("Match my wallpaper", "The accent color comes from your wallpaper, and changes with it", vec![flip("WallAccent", false)])]),
             ("Glass and size", vec![
+                row("Glass", "Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory", vec![pick("GlassStyle")]), row("Liquid glass is", "", vec![pick("LiquidKind")]),
                 row("Glass tint", "Lower is clearer glass", vec![slide("Opacity", 5.0, 95.0, 5.0, 30.0, " %")]),
                 row("Round corners", "The corners of your file panels", vec![slide("Radius", 0.0, 28.0, 2.0, 16.0, " px")]),
                 row("Panel size", "Makes text, icons and widgets bigger", vec![slide("UiScale", 80.0, 150.0, 5.0, 100.0, " %")])]) ] },
         Page { name: "Widgets", icon: "widgets", tile: ["#7B7BFF", "#5A55E0"], about: "Small cards that live on your desktop.", parts: vec![
             ("Your own widgets", own), ("Built in", widgets(false)),
+            ("How they look", vec![row("Style", "For all widgets. Right-click one to give it its own", vec![pick("WidgetLook")])]),
+            ("Photos", vec![row("A new picture every", "", vec![slide("PhotoMinutes", 1.0, 120.0, 1.0, 10.0, " min")])]),
             ("Clock and weather", vec![
                 row("24-hour clock", "Off: 12 hours with AM and PM", vec![flip("Clock24", true)]), row("Second hand", "On the round clock. It uses a little more power", vec![flip("ShowSeconds", false)]),
                 row("Use °F", "Off: °C", vec![flip("WeatherF", false)])]),
@@ -105,6 +121,8 @@ pub fn pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Tidy the desktop into panels", "Hides the normal icons while the panels show them", vec![flip("ShowFences", false)]),
                 row("Hide empty panels", "A panel appears when there's a file for it", vec![flip("HideEmptyFences", true)]),
                 row("Stack similar files", "4 or more files of one type become a stack. Click it to open", vec![flip("Stacks", true)])]),
+            ("Tidy up", vec![row("Organize the desktop", "See where every file goes, and leave some out", vec![main("Organize…", "organize")]), row("Old files", "Old screenshots, installers and files you don't open. Nothing moves until you say so", vec![button("Look…", "cleanup")]), row("Remind me", "Once a week at most, when there are 5 or more old files", vec![flip("SmartCleanup", false)])]),
+            ("What counts as old", vec![row("Screenshots", "Older than 2 weeks", vec![flip("CleanShots", true)]), row("Installers", "In Downloads for over 2 weeks", vec![flip("CleanInstallers", true)]), row("Desktop files", "That you haven't opened in 2 months", vec![flip("CleanDesktop", true)]), row("Big downloads", "Over 500 MB and a month old", vec![flip("CleanBig", true)])]),
             ("Your panels", panels), ("Rules", rules),
             ("Layout", vec![row("Panel positions", "Puts all panels back in tidy columns on the left", vec![button("Tidy up", "resetpanels")])]) ] },
         Page { name: "Dock", icon: "dock", tile: ["#3D9BFF", "#0A6CFF"], about: "Your apps, folders and widgets at the edge of the screen.", parts: vec![
@@ -133,20 +151,23 @@ pub fn pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("Search", vec![row("Search", &if f.spot.is_empty() { "Finds apps, files, settings, and what you copied. It also does sums".to_string() } else { format!("Press {}. It finds apps, files, settings and what you copied, and does sums", f.spot) }, vec![flip("SpotlightOn", true)]), row("Also with Ctrl + Alt + F", "", vec![flip("SearchHotkey", true)]), row("Try it", "", vec![button("Open", "gd:search")])]),
             ("Applications", vec![row("All your apps on one page", &keys("Ctrl + Alt + L", "Press Ctrl + Alt + L"), vec![button("Open", "gd:apps")]), row("The Start button in the dock opens it", "Off: it opens the Windows Start menu", vec![flip("LaunchpadOn", true)])]),
             ("Windows", vec![row("Mission Control", &keys("Ctrl + Alt + ↑", "Every open window side by side. Press Ctrl + Alt + ↑"), vec![button("Open", "gd:mission")]), row("Win + ` goes to the app's next window", "", vec![flip("CycleKey", true)]), row("Control Center", "Wi-Fi, Bluetooth, dark mode, brightness, sound and music", vec![button("Open", "gd:control")])]) ] },
-        Page { name: "Screen", icon: "screen", tile: ["#37C8D6", "#1390A8"], about: "What the corners of your screen do.", parts: vec![
+        Page { name: "Screen", icon: "screen", tile: ["#37C8D6", "#1390A8"], about: "Your wallpaper, and the corners of your screen.", parts: vec![
+            ("Wallpaper", vec![row("Change it by itself", if c.text("WallpaperFolder").is_empty() { "Another picture from your Pictures folder" } else { "Another picture from the folder you chose" }, vec![button("Folder…", "wallfolder"), flip("WallpaperOn", false)]), row("Every", "", vec![slide("WallpaperMinutes", 5.0, 240.0, 5.0, 30.0, " min")]), row("Another one now", "", vec![button("Next", "wallnext")])]),
+            ("Light and dark wallpaper", vec![row("For light mode", &file_name(&c.text("WallpaperLight")), vec![button("Choose…", "walllight")]), row("For dark mode", &if c.text("WallpaperDark").is_empty() { "With both, your wallpaper follows light and dark mode".to_string() } else { file_name(&c.text("WallpaperDark")) }, if c.text("WallpaperLight").is_empty() && c.text("WallpaperDark").is_empty() { vec![button("Choose…", "walldark")] } else { vec![button("Off", "wallnone"), button("Choose…", "walldark")] })]),
             ("Hot corners", ["Top left", "Top right", "Bottom left", "Bottom right"].iter().enumerate().map(|(i, n)| row(n, if i == 0 { "Push the mouse into the corner. Never during games or full-screen films" } else { "" }, vec![pick(&format!("corner{i}"))])).collect()),
             ("Round corners", vec![row("Round screen corners", "Like the display of a Mac. They aren't in your screenshots", vec![slide("ScreenCorners", 0.0, 40.0, 2.0, 0.0, " px")])]) ] },
         Page { name: "Energy", icon: "bolt", tile: ["#4CD964", "#1FA83E"], about: "GlassDesk only draws something when it changes.", parts: vec![
             ("Right now", vec![row("Memory", "What GlassDesk uses for itself", vec![Ctl::Button("", todo("memory"), false)]), row("Processor", "Of all your processor's power, in the last seconds", vec![Ctl::Button("", todo("cpu"), false)])]),
             ("Save power", vec![
                 row("Low power mode", "Live numbers change every 5 seconds instead of every 1 or 2", vec![flip("LowPower", false)]),
-                row("Pause for games and films", "Nothing is updated while something fills the screen", vec![flip("PauseFullscreen", true)])]) ] },
-        Page { name: "About", icon: "about", tile: ["#9A9DA8", "#6E7280"], about: "GlassDesk Rust: the same GlassDesk, written again to be lighter. It isn't finished yet.", parts: vec![
+                row("Pause for games and films", "Nothing is updated while something fills the screen", vec![flip("PauseFullscreen", true)]), row("A word when a game starts", "So you know GlassDesk stopped", vec![flip("GameBanner", true)])]) ] },
+        Page { name: "About", icon: "about", tile: ["#9A9DA8", "#6E7280"], about: "GlassDesk Rust: the same GlassDesk, written again to be lighter.", parts: vec![
             ("GlassDesk", vec![
-                row(concat!("Version ", env!("CARGO_PKG_VERSION")), "GlassDesk Rust, a test version. Some parts of the regular GlassDesk still have to come", vec![button("GitHub", "github")]),
+                row(concat!("Version ", env!("CARGO_PKG_VERSION")), "GlassDesk Rust. The regular GlassDesk is its own app, with its own updates", vec![button("GitHub", "github")]),
                 row("Settings folder", "Your settings, and the widgets you added", vec![button("Open folder", "folder")])]
                 .into_iter().chain(f.old.then(|| row("Settings from GlassDesk 3", "Copies them again, and replaces the ones you have here", vec![button("Copy again…", "import")]))).collect()),
             ("Good to know", vec![
+                row("Keys and tricks", "Every key and trick on one page", vec![button("Open", "keys")]),
                 row("Move a panel", "Drag its title. Drag an edge or a corner to resize it", vec![]), row("Roll a panel up", "Click the arrow in its title", vec![]),
                 row("Right-click", "Every file, panel and widget has its own menu", vec![]), row("The icon next to the clock", "Click it to hide or show everything. Right-click it for the menu", vec![])]) ] },
     ]
@@ -212,6 +233,7 @@ impl Ui {
         self.scroll = 0.0; true
     }
     /// Tab, arrows, Enter and the space bar: everything works without a mouse. `None` as the second part of the answer: nothing for the app.
+    pub fn forget(&mut self) { self.pics.clear() }
     pub fn key(&mut self, k: Key) -> (bool, Option<Act>) {
         let n = self.spots.len();
         match k {
@@ -326,10 +348,11 @@ impl Ui {
         }
         if let Some(s) = self.focus.filter(|_| self.ring).and_then(|i| self.spots.get(i)) { let r = s.r; c.frame(r[0] - 2.0, r[1] - 2.0, r[2] + 4.0, r[3] + 4.0, (r[3] / 2.0 + 2.0).min(12.0), &if dark { WHITE } else { [20.0, 24.0, 40.0, 1.0] }.into(), 2.0) }
     }
-    fn wide(ctl: &Ctl) -> f32 { match ctl { Ctl::Toggle(..) => 42.0, Ctl::Button("", ..) => 90.0, Ctl::Button(t, ..) => text_width(t, 13.0, Face::Text) + 30.0, Ctl::Slider { .. } => 254.0, Ctl::Choice(t, _) => text_width(t, 13.0, Face::Text) + 46.0, Ctl::Themes(_) => 0.0, Ctl::Colors(_) => 9.0 * 30.0 } }
+    fn wide(ctl: &Ctl) -> f32 { match ctl { Ctl::Toggle(..) => 42.0, Ctl::Button("", ..) => 90.0, Ctl::Button(t, ..) => text_width(t, 13.0, Face::Text) + 30.0, Ctl::Slider { .. } => 254.0, Ctl::Choice(t, _) => text_width(t, 13.0, Face::Text) + 46.0, Ctl::Themes(_) | Ctl::Gallery(_) => 0.0, Ctl::Colors(_) => 9.0 * 30.0 } }
     fn room(r: &Row, width: f32) -> f32 { width - 36.0 - r.ctls.iter().map(|c| Self::wide(c) + 10.0).sum::<f32>() - if r.pic.is_some() { 112.0 } else { 0.0 } }
     fn high(&self, r: &Row, width: f32) -> f32 {
         if matches!(r.ctls.first(), Some(Ctl::Themes(_))) { return 134.0 }
+        if matches!(r.ctls.first(), Some(Ctl::Gallery(_))) { return Self::gallery_size(width).2 }
         let n = if r.sub.is_empty() { 0 } else { text_lines(&r.sub, 12.0, Face::Text, Self::room(r, width)).min(3) };
         (40.0 + n as f32 * 15.0 + if n > 0 { 6.0 } else { 8.0 }).max(if r.pic.is_some() { 76.0 } else { 0.0 })
     }
@@ -338,6 +361,7 @@ impl Ui {
         let (ink, sub, dark) = (l.text(), l.sub(), l.dark);
         let seen = y < bottom && y + h > 0.0;
         if let Some(Ctl::Themes(now)) = r.ctls.first() { return self.themes(c, now, x, y, w, l) }
+        if let Some(Ctl::Gallery(now)) = r.ctls.first() { return self.gallery(c, now, x, y, w, l, bottom) }
         let mut tx = x + 18.0;
         if let Some(p) = &r.pic { if seen { c.image(p, tx, y + 10.0, 96.0, h - 20.0, 0.0, true, 1.0) } tx += 112.0 }
         let room = Self::room(r, w);
@@ -402,15 +426,31 @@ impl Ui {
                     if own { c.circle(mx, mid, r, &(*now).into()); c.arc(mx, mid, 13.0, 0.0, 360.0, 2.0, &ink.into()) }
                     else { let s: Vec<Rgba> = ["#FF5F6D", "#FFC371", "#47E0A0", "#4AA8FF", "#B26BFF"].iter().map(|h| hex(h).unwrap()).collect(); c.circle(mx, mid, r, &Brush::across(s, 45.0, mx - r, mid - r, 2.0 * r, 2.0 * r)); c.icon("plus", mx - 5.0, mid - 5.0, 10.0, &WHITE.into()); }
                 }
-                Ctl::Themes(_) => {}
+                Ctl::Themes(_) | Ctl::Gallery(_) => {}
             }
             cx += cw + 10.0;
         }
     }
     /// Three little pictures: the same as Windows, light, dark.
+    fn gallery_size(w: f32) -> (usize, f32, f32) { let n = ((w - 24.0) / 128.0).floor().max(3.0) as usize; let cw = (w - 36.0 - 10.0 * (n as f32 - 1.0)) / n as f32; (n, cw, 18.0 + crate::themes::ALL.len().div_ceil(n) as f32 * 92.0) }
+    /// Every theme as a small picture of itself. A click puts it on.
+    #[allow(clippy::too_many_arguments)]
+    fn gallery(&mut self, c: &mut Canvas, now: &str, x: f32, y: f32, w: f32, l: &Look, bottom: f32) {
+        let (n, cw, _) = Self::gallery_size(w);
+        for (i, t) in crate::themes::ALL.iter().enumerate() {
+            let (px, py) = (x + 18.0 + (i % n) as f32 * (cw + 10.0), y + 14.0 + (i / n) as f32 * 92.0); let (over, _) = self.spot([px, py, cw, 84.0], Act::Do(format!("theme:{}", t.id)), t.name); if py + 90.0 < 0.0 || py > bottom { continue }
+            let on = now == t.id; if on || over { c.rect(px - 4.0, py - 4.0, cw + 8.0, 88.0, 12.0, &alpha(if on { l.accent } else { l.text() }, if on { 0.24 } else { 0.08 }).into()) }
+            let dark = match t.mode { "Light" => false, "Dark" => true, _ => l.dark }; let e = t.colors(dark); let k = hex(&format!("#{}", t.accent)).unwrap_or(WHITE); let r = (t.radius as f32 * 0.55).min(12.0);
+            c.rect(px, py, cw, 56.0, 8.0, &Brush::across(["#5B6FE0", "#A77BD6", "#F0A08C"].iter().map(|h| hex(h).unwrap()).collect(), 25.0, px, py, cw, 56.0)); let (bx, by, bw, bh) = (px + 14.0, py + 9.0, cw - 28.0, 38.0); let a = if t.solid() { 1.0 } else { (t.tint as f32 / 100.0 + 0.25).min(0.95) };
+            c.rect(bx, by, bw, bh, r, &Brush::across(vec![alpha(e[0], a), alpha(e[1], a)], 90.0, bx, by, bw, bh)); if let Some(g) = t.glow() { c.rect(bx, by, bw, bh, r, &Brush::across(vec![alpha(k, 0.3), alpha(k, 0.0), alpha(g, 0.0), alpha(g, 0.3)], 45.0, bx, by, bw, bh)) } if t.neon() { c.frame(bx + 0.6, by + 0.6, bw - 1.2, bh - 1.2, r, &Brush::across(vec![k, t.glow().unwrap_or(k)], 45.0, bx, by, bw, bh), 1.4) }
+            c.circle(bx + 10.0, by + 10.0, 3.0, &k.into()); c.rect(bx + 17.0, by + 8.5, bw * 0.4, 3.0, 1.5, &alpha(if dark { WHITE } else { [20.0, 24.0, 40.0, 1.0] }, 0.6).into()); for q in 0..3 { c.rect(bx + 8.0 + q as f32 * 16.0, by + 20.0, 10.0, 11.0, 2.5, &hex(["#FF9F40", "#5E9BFF", "#FF5C7A"][q]).unwrap().into()) }
+            c.text(t.name, px, py + 60.0, cw, 20.0, Put::new(12.0, if on { Face::TextBold } else { Face::Text }).center().middle(), &l.text().into());
+        }
+    }
     fn themes(&mut self, c: &mut Canvas, now: &str, x: f32, y: f32, w: f32, l: &Look) {
         let cw = (w - 36.0 - 24.0) / 3.0;
         for (i, (k, name)) in [("Auto", "Same as Windows"), ("Light", "Light"), ("Dark", "Dark")].iter().enumerate() {
+            let name = crate::lang::t(name);
             let (px, py) = (x + 18.0 + i as f32 * (cw + 12.0), y + 14.0);
             let (over, _) = self.spot([px, py, cw, 106.0], Act::Set("Theme".into(), k.to_string()), name);
             let on = now == *k;

@@ -4,6 +4,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/GlassDesk.ico");
     println!("cargo:rerun-if-changed=assets/GlassDesk.manifest");
     market();
+    languages();
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") { return }
     let mut r = winresource::WindowsResource::new();
     r.set_icon("assets/GlassDesk.ico").set_manifest_file("assets/GlassDesk.manifest");
@@ -19,4 +20,10 @@ fn market() {
     for f in l { t.push_str(&format!("\u{1}{}\u{2}{}", f.file_name().unwrap().to_string_lossy(), std::fs::read_to_string(&f).unwrap())) }
     let mut z = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::best()); z.write_all(t.as_bytes()).unwrap();
     std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("market.bin"), z.finish().unwrap()).unwrap();
+}
+/// Packs the translations: the regular GlassDesk's, and the words only this version has.
+fn languages() {
+    use std::io::Write; let mut t = String::new(); println!("cargo:rerun-if-changed=../assets/lang"); println!("cargo:rerun-if-changed=lang");
+    for l in ["zh", "es", "ru", "de", "fr", "pt", "ja", "he"] { t.push_str(l); for d in ["../assets/lang", "lang"] { if let Ok(f) = std::fs::read_to_string(format!("{d}/{l}.txt")) { for q in f.lines().filter(|q| !q.starts_with('#') && q.contains('\t')) { t.push('\n'); t.push_str(q) } } } t.push('\u{1}') }
+    let mut z = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::best()); z.write_all(t.as_bytes()).unwrap(); std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("lang.bin"), z.finish().unwrap()).unwrap();
 }

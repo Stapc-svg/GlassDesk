@@ -48,8 +48,8 @@ fn icon_list() -> Option<HWND> {
 pub fn desktop_icons(show: bool) { if let Some(l) = icon_list() { unsafe { let _ = ShowWindow(l, if show { SW_SHOWNA } else { SW_HIDE }); } } }
 
 pub fn open(what: &str) { unsafe { ShellExecuteW(None, w!("open"), pc(&w(what)), None, None, SW_SHOWNORMAL); } }
-pub fn message(owner: HWND, title: &str, text: &str) { unsafe { MessageBoxW(Some(owner), pc(&w(text)), pc(&w(title)), MB_OK | MB_ICONINFORMATION); } }
-pub fn sure(owner: HWND, title: &str, text: &str) -> bool { unsafe { MessageBoxW(Some(owner), pc(&w(text)), pc(&w(title)), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES } }
+pub fn message(owner: HWND, title: &str, text: &str) { unsafe { MessageBoxW(Some(owner), pc(&w(crate::lang::t(text))), pc(&w(crate::lang::t(title))), MB_OK | MB_ICONINFORMATION); } }
+pub fn sure(owner: HWND, title: &str, text: &str) -> bool { unsafe { MessageBoxW(Some(owner), pc(&w(crate::lang::t(text))), pc(&w(crate::lang::t(title))), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES } }
 
 /// Moves, copies or deletes files the way File Explorer does: with its progress window, its questions and Ctrl+Z.
 pub fn files(owner: HWND, what: u32, from: &[String], to: Option<&str>) -> bool {
@@ -95,17 +95,20 @@ pub fn icon(path: &str, size: i32) -> Option<Pixmap> {
 
 // ---------- the internet ----------
 /// Gets a page over https. Every address, also the ones a site sends us on to, must pass `allowed`.
-pub fn get(url: &str, allowed: &dyn Fn(&str) -> bool) -> std::result::Result<String, String> {
+pub fn get(url: &str, allowed: &dyn Fn(&str) -> bool) -> std::result::Result<String, String> { get_bytes(url, allowed, 3_000_000).map(|b| String::from_utf8(b).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())) }
+/// Sends something to the community server. Gives back the answer's number, 0 without a connection.
+pub fn post(url: &str, body: &[u8]) -> u32 { once(url, Some(body), 100_000).map_or(0, |r| r.0) }
+pub fn get_bytes(url: &str, allowed: &dyn Fn(&str) -> bool, most: usize) -> std::result::Result<Vec<u8>, String> {
     let mut url = url.to_string();
     for _ in 0..4 {
         if !allowed(&url) { return Err("The site sent us on to an address that isn't in this widget's list".into()) }
-        match once(&url)? { (301..=308, _, Some(to)) => url = to, (200..=299, body, _) => return Ok(body), (n, ..) => return Err(format!("The site answered {n}")) }
+        match once(&url, None, most)? { (301..=308, _, Some(to)) => url = to, (200..=299, body, _) => return Ok(body), (n, ..) => return Err(format!("The site answered {n}")) }
     }
     Err("The site keeps sending us somewhere else".into())
 }
 struct Handle(*mut c_void);
 impl Drop for Handle { fn drop(&mut self) { if !self.0.is_null() { unsafe { let _ = WinHttpCloseHandle(self.0); } } } }
-fn once(url: &str) -> std::result::Result<(u32, String, Option<String>), String> {
+fn once(url: &str, send: Option<&[u8]>, most: usize) -> std::result::Result<(u32, Vec<u8>, Option<String>), String> {
     let gone = || "The site can't be reached".to_string();
     let rest = url.strip_prefix("https://").ok_or("Only https addresses work")?;
     let (host, path) = match rest.find(['/', '?']) { Some(i) => (&rest[..i], if rest[i..].starts_with('?') { format!("/{}", &rest[i..]) } else { rest[i..].to_string() }), None => (rest, "/".into()) };
@@ -114,11 +117,11 @@ fn once(url: &str) -> std::result::Result<(u32, String, Option<String>), String>
         let s = Handle(WinHttpOpen(pc(&w(concat!("GlassDesk/", env!("CARGO_PKG_VERSION")))), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, None, None, 0)); if s.0.is_null() { return Err(gone()) }
         let _ = WinHttpSetTimeouts(s.0, 10000, 10000, 15000, 15000);
         let c = Handle(WinHttpConnect(s.0, pc(&w(host)), INTERNET_DEFAULT_HTTPS_PORT, 0)); if c.0.is_null() { return Err(gone()) }
-        let r = Handle(WinHttpOpenRequest(c.0, w!("GET"), pc(&w(&path)), None, None, null(), WINHTTP_FLAG_SECURE)); if r.0.is_null() { return Err(gone()) }
+        let r = Handle(WinHttpOpenRequest(c.0, if send.is_some() { w!("POST") } else { w!("GET") }, pc(&w(&path)), None, None, null(), WINHTTP_FLAG_SECURE)); if r.0.is_null() { return Err(gone()) }
         // no cookies, no Windows sign-in, and we follow redirects ourselves
         let off = WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_AUTHENTICATION;
         let _ = WinHttpSetOption(Some(r.0), WINHTTP_OPTION_DISABLE_FEATURE, Some(&off.to_ne_bytes()));
-        WinHttpSendRequest(r.0, None, None, 0, 0, 0).map_err(|_| gone())?;
+        match send { Some(b) => { let h = w("Content-Type: text/plain; charset=utf-8"); WinHttpSendRequest(r.0, Some(&h[..h.len() - 1]), Some(b.as_ptr() as *const c_void), b.len() as u32, b.len() as u32, 0).map_err(|_| gone())? } None => WinHttpSendRequest(r.0, None, None, 0, 0, 0).map_err(|_| gone())? };
         WinHttpReceiveResponse(r.0, null_mut()).map_err(|_| gone())?;
         let (mut code, mut n) = (0u32, 4u32);
         WinHttpQueryHeaders(r.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, None, Some(&mut code as *mut _ as *mut c_void), &mut n, null_mut()).map_err(|_| gone())?;
@@ -130,9 +133,9 @@ fn once(url: &str) -> std::result::Result<(u32, String, Option<String>), String>
             WinHttpReadData(r.0, b.as_mut_ptr() as *mut c_void, b.len() as u32, &mut n).map_err(|_| gone())?;
             if n == 0 { break }
             body.extend_from_slice(&b[..n as usize]);
-            if body.len() > 2_000_000 { return Err("This page is too big".into()) }
+            if body.len() > most { return Err("This page is too big".into()) }
         }
-        Ok((code, String::from_utf8_lossy(&body).into_owned(), to))
+        Ok((code, body, to))
     }
 }
 /// True when a name leads to your own network: widgets from other people may not look there.
@@ -277,14 +280,15 @@ thread_local! { static NEXT: std::cell::Cell<usize> = const { std::cell::Cell::n
 impl Menu {
     pub fn new() -> Menu { Menu { h: unsafe { CreatePopupMenu() }.unwrap_or_default(), ids: vec![] } }
     pub fn add(&mut self, text: &str, what: &str, tick: bool) -> &mut Menu {
+        let text = crate::lang::t(text);
         let n = NEXT.with(|c| { let n = if c.get() > 30000 { 5000 } else { c.get() }; c.set(n + 1); n });
         let _ = unsafe { AppendMenuW(self.h, MF_STRING | if tick { MF_CHECKED } else { MF_UNCHECKED }, n, pc(&w(&text.replace('&', "&&")))) };
         self.ids.push((n, what.into())); self
     }
     /// A line that only explains.
-    pub fn note(&mut self, text: &str) -> &mut Menu { let _ = unsafe { AppendMenuW(self.h, MF_STRING | MF_GRAYED, 0, pc(&w(text))) }; self }
+    pub fn note(&mut self, text: &str) -> &mut Menu { let text = crate::lang::t(text); let _ = unsafe { AppendMenuW(self.h, MF_STRING | MF_GRAYED, 0, pc(&w(text))) }; self }
     pub fn line(&mut self) -> &mut Menu { let _ = unsafe { AppendMenuW(self.h, MF_SEPARATOR, 0, None) }; self }
-    pub fn sub(&mut self, text: &str, m: Menu) -> &mut Menu { let _ = unsafe { AppendMenuW(self.h, MF_POPUP, m.h.0 as usize, pc(&w(text))) }; self.ids.extend(m.ids); self }
+    pub fn sub(&mut self, text: &str, m: Menu) -> &mut Menu { let text = crate::lang::t(text); let _ = unsafe { AppendMenuW(self.h, MF_POPUP, m.h.0 as usize, pc(&w(text))) }; self.ids.extend(m.ids); self }
     pub fn show(&self, owner: HWND) -> Option<String> { let n = self.track(owner); self.ids.iter().find(|i| i.0 == n).map(|i| i.1.clone()) }
     fn track(&self, owner: HWND) -> usize {
         unsafe {
@@ -383,6 +387,7 @@ pub fn title_bar(h: HWND) {
 }
 /// Asks for one line, or for a longer text with `many`. None: the person pressed Cancel.
 pub fn ask(title: &str, label: &str, text: &str, many: bool) -> Option<String> {
+    let (title, label) = (crate::lang::t(title), crate::lang::t(label));
     unsafe {
         if ASK.with(|a| a.borrow().is_some()) { return None }
         let me = GetModuleHandle();
@@ -471,6 +476,14 @@ pub fn pick(owner: HWND, filter: &str) -> Option<String> {
     let mut o = OPENFILENAMEW { lStructSize: size_of::<OPENFILENAMEW>() as u32, hwndOwner: owner, lpstrFilter: pc(&filter), lpstrFile: PWSTR(b.as_mut_ptr()), nMaxFile: 1024, Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER | OFN_NODEREFERENCELINKS, ..Default::default() };
     unsafe { GetOpenFileNameW(&mut o) }.as_bool().then(|| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(0)]))
 }
+/// Asks where to save a file.
+pub fn save_as(owner: HWND, filter: &str, name: &str, ext: &str) -> Option<String> {
+    use windows::Win32::UI::Controls::Dialogs::*;
+    let mut b = [0u16; 1024]; for (d, s) in b.iter_mut().zip(name.encode_utf16().take(200)) { *d = s } let (filter, ext) = (w(filter), w(ext));
+    let mut o = OPENFILENAMEW { lStructSize: size_of::<OPENFILENAMEW>() as u32, hwndOwner: owner, lpstrFilter: pc(&filter), lpstrFile: PWSTR(b.as_mut_ptr()), nMaxFile: 1024, lpstrDefExt: pc(&ext), Flags: OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR | OFN_EXPLORER | OFN_PATHMUSTEXIST, ..Default::default() };
+    unsafe { GetSaveFileNameW(&mut o) }.as_bool().then(|| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(0)]))
+}
+pub fn set_wallpaper(p: &str) { let v = w(p); unsafe { let _ = SystemParametersInfoW(SPI_SETDESKWALLPAPER, 0, Some(v.as_ptr() as *mut c_void), SPIF_UPDATEINIFILE | SPIF_SENDCHANGE); } }
 pub fn pick_file(owner: HWND) -> Option<String> { pick(owner, "GlassDesk widgets\0*.glasswidget\0") }
 /// Opens File Explorer with this file selected.
 pub fn show_in_folder(path: &str) { unsafe { let i = ILCreateFromPathW(pc(&w(path))); if !i.is_null() { let _ = SHOpenFolderAndSelectItems(i, None, 0); ILFree(Some(i)) } } }
@@ -495,7 +508,7 @@ pub fn tell(class: &str, m: u32) { unsafe { if let Ok(h) = FindWindowW(pc(&w(cla
 
 // ---------- for the settings ----------
 /// "Start with Windows" is a normal shortcut in the Startup folder, like most apps have. No registry.
-fn startup_file() -> Option<PathBuf> { Some(folder(&FOLDERID_Startup)?.join("GlassDesk 4.lnk")) }
+fn startup_file() -> Option<PathBuf> { Some(folder(&FOLDERID_Startup)?.join("GlassDesk Rust.lnk")) }
 pub fn startup_on() -> bool { startup_file().is_some_and(|f| f.exists()) }
 pub fn startup_set(on: bool) -> bool {
     let Some(f) = startup_file() else { return false };

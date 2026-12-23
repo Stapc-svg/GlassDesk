@@ -18,9 +18,11 @@ pub trait Sheet {
     fn cursor(&self) -> u8 { 0 }
     /// The app's answer to something the page asked for.
     fn tell(&mut self, _what: &str, _value: &str) {}
-    fn tell_picture(&mut self, _what: &str, _p: Option<Rc<Pixmap>>) {}
     /// Unsaved work: a question to ask before the window closes.
     fn unsaved(&self) -> Option<String> { None }
+    /// For the editors: the widget's file name (empty: a new one) and the file, if nothing is wrong with it.
+    fn doc(&self) -> (String, Option<String>) { (String::new(), None) }
+    fn entries(&self) -> Vec<crate::tidy::Entry> { vec![] }
     /// How often it wants to be woken up, in milliseconds.
     fn every(&self) -> u32 { 0 }
 }
@@ -60,26 +62,26 @@ impl Kit {
     pub fn holds(&self) -> Option<&str> { self.held.as_deref() }
 
     // ---------- drawing ----------
-    pub fn say(&self, c: &mut Canvas, s: &str, size: f32, face: Face, ink: Rgba, x: f32, y: f32, w: f32) { c.text(s, x, y, w, size * 1.4, Put::new(size, face).middle(), &ink.into()) }
+    pub fn say(&self, c: &mut Canvas, s: &str, size: f32, face: Face, ink: Rgba, x: f32, y: f32, w: f32) { c.text(crate::lang::t(s), x, y, w, size * 1.4, Put::new(size, face).middle(), &ink.into()) }
     /// A paragraph. Gives back how high it is.
-    pub fn para(&self, c: &mut Canvas, s: &str, size: f32, ink: Rgba, x: f32, y: f32, w: f32) -> f32 { let h = text_lines(s, size, Face::Text, w) as f32 * size * 1.21 + 4.0; c.text(s, x, y, w, h, Put::new(size, Face::Text).wrap(), &ink.into()); h }
-    pub fn pill_wide(s: &str) -> f32 { text_width(s, 13.0, Face::TextBold) + 30.0 }
+    pub fn para(&self, c: &mut Canvas, s: &str, size: f32, ink: Rgba, x: f32, y: f32, w: f32) -> f32 { let s = crate::lang::t(s); let h = text_lines(s, size, Face::Text, w) as f32 * size * 1.21 + 4.0; c.text(s, x, y, w, h, Put::new(size, Face::Text).wrap(), &ink.into()); h }
+    pub fn pill_wide(s: &str) -> f32 { text_width(crate::lang::t(s), 13.0, Face::TextBold) + 30.0 }
     /// A button with its right edge at x. Gives back its left edge.
     pub fn pill(&mut self, c: &mut Canvas, s: &str, right: f32, y: f32, kind: Pill, cmd: &str) -> f32 { let w = Self::pill_wide(s); self.pill_at(c, s, [right - w, y, w, 32.0], kind, cmd); right - w }
     pub fn pill_at(&mut self, c: &mut Canvas, s: &str, r: [f32; 4], kind: Pill, cmd: &str) {
         let hot = !cmd.is_empty() && self.spot(r, cmd); let (b, i) = match kind { Pill::Main => (self.blue, self.on_blue), Pill::Red => (alpha(self.red, 0.18), self.red), Pill::Plain => (self.fill, if cmd.is_empty() { self.sub } else { self.ink }) };
         c.rect(r[0], r[1], r[2], r[3], r[3] / 2.0, &b.into()); if hot { c.rect(r[0], r[1], r[2], r[3], r[3] / 2.0, &[255.0, 255.0, 255.0, if self.dark || kind == Pill::Main { 0.12 } else { 0.0 }].into()); if !self.dark && kind != Pill::Main { c.rect(r[0], r[1], r[2], r[3], r[3] / 2.0, &[0.0, 0.0, 0.0, 0.06].into()) } }
-        c.text(s, r[0] + 6.0, r[1], r[2] - 12.0, r[3], Put::new(13.0, Face::TextBold).center().middle(), &i.into());
+        c.text(crate::lang::t(s), r[0] + 6.0, r[1], r[2] - 12.0, r[3], Put::new(13.0, Face::TextBold).center().middle(), &i.into());
     }
     /// Words you can click.
-    pub fn link(&mut self, c: &mut Canvas, s: &str, x: f32, y: f32, cmd: &str) -> f32 { let w = text_width(s, 13.0, Face::TextBold); let hot = self.spot([x - 4.0, y - 5.0, w + 8.0, 28.0], cmd); let k = if hot { self.ink } else { self.tone() }; self.say(c, s, 13.0, Face::TextBold, k, x, y, w + 4.0); w }
+    pub fn link(&mut self, c: &mut Canvas, s: &str, x: f32, y: f32, cmd: &str) -> f32 { let s = crate::lang::t(s); let w = text_width(s, 13.0, Face::TextBold); let hot = self.spot([x - 4.0, y - 5.0, w + 8.0, 28.0], cmd); let k = if hot { self.ink } else { self.tone() }; self.say(c, s, 13.0, Face::TextBold, k, x, y, w + 4.0); w }
     /// The accent color, bright or dark enough to read as letters.
     pub fn tone(&self) -> Rgba { if self.dark { let b = self.blue; [b[0] + (255.0 - b[0]) * 0.45, b[1] + (255.0 - b[1]) * 0.45, b[2] + (255.0 - b[2]) * 0.45, 1.0] } else { self.blue } }
     pub fn switch(&mut self, c: &mut Canvas, x: f32, y: f32, on: bool, cmd: &str) { self.spot([x - 6.0, y - 6.0, 54.0, 36.0], cmd); c.rect(x, y, 42.0, 24.0, 12.0, &if on { self.blue } else { alpha(self.ink, 0.22) }.into()); c.circle(x + if on { 30.0 } else { 12.0 }, y + 12.0, 9.5, &WHITE.into()) }
     pub fn tick(&mut self, c: &mut Canvas, x: f32, y: f32, on: bool) { if on { c.rect(x, y, 18.0, 18.0, 5.5, &self.blue.into()); if let Some(p) = crate::code::curve(&[(x + 4.6, y + 9.4), (x + 7.8, y + 12.6), (x + 13.4, y + 5.8)], false, false) { c.stroke(&p, &self.on_blue.into(), 2.0, false) } } else { c.frame(x + 0.75, y + 0.75, 16.5, 16.5, 5.0, &alpha(self.ink, 0.45).into(), 1.5) } }
     /// A field to type in. `typing`: the caret is in it.
     pub fn field(&mut self, c: &mut Canvas, r: [f32; 4], s: &str, hint: &str, typing: bool, cmd: &str) {
-        self.spot(r, cmd); c.rect(r[0], r[1], r[2], r[3], 10.0, &self.fill.into()); if typing { c.frame(r[0] + 1.0, r[1] + 1.0, r[2] - 2.0, r[3] - 2.0, 9.0, &self.blue.into(), 2.0) }
+        let hint = crate::lang::t(hint); self.spot(r, cmd); c.rect(r[0], r[1], r[2], r[3], 10.0, &self.fill.into()); if typing { c.frame(r[0] + 1.0, r[1] + 1.0, r[2] - 2.0, r[3] - 2.0, 9.0, &self.blue.into(), 2.0) }
         let w = r[2] - 24.0; let tw = text_width(s, 13.5, Face::Text); let (t, x) = if s.is_empty() { (hint, r[0] + 12.0) } else { (s, r[0] + 12.0) };
         if tw > w { let mut t: Vec<char> = s.chars().collect(); while text_width(&t.iter().collect::<String>(), 13.5, Face::Text) > w - 4.0 { t.remove(0); } let t: String = t.into_iter().collect(); c.text(&t, x, r[1], w + 4.0, r[3], Put::new(13.5, Face::Text).middle(), &self.ink.into()) } else { c.text(t, x, r[1], w + 4.0, r[3], Put::new(13.5, Face::Text).middle(), &if s.is_empty() { self.sub } else { self.ink }.into()) }
         if typing { c.rect(x + if s.is_empty() { -1.0 } else { tw.min(w) + 1.0 }, r[1] + r[3] / 2.0 - 8.5, 1.5, 17.0, 0.0, &self.blue.into()) }

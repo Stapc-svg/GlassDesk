@@ -464,6 +464,17 @@ pub fn decode_turned(bytes: &[u8]) -> Option<Pixmap> {
     let mut d = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?.into_decoder().ok()?;
     let o = d.orientation().unwrap_or(image::metadata::Orientation::NoTransforms); let mut i = image::DynamicImage::from_decoder(d).ok()?; i.apply_orientation(o); pixmap(i)
 }
+/// A picture made small enough to live in a widget's file. See-through ones stay PNG, photos become JPEG.
+pub fn small_picture(bytes: &[u8], most: u32) -> Option<Vec<u8>> {
+    let i = image::load_from_memory(bytes).ok()?; let i = if i.width().max(i.height()) > most { i.resize(most, most, image::imageops::FilterType::Triangle) } else { i }; let mut o = std::io::Cursor::new(vec![]);
+    if i.color().has_alpha() && i.to_rgba8().pixels().any(|p| p[3] < 250) { i.write_to(&mut o, image::ImageFormat::Png).ok()? } else { image::codecs::jpeg::JpegEncoder::new_with_quality(&mut o, 88).encode_image(&i.to_rgb8()).ok()? } Some(o.into_inner())
+}
+/// The strongest color of a picture, not too dark and not too pale: a color that fits it.
+pub fn strongest(p: &Pixmap) -> Option<Rgba> {
+    let mut bins = vec![(0f32, [0f32; 3]); 24];
+    for q in p.data().chunks_exact(4) { let (r, g, b) = (q[0] as f32, q[1] as f32, q[2] as f32); let (hi, lo) = (r.max(g).max(b), r.min(g).min(b)); let d = hi - lo; if d < 24.0 || hi < 50.0 { continue } let h = if hi == r { ((g - b) / d).rem_euclid(6.0) } else if hi == g { (b - r) / d + 2.0 } else { (r - g) / d + 4.0 }; let w = d / hi * (hi / 255.0); let e = &mut bins[(h * 4.0) as usize % 24]; e.0 += w; for (s, v) in e.1.iter_mut().zip([r, g, b]) { *s += v * w } }
+    let b = bins.iter().max_by(|a, b| a.0.total_cmp(&b.0))?; if b.0 < 1.0 { return None } let c = [b.1[0] / b.0, b.1[1] / b.0, b.1[2] / b.0]; let hi = c.iter().cloned().fold(1.0, f32::max); let k = 235.0 / hi; let c = c.map(|v| v * k); let lo = c.iter().cloned().fold(255.0, f32::min); let c = c.map(|v| 235.0 - (235.0 - v) * (0.62 / (1.0 - lo / 235.0)).clamp(1.0, 1.7)); Some([c[0].clamp(0.0, 255.0), c[1].clamp(0.0, 255.0), c[2].clamp(0.0, 255.0), 1.0])
+}
 fn pixmap(i: image::DynamicImage) -> Option<Pixmap> {
     let i = i.to_rgba8();
     let mut p = Pixmap::new(i.width(), i.height())?;

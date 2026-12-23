@@ -202,3 +202,15 @@ fn typing_code() {
     e.key(90, true, false); assert_ne!(e.text(), "a {\n  b(1)\n}"); e.key(65, true, false); assert_eq!(e.key(88, true, false).1.unwrap().lines().count(), e.picked().len().max(1) + 2); assert_eq!(e.text(), ""); e.key(90, true, false); assert!(e.text().starts_with("a {"));
     e.set("x\ny"); e.key(65, true, false); e.key(191, true, false); assert_eq!(e.text(), "// x\n// y"); e.key(191, true, false); assert_eq!(e.text(), "x\ny"); for k in [8, 46, 37, 39, 38, 40, 33, 34, 35, 36, 9, 13] { for _ in 0..4 { e.key(k, k % 2 == 0, k % 3 == 0); } }
 }
+
+#[test]
+fn old_files_move_and_come_back() {
+    use crate::tidy::*;
+    let d = std::env::temp_dir().join(format!("gd-tidy-{}", std::process::id())); let _ = std::fs::remove_dir_all(&d); let p = Places { desktop: d.join("Desktop"), downloads: d.join("Downloads"), pictures: d.join("Pictures"), more_shots: vec![] };
+    for f in ["Desktop", "Downloads", "Pictures/Screenshots", "Downloads/Old installers"] { std::fs::create_dir_all(d.join(f)).unwrap() }
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(86400 * 90); let put = |n: &str, aged: bool| { let f = std::fs::File::create(d.join(n)).unwrap(); if aged { f.set_times(std::fs::FileTimes::new().set_accessed(old).set_modified(old)).unwrap() } };
+    for (n, a) in [("Desktop/essay.docx", true), ("Desktop/new.docx", false), ("Desktop/Steam.lnk", true), ("Downloads/setup.exe", true), ("Downloads/fresh.exe", false), ("Pictures/Screenshots/a.png", true), ("Downloads/Screenshot 1.png", true), ("Downloads/Old installers/setup.exe", true)] { put(n, a) }
+    let l = scan(&p, &|_| true); let mut n: Vec<String> = l.iter().map(|e| format!("{} {}", e.to, e.name)).collect(); n.sort(); assert_eq!(n, ["desktop essay.docx", "installers setup.exe", "shots Screenshot 1.png", "shots a.png"]);
+    let (k, moved) = go(&p, &l, &mut |_| true); assert_eq!((k, moved.len()), (4, 4)); assert!(d.join("Downloads/Old installers/setup (2).exe").exists() && !d.join("Downloads/setup.exe").exists()); assert_eq!(undo(&moved), 4); assert!(d.join("Desktop/essay.docx").exists() && d.join("Pictures/Screenshots/a.png").exists());
+    let _ = std::fs::remove_dir_all(&d);
+}
