@@ -1,0 +1,398 @@
+//! Drawing: shapes, gradients, text, the icon set and the blurred glass. No Windows code in here, so it can be tested anywhere.
+use cosmic_text::{fontdb, Attrs, Buffer, Family, FontSystem, Metrics, Shaping, SwashCache, SwashContent, Weight, Wrap};
+use std::cell::RefCell;
+use tiny_skia::*;
+
+pub type Rgba = [f32; 4]; // red, green, blue 0..255 and alpha 0..1
+
+pub fn hex(s: &str) -> Option<Rgba> {
+    let h = s.strip_prefix('#')?;
+    if !h.is_ascii() { return None }
+    let h: String = if h.len() == 3 || h.len() == 4 { h.chars().flat_map(|c| [c, c]).collect() } else { h.into() };
+    if h.len() != 6 && h.len() != 8 { return None }
+    let n = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).ok().map(|v| v as f32);
+    Some([n(0)?, n(2)?, n(4)?, if h.len() == 8 { n(6)? / 255.0 } else { 1.0 }])
+}
+pub const WHITE: Rgba = [255.0, 255.0, 255.0, 1.0];
+pub fn alpha(c: Rgba, a: f32) -> Rgba { [c[0], c[1], c[2], c[3] * a] }
+fn sk(c: Rgba) -> Color { Color::from_rgba(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, c[3].clamp(0.0, 1.0)).unwrap_or(Color::TRANSPARENT) }
+
+/// One color, or colors that run from one point to another.
+#[derive(Clone, Debug)]
+pub enum Brush { Solid(Rgba), Line { a: (f32, f32), b: (f32, f32), stops: Vec<Rgba> } }
+impl From<Rgba> for Brush { fn from(c: Rgba) -> Self { Brush::Solid(c) } }
+impl Brush {
+    /// Colors across a box, turned by an angle in degrees (90 = from top to bottom).
+    pub fn across(stops: Vec<Rgba>, angle: f32, x: f32, y: f32, w: f32, h: f32) -> Brush {
+        if stops.len() == 1 || w < 0.5 || h < 0.5 { return Brush::Solid(stops[0]) }
+        let (s, c) = angle.to_radians().sin_cos();
+        let d = ((w * c).abs() + (h * s).abs()) / 2.0;
+        let (mx, my) = (x + w / 2.0, y + h / 2.0);
+        Brush::Line { a: (mx - c * d, my - s * d), b: (mx + c * d, my + s * d), stops }
+    }
+    fn at(&self, x: f32, y: f32) -> Rgba {
+        match self {
+            Brush::Solid(c) => *c,
+            Brush::Line { a, b, stops } => {
+                let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                let t = (((x - a.0) * dx + (y - a.1) * dy) / (dx * dx + dy * dy).max(1e-6)).clamp(0.0, 1.0) * (stops.len() - 1) as f32;
+                let i = (t as usize).min(stops.len() - 2);
+                let f = t - i as f32;
+                std::array::from_fn(|k| stops[i][k] + (stops[i + 1][k] - stops[i][k]) * f)
+            }
+        }
+    }
+    fn paint(&self) -> Paint<'static> {
+        let shader = match self {
+            Brush::Solid(c) => Shader::SolidColor(sk(*c)),
+            Brush::Line { a, b, stops } => {
+                let n = (stops.len() - 1) as f32;
+                let st = stops.iter().enumerate().map(|(i, c)| GradientStop::new(i as f32 / n, sk(*c))).collect();
+                LinearGradient::new(Point::from_xy(a.0, a.1), Point::from_xy(b.0, b.1), st, SpreadMode::Pad, Transform::identity()).unwrap_or(Shader::SolidColor(sk(stops[0])))
+            }
+        };
+        Paint { shader, anti_alias: true, ..Default::default() }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Align { Left, Center, Right }
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Face { Light, Text, TextBold, Display, DisplayBold }
+impl Face {
+    /// The right cut of the typeface for a size, like in GlassDesk 3.5.
+    pub fn pick(size: f32, weight: &str) -> Face {
+        let big = size >= 20.0;
+        match weight {
+            "light" | "thin" => Face::Light,
+            "semibold" | "medium" => Face::TextBold,
+            "bold" | "heavy" => if big { Face::DisplayBold } else { Face::TextBold },
+            _ => if big { Face::Display } else { Face::Text },
+        }
+    }
+    fn attrs(self) -> Attrs<'static> {
+        let (n, w) = match self {
+            Face::Light => ("GlassDesk Sans Light", 400), Face::Text => ("GlassDesk Sans", 400), Face::TextBold => ("GlassDesk Sans", 700),
+            Face::Display => ("GlassDesk Sans Display", 400), Face::DisplayBold => ("GlassDesk Sans Display", 700),
+        };
+        Attrs::new().family(Family::Name(n)).weight(Weight(w))
+    }
+}
+const UP: f32 = 0.969; // where the letters stand, as a part of the size
+const LINE: f32 = 1.21;
+
+struct Fonts { sys: FontSystem, cache: SwashCache }
+thread_local! { static FONTS: RefCell<Fonts> = RefCell::new(Fonts::new()); static SHEET: Pixmap = icon_sheet(); }
+impl Fonts {
+    fn new() -> Fonts {
+        let mut db = fontdb::Database::new();
+        for f in [&include_bytes!("../assets/Text-Regular.ttf")[..], include_bytes!("../assets/Text-Bold.ttf"), include_bytes!("../assets/Display-Regular.ttf"), include_bytes!("../assets/Display-Bold.ttf"), include_bytes!("../assets/Light-Regular.ttf")] {
+            db.load_font_data(f.to_vec());
+        }
+        db.load_system_fonts(); // for the languages and emoji our own font doesn't have
+        db.set_sans_serif_family("GlassDesk Sans");
+        let lang = std::env::var("LANG").ok().and_then(|l| l.split('.').next().map(|s| s.replace('_', "-"))).filter(|l| l.len() > 1).unwrap_or("en-US".into());
+        Fonts { sys: FontSystem::new_with_locale_and_db(lang, db), cache: SwashCache::new() }
+    }
+    fn lay(&mut self, s: &str, size: f32, face: Face, width: Option<f32>) -> Buffer {
+        let mut b = Buffer::new(&mut self.sys, Metrics::new(size.max(1.0), size.max(1.0) * LINE));
+        b.set_wrap(&mut self.sys, if width.is_some() { Wrap::WordOrGlyph } else { Wrap::None });
+        b.set_size(&mut self.sys, width, None);
+        b.set_text(&mut self.sys, s, &face.attrs(), Shaping::Advanced);
+        b.shape_until_scroll(&mut self.sys, false);
+        b
+    }
+    fn width(&mut self, s: &str, size: f32, face: Face) -> f32 { self.lay(s, size, face, None).layout_runs().map(|r| r.line_w).fold(0.0, f32::max) }
+    fn cut(&mut self, s: &str, size: f32, face: Face, w: f32) -> String {
+        if self.width(s, size, face) <= w + 0.5 { return s.into() }
+        let c: Vec<char> = s.chars().collect();
+        let (mut a, mut b) = (0, c.len());
+        while a < b {
+            let m = (a + b).div_ceil(2);
+            let t: String = c[..m].iter().collect::<String>().trim_end().to_string() + "…";
+            if self.width(&t, size, face) <= w { a = m } else { b = m - 1 }
+        }
+        c[..a].iter().collect::<String>().trim_end().to_string() + "…"
+    }
+}
+pub fn text_width(s: &str, size: f32, face: Face) -> f32 { FONTS.with(|f| f.borrow_mut().width(s, size, face)) }
+
+/// How a piece of text is placed in its box.
+#[derive(Clone, Copy)]
+pub struct Put { pub size: f32, pub face: Face, pub align: Align, pub middle: bool, pub wrap: bool }
+impl Put {
+    pub fn new(size: f32, face: Face) -> Put { Put { size, face, align: Align::Left, middle: false, wrap: false } }
+    pub fn center(self) -> Put { Put { align: Align::Center, ..self } }
+    pub fn right(self) -> Put { Put { align: Align::Right, ..self } }
+    pub fn middle(self) -> Put { Put { middle: true, ..self } }
+    pub fn wrap(self) -> Put { Put { wrap: true, ..self } }
+}
+
+/// A picture to draw on. Everything is given in points; `s` turns them into pixels (1.5 on a screen at 150 %).
+pub struct Canvas { pub px: Pixmap, pub s: f32, pub ox: f32, pub oy: f32 }
+impl Canvas {
+    pub fn new(w: f32, h: f32, s: f32) -> Canvas {
+        Canvas { px: Pixmap::new(((w * s).round() as u32).max(1), ((h * s).round() as u32).max(1)).expect("picture size"), s, ox: 0.0, oy: 0.0 }
+    }
+    fn tf(&self) -> Transform { Transform::from_row(self.s, 0.0, 0.0, self.s, self.ox * self.s, self.oy * self.s) }
+    pub fn fill(&mut self, p: &Path, b: &Brush) { let t = self.tf(); self.px.fill_path(p, &b.paint(), FillRule::EvenOdd, t, None); }
+    pub fn stroke(&mut self, p: &Path, b: &Brush, width: f32, dash: bool) {
+        let st = Stroke { width, line_cap: LineCap::Round, line_join: LineJoin::Round, dash: if dash { StrokeDash::new(vec![width * 3.0, width * 3.0], 0.0) } else { None }, ..Default::default() };
+        let t = self.tf();
+        self.px.stroke_path(p, &b.paint(), &st, t, None);
+    }
+    pub fn rect(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, b: &Brush) { if let Some(p) = round(x, y, w, h, r) { self.fill(&p, b) } }
+    pub fn frame(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, b: &Brush, line: f32) { if let Some(p) = round(x, y, w, h, r) { self.stroke(&p, b, line, false) } }
+    pub fn circle(&mut self, x: f32, y: f32, r: f32, b: &Brush) { if let Some(p) = PathBuilder::from_circle(x, y, r) { self.fill(&p, b) } }
+    pub fn line(&mut self, a: (f32, f32), z: (f32, f32), b: &Brush, line: f32, dash: bool) {
+        let mut p = PathBuilder::new();
+        p.move_to(a.0, a.1);
+        p.line_to(z.0 + if a == z { 0.01 } else { 0.0 }, z.1);
+        if let Some(p) = p.finish() { self.stroke(&p, b, line, dash) }
+    }
+    /// A part of a circle. Angles start at the top and go clockwise, in degrees.
+    pub fn arc(&mut self, x: f32, y: f32, r: f32, from: f32, sweep: f32, line: f32, b: &Brush) {
+        let sweep = sweep.clamp(-360.0, 360.0);
+        let n = ((sweep.abs() / 30.0).ceil() as i32).max(1);
+        let step = (sweep / n as f32).to_radians();
+        let k = 4.0 / 3.0 * (step / 4.0).tan() * r;
+        let mut a = (from - 90.0).to_radians();
+        let mut p = PathBuilder::new();
+        p.move_to(x + r * a.cos(), y + r * a.sin());
+        for _ in 0..n {
+            let e = a + step;
+            let (sa, ca) = a.sin_cos();
+            let (se, ce) = e.sin_cos();
+            p.cubic_to(x + r * ca - k * sa, y + r * sa + k * ca, x + r * ce + k * se, y + r * se - k * ce, x + r * ce, y + r * se);
+            a = e;
+        }
+        if sweep.abs() >= 360.0 { p.close() }
+        if let Some(p) = p.finish() { self.stroke(&p, b, line, false) }
+    }
+    pub fn ring(&mut self, x: f32, y: f32, r: f32, v: f32, line: f32, c: &Brush, track: Rgba) {
+        self.arc(x, y, r - line / 2.0, 0.0, 360.0, line, &track.into());
+        if v > 0.003 { self.arc(x, y, r - line / 2.0, 0.0, 360.0 * v.min(1.0), line, c) }
+    }
+    pub fn text(&mut self, s: &str, x: f32, y: f32, w: f32, h: f32, p: Put, b: &Brush) {
+        if s.is_empty() || w <= 0.0 { return }
+        let (sc, ox, oy) = (self.s, self.ox, self.oy);
+        FONTS.with(|f| {
+            let f = &mut *f.borrow_mut();
+            let (size, wpx) = (p.size * sc, w * sc);
+            let lh = size * LINE;
+            let mut s: String = s.replace('\r', "");
+            if !p.wrap { s = s.split('\n').map(|l| f.cut(l, size, p.face, wpx)).collect::<Vec<_>>().join("\n") }
+            let mut buf = f.lay(&s, size, p.face, p.wrap.then_some(wpx));
+            let mut n = buf.layout_runs().count();
+            if p.wrap {
+                let max = (((h * sc + 1.0) / lh) as usize).max(1);
+                if n > max {
+                    // too long: the last line that fits ends with "…"
+                    let runs: Vec<String> = buf.layout_runs().map(|r| r.glyphs.iter().map(|g| g.start).min().zip(r.glyphs.iter().map(|g| g.end).max()).map(|(a, z)| r.text[a..z].to_string()).unwrap_or_default()).collect();
+                    let mut keep: Vec<String> = runs[..max].iter().map(|r| r.trim_end().to_string()).collect();
+                    let last = f.cut(&(keep[max - 1].clone() + " …………………"), size, p.face, wpx);
+                    keep[max - 1] = last;
+                    buf = f.lay(&keep.join("\n"), size, p.face, None);
+                    n = max;
+                }
+            }
+            let top = (y + oy) * sc + if p.middle { (h * sc - lh * n as f32) / 2.0 } else { 0.0 };
+            let (pw, ph) = (self.px.width() as i32, self.px.height() as i32);
+            let data = self.px.data_mut();
+            for (i, run) in buf.layout_runs().enumerate() {
+                let left = run.glyphs.iter().map(|g| g.x).fold(f32::MAX, f32::min);
+                if left == f32::MAX { continue }
+                let x0 = (x + ox) * sc - left + match p.align { Align::Left => 0.0, Align::Center => (wpx - run.line_w) / 2.0, Align::Right => wpx - run.line_w };
+                let base = (top + i as f32 * lh + size * UP).round();
+                for g in run.glyphs {
+                    let at = g.physical((x0, base), 1.0);
+                    let Some(im) = f.cache.get_image(&mut f.sys, at.cache_key) else { continue };
+                    let (gx, gy, gw) = (at.x + im.placement.left, at.y - im.placement.top, im.placement.width as i32);
+                    let color = im.content == SwashContent::Color;
+                    for yy in 0..im.placement.height as i32 {
+                        for xx in 0..gw {
+                            let (px, py) = (gx + xx, gy + yy);
+                            if px < 0 || py < 0 || px >= pw || py >= ph { continue }
+                            let i = (yy * gw + xx) as usize;
+                            let src = if color {
+                                let q = &im.data[i * 4..i * 4 + 4];
+                                [q[0] as f32, q[1] as f32, q[2] as f32, q[3] as f32 / 255.0]
+                            } else {
+                                if im.data[i] == 0 { continue }
+                                alpha(b.at((px as f32 + 0.5) / sc - ox, (py as f32 + 0.5) / sc - oy), im.data[i] as f32 / 255.0)
+                            };
+                            over(&mut data[((py * pw + px) * 4) as usize..][..4], src);
+                        }
+                    }
+                }
+            }
+        })
+    }
+    /// One of the 43 icons, in a color. Returns false when there's no icon with that name.
+    pub fn icon(&mut self, name: &str, x: f32, y: f32, size: f32, c: &Brush) -> bool {
+        let Some(i) = ICONS.iter().position(|n| *n == name) else { return false };
+        self.sprite(i, x, y, size, Some(c));
+        true
+    }
+    /// The colored weather picture for a weather code (WMO).
+    pub fn weather(&mut self, code: i32, day: bool, x: f32, y: f32, size: f32) {
+        let k = match code { 0 => 0, 1 | 2 => 2, 45 | 48 => 5, 95.. => 9, 71..=77 | 85 | 86 => 8, 51.. => 7, _ => 4 };
+        self.sprite(ICONS.len() + k + usize::from(k < 4 && !day), x, y, size, None)
+    }
+    fn sprite(&mut self, n: usize, x: f32, y: f32, size: f32, c: Option<&Brush>) {
+        // each icon is 64 pixels with 4 around it, 9 in a row
+        let p = size / 16.0;
+        let (dx, dy) = (((x - p + self.ox) * self.s).round() as i32, ((y - p + self.oy) * self.s).round() as i32);
+        let d = ((size + 2.0 * p) * self.s).round().max(1.0) as u32;
+        let small = SHEET.with(|s| shrink(s, (n % 9 * 72) as u32, (n / 9 * 72) as u32, 72, 72, d, d));
+        let (s, ox, oy) = (self.s, self.ox, self.oy);
+        self.blend(&small, dx, dy, |q, px, py| match c {
+            Some(b) => alpha(b.at((px as f32 + 0.5) / s - ox, (py as f32 + 0.5) / s - oy), q[3] as f32 / 255.0),
+            None => unmul(q),
+        });
+    }
+    fn blend(&mut self, src: &Pixmap, dx: i32, dy: i32, f: impl Fn(&[u8], i32, i32) -> Rgba) {
+        let (pw, ph, sw) = (self.px.width() as i32, self.px.height() as i32, src.width() as i32);
+        let data = self.px.data_mut();
+        for y in 0..src.height() as i32 {
+            for x in 0..sw {
+                let (px, py) = (dx + x, dy + y);
+                let q = &src.data()[((y * sw + x) * 4) as usize..][..4];
+                if q[3] == 0 || px < 0 || py < 0 || px >= pw || py >= ph { continue }
+                over(&mut data[((py * pw + px) * 4) as usize..][..4], f(q, px, py));
+            }
+        }
+    }
+    /// A picture inside a box. `fit`: show all of it, instead of filling the box.
+    pub fn image(&mut self, src: &Pixmap, x: f32, y: f32, w: f32, h: f32, r: f32, fit: bool, opacity: f32) {
+        let (iw, ih) = (src.width() as f32, src.height() as f32);
+        let k = if fit { (w / iw).min(h / ih) } else { (w / iw).max(h / ih) };
+        let (dw, dh) = (w.min(iw * k), h.min(ih * k));
+        let (dx, dy) = (x + (w - dw) / 2.0, y + (h - dh) / 2.0);
+        let (tw, th) = (((dw * self.s).round() as u32).max(1), ((dh * self.s).round() as u32).max(1));
+        let (cw, ch) = ((dw / k).max(1.0), (dh / k).max(1.0));
+        let small = shrink(src, ((iw - cw) / 2.0) as u32, ((ih - ch) / 2.0) as u32, cw as u32, ch as u32, tw, th);
+        let Some(p) = round(dx, dy, dw, dh, r) else { return };
+        let paint = Paint { shader: Pattern::new(small.as_ref(), SpreadMode::Pad, FilterQuality::Nearest, opacity, Transform::from_row(1.0 / self.s, 0.0, 0.0, 1.0 / self.s, dx, dy)), anti_alias: true, ..Default::default() };
+        let t = self.tf();
+        self.px.fill_path(&p, &paint, FillRule::Winding, t, None);
+    }
+    /// A soft shadow under a rounded box.
+    pub fn shadow(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, spread: f32, strength: f32) {
+        for i in (0..(spread as i32)).rev() {
+            let d = i as f32;
+            let a = strength * (1.0 - d / spread).powi(2) / spread * 2.4;
+            self.rect(x - d, y - d + spread * 0.25, w + 2.0 * d, h + 2.0 * d, r + d, &[0.0, 0.0, 0.0, a].into());
+        }
+    }
+    /// Cuts everything outside a rounded box away.
+    pub fn clip(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32) {
+        let (Some(p), Some(mut m)) = (round(x, y, w, h, r), Mask::new(self.px.width(), self.px.height())) else { return };
+        m.fill_path(&p, FillRule::Winding, true, self.tf());
+        self.px.apply_mask(&m);
+    }
+    pub fn save(&self, file: &str) { let _ = self.px.save_png(file); }
+}
+fn unmul(q: &[u8]) -> Rgba { let a = q[3] as f32 / 255.0; [q[0] as f32 / a, q[1] as f32 / a, q[2] as f32 / a, a] }
+fn over(d: &mut [u8], c: Rgba) {
+    let a = c[3].clamp(0.0, 1.0);
+    for k in 0..3 { d[k] = (c[k] * a + d[k] as f32 * (1.0 - a) + 0.5) as u8 }
+    d[3] = (255.0 * a + d[3] as f32 * (1.0 - a) + 0.5) as u8;
+    for k in 0..3 { d[k] = d[k].min(d[3]) }
+}
+
+/// A box with Apple-like corners: they start to bend earlier than a plain circle.
+pub fn round(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
+    if !(w > 0.0 && h > 0.0) { return None }
+    let lim = w.min(h) / 2.0;
+    let mut p = PathBuilder::new();
+    if r <= 0.5 { p.push_rect(Rect::from_xywh(x, y, w, h)?); return p.finish() }
+    if r * 1.52866 > lim {
+        let r = r.min(lim);
+        let k = r * 0.44772;
+        p.move_to(x + r, y); p.line_to(x + w - r, y); p.cubic_to(x + w - k, y, x + w, y + k, x + w, y + r);
+        p.line_to(x + w, y + h - r); p.cubic_to(x + w, y + h - k, x + w - k, y + h, x + w - r, y + h);
+        p.line_to(x + r, y + h); p.cubic_to(x + k, y + h, x, y + h - k, x, y + h - r);
+        p.line_to(x, y + r); p.cubic_to(x, y + k, x + k, y, x + r, y);
+        p.close();
+        return p.finish();
+    }
+    const P: [(f32, f32); 10] = [(1.52866, 0.0), (1.08849, 0.0), (0.86841, 0.0), (0.63149, 0.07491), (0.37282, 0.16906), (0.16906, 0.37282), (0.07491, 0.63149), (0.0, 0.86841), (0.0, 1.08849), (0.0, 1.52866)];
+    for (i, (cx, cy, dx, dy)) in [(x, y, 1.0, 1.0), (x + w, y, -1.0, 1.0), (x + w, y + h, -1.0, -1.0), (x, y + h, 1.0, -1.0)].into_iter().enumerate() {
+        let mut c: Vec<(f32, f32)> = P.iter().map(|q| (cx + dx * q.0 * r, cy + dy * q.1 * r)).collect();
+        if dx * dy > 0.0 { c.reverse() }
+        if i == 0 { p.move_to(c[0].0, c[0].1) } else { p.line_to(c[0].0, c[0].1) }
+        for k in [1, 4, 7] { p.cubic_to(c[k].0, c[k].1, c[k + 1].0, c[k + 1].1, c[k + 2].0, c[k + 2].1) }
+    }
+    p.close();
+    p.finish()
+}
+
+pub const ICONS: [&str; 43] = ["heart", "star", "sun", "moon", "cloud", "bolt", "music", "home", "mail", "bell", "check", "play", "folder", "gear", "game", "coffee", "photo", "globe", "drop", "flame", "leaf", "clock", "calendar", "chart", "up", "down", "plus", "minus", "x", "refresh", "list", "note", "book", "person", "pin", "chip", "memory", "disk", "battery", "heat", "speaker", "next", "pause"];
+fn icon_sheet() -> Pixmap { Pixmap::decode_png(include_bytes!("../assets/icons.png")).expect("icons") }
+
+/// Makes a part of a picture bigger or smaller. Smaller: the average of all pixels, so nothing flickers. Bigger: smooth.
+pub fn shrink(src: &Pixmap, sx: u32, sy: u32, sw: u32, sh: u32, tw: u32, th: u32) -> Pixmap {
+    let (sw, sh) = (sw.min(src.width() - sx).max(1), sh.min(src.height() - sy).max(1));
+    let mut out = Pixmap::new(tw.max(1), th.max(1)).expect("picture size");
+    // the source pixels and their parts for every target pixel, for one direction
+    let weights = |s: u32, t: u32| -> Vec<Vec<(usize, f32)>> {
+        let k = s as f32 / t as f32;
+        (0..t).map(|i| {
+            if k <= 1.0 {
+                let c = ((i as f32 + 0.5) * k - 0.5).clamp(0.0, s as f32 - 1.0);
+                let a = c as usize;
+                return vec![(a, 1.0 - c.fract()), ((a + 1).min(s as usize - 1), c.fract())];
+            }
+            let (a, z) = (i as f32 * k, ((i + 1) as f32 * k).min(s as f32));
+            (a as usize..(z.ceil() as usize).min(s as usize)).map(|j| (j, ((j as f32 + 1.0).min(z) - (j as f32).max(a)) / k)).collect()
+        }).collect()
+    };
+    let (wx, wy) = (weights(sw, tw.max(1)), weights(sh, th.max(1)));
+    let line = src.width() as usize * 4;
+    let mut rows: Vec<Vec<f32>> = Vec::with_capacity(sh as usize);
+    for y in 0..sh as usize {
+        let r = &src.data()[(sy as usize + y) * line + sx as usize * 4..];
+        let mut o = Vec::with_capacity(wx.len() * 4);
+        for w in &wx { for c in 0..4 { o.push(w.iter().map(|(j, a)| r[j * 4 + c] as f32 * a).sum::<f32>()) } }
+        rows.push(o);
+    }
+    let d = out.data_mut();
+    for (y, w) in wy.iter().enumerate() {
+        for x in 0..wx.len() * 4 { d[y * wx.len() * 4 + x] = (w.iter().map(|(j, a)| rows[*j][x] * a).sum::<f32>() + 0.5) as u8 }
+    }
+    out
+}
+
+/// Blurs a picture (three box blurs, which look like a real Gaussian one).
+pub fn blur(p: &mut Pixmap, r: usize) {
+    let (w, h) = (p.width() as usize, p.height() as usize);
+    if r == 0 { return }
+    let mut buf = p.data().to_vec();
+    let pass = |src: &[u8], dst: &mut [u8], n: usize, m: usize, step: usize, line: usize| {
+        for j in 0..m {
+            for c in 0..4 {
+                let at = |i: isize| src[j * line + (i.clamp(0, n as isize - 1) as usize) * step + c] as u32;
+                let mut sum: u32 = (-(r as isize)..=r as isize).map(at).sum();
+                for i in 0..n {
+                    dst[j * line + i * step + c] = (sum / (2 * r as u32 + 1)) as u8;
+                    sum = sum + at(i as isize + r as isize + 1) - at(i as isize - r as isize);
+                }
+            }
+        }
+    };
+    for _ in 0..3 {
+        let d = p.data_mut();
+        pass(d, &mut buf, w, h, 4, w * 4);
+        pass(&buf, d, h, w, w * 4, 4);
+    }
+}
+pub fn decode(bytes: &[u8]) -> Option<Pixmap> {
+    let i = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let mut p = Pixmap::new(i.width(), i.height())?;
+    for (d, s) in p.data_mut().chunks_exact_mut(4).zip(i.pixels()) {
+        let a = s[3] as u32;
+        d.copy_from_slice(&[(s[0] as u32 * a / 255) as u8, (s[1] as u32 * a / 255) as u8, (s[2] as u32 * a / 255) as u8, s[3]]);
+    }
+    Some(p)
+}

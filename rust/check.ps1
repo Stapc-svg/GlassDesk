@@ -1,0 +1,68 @@
+﻿# Used by .github/workflows/rust.yml: starts the new build on a clean Windows, uses it a little, and saves pictures in "out".
+# Don't run this on your own PC: it puts test files on the desktop.
+if (-not $env:GITHUB_ACTIONS) { Write-Host "Only for GitHub Actions."; exit 1 }
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force out, home | Out-Null
+$desk = [Environment]::GetFolderPath("Desktop")
+foreach ($f in "Budget 2026.xlsx", "Ideas.md", "Invoice-1042.pdf", "Notes.txt", "Report final.docx", "backup.zip", "clip.mp4", "podcast.mp3", "Screenshot 9.png", "Screenshot 10.png", "sketch.png", "photo.jpg", "עבודה בהיסטוריה.docx") { Set-Content (Join-Path $desk $f) "test" }
+foreach ($f in "School", "Projects") { New-Item -ItemType Directory -Force (Join-Path $desk $f) | Out-Null }
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desk "Paint.lnk")); $s.TargetPath = "$env:WINDIR\System32\notepad.exe"; $s.Save()
+Set-Content home\settings.ini "ShowFences=1`r`nTheme=Dark`r`nClock24=1`r`nShowNotes=1`r`nShowFocus=1`r`nShowNetwork=1`r`nNotesText=Weekend trip\n- Pack the tent`r`nWeatherCity=Haifa`r`n"
+$env:GLASSDESK_HOME = (Resolve-Path home).Path
+
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @"
+using System; using System.Runtime.InteropServices; using System.Text; using System.Collections.Generic;
+public static class U {
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, int d, IntPtr e);
+  [DllImport("user32.dll")] static extern bool EnumWindows(P p, IntPtr l); delegate bool P(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint id);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder b, int n);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r); public struct R { public int l, t, r, b; }
+  public static void Move(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(40); }
+  public static void Down() { mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
+  public static void Up() { mouse_event(4, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
+  public static void Right() { mouse_event(8, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(16, 0, 0, 0, IntPtr.Zero); }
+  public static List<string> Windows(int pid) { var l = new List<string>(); EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { var b = new StringBuilder(200); GetWindowText(h, b, 200); R r; GetWindowRect(h, out r); l.Add(b + "|" + r.l + "|" + r.t + "|" + r.r + "|" + r.b); } return true; }, IntPtr.Zero); return l; }
+}
+"@
+[U]::SetProcessDPIAware() | Out-Null
+function Shot($name) {
+  $b = [Windows.Forms.SystemInformation]::VirtualScreen
+  $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i)
+  $g.CopyFromScreen($b.X, $b.Y, 0, 0, $i.Size); $i.Save((Join-Path (Resolve-Path out).Path "$name.png")); $g.Dispose(); $i.Dispose()
+}
+function Where($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$id|") } | Select-Object -First 1; if (-not $w) { throw "The window '$id' is missing." }; $q = $w.Split("|"); return @([int]$q[1], [int]$q[2], [int]$q[3], [int]$q[4]) }
+
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+Shot "0-before"
+$p = Start-Process target\release\glassdesk.exe -PassThru
+Start-Sleep 15
+if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
+Shot "1-started"
+[U]::Windows($p.Id) | Set-Content out\windows.txt; Get-Content out\windows.txt
+$p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds
+Start-Sleep 20; $p.Refresh()
+"exe: {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 15 seconds: {4:n2} s" -f ((Get-Item target\release\glassdesk.exe).Length / 1MB), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object out\numbers.txt
+
+# drag the first document into the pictures panel
+$d = Where "Documents"; $m = Where "Images"
+[U]::Move($d[0] + 60, $d[1] + 70); [U]::Down()
+1..12 | ForEach-Object { [U]::Move($d[0] + 60 + ($m[0] + 200 - $d[0] - 60) * $_ / 12, $d[1] + 70 + ($m[1] + 90 - $d[1] - 70) * $_ / 12); Start-Sleep -Milliseconds 80 }
+Shot "2-dragging"; [U]::Up(); Start-Sleep 2; Shot "3-dropped"
+# the menu of a file
+[U]::Move($d[0] + 60, $d[1] + 70); [U]::Right(); Start-Sleep 3; Shot "4-file-menu"
+[Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
+Start-Sleep 5; Get-Content home\settings.ini | Tee-Object out\settings.txt
+if (-not (Select-String -Path home\settings.ini -Pattern "^pin\.0=cat\.images" -Quiet)) { Write-Host "::warning::Dragging a file to another panel didn't work." }
+if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
+# Explorer crashes and starts again: everything has to come back
+$n = [U]::Windows($p.Id).Count
+Stop-Process -Name explorer -Force; Start-Sleep 4; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+Start-Sleep 12; Shot "5-explorer-restarted"
+$k = [U]::Windows($p.Id).Count; "windows before Explorer restarted: $n, after: $k" | Tee-Object -Append out\numbers.txt
+if ($k -lt $n) { Write-Host "::warning::Panels are missing after Explorer restarted." }
+Stop-Process -Id $p.Id

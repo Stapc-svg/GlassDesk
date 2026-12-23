@@ -1,0 +1,46 @@
+# Builds the Rust version of GlassDesk on Windows, runs its tests, and starts it once to take pictures of it.
+# The program and the pictures are under "Artifacts" on the page of the run.
+name: Rust version
+
+on:
+  push:
+    branches: ["rust"]
+    paths: ["rust/**", ".github/workflows/rust.yml"]
+  pull_request:
+    paths: ["rust/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
+      - run: cargo test --locked --profile fast
+      - run: cargo build --locked --release
+      - name: Start it and take pictures
+        shell: pwsh
+        run: ./check.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: glassdesk-rust
+          path: |
+            rust/target/release/glassdesk.exe
+            rust/out/*
