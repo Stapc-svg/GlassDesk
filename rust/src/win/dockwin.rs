@@ -1,0 +1,464 @@
+//! The dock on Windows: its window, open apps, clicks and drags, and what opens above it.
+use super::*;
+use crate::{dock::{self, Dock, Edge, Item, Style}, shell::{self, AppWindow, Thumb}};
+use std::sync::atomic::AtomicIsize;
+
+pub(super) static POP: AtomicIsize = AtomicIsize::new(0); // the panel that's open above the dock stays in front
+pub(super) struct Shown {
+    pub hwnd: HWND, pub d: Dock, st: Style, s: f32, x: i32, y: i32, pub screen: RECT, tiles: HashMap<String, Rc<Pixmap>>, raw: HashMap<String, Option<Rc<Pixmap>>>, asked: HashSet<String>, said: String, strip: Option<Pixmap>,
+    going: bool, visible: bool, press: Option<(usize, (i32, i32), bool)>, still: Instant, out: Instant, ticks: u64, busy: u32, pub covered: bool, mode: String,
+    peek: Option<Peek>, pop: Option<String>,
+}
+struct Peek { hwnd: HWND, key: String, cards: Vec<(Thumb, isize, String)>, over: Option<(usize, bool)>, s: f32 }
+fn note(home: &std::path::Path) -> PathBuf { home.join("taskbar.txt") }
+impl App {
+    /// How much room the dock takes at its edge: (left, right, bottom).
+    pub(super) fn dock_room(&self) -> (i32, i32, i32) { let Some(k) = &self.dock else { return (0, 0, 0) }; let t = ((k.d.thick() + 2.0 * dock::MARGIN) * k.s) as i32; match k.d.edge { Edge::Bottom => (0, 0, t), Edge::Left => (t, 0, 0), Edge::Right => (0, t, 0) } }
+}
+/// The taskbar comes back when GlassDesk ends, whatever happens.
+pub(super) fn give_back(home: &std::path::Path) { shell::taskbar("keep", &note(home)) }
+
+impl App {
+    pub(super) fn dock_items(&self) -> Vec<Item> {
+        let l: Vec<Item> = self.cfg.all("dock.").iter().filter_map(|x| Item::parse(&x.1)).collect();
+        if l.is_empty() { first() } else { l }
+    }
+    pub(super) fn save_dock(&mut self) {
+        let Some(k) = &self.dock else { return };
+        let l: Vec<String> = k.d.items.iter().filter(|i| !matches!(i.kind, dock::Kind::Running | dock::Kind::Minimized)).map(|i| i.save()).collect();
+        self.cfg.set_list("dock.", &l); self.touch()
+    }
+    /// Turns the dock on or off, or gives it its new look and place.
+    pub(super) fn dock_apply(&mut self) {
+        if !self.cfg.on("DockOn", false) {
+            self.pop_close(); if let Some(k) = self.dock.take() { unsafe { shell::reserve(k.hwnd, 3, k.screen, 0); if let Some(p) = &k.peek { let _ = DestroyWindow(p.hwnd); } let _ = RevokeDragDrop(k.hwnd); let _ = DestroyWindow(k.hwnd); } }
+            give_back(&self.home); unsafe { let _ = UnregisterHotKey(Some(self.main), 4); }
+            return
+        }
+        if self.dock.is_none() {
+            unsafe {
+                let me = os::GetModuleHandle();
+                RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: w!("GlassDeskDock"), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
+                RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(peek_proc), hInstance: me, lpszClassName: w!("GlassDeskPeek"), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
+                let Ok(h) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, w!("GlassDeskDock"), w!("GlassDesk Dock"), WS_POPUP, 0, 0, 10, 10, None, None, Some(me), None) else { return };
+                let t: IDropTarget = DockDrop { ok: Default::default() }.into(); let _ = RegisterDragDrop(h, &t);
+                let _ = RegisterHotKey(Some(self.main), 4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x58);
+                let (screen, _) = os::screen_at(0, 0); let now = Instant::now();
+                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None });
+            }
+            if self.cfg.all("dock.").is_empty() { self.save_dock() }
+        }
+        let k = self.dock.as_mut().unwrap();
+        k.st = Style::from(&self.cfg, self.dark); k.d.style(&self.cfg); k.tiles.clear(); k.said.clear();
+        k.mode = self.cfg.get("DockTaskbar").unwrap_or("hide").trim().to_string(); shell::taskbar(&k.mode, &note(&self.home));
+        for i in &mut k.d.items { resolve(i) }
+        self.dock_windows(); self.dock_place(); self.dock_wake();
+    }
+    /// Finds its place on the screen. A dock that would be too long gets smaller icons.
+    fn dock_place(&mut self) {
+        let Some(k) = &mut self.dock else { return };
+        let (screen, _) = os::screen_at(0, 0); k.screen = screen; k.s = os::scale_at(0, 0);
+        let (sw, sh) = ((screen.right - screen.left) as f32 / k.s, (screen.bottom - screen.top) as f32 / k.s);
+        let room = if k.d.flat() { sw } else { sh } - 24.0;
+        k.d.size = self.cfg.num("DockIcon", 48.0).clamp(28.0, 96.0) as f32;
+        while k.d.places().0[if k.d.flat() { 2 } else { 3 }] > room && k.d.size > 24.0 { k.d.size -= 2.0; k.tiles.clear() }
+        let (ww, wh) = k.d.window(); let (pw, ph) = ((ww * k.s) as i32, (wh * k.s) as i32);
+        (k.x, k.y) = match k.d.edge { Edge::Bottom => (screen.left + (screen.right - screen.left - pw) / 2, screen.bottom - ph), Edge::Left => (screen.left, screen.top + (screen.bottom - screen.top - ph) / 2), Edge::Right => (screen.right - pw, screen.top + (screen.bottom - screen.top - ph) / 2) };
+        k.strip = None;
+        let keep = self.cfg.get("DockShow").unwrap_or("smart").trim() == "always" && self.cfg.on("DockReserve", true);
+        let thick = ((k.d.thick() + 2.0 * dock::MARGIN) * k.s) as i32;
+        shell::reserve(k.hwnd, match k.d.edge { Edge::Bottom => 3, Edge::Left => 0, Edge::Right => 2 }, screen, if keep { thick } else { 0 });
+        self.dock_tiles();
+    }
+    /// Asks for icons it doesn't have, and makes tiles of the ones it has.
+    fn dock_tiles(&mut self) {
+        let w = self.world(); let timer = self.timer();
+        let Some(k) = &mut self.dock else { return };
+        let px = (k.d.size * k.d.most * k.s).round() as u32; let ask = (px as f32 * 0.8) as i32;
+        let mut data = dock::data(&w, &w.cfg["net"]); data["timer"] = timer;
+        let mut want: Vec<String> = vec![];
+        let signs = format!("{}{}{}{}", chrono::Local::now().format("%d%H%M"), data, k.d.flat(), px); let new = signs != k.said; k.said = signs;
+        for i in &k.d.items {
+            let key = i.key();
+            if i.kind == dock::Kind::Widget { if new || !k.tiles.contains_key(&key) { k.tiles.insert(key, Rc::new(dock::widget_tile(i, &k.st, &data, px, k.d.flat()))); } continue }
+            if k.tiles.contains_key(&key) { continue }
+            let needs: Vec<String> = match i.kind { dock::Kind::Start => vec![], dock::Kind::Group => i.members.iter().map(|m| m.path.clone()).collect(), dock::Kind::Panel => vec![], dock::Kind::Trash => vec![fence::RECYCLE.into()], _ if !i.picture.is_empty() => vec![i.picture.clone()], _ => vec![i.path.clone()] };
+            for n in &needs { if !k.raw.contains_key(n) { want.push(n.clone()) } }
+            let got: Vec<Option<Rc<Pixmap>>> = needs.iter().map(|n| k.raw.get(n).cloned().flatten()).collect();
+            let ready = needs.iter().all(|n| k.raw.contains_key(n));
+            let t = match i.kind { dock::Kind::App | dock::Kind::Running => dock::tile(got.first().and_then(|g| g.as_deref()), &i.name, &k.st, px), dock::Kind::Minimized => dock::small_tile(got.first().and_then(|g| g.as_deref()), &i.name, &k.st, px), _ => dock::special(i, &k.st, px, &got) };
+            if ready { k.tiles.insert(key, Rc::new(t)); }
+        }
+        for n in want { if k.asked.insert(n.clone()) { let _ = self.icon_tx.send((format!("dock:{n}"), ask.max(48))); } }
+        k.tiles.retain(|n, _| !n.starts_with("small:") || k.d.items.iter().any(|i| i.key() == *n));
+    }
+    pub(super) fn dock_icon(&mut self, path: String, p: Option<Pixmap>) { if let Some(k) = &mut self.dock { k.raw.insert(path, p.map(Rc::new)); } self.dock_tiles(); self.dock_wake() }
+    /// The Recycle Bin got full or empty.
+    pub(super) fn dock_forget(&mut self, path: &str) { if let Some(k) = &mut self.dock { k.raw.remove(path); k.asked.remove(path); k.tiles.remove(path); } self.dock_tiles(); self.dock_wake() }
+    fn timer(&self) -> Value { serde_json::json!({ "text": format!("{:.0}:00", self.cfg.num("FocusMinutes", 25.0)), "part": 1.0 }) }
+    /// Starts moving pictures, until everything stands still.
+    pub(super) fn dock_wake(&mut self) { if let Some(k) = &mut self.dock { if !k.going { k.going = true; unsafe { SetTimer(Some(k.hwnd), 1, 10, None); } } } }
+    fn dock_frame(&mut self) {
+        let Some(mut k) = self.dock.take() else { return };
+        let go = k.d.step();
+        let gone = k.d.away >= 1.0;
+        if gone && k.visible { k.visible = false; unsafe { let _ = ShowWindow(k.hwnd, SW_HIDE); } }
+        if !gone {
+            let (ww, wh) = k.d.window(); let mut c = Canvas::new(ww, wh, k.s);
+            if k.strip.is_none() { k.strip = Some(self.glass(RECT { left: k.x, top: k.y, right: k.x + c.px.width() as i32, bottom: k.y + c.px.height() as i32 })) }
+            let (b, _) = k.d.places(); let g = k.strip.as_ref().map(|t| { let p = |v: f32| (v * k.s).max(0.0) as u32; let (x, y) = (p(b[0]).min(t.width() - 1), p(b[1]).min(t.height() - 1)); gfx::shrink(t, x, y, p(b[2]), p(b[3]), p(b[2]).max(1), p(b[3]).max(1)) });
+            k.d.draw(&mut c, &k.st, g.as_ref(), &k.tiles);
+            present(k.hwnd, &c.px, k.x, k.y);
+            if !k.visible { k.visible = true; unsafe { let _ = SetWindowPos(k.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); } }
+        }
+        if !go { k.going = false; unsafe { let _ = KillTimer(Some(k.hwnd), 1); } }
+        self.dock = Some(k);
+    }
+
+    // ---------- open windows ----------
+    fn dock_windows(&mut self) {
+        let (running, small) = (self.cfg.on("DockRunning", true), self.cfg.on("DockMinimized", true));
+        let Some(k) = &mut self.dock else { return };
+        let l = shell::windows(); let front = shell::front(); let was = signature(&k.d.items);
+        for i in &mut k.d.items { i.windows.clear(); i.front = false }
+        for w in &l {
+            let e = w.exe.to_lowercase(); if e.is_empty() { continue }
+            let at = k.d.items.iter().position(|i| match i.kind { dock::Kind::App | dock::Kind::Running => i.exe == e, dock::Kind::Group => i.members.iter().any(|m| m.exe == e), _ => false });
+            let n = match at { Some(n) => n, None if running => {
+                let mut i = Item::new(dock::Kind::Running, &w.exe, &nice(w)); i.exe = e; i.shown = 0.02;
+                let n = k.d.items.iter().rposition(|i| i.applike()).map_or(0, |n| n + 1); k.d.items.insert(n, i); n
+            } None => continue };
+            k.d.items[n].windows.push(w.h); if w.h == front { k.d.items[n].front = true }
+        }
+        k.d.items.retain(|i| i.kind != dock::Kind::Running || !i.windows.is_empty());
+        let min: Vec<&AppWindow> = if small { l.iter().filter(|w| w.small && !w.exe.is_empty()).collect() } else { vec![] };
+        k.d.items.retain(|i| i.kind != dock::Kind::Minimized || min.iter().any(|w| i.path == format!("{}", w.h)));
+        for w in min {
+            let id = format!("{}", w.h);
+            if let Some(i) = k.d.items.iter_mut().find(|i| i.kind == dock::Kind::Minimized && i.path == id) { i.windows = vec![w.h]; continue }
+            let mut i = Item::new(dock::Kind::Minimized, &id, &w.title); i.picture = w.exe.clone(); i.windows = vec![w.h]; i.shown = 0.02;
+            let n = k.d.items.iter().position(|i| i.kind == dock::Kind::Trash).unwrap_or(k.d.items.len()); k.d.items.insert(n, i);
+        }
+        for i in &mut k.d.items { if !i.windows.is_empty() && i.bounce.is_some_and(|b| b.elapsed().as_millis() > 900) && i.kind == dock::Kind::App { i.bounce = None } }
+        if signature(&k.d.items) != was { if let Some(h) = k.d.hover { if h >= k.d.items.len() { k.d.hover = None } } self.dock_place(); self.dock_wake() }
+    }
+    /// Ten times a second: should the dock be there, and should something open or close?
+    pub(super) fn dock_tick(&mut self) {
+        let mode = self.cfg.get("DockShow").unwrap_or("smart").trim().to_string();
+        let (previews, lite) = (self.cfg.on("DockPreviews", true), self.cfg.on("DockLiteGames", true));
+        let busy = self.cfg.on("DockLiteBusy", true) && self.stats.cpu * 100.0 >= self.cfg.num("DockLiteCpu", 30.0).max(60.0);
+        let Some(k) = &mut self.dock else { return };
+        k.ticks += 1;
+        let (mx, my) = shell::cursor(); let sc = k.screen; let (ww, wh) = k.d.window(); let (px, py) = ((mx - k.x) as f32 / k.s, (my - k.y) as f32 / k.s);
+        let on = px >= 0.0 && py >= 0.0 && px < ww && py < wh && k.d.solid(px, py) && k.d.away < 0.5;
+        let edge = match k.d.edge { Edge::Bottom => my >= sc.bottom - 2 && mx >= sc.left && mx < sc.right, Edge::Left => mx <= sc.left + 1, Edge::Right => mx >= sc.right - 2 };
+        let inside = |h: HWND| { let mut r = RECT::default(); unsafe { let _ = GetWindowRect(h, &mut r); } mx >= r.left && my >= r.top && mx < r.right && my < r.bottom };
+        let pop = POP.load(Ordering::Relaxed);
+        let over_pop = pop != 0 && inside(shell::hw(pop)) || k.peek.as_ref().is_some_and(|p| inside(p.hwnd));
+        let dragging = !matches!(self.press, Press::None) || k.press.is_some();
+        if on || over_pop || edge || dragging { k.out = Instant::now() }
+        if k.ticks % 3 == 0 {
+            let full = shell::full_screen();
+            let bar = { let (b, _) = (k.d.thick() + dock::MARGIN, ()); let t = (b * k.s) as i32; match k.d.edge { Edge::Bottom => RECT { left: k.x + (60.0 * k.s) as i32, top: sc.bottom - t, right: k.x + ((ww - 60.0) * k.s) as i32, bottom: sc.bottom }, Edge::Left => RECT { left: sc.left, top: k.y, right: sc.left + t, bottom: k.y + (wh * k.s) as i32 }, Edge::Right => RECT { left: sc.right - t, top: k.y, right: sc.right, bottom: k.y + (wh * k.s) as i32 } } };
+            k.covered = full || match mode.as_str() { "always" => false, "auto" => true, _ => k.ticks > 6 && shell::windows().iter().any(|w| !w.small && { let r = shell::bounds(shell::hw(w.h)); r.left < bar.right && r.right > bar.left && r.top < bar.bottom - 2 && r.bottom > bar.top + 2 }) };
+            if full && !on { k.out -= Duration::from_secs(5) }
+            k.busy = if busy { (k.busy + 1).min(20) } else { k.busy.saturating_sub(1) };
+            k.d.lite = lite && (full || shell::game_in_front()) || k.busy > 14;
+        }
+        let hide = k.covered && k.out.elapsed().as_millis() > 450;
+        let mut wake = hide != k.d.hide; k.d.hide = hide;
+        if !on && k.d.mouse.is_some() && k.press.is_none() { k.d.mouse = None; k.d.hover = None; wake = true }
+        // the windows of the app under the mouse
+        let hovered = k.d.hover.filter(|_| on && k.press.is_none()).and_then(|i| k.d.items.get(i)).filter(|i| matches!(i.kind, dock::Kind::App | dock::Kind::Running) && !i.windows.is_empty()).map(|i| (i.key(), i.windows.clone()));
+        let open = k.peek.as_ref().map(|p| p.key.clone());
+        let show = hovered.filter(|h| previews && pop == 0 && (open.is_some() && open.as_ref() != Some(&h.0) || open.is_none() && k.still.elapsed().as_millis() > 420));
+        let shut = open.is_some() && show.is_none() && k.out.elapsed().as_millis() > 300;
+        let away = pop != 0 && k.out.elapsed().as_millis() > 900 && !dragging;
+        let list = k.ticks % 4 == 0; let data = k.ticks % 10 == 0;
+        if shut { self.peek_close() }
+        if let Some((key, l)) = show { self.peek_open(&key, &l) }
+        if away { self.pop_close() }
+        if list { self.dock_windows() }
+        if data { self.dock_tiles(); wake |= self.dock.as_ref().is_some_and(|k| k.visible) }
+        if wake { self.dock_wake() }
+    }
+
+    // ---------- what opens above the dock ----------
+    /// The middle of an icon on the screen, and the free edge of the dock there.
+    fn anchor(&self, i: usize) -> Option<(i32, i32, Edge)> {
+        let k = self.dock.as_ref()?; let (b, l) = k.d.places(); let r = l.get(i)?;
+        let at = |x: f32, y: f32| (k.x + (x * k.s) as i32, k.y + (y * k.s) as i32);
+        let (x, y) = match k.d.edge { Edge::Bottom => at(r[0] + r[2] / 2.0, b[1] - 10.0 - (k.d.most - 1.0) * k.d.size * 0.9), Edge::Left => at(b[0] + b[2] + 10.0, r[1] + r[3] / 2.0), Edge::Right => at(b[0] - 10.0, r[1] + r[3] / 2.0) };
+        Some((x, y, k.d.edge))
+    }
+    fn beside(a: (i32, i32, Edge), w: i32, h: i32, sc: RECT) -> (i32, i32) {
+        let (x, y) = match a.2 { Edge::Bottom => (a.0 - w / 2, a.1 - h), Edge::Left => (a.0, a.1 - h / 2), Edge::Right => (a.0 - w, a.1 - h / 2) };
+        (x.clamp(sc.left + 8, (sc.right - w - 8).max(sc.left + 8)), y.clamp(sc.top + 8, (sc.bottom - h - 8).max(sc.top + 8)))
+    }
+    pub(super) fn pop_close(&mut self) {
+        POP.store(0, Ordering::Relaxed); if let Some(k) = &mut self.dock { k.pop = None }
+        if let Some(i) = self.by("pop") { let w = self.wins.remove(i); unsafe { let _ = RevokeDragDrop(w.hwnd); let _ = DestroyWindow(w.hwnd); } }
+    }
+    /// Opens a panel or a widget above an icon.
+    fn pop_open(&mut self, i: usize, mut body: Body) {
+        let key = self.dock.as_ref().map(|k| k.d.items[i].key()).unwrap_or_default();
+        let same = self.dock.as_ref().is_some_and(|k| k.pop.as_ref() == Some(&key));
+        self.peek_close(); self.pop_close(); if same { return }
+        let Some(a) = self.anchor(i) else { return };
+        let s = self.dock.as_ref().unwrap().s;
+        if let Body::Fence(f) = &mut body { f.w = 372.0; f.rolled = false; f.h = f.natural(); f.clamp() }
+        let left = matches!(body, Body::Fence(_)); let name = match &body { Body::Fence(f) => f.caption.clone(), Body::Widget(q) => q.d.name.clone() };
+        let mut w = Win { hwnd: HWND::default(), id: "pop".into(), body, x: 0, y: 0, s, next: Instant::now(), hand: false };
+        let (ww, wh) = w.size(); (w.x, w.y) = Self::beside(a, (ww * s) as i32, (wh * s) as i32, self.dock.as_ref().unwrap().screen);
+        unsafe {
+            w.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, w!("GlassDeskPanel"), PCWSTR(os::w(&name).as_ptr()), WS_POPUP, w.x, w.y, 10, 10, None, None, Some(os::GetModuleHandle()), None).unwrap_or_default();
+            POP.store(w.hwnd.0 as isize, Ordering::Relaxed);
+            if left { let t: IDropTarget = Drop { hwnd: w.hwnd, ok: Default::default() }.into(); let _ = RegisterDragDrop(w.hwnd, &t); }
+        }
+        let h = w.hwnd; self.wins.push(w); let n = self.wins.len() - 1;
+        self.wants(); self.paint(n); unsafe { let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); }
+        if let Some(k) = &mut self.dock { k.pop = Some(key); k.out = Instant::now() }
+    }
+    fn body_of(&self, i: &Item) -> Option<Body> {
+        let files = |id: &str, name: &str, kind: Kind, items: Vec<fence::Item>| { let mut g = fence::Group { id: id.into(), caption: name.into(), kind, items }; fence::sort(&mut g.items, self.cfg.get(&format!("sort.{id}")).unwrap_or("name").trim()); Some(Body::Fence(Fence::new(g, &self.cfg))) };
+        match i.kind {
+            dock::Kind::Folder => { let id = format!("folder.{}", fence::hash(&i.path)); let mut l = fence::list(std::path::Path::new(&i.path)); if self.cfg.get(&format!("sort.{id}")).is_none() { l.sort_by(|a, b| b.modified.cmp(&a.modified)); l.truncate(60); let g = fence::Group { id, caption: i.name.clone(), kind: Kind::Folder(i.path.clone()), items: l }; return Some(Body::Fence(Fence::new(g, &self.cfg))) } files(&id, &i.name, Kind::Folder(i.path.clone()), l) }
+            dock::Kind::Panel => { let g = fence::organize(&self.cfg, &self.desktops, true).into_iter().find(|g| g.id == i.path)?; Some(Body::Fence(Fence::new(g, &self.cfg))) }
+            dock::Kind::Group => { let l = i.members.iter().map(|m| { let mut q = fence::Item::new(&m.path, false); q.name = m.name.clone(); q }).collect(); files("dockgroup", if i.name.is_empty() { "Group" } else { &i.name }, Kind::Folder(String::new()), l) }
+            dock::Kind::Widget => { let id = dock::opens(&i.path); let d = self.designs.iter().find(|d| d.0 == id)?; let mut w = Widget::new(d.2.clone(), Rc::new(Sites { net: self.net.clone(), sites: vec![] })); w.ours = true; Some(Body::Widget(Box::new(w))) }
+            _ => None,
+        }
+    }
+
+    // ---------- previews ----------
+    fn peek_close(&mut self) { if let Some(p) = self.dock.as_mut().and_then(|k| k.peek.take()) { drop(p.cards); unsafe { let _ = DestroyWindow(p.hwnd); } } }
+    fn peek_open(&mut self, key: &str, l: &[isize]) {
+        self.peek_close();
+        let Some(i) = self.dock.as_ref().and_then(|k| k.d.items.iter().position(|i| i.key() == key)) else { return };
+        let Some(a) = self.anchor(i) else { return }; let k = self.dock.as_ref().unwrap(); let s = k.s;
+        let n = l.len().min(6); let (cw, ch) = (212.0, 158.0);
+        let (w, h) = (((cw * n as f32 + 12.0) * s) as i32, ((ch + 12.0) * s) as i32);
+        let (x, y) = Self::beside((a.0, a.1 - (26.0 * s) as i32 * i32::from(a.2 == Edge::Bottom), a.2), w, h, k.screen);
+        unsafe {
+            let Ok(hw) = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, w!("GlassDeskPeek"), w!("Open windows"), WS_POPUP, x, y, w, h, None, None, Some(os::GetModuleHandle()), None) else { return };
+            shell::round(hw);
+            let z = |v: f32| (v * s) as i32;
+            let cards: Vec<_> = l.iter().take(n).enumerate().filter_map(|(q, id)| { let t = Thumb::new(hw, *id)?; let x0 = 6.0 + cw * q as f32; t.place(RECT { left: z(x0 + 8.0), top: z(40.0), right: z(x0 + cw - 8.0), bottom: z(ch) }, 255); Some((t, *id, shell::title(shell::hw(*id)))) }).collect();
+            if cards.is_empty() { let _ = DestroyWindow(hw); return }
+            let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            self.dock.as_mut().unwrap().peek = Some(Peek { hwnd: hw, key: key.into(), cards, over: None, s });
+        }
+    }
+    /// Is a desktop panel being let go over the dock? Then it lives there from now on.
+    pub(super) fn dock_takes(&mut self, id: &str) -> bool {
+        let (mx, my) = shell::cursor(); let Some(k) = &self.dock else { return false };
+        let (px, py) = ((mx - k.x) as f32 / k.s, (my - k.y) as f32 / k.s); if k.d.away > 0.5 || !k.d.solid(px, py) || self.cfg.on("DockLocked", false) { return false }
+        let Some(i) = self.by(id) else { return false };
+        let item = match &self.wins[i].body { Body::Fence(f) => match &f.kind { Kind::Folder(p) => Item::new(dock::Kind::Folder, p, &f.caption), _ => Item::new(dock::Kind::Panel, id, &f.caption) }, Body::Widget(_) => match dock::WIDGETS.iter().find(|w| dock::opens(w.0) == id) { Some(w) => Item::new(dock::Kind::Widget, w.0, w.1), None => return false } };
+        let panel = item.kind == dock::Kind::Panel; let widget = item.kind == dock::Kind::Widget;
+        self.dock_add(item, Some((px, py))); if panel { self.cfg.set(&format!("dockfence.{id}"), "1") }
+        if widget { self.show_widget(id, false) } else if !panel { self.drop_panel(id) } else { self.sync() }
+        true
+    }
+    pub(super) fn dock_add(&mut self, mut i: Item, at: Option<(f32, f32)>) {
+        resolve(&mut i); let Some(k) = &mut self.dock else { return };
+        let mut n = at.map_or_else(|| k.d.items.iter().rposition(|q| q.applike() == i.applike()).map_or(k.d.items.len(), |n| n + 1), |p| k.d.slot(p.0, p.1));
+        if k.d.items.iter().any(|q| q.key() == i.key() && !matches!(q.kind, dock::Kind::Running)) { return }
+        if let Some(o) = k.d.items.iter().position(|q| q.kind == dock::Kind::Running && q.exe == i.exe && !i.exe.is_empty()) { k.d.items.remove(o); if o < n { n -= 1 } }
+        i.shown = 0.02; let n = n.min(k.d.items.len()); k.d.items.insert(n, i); k.d.hover = None;
+        self.save_dock(); self.dock_windows(); self.dock_place(); self.dock_wake()
+    }
+    fn dock_remove(&mut self, n: usize) {
+        let Some(k) = &mut self.dock else { return }; if n >= k.d.items.len() { return }
+        let i = k.d.items.remove(n); k.d.hover = None; k.d.press = None;
+        if i.kind == dock::Kind::Panel { self.cfg.remove(&format!("dockfence.{}", i.path)); self.sync() }
+        self.save_dock(); self.dock_windows(); self.dock_place(); self.dock_wake()
+    }
+    /// The dock for another moment: Work, Games …
+    fn dock_switch(&mut self, to: &str) {
+        let now = self.cfg.get("DockEnv").unwrap_or("Main").to_string(); if now == to { return }
+        let mut all: Vec<(String, String)> = self.cfg.all("dockenv.").into_iter().filter_map(|(k, v)| Some((code::unescape(k.split_once('.')?.1), v))).collect();
+        let next: Vec<String> = all.iter().filter(|e| e.0 == to && !e.1.is_empty()).map(|e| code::unescape(&e.1)).collect();
+        all.retain(|e| e.0 != to && e.0 != now);
+        let mine: Vec<String> = self.cfg.all("dock.").into_iter().map(|x| x.1).collect(); if mine.is_empty() { all.push((now.clone(), String::new())) } for m in mine { all.push((now.clone(), code::escape(&m))) }
+        for (k, _) in self.cfg.all("dockenv.") { self.cfg.remove(&format!("dockenv.{k}")) }
+        for (n, (e, v)) in all.iter().enumerate() { self.cfg.set(&format!("dockenv.{n}.{}", code::escape(e)), v) }
+        self.cfg.set("DockEnv", to); self.cfg.set_list("dock.", &next);
+        if let Some(k) = &mut self.dock { k.d.items = vec![] } let l = self.dock_items(); if let Some(k) = &mut self.dock { k.d.items = l; for i in &mut k.d.items { i.shown = 0.02 } }
+        self.dock_apply(); self.save_dock()
+    }
+    /// Ctrl + Alt + X: the dock goes, the taskbar and everything else comes back.
+    pub(super) fn rescue(&mut self) {
+        self.cfg.set_on("DockOn", false); for (k, _) in self.cfg.all("dockfence.") { self.cfg.remove(&format!("dockfence.{k}")) }
+        self.dock_apply(); self.bar_apply(); if self.hidden { self.hide(false) } self.sync(); self.balloon("GlassDesk", "The dock is off, and your taskbar is back.")
+    }
+}
+fn signature(l: &[Item]) -> String { l.iter().map(|i| format!("{}{}{};", i.key(), i.windows.len(), i.front)).collect() }
+fn nice(w: &AppWindow) -> String {
+    if w.exe.starts_with("shell:") { return w.title.rsplit(" - ").next().unwrap_or(&w.title).to_string() }
+    os::file_title(&w.exe).unwrap_or_else(|| { let b = w.exe.rsplit('\\').next().unwrap_or("").trim_end_matches(".exe").to_string(); let mut c = b.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or(b) })
+}
+/// Which program an item stands for.
+fn resolve(i: &mut Item) {
+    for m in &mut i.members { resolve(m) }
+    if i.kind != dock::Kind::App || !i.exe.is_empty() { return }
+    let p = i.path.to_lowercase();
+    i.exe = if p.ends_with(".lnk") { shell::link(&i.path).map(|l| l.0.to_lowercase()).unwrap_or_default() } else { p };
+    if i.exe.is_empty() && i.name == "File Explorer" { i.exe = os::folder(&FOLDERID_Windows).map(|w| w.join("explorer.exe").to_string_lossy().to_lowercase()).unwrap_or_default() }
+}
+/// The first dock: Start, File Explorer, your taskbar's apps, two widgets, Downloads and the Recycle Bin.
+fn first() -> Vec<Item> {
+    let mut l = vec![Item::new(dock::Kind::Start, "", "Start")];
+    let win = os::folder(&FOLDERID_Windows).unwrap_or_default(); l.push(Item::app(&win.join("explorer.exe").to_string_lossy()));
+    let pins = os::folder(&FOLDERID_RoamingAppData).unwrap_or_default().join("Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar");
+    let mut p: Vec<(SystemTime, PathBuf)> = fs::read_dir(pins).map(|d| d.flatten().filter(|f| f.path().extension().is_some_and(|e| e == "lnk")).map(|f| (f.metadata().and_then(|m| m.created()).unwrap_or(SystemTime::UNIX_EPOCH), f.path())).collect()).unwrap_or_default();
+    p.sort();
+    for (_, f) in p { let i = Item::app(&f.to_string_lossy()); if i.name != "File Explorer" { l.push(i) } }
+    if l.len() < 4 { for r in [&FOLDERID_CommonPrograms, &FOLDERID_Programs] { let Some(d) = os::folder(r) else { continue }; for n in ["Google Chrome", "Microsoft Edge", "Firefox", "Brave", "Spotify", "Steam", "Visual Studio Code"] { let f = d.join(format!("{n}.lnk")); if f.exists() && l.len() < 9 && !l.iter().any(|i| i.name == n) { l.push(Item::app(&f.to_string_lossy())) } } } }
+    for w in ["clock", "weather"] { l.push(Item::new(dock::Kind::Widget, w, dock::WIDGETS.iter().find(|x| x.0 == w).unwrap().1)) }
+    if let Some(d) = os::folder(&FOLDERID_Downloads) { l.push(Item::new(dock::Kind::Folder, &d.to_string_lossy(), "Downloads")) }
+    l.push(Item::new(dock::Kind::Trash, "", "Recycle Bin")); l
+}
+
+/// A click on an icon.
+fn click(n: usize, new: bool) {
+    let Some(Some(i)) = app(|a| a.dock.as_ref().and_then(|k| k.d.items.get(n).cloned())) else { return };
+    let run = || { if shell::start(&i.path, &[]) { app(|a| { if let Some(k) = &mut a.dock { if let Some(q) = k.d.items.get_mut(n) { q.bounce = Some(Instant::now()) } } a.dock_wake() }); } else if let Some(m) = app(|a| a.owner()) { os::message(m, &i.name, "Windows can't open this. The app may be gone; you can take it out of the dock.") } };
+    match i.kind {
+        dock::Kind::Start => if app(|a| a.cfg.on("LaunchpadOn", true)) == Some(true) { over::launchpad() } else { shell::start_menu() },
+        dock::Kind::App | dock::Kind::Running => { app(|a| a.peek_close()); if i.windows.is_empty() || new { run() } else if !i.front { shell::activate(i.windows[0]) } else if i.windows.len() == 1 { shell::minimize(i.windows[0]) } else { shell::activate(*i.windows.last().unwrap()) } }
+        dock::Kind::Minimized => shell::activate(i.windows.first().copied().unwrap_or(0)),
+        dock::Kind::Trash => os::open("shell:RecycleBinFolder"),
+        _ => { app(|a| if let Some(b) = a.body_of(&i) { a.pop_open(n, b) }); }
+    }
+    app(|a| a.dock_windows());
+}
+fn menu(n: Option<usize>) {
+    let Some(Some((main, i, locked, envs, env))) = app(|a| { let k = a.dock.as_ref()?; let mut e: Vec<String> = vec![]; for (x, _) in a.cfg.all("dockenv.") { if let Some((_, n)) = x.split_once('.') { let n = code::unescape(n); if !e.contains(&n) { e.push(n) } } } let env = a.cfg.get("DockEnv").unwrap_or("Main").to_string(); if !e.contains(&env) { e.insert(0, env.clone()) } Some((a.owner(), n.and_then(|n| k.d.items.get(n).cloned()), a.cfg.on("DockLocked", false), e, env)) }) else { return };
+    app(|a| a.peek_close());
+    let mut m = os::Menu::new(); let n = n.unwrap_or(usize::MAX);
+    if let Some(i) = &i {
+        match i.kind {
+            dock::Kind::Start => { m.add("All apps", "click", false).add("Windows Start menu", "start", false); }
+            dock::Kind::App | dock::Kind::Running => {
+                for w in &i.windows { m.add(&shell::title(shell::hw(*w)).chars().take(60).collect::<String>(), &format!("win:{w}"), false); }
+                if !i.windows.is_empty() { m.line(); }
+                m.add(if i.windows.is_empty() { "Open" } else { "New window" }, "new", false); if !i.path.starts_with("shell:") { m.add("Show in folder", "where", false); }
+                if i.kind == dock::Kind::Running { m.add("Keep in the dock", "keep", false); } else { m.add("Choose another icon…", "icon", false); if !i.picture.is_empty() { m.add("Use its own icon", "noicon", false); } }
+                if !i.windows.is_empty() { m.line().add(if i.windows.len() == 1 { "Close window" } else { "Close all windows" }, "close", false); }
+            }
+            dock::Kind::Trash => { m.add("Open", "click", false).add("Empty the Recycle Bin…", "empty", false); }
+            dock::Kind::Folder => { m.add("Open in File Explorer", "folder", false).add("Rename…", "name", false); }
+            dock::Kind::Panel => { m.add("Put it back on the desktop", "remove", false); }
+            dock::Kind::Group => { m.add("Rename…", "name", false).add("Take the group apart", "apart", false); }
+            dock::Kind::Minimized => { m.add("Bring it back", "click", false).add("Close window", "close", false); }
+            dock::Kind::Widget => {}
+        }
+        if !matches!(i.kind, dock::Kind::Running | dock::Kind::Minimized | dock::Kind::Panel) { if i.kind != dock::Kind::Widget { m.line(); } m.add("Line after this", "line", i.line).add("Remove from the dock", "remove", false); }
+        m.line();
+    }
+    let mut s = os::Menu::new(); s.add("App…", "addapp", false).add("Folder…", "addfolder", false).line(); for w in dock::WIDGETS { s.add(w.1, &format!("addwidget:{}", w.0), false); }
+    m.sub("Add to the dock", s);
+    let mut s = os::Menu::new(); for e in &envs { s.add(e, &format!("env:{e}"), *e == env); } s.line().add("New dock…", "newenv", false); if envs.len() > 1 { s.add("Delete this dock…", "delenv", false); } m.sub("Docks", s);
+    m.add("Lock the dock", "lock", locked).add("Dock settings…", "settings", false).add("Turn the dock off", "off", false);
+    let Some(c) = m.show(main) else { return }; let (c, v) = c.split_once(':').map_or((c.clone(), String::new()), |x| (x.0.into(), x.1.to_string()));
+    let with = |f: &dyn Fn(&mut Item)| { app(|a| { if let Some(k) = &mut a.dock { if let Some(i) = k.d.items.get_mut(n) { f(i); k.tiles.clear() } } a.save_dock(); a.dock_place(); a.dock_wake() }); };
+    match c.as_str() {
+        "click" => click(n, false), "new" => click(n, true), "start" => shell::start_menu(), "win" => shell::activate(v.parse().unwrap_or(0)),
+        "where" => if let Some(i) = i { let p = if i.exe.is_empty() { i.path } else { i.exe }; os::show_in_folder(&p) },
+        "keep" => { app(|a| if let Some(k) = &mut a.dock { if let Some(i) = k.d.items.get_mut(n) { i.kind = dock::Kind::App } a.save_dock(); a.dock_wake() }); }
+        "icon" => if let Some(p) = os::pick(main, "Pictures and icons\0*.png;*.ico;*.jpg;*.jpeg\0") { with(&|i| i.picture = p.clone()) }, "noicon" => with(&|i| i.picture.clear()),
+        "close" => for w in i.map(|i| i.windows).unwrap_or_default() { shell::close(w) },
+        "empty" => { unsafe { let _ = SHEmptyRecycleBinW(Some(main), None, 0); } app(|a| { a.icons.remove(fence::RECYCLE); a.asked.remove(fence::RECYCLE); a.dock_forget(fence::RECYCLE); a.sync() }); }
+        "folder" => if let Some(i) = i { os::open(&i.path) },
+        "name" => if let Some(t) = os::ask("Rename", "Name in the dock", &i.map(|i| i.name).unwrap_or_default(), false).filter(|t| !t.trim().is_empty()) { with(&|i| i.name = t.trim().into()) },
+        "apart" => { app(|a| { if let Some(k) = &mut a.dock { if n < k.d.items.len() { let g = k.d.items.remove(n); for (q, m) in g.members.into_iter().enumerate() { k.d.items.insert(n + q, m) } } } a.save_dock(); a.dock_windows(); a.dock_place(); a.dock_wake() }); }
+        "line" => with(&|i| i.line = !i.line), "remove" => { app(|a| a.dock_remove(n)); }
+        "addapp" => if let Some(p) = os::pick(main, "Apps and shortcuts\0*.exe;*.lnk;*.url\0") { app(|a| a.dock_add(Item::app(&p), None)); },
+        "addfolder" => if let Some(p) = os::pick_folder(main) { let name = p.rsplit('\\').next().unwrap_or(&p).to_string(); app(|a| a.dock_add(Item::new(dock::Kind::Folder, &p, &name), None)); },
+        "addwidget" => { let name = dock::WIDGETS.iter().find(|w| w.0 == v).map_or("", |w| w.1); app(|a| a.dock_add(Item::new(dock::Kind::Widget, &v, name), None)); }
+        "env" => { app(|a| a.dock_switch(&v)); }
+        "newenv" => if let Some(t) = os::ask("New dock", "Name, like Work or Games", "", false).filter(|t| !t.trim().is_empty()) { app(|a| a.dock_switch(t.trim())); },
+        "delenv" => if os::sure(main, "Delete dock", &format!("Delete the dock “{env}”?")) { app(|a| { let to = envs.iter().find(|e| **e != env).cloned().unwrap_or("Main".into()); a.dock_switch(&to); let l: Vec<String> = a.cfg.all("dockenv.").into_iter().map(|x| x.0).filter(|k| k.split_once('.').is_some_and(|x| code::unescape(x.1) == env)).collect(); for k in l { a.cfg.remove(&format!("dockenv.{k}")) } }); },
+        "lock" => { app(|a| { a.cfg.set_on("DockLocked", !locked); a.touch() }); } "settings" => settings::open(Some(settings::DOCK)), "off" => { app(|a| { a.cfg.set_on("DockOn", false); a.changed("DockOn") }); }
+        _ => {}
+    }
+}
+
+extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    let at = |a: &App| a.dock.as_ref().map(|k| ((lp.0 & 0xffff) as i16 as f32 / k.s, (lp.0 >> 16 & 0xffff) as i16 as f32 / k.s));
+    unsafe {
+        match m {
+            WM_TIMER => { app(|a| a.dock_frame()); }
+            WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
+            WM_MOUSEMOVE => { app(|a| {
+                let Some((x, y)) = at(a) else { return }; let locked = a.cfg.on("DockLocked", false); let (mx, my) = shell::cursor();
+                let Some(k) = &mut a.dock else { return };
+                let n = k.d.at(x, y); if n != k.d.hover { k.still = Instant::now(); k.d.hover = n } k.d.mouse = Some((x, y)); k.out = Instant::now();
+                let mut save = false;
+                if let Some((i, from, moved)) = k.press { if !locked && (moved || (mx - from.0).abs() + (my - from.1).abs() > 8) && i < k.d.items.len() && k.d.items[i].kind != dock::Kind::Minimized {
+                    let to = k.d.slot(x, y); let to = if to > i { to - 1 } else { to }.min(k.d.items.len() - 1);
+                    if to != i && k.d.solid(x, y) { let t = k.d.items.remove(i); k.d.items.insert(to, t); save = true }
+                    k.press = Some((if save { to } else { i }, from, true)); k.d.press = k.press.map(|p| p.0);
+                } }
+                a.dock_wake()
+            }); }
+            WM_LBUTTONDOWN => { SetCapture(h); app(|a| { let Some((x, y)) = at(a) else { return }; if let Some(k) = &mut a.dock { k.press = k.d.at(x, y).map(|n| (n, shell::cursor(), false)); k.d.press = k.press.map(|p| p.0); } a.dock_wake() }); }
+            WM_LBUTTONUP => {
+                let _ = ReleaseCapture();
+                let go = app(|a| { let (x, y) = at(a)?; let k = a.dock.as_mut()?; let p = k.press.take()?; k.d.press = None; let far = match k.d.edge { Edge::Bottom => y < k.d.places().0[1] - 60.0, Edge::Left => x > k.d.thick() + 90.0, Edge::Right => x < k.d.places().0[0] - 90.0 }; let same = k.d.at(x, y) == Some(p.0);
+                    if p.2 { if k.d.items.get(p.0).is_some_and(|i| i.kind == dock::Kind::Running) && !far { k.d.items[p.0].kind = dock::Kind::App } if far { a.dock_remove(p.0) } else { a.save_dock(); a.dock_wake() } None } else { a.dock_wake(); same.then_some(p.0) } }).flatten();
+                if let Some(n) = go { click(n, GetKeyState(16) < 0) }
+            }
+            WM_MBUTTONUP => if let Some(n) = app(|a| at(a).and_then(|(x, y)| a.dock.as_ref()?.d.at(x, y))).flatten() { click(n, true) },
+            WM_RBUTTONUP => { let n = app(|a| at(a).and_then(|(x, y)| a.dock.as_ref()?.d.at(x, y))).flatten(); menu(n) }
+            WM_MOUSEWHEEL => {}
+            _ => return DefWindowProcW(h, m, wp, lp),
+        }
+        LRESULT(0)
+    }
+}
+extern "system" fn peek_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    unsafe {
+        let hit = |a: &App| { let p = a.dock.as_ref()?.peek.as_ref()?; let (x, y) = ((lp.0 & 0xffff) as i16 as f32 / p.s - 6.0, (lp.0 >> 16 & 0xffff) as i16 as f32 / p.s); if x < 0.0 { return None } let n = (x / 212.0) as usize; (n < p.cards.len()).then(|| (n, y < 36.0 && x - n as f32 * 212.0 > 180.0)) };
+        match m {
+            WM_PAINT => {
+                let mut p = PAINTSTRUCT::default(); let dc = BeginPaint(h, &mut p);
+                if let Some(Some(px)) = app(|a| { let k = a.dock.as_ref()?; let q = k.peek.as_ref()?; let mut r = RECT::default(); let _ = GetClientRect(h, &mut r); let mut c = Canvas { px: Pixmap::new(r.right.max(1) as u32, r.bottom.max(1) as u32)?, s: q.s, ox: 0.0, oy: 0.0 };
+                    let (w, hh) = (r.right as f32 / q.s, r.bottom as f32 / q.s); let ink = k.st.ink();
+                    c.rect(0.0, 0.0, w, hh, 0.0, &if k.st.dark { [30.0, 33.0, 46.0, 1.0] } else { [244.0, 246.0, 252.0, 1.0] }.into());
+                    for (n, card) in q.cards.iter().enumerate() { let x = 6.0 + 212.0 * n as f32; if q.over.map(|o| o.0) == Some(n) { c.rect(x, 6.0, 208.0, hh - 12.0, 10.0, &gfx::alpha(ink, 0.1).into()); c.icon("x", x + 187.0, 16.0, 11.0, &gfx::alpha(ink, if q.over == Some((n, true)) { 1.0 } else { 0.55 }).into()); } c.text(&card.2, x + 10.0, 8.0, 172.0, 28.0, gfx::Put::new(12.5, gfx::Face::Text).middle(), &ink.into()) }
+                    Some(c.px) }) { os::show(dc, &px) }
+                let _ = EndPaint(h, &p);
+            }
+            WM_ERASEBKGND => return LRESULT(1),
+            WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
+            WM_MOUSEMOVE => { if app(|a| { let o = hit(a); if let Some(p) = a.dock.as_mut().and_then(|k| k.peek.as_mut()) { if p.over != o { p.over = o; return true } } false }) == Some(true) { shell::redraw(h) } }
+            WM_LBUTTONUP | WM_MBUTTONUP => { if let Some(Some((id, x))) = app(|a| { let (n, x) = hit(a)?; let id = a.dock.as_ref()?.peek.as_ref()?.cards[n].1; a.peek_close(); Some((id, x || m == WM_MBUTTONUP)) }) { if x { shell::close(id) } else { shell::activate(id) } } }
+            _ => return DefWindowProcW(h, m, wp, lp),
+        }
+        LRESULT(0)
+    }
+}
+
+#[implement(IDropTarget)]
+struct DockDrop { ok: std::cell::Cell<bool> }
+impl DockDrop { fn show(&self, p: &POINTL, on: bool) { app(|a| { let Some(k) = &mut a.dock else { return }; let (x, y) = ((p.x - k.x) as f32 / k.s, (p.y - k.y) as f32 / k.s); k.out = Instant::now(); k.d.mouse = on.then_some((x, y)); k.d.drop = if on { k.d.at(x, y).filter(|n| matches!(k.d.items[*n].kind, dock::Kind::App | dock::Kind::Running | dock::Kind::Folder | dock::Kind::Trash)) } else { None }; a.dock_wake() }); } }
+impl IDropTarget_Impl for DockDrop_Impl {
+    fn DragEnter(&self, d: Ref<'_, IDataObject>, _: MODIFIERKEYS_FLAGS, p: &POINTL, e: *mut DROPEFFECT) -> Result<()> { self.ok.set(d.as_ref().is_some_and(|d| !os::dropped(d).is_empty())); self.DragOver(MODIFIERKEYS_FLAGS(0), p, e) }
+    fn DragOver(&self, _: MODIFIERKEYS_FLAGS, p: &POINTL, e: *mut DROPEFFECT) -> Result<()> { self.show(p, self.ok.get()); unsafe { *e = if !self.ok.get() { DROPEFFECT_NONE } else if (*e).0 & 4 != 0 { DROPEFFECT_LINK } else { DROPEFFECT_COPY } } Ok(()) }
+    fn DragLeave(&self) -> Result<()> { app(|a| { if let Some(k) = &mut a.dock { k.d.mouse = None; k.d.drop = None } a.dock_wake() }); Ok(()) }
+    fn Drop(&self, d: Ref<'_, IDataObject>, k: MODIFIERKEYS_FLAGS, p: &POINTL, e: *mut DROPEFFECT) -> Result<()> {
+        let l = d.as_ref().map(os::dropped).unwrap_or_default(); unsafe { *e = DROPEFFECT_NONE }
+        let Some(Some((main, on, x, y))) = app(|a| { let k = a.dock.as_mut()?; let (x, y) = ((p.x - k.x) as f32 / k.s, (p.y - k.y) as f32 / k.s); let on = k.d.drop.take().and_then(|n| k.d.items.get(n).cloned()); Some((a.main, on, x, y)) }) else { return Ok(()) };
+        let program = |f: &String| { let f = f.to_lowercase(); f.ends_with(".lnk") || f.ends_with(".exe") || f.ends_with(".url") };
+        match on {
+            Some(i) if i.kind == dock::Kind::Trash => { os::files(main, FO_DELETE, &l, None); app(|a| { a.icons.remove(fence::RECYCLE); a.asked.remove(fence::RECYCLE); a.dock_forget(fence::RECYCLE); a.sync() }); }
+            Some(i) if i.kind == dock::Kind::Folder => { os::files(main, if k.0 & 8 != 0 { FO_COPY } else { FO_MOVE }, &l, Some(&i.path)); app(|a| a.sync()); }
+            Some(i) if !l.iter().any(program) => { shell::start(&i.path, &l); }
+            _ => { app(|a| for f in &l { let dir = std::path::Path::new(f).is_dir(); if dir { let n = f.rsplit('\\').next().unwrap_or(f).to_string(); a.dock_add(Item::new(dock::Kind::Folder, f, &n), Some((x, y))) } else if program(f) { a.dock_add(Item::app(f), Some((x, y))) } }); }
+        }
+        app(|a| { if let Some(k) = &mut a.dock { k.d.mouse = None } a.dock_wake() });
+        Ok(())
+    }
+}

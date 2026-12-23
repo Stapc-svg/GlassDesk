@@ -5,12 +5,19 @@ use std::{cell::RefCell, collections::{HashMap, HashSet}, fs, path::PathBuf, rc:
 use tiny_skia::Pixmap;
 use windows::{core::*, Win32::{Foundation::*, Graphics::Gdi::*, System::{Com::IDataObject, Ole::*, SystemServices::MODIFIERKEYS_FLAGS}, UI::{Controls::WM_MOUSELEAVE, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*}}};
 
+mod bar;
+mod dockwin;
+mod over;
 mod settings;
+use crate::shell;
 
 const PAD: f32 = 16.0; // room around a panel for its shadow
 const WM_NET: u32 = WM_APP + 1;
 const WM_ICONS: u32 = WM_APP + 2;
 const WM_TRAY: u32 = WM_APP + 3;
+const WM_INDEX: u32 = WM_APP + 5;
+const WM_DO: u32 = WM_APP + 7;
+const WM_SYS: u32 = WM_APP + 6;
 pub const WM_SETTINGS: u32 = WM_APP + 4; // GlassDesk was started a second time
 static PEEK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const MARKET: &str = "https://glassdesk-community.glassdeskmarketplace.workers.dev";
@@ -60,7 +67,7 @@ struct App {
     cfg: Cfg, home: PathBuf, main: HWND, wins: Vec<Win>, press: Press, look: Look, dark: bool, hidden: bool,
     icons: Icons, asked: HashSet<String>, icon_tx: mpsc::Sender<(String, i32)>, icon_rx: Arc<Mutex<Vec<(String, Option<Pixmap>)>>>,
     wall: Pixmap, wall_key: (String, Option<SystemTime>), net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant,
-    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, old: Option<PathBuf>, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool,
+    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, old: Option<PathBuf>, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>,
 }
 thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
 /// Everything goes through here. When Windows calls us in the middle of something, there's nothing to do (None).
@@ -81,17 +88,18 @@ pub fn run(home: PathBuf, old: Option<PathBuf>) {
         let Ok(main) = CreateWindowExW(WS_EX_TOOLWINDOW, w!("GlassDeskRust"), w!("GlassDesk"), WS_POPUP, 0, 0, 0, 0, None, None, Some(me), None) else { return };
         // if anything goes wrong, Windows gets its desktop icons back
         let hook = std::panic::take_hook();
-        let log = home.join("error.log");
-        std::panic::set_hook(Box::new(move |i| { let _ = fs::write(&log, format!("{i}")); os::desktop_icons(true); hook(i) }));
+        let (log, back) = (home.join("error.log"), home.clone());
+        std::panic::set_hook(Box::new(move |i| { let _ = fs::write(&log, format!("{i}")); os::desktop_icons(true); dockwin::give_back(&back); hook(i) }));
 
         let a = App::new(home, old, main);
         APP.with(|x| *x.borrow_mut() = Some(a));
-        app(|a| { a.wallpaper(); a.sync(); a.tray(NIM_ADD); a.keys(); a.colors(); });
+        app(|a| { a.wallpaper(); a.colors(); a.dock_apply(); a.bar_apply(); a.sync(); a.tray(NIM_ADD); a.keys(); a.corners_apply(); });
+        SetTimer(Some(main), 2, 100, None); let _ = windows::Win32::System::DataExchange::AddClipboardFormatListener(main);
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); }
-        app(|a| { a.save(true); a.tray(NIM_DELETE); });
+        app(|a| { a.save(true); a.tray(NIM_DELETE); dockwin::give_back(&a.home); });
         os::desktop_icons(true);
     }
 }
@@ -107,11 +115,12 @@ impl App {
         let (o, h) = (out.clone(), main.0 as isize);
         std::thread::spawn(move || {
             unsafe { let _ = OleInitialize(None); }
-            for (p, s) in rx { let i = os::icon(&p, s); o.lock().unwrap().push((p, i)); unsafe { let _ = PostMessageW(Some(HWND(h as *mut _)), WM_ICONS, WPARAM(0), LPARAM(0)); } }
+            for (p, s) in rx { let i = os::icon(p.strip_prefix("dock:").or(p.strip_prefix("over:")).unwrap_or(&p), s); o.lock().unwrap().push((p, i)); unsafe { let _ = PostMessageW(Some(HWND(h as *mut _)), WM_ICONS, WPARAM(0), LPARAM(0)); } }
         });
         let desktops = [&FOLDERID_Desktop, &FOLDERID_PublicDesktop].iter().filter_map(|f| os::folder(f)).filter(|p| p.is_dir()).collect();
         let mut a = App { look: Look::from(&cfg, dark), cfg, home, main, wins: vec![], press: Press::None, dark, hidden: false, icons: HashMap::new(), asked: HashSet::new(), icon_tx: tx, icon_rx: out, wall: Pixmap::new(1, 1).unwrap(), wall_key: Default::default(),
-            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), desktops, stamp: vec![], designs: vec![], ticks: 0, old, shown: None, taken: vec![], peek: false };
+            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), desktops, stamp: vec![], designs: vec![], ticks: 0, old, shown: None, taken: vec![], peek: false, dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
+        a.used = fs::read_to_string(a.home.join("used.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         a.stats.tick(true);
         a.read_designs();
         a
@@ -157,10 +166,13 @@ impl App {
         self.stamp = self.watch();
         let empty = self.cfg.on("HideEmptyFences", true);
         let mut groups: Vec<fence::Group> = if fences { fence::organize(&self.cfg, &self.desktops, true).into_iter().filter(|g| !g.items.is_empty() || g.kind != Kind::Category || !empty).collect() } else { vec![] };
+        // the ones that live in the dock open from there
+        let docked: Vec<String> = if self.dock.is_some() || self.cfg.on("DockOn", false) { self.cfg.all("dockfence.").into_iter().map(|x| x.0).collect() } else { vec![] };
+        groups.retain(|g| !docked.contains(&g.id));
         let want: Vec<String> = self.designs.iter().map(|d| d.0.clone()).filter(|id| self.widget_on(id)).collect();
-        self.wins.retain(|w| { let keep = match &w.body { Body::Fence(_) => groups.iter().any(|g| g.id == w.id), Body::Widget(_) => want.contains(&w.id) }; if !keep { unsafe { let _ = RevokeDragDrop(w.hwnd); let _ = DestroyWindow(w.hwnd); } } keep });
+        self.wins.retain(|w| { let keep = w.id == "pop" || match &w.body { Body::Fence(_) => groups.iter().any(|g| g.id == w.id) , Body::Widget(_) => want.contains(&w.id) }; if !keep { unsafe { let _ = RevokeDragDrop(w.hwnd); let _ = DestroyWindow(w.hwnd); } } keep });
         let mut grown = vec![];
-        for w in &mut self.wins { if let Body::Fence(f) = &mut w.body { if let Some(i) = groups.iter().position(|g| g.id == f.id) {
+        for w in self.wins.iter_mut().filter(|w| w.id != "pop") { if let Body::Fence(f) = &mut w.body { if let Some(i) = groups.iter().position(|g| g.id == f.id) {
             // a panel you haven't resized yourself always fits its files
             let (fits, old) = ((f.h - f.natural()).abs() < 1.0, f.h);
             f.update(groups.remove(i), &self.cfg);
@@ -207,7 +219,7 @@ impl App {
     }
     /// Panels you haven't moved yourself line up again, so none covers another.
     fn reflow(&mut self) {
-        let (kept, loose): (Vec<Win>, Vec<Win>) = std::mem::take(&mut self.wins).into_iter().partition(|w| self.cfg.rect(&w.id).is_some());
+        let (kept, loose): (Vec<Win>, Vec<Win>) = std::mem::take(&mut self.wins).into_iter().partition(|w| w.id == "pop" || self.cfg.rect(&w.id).is_some());
         self.wins = kept;
         for mut w in loose { (w.x, w.y) = self.free(&w, matches!(w.body, Body::Fence(_))); self.wins.push(w) }
     }
@@ -219,6 +231,12 @@ impl App {
     /// The keys that work everywhere in Windows. The ones another app already has are remembered, so the settings can say it.
     fn keys(&mut self) {
         self.taken.clear();
+        // Spotlight: Win + Space, or Ctrl + Shift + Space when Windows keeps that one for itself
+        unsafe {
+            for n in 5..=9 { let _ = UnregisterHotKey(Some(self.main), n); } let r = |n, k, vk| RegisterHotKey(Some(self.main), n, k | MOD_NOREPEAT, vk).is_ok(); let ca = MOD_CONTROL | MOD_ALT;
+            self.spot = if !self.cfg.on("SpotlightOn", true) { "" } else if r(5, MOD_WIN, 0x20) { "Win + Space" } else if r(5, MOD_CONTROL | MOD_SHIFT, 0x20) { "Ctrl + Shift + Space" } else { "" };
+            if self.cfg.on("SearchHotkey", true) && !r(6, ca, 0x46) { self.taken.push("Ctrl + Alt + F".into()) } if !r(7, ca, 0x4C) { self.taken.push("Ctrl + Alt + L".into()) } if !r(8, ca, 0x26) { self.taken.push("Ctrl + Alt + ↑".into()) } if self.cfg.on("CycleKey", true) { r(9, MOD_WIN, 0xC0); }
+        }
         for (n, k, vk, name) in [(1, "Hotkey", 0x47, "Ctrl + Alt + G"), (2, "PeekHotkey", 0x20, "Ctrl + Alt + Space")] {
             unsafe { let _ = UnregisterHotKey(Some(self.main), n); if self.cfg.on(k, true) && RegisterHotKey(Some(self.main), n, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, vk).is_err() { self.taken.push(name.into()) } }
         }
@@ -237,7 +255,7 @@ impl App {
         }
     }
     fn scale_of(&self, w: &Win) -> f32 { os::scale_at(w.x, w.y) * self.cfg.num("UiScale", 100.0).clamp(80.0, 150.0) as f32 / 100.0 * if matches!(w.body, Body::Fence(_)) { 1.0 } else { self.cfg.num(&format!("zoom.{}", w.id), 100.0).clamp(60.0, 220.0) as f32 / 100.0 } }
-    fn rescale(&mut self) { for i in 0..self.wins.len() { self.wins[i].s = self.scale_of(&self.wins[i]) } self.reflow(); self.wants(); self.redraw() }
+    fn rescale(&mut self) { self.pop_close(); for i in 0..self.wins.len() { self.wins[i].s = self.scale_of(&self.wins[i]) } self.reflow(); self.wants(); self.redraw() }
     fn redraw(&mut self) { if !self.hidden { for i in 0..self.wins.len() { self.draw(i) } } }
     /// When Windows Explorer starts again, the windows it owned are gone. This makes them again.
     fn revive(&mut self) {
@@ -249,7 +267,8 @@ impl App {
     }
     /// The first free place: panels fill the screen from the left, widgets from the right.
     fn free(&self, w: &Win, left: bool) -> (i32, i32) {
-        let (_, wa) = os::screen_at(0, 0);
+        let (sc, mut wa) = os::screen_at(0, 0); let (dl, dr, db) = self.dock_room();
+        wa.top = wa.top.max(sc.top + self.bar_height()); wa.left = wa.left.max(sc.left + dl); wa.right = wa.right.min(sc.right - dr); wa.bottom = wa.bottom.min(sc.bottom - db);
         let (sw, sh) = w.size();
         let (cw, ch, gap) = ((sw * w.s) as i32, (sh * w.s) as i32, (20.0 * w.s) as i32);
         let col = ((if left { 372.0 } else { 320.0 }) * w.s) as i32 + gap;
@@ -327,6 +346,7 @@ impl App {
             None => { let mut s = Pixmap::new(8, 8).unwrap(); let c = os::desktop_color(); s.fill(tiny_skia::Color::from_rgba8(c[0] as u8, c[1] as u8, c[2] as u8, 255)); s }
         };
         for i in 0..self.wins.len() { if matches!(self.wins[i].body, Body::Fence(_)) { self.draw(i) } }
+        if self.dock.is_some() { self.dock_apply() } self.bar_apply()
     }
     fn wants(&mut self) {
         for w in &self.wins { if let Body::Fence(f) = &w.body { let d = (48.0 * f.zoom * w.s) as i32; for p in f.wants() { if !self.icons.contains_key(&p) && self.asked.insert(p.clone()) { let _ = self.icon_tx.send((p, d.max(48))); } } } }
@@ -397,7 +417,7 @@ impl App {
         let (x, y) = self.wins[i].at(lp);
         let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); SetCapture(h); }
         let w = &self.wins[i];
-        let (id, locked) = (w.id.clone(), self.cfg.on("LockPositions", false));
+        let (id, locked) = (w.id.clone(), w.id == "pop" || self.cfg.on("LockPositions", false));
         let go = Press::Move { id: id.clone(), dx: p.x - w.x, dy: p.y - w.y, from: (p.x, p.y), moved: false };
         self.press = match &w.body {
             Body::Widget(q) => if q.hit(x, y) { Press::Tap { id, x, y } } else if locked { Press::None } else { go },
@@ -414,7 +434,7 @@ impl App {
         match &self.press {
             Press::Move { id, dx, dy, from, moved } if *moved || far(*from) => {
                 let (id, dx, dy, from) = (id.clone(), *dx, *dy, *from);
-                if self.cfg.on("LockPositions", false) { return Later::Nothing }
+                if id == "pop" || self.cfg.on("LockPositions", false) { return Later::Nothing }
                 let Some(i) = self.by(&id) else { return Later::Nothing };
                 (self.wins[i].x, self.wins[i].y) = self.snap(i, p.x - dx, p.y - dy);
                 self.press = Press::Move { id, dx, dy, from, moved: true };
@@ -467,7 +487,7 @@ impl App {
         unsafe { let _ = ReleaseCapture(); }
         let press = std::mem::replace(&mut self.press, Press::None);
         match press {
-            Press::Move { id, moved: true, .. } | Press::Size { id, .. } => self.keep(&id),
+            Press::Move { id, moved: true, .. } => if !self.dock_takes(&id) { self.keep(&id) }, Press::Size { id, .. } => self.keep(&id),
             Press::Move { id, .. } => if let Some(i) = self.by(&id) { let (x, y) = self.wins[i].at(lp); if let Body::Fence(f) = &mut self.wins[i].body { if f.hit(x, y) == Hit::Chevron { f.rolled = !f.rolled; f.clamp(); let on = f.rolled; if on { self.cfg.set(&format!("col.{id}"), "1") } else { self.cfg.remove(&format!("col.{id}")) } self.wants(); self.draw(i) } } },
             Press::Tile { id, i: t, .. } => {
                 let one = self.cfg.on("SingleClickOpen", false);
@@ -494,6 +514,7 @@ impl App {
         match f.hit(x, y) { Hit::Tile(t) if !self.cfg.on("SingleClickOpen", false) => f.at(t).map_or(Later::Nothing, |it| Later::Open(it.path.clone())), Hit::Tile(_) => Later::Nothing, _ => { self.down(h, lp); Later::Nothing } }
     }
     fn keep(&mut self, id: &str) {
+        if id == "pop" { return }
         let Some(i) = self.by(id) else { return };
         let r = self.wins[i].rect();
         let h = match &self.wins[i].body { Body::Fence(f) => (f.h * self.wins[i].s) as i32, _ => r.bottom - r.top };
@@ -509,7 +530,7 @@ impl App {
         if self.cfg.on("ShowFences", false) { os::desktop_icons(hide) }
         if !hide { for i in 0..self.wins.len() { self.paint(i) } }
     }
-    fn restyle(&mut self) { self.dark = Self::is_dark(&self.cfg); self.look = Look::from(&self.cfg, self.dark); self.colors(); for i in 0..self.wins.len() { self.paint(i) } self.touch() }
+    fn restyle(&mut self) { self.pop_close(); self.dark = Self::is_dark(&self.cfg); self.look = Look::from(&self.cfg, self.dark); self.colors(); for i in 0..self.wins.len() { self.paint(i) } if self.dock.is_some() { self.dock_apply() } self.bar_apply(); self.touch() }
 
     /// Files dropped on a panel: they go into it.
     fn take(&mut self, h: HWND, x: f32, y: f32) -> Option<(String, Kind, Option<String>)> {
@@ -547,7 +568,7 @@ fn present(h: HWND, p: &Pixmap, x: i32, y: i32) {
 fn later(l: Later) {
     match l {
         Later::Nothing => {}
-        Later::Open(p) => os::open(if p == fence::RECYCLE { "shell:RecycleBinFolder" } else { &p }),
+        Later::Open(p) if { app(|a| a.pop_close()); false } => drop(p), Later::Open(p) => os::open(if p == fence::RECYCLE { "shell:RecycleBinFolder" } else { &p }),
         Later::Drag(h, l) => { os::drag(h, &l); app(|a| { a.sync() }); }
         Later::Menu(id, t) => menu(&id, t),
         Later::Acts(l) => for (k, v) in l { act(&k, &v) },
@@ -693,6 +714,7 @@ fn tray_menu() {
     for (i, (id, name, on)) in names.iter().enumerate() { if i == n { s.line(); } s.add(name, &format!("w:{id}"), *on); }
     m.line().sub("Widgets", s).add("Add a widget file…", "file", false).add("Add a copied code", "paste", false).add("Find widgets on the website", "market", false);
     let mut s = os::Menu::new(); for (k, t) in [("Auto", "Same as Windows"), ("Dark", "Dark"), ("Light", "Light")] { s.add(t, &format!("theme:{k}"), theme == k); }
+    m.line().add("Search", "find", false).add("Applications", "apps", false).add("Control Center", "control", false);
     m.line().sub("Look", s).add("24-hour clock", "h24", h24).add("Second hand", "sec", sec).line().add("Settings…", "settings", false).add("Exit", "exit", false);
     let Some(k) = m.show(main) else { return };
     match k.split_once(':').unwrap_or((&k, "")) {
@@ -702,7 +724,7 @@ fn tray_menu() {
         ("new", _) => { new_panel(); }
         ("w", id) => { app(|a| { let on = a.widget_on(id); a.show_widget(id, !on) }); }
         ("file", _) => add_file(main), ("paste", _) => add_code(main), ("settings", _) => settings::open(None),
-        ("market", _) => os::open(MARKET),
+        ("market", _) => os::open(MARKET), ("find", _) => over::open("search", ""), ("apps", _) => over::launchpad(), ("control", _) => over::open("control", ""),
         ("theme", t) => { app(|a| { a.cfg.set("Theme", t); a.restyle() }); }
         ("h24", _) => { app(|a| { a.cfg.set_on("Clock24", !h24); a.restyle() }); }
         ("sec", _) => { app(|a| { a.cfg.set_on("ShowSeconds", !sec); a.restyle() }); }
@@ -755,7 +777,7 @@ extern "system" fn panel_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESUL
     unsafe {
         let next = match m {
             // stay under every normal window
-            WM_WINDOWPOSCHANGING => { if PEEK.load(Ordering::Relaxed) { return LRESULT(0) } let p = &mut *(lp.0 as *mut WINDOWPOS); p.hwndInsertAfter = HWND_BOTTOM; p.flags &= !SWP_NOZORDER; return LRESULT(0) }
+            WM_WINDOWPOSCHANGING => { if PEEK.load(Ordering::Relaxed) || dockwin::POP.load(Ordering::Relaxed) == h.0 as isize { return LRESULT(0) } let p = &mut *(lp.0 as *mut WINDOWPOS); p.hwndInsertAfter = HWND_BOTTOM; p.flags &= !SWP_NOZORDER; return LRESULT(0) }
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
             WM_LBUTTONDOWN => { app(|a| a.down(h, lp)); None }
             WM_LBUTTONDBLCLK => app(|a| a.double(h, lp)),
@@ -775,17 +797,22 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
     unsafe {
         if os::menu_message(m, wp, lp) { return LRESULT(0) }
         match m {
-            WM_TIMER => { app(|a| a.tick()); }
+            WM_TIMER => { app(|a| if wp.0 == 2 { a.dock_tick(); a.bar_tick() } else { a.tick() }); }
             WM_NET => { app(|a| a.answers()); }
-            WM_ICONS => { app(|a| { let l = std::mem::take(&mut *a.icon_rx.lock().unwrap()); let got: HashSet<String> = l.iter().map(|x| x.0.clone()).collect(); for (p, i) in l { a.icons.insert(p, i.map(Rc::new)); } for i in 0..a.wins.len() { if matches!(&a.wins[i].body, Body::Fence(f) if f.items.iter().any(|q| got.contains(&q.path))) { a.draw(i) } } }); }
+            WM_ICONS => { app(|a| { let (own, l): (Vec<_>, Vec<_>) = std::mem::take(&mut *a.icon_rx.lock().unwrap()).into_iter().partition(|x| x.0.starts_with("dock:") || x.0.starts_with("over:")); for (p, i) in own { if p.starts_with("dock:") { a.dock_icon(p[5..].to_string(), i) } else { a.over_icon(p[5..].to_string(), i) } } let got: HashSet<String> = l.iter().map(|x| x.0.clone()).collect(); for (p, i) in l { a.icons.insert(p, i.map(Rc::new)); } for i in 0..a.wins.len() { if matches!(&a.wins[i].body, Body::Fence(f) if f.items.iter().any(|q| got.contains(&q.path))) { a.draw(i) } } }); }
             WM_TRAY => match lp.0 as u32 { WM_RBUTTONUP | WM_CONTEXTMENU => tray_menu(), WM_LBUTTONUP => { app(|a| { let n = !a.hidden; a.hide(n) }); } _ => {} },
-            WM_HOTKEY => { app(|a| match wp.0 { 1 => { let n = !a.hidden; a.hide(n) } 2 => { let n = !a.peek; a.peek(n) } _ => a.peek(false) }); }
+            WM_DO => { for c in app(|a| std::mem::take(&mut a.todo)).unwrap_or_default() { over::command(&c) } }
+            WM_INDEX => { app(|a| a.index_mix()); }
+            WM_SYS => { app(|a| { a.over_draw(); a.bar_draw() }); }
+            WM_CLIPBOARDUPDATE => { app(|a| a.copied()); }
+            WM_HOTKEY if wp.0 >= 5 => match wp.0 { 5 | 6 => over::open("search", ""), 7 => over::launchpad(), 8 => over::mission(), 9 => shell::next_window(), _ => {} },
+            WM_HOTKEY => { app(|a| match wp.0 { 1 => { let n = !a.hidden; a.hide(n) } 2 => { let n = !a.peek; a.peek(n) } 4 => a.rescue(), _ => a.peek(false) }); }
             WM_SETTINGS => settings::open(None),
             WM_SETTINGCHANGE => { app(|a| { let d = App::is_dark(&a.cfg); if d != a.dark { a.restyle() } a.wallpaper() }); }
             WM_DISPLAYCHANGE => { app(|a| { a.wallpaper(); let l: Vec<String> = a.wins.iter().filter(|w| !os::on_a_screen(w.rect())).map(|w| w.id.clone()).collect(); for id in l { if let Some(i) = a.by(&id) { let (x, y) = a.free(&a.wins[i], matches!(a.wins[i].body, Body::Fence(_))); a.wins[i].x = x; a.wins[i].y = y; a.draw(i) } } }); }
             WM_CLOSE | WM_ENDSESSION => { app(|a| a.save(true)); if m == WM_CLOSE { PostQuitMessage(0) } }
             // Explorer started again: it forgot the tray icon and took our windows with it
-            m if m != 0 && m == RegisterWindowMessageW(w!("TaskbarCreated")) => { app(|a| { a.tray(NIM_ADD); a.revive() }); }
+            m if m != 0 && m == RegisterWindowMessageW(w!("TaskbarCreated")) => { app(|a| { a.tray(NIM_ADD); a.revive(); a.dock_apply(); a.bar_apply() }); }
             _ => return DefWindowProcW(h, m, wp, lp),
         }
         LRESULT(0)

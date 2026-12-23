@@ -320,7 +320,7 @@ dependencies = [
 
 [[package]]
 name = "glassdesk"
-version = "4.0.0-alpha.2"
+version = "4.0.0-alpha.3"
 dependencies = [
  "base64",
  "chrono",

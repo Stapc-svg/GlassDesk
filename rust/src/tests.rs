@@ -119,7 +119,7 @@ fn window(page: usize, find: &str, w: f32, h: f32) -> (crate::ui::Ui, Cfg) {
 }
 #[test]
 fn every_page_of_the_settings() {
-    for page in 0..6 { for (w, h) in [(740.0, 440.0), (1600.0, 1000.0)] { for dark in [true, false] {
+    for page in 0..10 { for (w, h) in [(740.0, 440.0), (1600.0, 1000.0)] { for dark in [true, false] {
         let (mut u, c) = window(page, "", w, h);
         let mut p = gfx::Canvas::new(w, h, 1.0); u.draw(&mut p, w, h, &crate::ui::sample(|_, _| None), &c, dark);
         assert!(p.px.pixels().iter().all(|q| q.alpha() == 255), "a hole in page {page}");

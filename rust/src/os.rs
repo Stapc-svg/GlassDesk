@@ -452,13 +452,27 @@ pub fn clipboard() -> String {
         let _ = CloseClipboard(); s
     }
 }
-/// Lets you pick a widget file.
-pub fn pick_file(owner: HWND) -> Option<String> {
+/// Lets you pick a file. The filter is "Name\0*.ext\0".
+pub fn pick(owner: HWND, filter: &str) -> Option<String> {
     use windows::Win32::UI::Controls::Dialogs::*;
-    let mut b = [0u16; 1024];
-    let filter = w("GlassDesk widgets\0*.glasswidget\0");
-    let mut o = OPENFILENAMEW { lStructSize: size_of::<OPENFILENAMEW>() as u32, hwndOwner: owner, lpstrFilter: pc(&filter), lpstrFile: PWSTR(b.as_mut_ptr()), nMaxFile: 1024, Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER, ..Default::default() };
+    let mut b = [0u16; 1024]; let filter = w(filter);
+    let mut o = OPENFILENAMEW { lStructSize: size_of::<OPENFILENAMEW>() as u32, hwndOwner: owner, lpstrFilter: pc(&filter), lpstrFile: PWSTR(b.as_mut_ptr()), nMaxFile: 1024, Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER | OFN_NODEREFERENCELINKS, ..Default::default() };
     unsafe { GetOpenFileNameW(&mut o) }.as_bool().then(|| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(0)]))
+}
+pub fn pick_file(owner: HWND) -> Option<String> { pick(owner, "GlassDesk widgets\0*.glasswidget\0") }
+/// Opens File Explorer with this file selected.
+pub fn show_in_folder(path: &str) { unsafe { let i = ILCreateFromPathW(pc(&w(path))); if !i.is_null() { let _ = SHOpenFolderAndSelectItems(i, None, 0); ILFree(Some(i)) } } }
+/// The name a program gives itself: "Google Chrome" for chrome.exe.
+pub fn file_title(exe: &str) -> Option<String> {
+    unsafe {
+        let p = w(exe); let n = GetFileVersionInfoSizeW(pc(&p), None); if n == 0 { return None }
+        let mut b = vec![0u8; n as usize]; GetFileVersionInfoW(pc(&p), None, n, b.as_mut_ptr() as *mut c_void).ok()?;
+        let (mut q, mut l) = (null_mut::<c_void>(), 0u32);
+        let lang = if VerQueryValueW(b.as_ptr() as *const c_void, w!("\\VarFileInfo\\Translation"), &mut q, &mut l).as_bool() && l >= 4 { let t = *(q as *const [u16; 2]); format!("{:04x}{:04x}", t[0], t[1]) } else { "040904b0".into() };
+        VerQueryValueW(b.as_ptr() as *const c_void, pc(&w(&format!("\\StringFileInfo\\{lang}\\FileDescription"))), &mut q, &mut l).ok().ok()?;
+        let t = String::from_utf16_lossy(std::slice::from_raw_parts(q as *const u16, l as usize)).trim_end_matches('\0').trim().to_string();
+        (!t.is_empty() && t.chars().count() < 40).then_some(t)
+    }
 }
 /// Only one GlassDesk at a time. The C# version has its own name for this.
 pub fn alone(name: &str) -> bool { unsafe { let m = CreateMutexW(None, false, pc(&w(name))); let there = GetLastError() == ERROR_ALREADY_EXISTS; if let Ok(m) = m { if there { let _ = CloseHandle(m); } } !there } }
@@ -475,13 +489,7 @@ pub fn startup_set(on: bool) -> bool {
     let Some(f) = startup_file() else { return false };
     if !on { return std::fs::remove_file(f).is_ok() }
     let Ok(exe) = std::env::current_exe() else { return false };
-    let make = || -> Result<()> { unsafe {
-        let l: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
-        l.SetPath(pc(&w(&exe.to_string_lossy())))?; l.SetArguments(w!("--startup"))?; l.SetDescription(w!("Start GlassDesk when you sign in"))?;
-        if let Some(d) = exe.parent() { l.SetWorkingDirectory(pc(&w(&d.to_string_lossy())))?; }
-        l.cast::<IPersistFile>()?.Save(pc(&w(&f.to_string_lossy())), true)
-    } };
-    make().is_ok() && f.exists()
+    make_link(&f, &exe.to_string_lossy(), "--startup") && f.exists()
 }
 /// The memory only GlassDesk uses, in MB.
 pub fn own_memory() -> f64 {
@@ -511,4 +519,22 @@ pub fn pick_color(owner: HWND, now: gfx::Rgba) -> Option<String> {
     let c = COLORREF(now[0] as u32 | (now[1] as u32) << 8 | (now[2] as u32) << 16); own[0] = c;
     let mut o = CHOOSECOLORW { lStructSize: size_of::<CHOOSECOLORW>() as u32, hwndOwner: owner, rgbResult: c, lpCustColors: own.as_mut_ptr(), Flags: CC_RGBINIT | CC_FULLOPEN, ..Default::default() };
     unsafe { ChooseColorW(&mut o) }.as_bool().then(|| { let c = o.rgbResult.0; format!("{:02X}{:02X}{:02X}", c & 255, c >> 8 & 255, c >> 16 & 255) })
+}
+/// Makes a shortcut. The target is a program or "shell:AppsFolder\\…".
+pub fn make_link(at: &std::path::Path, to: &str, args: &str) -> bool {
+    let make = || -> Result<()> { unsafe {
+        let l: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+        if to.starts_with("shell:") { let mut i = null_mut(); SHParseDisplayName(pc(&w(to)), None, &mut i, 0, None)?; let r = l.SetIDList(i); CoTaskMemFree(Some(i as *const c_void)); r? }
+        else { l.SetPath(pc(&w(to)))?; if let Some(d) = std::path::Path::new(to).parent() { l.SetWorkingDirectory(pc(&w(&d.to_string_lossy())))?; } }
+        if !args.is_empty() { l.SetArguments(pc(&w(args)))?; }
+        l.cast::<IPersistFile>()?.Save(pc(&w(&at.to_string_lossy())), true)
+    } };
+    make().is_ok()
+}
+/// Windows' own question: shut down, restart, sleep …
+pub fn shut_down() { unsafe { if let Ok(s) = CoCreateInstance::<_, IShellDispatch>(&Shell, None, CLSCTX_INPROC_SERVER) { let _ = s.ShutdownWindows(); } } }
+/// Every screen, all of it.
+pub fn screens() -> Vec<RECT> {
+    extern "system" fn each(_: HMONITOR, _: HDC, r: *mut RECT, l: LPARAM) -> BOOL { unsafe { (*(l.0 as *mut Vec<RECT>)).push(*r) } true.into() }
+    let mut v: Vec<RECT> = vec![]; unsafe { let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut v as *mut _ as isize)); } v
 }

@@ -1,7 +1,9 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod cfg; mod code; mod fence; mod gfx; mod info; mod ui; mod when;
+mod bar; mod cfg; mod code; mod dock; mod fence; mod gfx; mod info; mod ui; mod views; mod when;
 #[cfg(test)] mod tests;
 #[cfg(windows)] mod os;
+#[cfg(windows)] mod shell;
+#[cfg(windows)] mod sys;
 #[cfg(windows)] mod win;
 use std::rc::Rc;
 /// glassdesk --draw FILE.glasswidget OUT.png [light]: one widget with made-up data, for tests.
@@ -20,6 +22,8 @@ fn main() {
             c.save(&a[2]);
         }
         Some("--desk") => desk(&a, &w),
+        Some("--dock") => dock(&a, dark),
+        Some("--view") => view(&a, dark),
         Some("--settings") => settings(&a, dark),
         _ => start(),
     }
@@ -37,6 +41,37 @@ fn start() {
     let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
     let home = test.clone().unwrap_or(data.join("GlassDesk 4"));
     win::run(home, if test.is_some() { None } else { Some(data.join("GlassDesk")) });
+}
+/// glassdesk --view search|apps|control WALLPAPER OUT.png [WORDS] [light]: the windows that open over everything, for tests.
+fn view(a: &[String], dark: bool) {
+    use views::{Env, View};
+    let wall = gfx::decode(&std::fs::read(&a[2]).unwrap()).unwrap(); let k = cfg::Cfg::default(); let st = dock::Style::from(&k, dark);
+    if a[1] == "bar" {
+        let mut c = gfx::Canvas::new(1600.0, 170.0, 1.0); c.image(&wall, 0.0, 0.0, 1600.0, 170.0, 0.0, false, 1.0); let mut soft = c.px.clone(); gfx::blur(&mut soft, 16);
+        for (n, l) in ["auto", "light", "clear", "black"].iter().enumerate() { let mut k = k.clone(); k.set("MenuBarLook", l); let mut d = bar::sample(); if n == 2 { d["island"] = "pill".into() } c.oy = 42.0 * n as f32; let g = gfx::shrink(&soft, 0, c.oy as u32, 1600, 28, 1600, 28); bar::draw(&mut c, &bar::style(&k, dark), 1600.0, 28.0, Some(&g), &d, &|_| None, None); }
+        return c.save(&a[3]);
+    }
+    let mut v: Box<dyn View> = match a[1].as_str() { "search" => Box::new(views::Search::new(views::sample(), a.get(4).map(String::as_str).unwrap_or(""))), "apps" => Box::new(views::Apps::new(views::sample(), 960.0, 640.0)), _ => Box::new(views::Control::default()) };
+    let (w, h) = v.size(); let mut c = gfx::Canvas::new(w, h, 1.0); c.image(&wall, 0.0, 0.0, w, h, 0.0, false, 1.0); let mut soft = c.px.clone(); gfx::blur(&mut soft, 16);
+    let d = serde_json::json!({ "wifi": true, "ssid": "Home", "bt": true, "dark": dark, "awake": false, "vol": 0.55, "bright": 0.7, "music": { "title": "Weekend Drive", "artist": "GlassDesk Radio", "playing": true } });
+    let t = std::time::Instant::now();
+    v.draw(&mut c, &Env { st: &st, icon: &|_| None, data: &d, glass: &|r| Some(gfx::shrink(&soft, r[0] as u32, r[1] as u32, r[2] as u32, r[3] as u32, r[2] as u32, r[3] as u32)) });
+    println!("{:.1} ms", t.elapsed().as_secs_f32() * 1000.0); c.save(&a[3]);
+}
+/// glassdesk --dock WALLPAPER OUT.png MOUSE [name=value …] [light]: the dock with made-up apps, for tests.
+fn dock(a: &[String], dark: bool) {
+    let mut k = cfg::Cfg::default(); for l in &a[4..] { if let Some((n, v)) = l.split_once('=') { k.set(n, v) } }
+    let wall = gfx::decode(&std::fs::read(&a[1]).unwrap()).unwrap();
+    let st = dock::Style::from(&k, dark); let mut d = dock::Dock::new(dock::sample(), &k); d.away = 0.0;
+    let (w, h) = d.window(); let mut c = gfx::Canvas::new(1600.0, 420.0, 1.0); c.image(&wall, 0.0, -480.0, 1600.0, 900.0, 0.0, false, 1.0);
+    let mut soft = c.px.clone(); gfx::blur(&mut soft, 14);
+    let m: f32 = a[3].parse().unwrap_or(-1.0); if m >= 0.0 { d.mouse = Some(if d.flat() { (m, h - 30.0) } else { (30.0, m) }); for _ in 0..60 { std::thread::sleep(std::time::Duration::from_millis(12)); d.step(); } d.hover = d.mouse.and_then(|m| d.at(m.0, m.1)); }
+    let mut t = std::collections::HashMap::new();
+    for i in &d.items { let p = match i.kind { dock::Kind::App => { let mut q = gfx::Canvas::new(64.0, 64.0, 1.0); q.icon(match i.name.as_str() { "File Explorer" => "folder", "Browser" => "globe", "Music" => "music", "Mail" => "mail", "Photos" => "photo", _ => "chip" }, 4.0, 4.0, 56.0, &gfx::hex(["#0A84FF", "#30B0C7", "#FF375F", "#5E5CE6", "#FF9F0A"][i.name.len() % 5]).unwrap().into()); dock::tile(Some(&q.px), &i.name, &st, 96) } dock::Kind::Widget => dock::widget_tile(i, &st, &dock::data(&code::World::sample(dark), &info::sample()["net"]), 96, d.flat()), _ => dock::special(i, &st, 96, &[]) }; t.insert(i.key(), Rc::new(p)); }
+    c.ox = ((1600.0 - w) / 2.0).max(0.0); c.oy = 420.0 - h;
+    let (b, _) = d.places(); let g = gfx::shrink(&soft, (b[0] + c.ox).max(0.0) as u32, (b[1] + c.oy).max(0.0) as u32, b[2] as u32, b[3] as u32, b[2] as u32, b[3] as u32);
+    let now = std::time::Instant::now(); d.draw(&mut c, &st, Some(&g), &t); println!("{:.1} ms", now.elapsed().as_secs_f32() * 1000.0);
+    c.save(&a[2]);
 }
 fn settings(a: &[String], dark: bool) {
     let n = |i: usize, d: f32| a.get(i).and_then(|v| v.parse().ok()).unwrap_or(d);

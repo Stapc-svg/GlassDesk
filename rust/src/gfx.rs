@@ -279,13 +279,23 @@ impl Canvas {
         let t = self.tf();
         self.px.fill_path(&p, &paint, FillRule::Winding, t, None);
     }
-    /// A soft shadow under a rounded box.
+    /// A soft shadow around a rounded box. Only the ring outside of it is drawn: the box covers the rest.
     pub fn shadow(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, spread: f32, strength: f32) {
+        let Some(hole) = round(x + 3.0, y + 3.0, w - 6.0, h - 6.0, (r - 2.0).max(0.0)) else { return };
         for i in (0..(spread as i32)).rev() {
             let d = i as f32;
             let a = strength * (1.0 - d / spread).powi(2) / spread * 2.4;
-            self.rect(x - d, y - d + spread * 0.25, w + 2.0 * d, h + 2.0 * d, r + d, &[0.0, 0.0, 0.0, a].into());
+            let Some(out) = round(x - d, y - d + spread * 0.25, w + 2.0 * d, h + 2.0 * d, r + d) else { continue };
+            let mut p = PathBuilder::new(); p.push_path(&out); p.push_path(&hole);
+            if let Some(p) = p.finish() { self.fill(&p, &[0.0, 0.0, 0.0, a].into()) }
         }
+    }
+    /// A circle, half of it filled: the sign for light and dark.
+    pub fn half(&mut self, x: f32, y: f32, r: f32, b: &Brush, line: f32) {
+        self.arc(x, y, r, 0.0, 360.0, line, b);
+        let k = r * 0.5523; let mut p = PathBuilder::new();
+        p.move_to(x, y - r); p.cubic_to(x + k, y - r, x + r, y - k, x + r, y); p.cubic_to(x + r, y + k, x + k, y + r, x, y + r); p.close();
+        if let Some(p) = p.finish() { self.fill(&p, b) }
     }
     /// The shadow of a whole window with this much room around it. The corners are drawn once and kept.
     pub fn window_shadow(&mut self, pad: f32, r: f32) {

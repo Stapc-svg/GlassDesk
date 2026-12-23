@@ -2,6 +2,7 @@
 use super::*;
 use crate::ui::{self, Act, Facts, Key, PanelFact, Ui, WidgetFact};
 
+pub(super) const DOCK: usize = 4;
 pub(super) struct Shown { hwnd: HWND, ui: Ui, own: (f64, f64, Option<(f64, Instant)>) }
 
 /// Opens the settings, or brings them to the front.
@@ -27,7 +28,7 @@ impl App {
     /// How much GlassDesk uses itself, for the Energy page.
     pub(super) fn measure(&mut self) {
         let Some(s) = &mut self.shown else { return };
-        if s.ui.page != 4 { s.own.2 = None; return }
+        if s.ui.page != 8 { s.own.2 = None; return }
         let (mb, cpu, now) = (os::own_memory(), os::own_cpu(), Instant::now());
         if let Some((c, t)) = s.own.2 { let d = (now - t).as_secs_f64(); if d < 0.9 { return } s.own.1 = s.own.1 * 0.6 + 0.4 * (cpu - c) / d * 100.0; }
         s.own.0 = mb; s.own.2 = Some((cpu, now));
@@ -49,7 +50,7 @@ impl App {
         };
         let name = |id: &str| fence::CATEGORIES.iter().find(|k| format!("cat.{}", k.0) == id).map_or_else(|| title(id, "My panel"), |k| title(id, k.1));
         Facts { widgets, panels, rules: fence::rules(c).into_iter().map(|(p, f)| (p, name(&f))).collect(), startup: os::startup_on(), place: Some(c.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(c.text("WeatherCity")),
-            countdown: if c.text("CountdownTitle").is_empty() { String::new() } else { format!("{} · {}", c.text("CountdownTitle"), c.text("CountdownDate")) }, taken: self.taken.clone(), memory: own.0, cpu: own.1, old: self.old.as_ref().is_some_and(|o| o.join("settings.ini").exists()), still: !os::animations() }
+            countdown: if c.text("CountdownTitle").is_empty() { String::new() } else { format!("{} · {}", c.text("CountdownTitle"), c.text("CountdownDate")) }, taken: self.taken.clone(), memory: own.0, cpu: own.1, old: self.old.as_ref().is_some_and(|o| o.join("settings.ini").exists()), still: !os::animations(), spot: self.spot.into() }
     }
     fn picture(&mut self, h: HWND) -> Option<Pixmap> {
         let mut s = self.shown.take().filter(|s| s.hwnd == h)?;
@@ -73,6 +74,9 @@ impl App {
             "WeatherF" => { self.forecast = Value::Null; self.weather_next = Instant::now(); self.ask_weather() }
             "FocusMinutes" | "BreakMinutes" => if let Some(i) = self.by("focus") { self.paint(i) },
             "ShowFences" | "HideEmptyFences" | "Stacks" => self.sync(), k if k.starts_with("cat.") => self.sync(),
+            "MenuBarOn" => self.bar_apply(), "ScreenCorners" => self.corners_apply(), "SpotlightOn" | "SearchHotkey" | "CycleKey" => self.keys(), k if k.starts_with("MenuBar") => self.bar_apply(),
+            "DockOn" => { self.dock_apply(); self.bar_apply(); self.sync(); self.reflow(); self.redraw() }
+            k if k.starts_with("Dock") => if self.dock.is_some() { self.dock_apply() },
             _ => {}
         }
         self.touch()
@@ -105,6 +109,15 @@ fn perform(h: HWND, a: Act) {
 }
 fn command(h: HWND, k: &str, id: &str) {
     match k {
+        "gd" => over::command(&format!("gd:{id}")),
+        "choose" => {
+            let Some(now) = app(|a| ui::chosen(&a.cfg, id)) else { return }; let mut m = os::Menu::new(); for (v, n) in ui::options(id) { m.add(n, v, *v == now); }
+            let Some(v) = m.show(h) else { return };
+            app(|a| if let Some(n) = id.strip_prefix("corner").and_then(|n| n.parse::<usize>().ok()) { let mut l: Vec<String> = (0..4).map(|i| ui::chosen(&a.cfg, &format!("corner{i}"))).collect(); l[n] = v.clone(); a.cfg.set("HotCorners", &l.join(",")); a.touch() } else { a.cfg.set(id, &v); a.changed(id) });
+        }
+        "list" => { let (k, v) = id.split_once(':').unwrap_or((id, "")); app(|a| { let def = if k == "MenuBarShows" { "app,title,tray,battery,wifi,volume,search,control,date" } else { "cpu,ram" }; let mut l: Vec<String> = a.cfg.get(k).unwrap_or(def).split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(); if let Some(i) = l.iter().position(|x| x == v) { l.remove(i); } else { l.push(v.into()) } a.cfg.set(k, &l.join(",")); a.changed(k) }); }
+        "tint" => { let old = app(|a| gfx::hex(a.cfg.get("DockIconTint").unwrap_or("#3D8BFF")).unwrap_or(gfx::WHITE)).unwrap_or(gfx::WHITE); if let Some(c) = os::pick_color(h, old) { app(|a| { a.cfg.set("DockIconTint", &format!("#{c}")); a.cfg.set("DockIconStyle", "tinted"); a.changed("DockIconTint") }); } }
+        "resetdock" => if os::sure(h, "Reset the dock", "Take everything out of this dock and start with the first one again?") { app(|a| { for (k, _) in a.cfg.all("dockfence.") { a.cfg.remove(&format!("dockfence.{k}")) } a.cfg.set_list("dock.", &[]); a.cfg.set_on("DockOn", false); a.dock_apply(); a.cfg.set_on("DockOn", true); a.changed("DockOn") }); },
         "startup" => if !os::startup_set(!os::startup_on()) { os::message(h, "Start with Windows", "Windows didn't let GlassDesk change this.") },
         "widget" => { app(|a| { let on = a.widget_on(id); a.show_widget(id, !on) }); }
         "delwidget" => delete_widget(h, id),

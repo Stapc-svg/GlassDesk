@@ -82,20 +82,34 @@ $w = Place "GlassDesk settings"; $x = $w[0] + 8; $y = $w[1] + 31   # where the i
 Shot "a-general" $w
 [U]::Click($x + 847, $y + 157); Start-Sleep 1; "starts with Windows after the first click: $(Test-Path $startup)" | Tee-Object -Append out\numbers.txt
 [U]::Click($x + 847, $y + 157); Start-Sleep 1; "and after the second: $(Test-Path $startup)" | Tee-Object -Append out\numbers.txt
-[U]::Click($x + 118, $y + 175); Shot "b-appearance" $w
-[U]::Click($x + 118, $y + 225); Start-Sleep 1; Shot "c-widgets" $w
-[U]::Click($x + 118, $y + 261); Shot "d-panels" $w
-[U]::Click($x + 118, $y + 311); Start-Sleep 6; Shot "e-energy" $w
+[U]::Click($x + 118, $y + 172); Shot "b-appearance" $w
+[U]::Click($x + 118, $y + 217); Start-Sleep 1; Shot "c-widgets" $w
+[U]::Click($x + 118, $y + 251); Shot "d-panels" $w
+[U]::Click($x + 118, $y + 443); Start-Sleep 6; Shot "e-energy" $w
 [U]::Keys(17, 70); [Windows.Forms.SendKeys]::SendWait("drag files into"); Start-Sleep 1
 [U]::Click($x + 694, $y + 139); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait("School"); Start-Sleep 1; Shot "f-new-panel"
 [Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2
-[U]::Click($x + 118, $y + 175); [U]::Click($x + 570, $y + 180); Start-Sleep 2; Shot "g-light"
+[U]::Click($x + 118, $y + 172); [U]::Click($x + 570, $y + 180); Start-Sleep 2; Shot "g-light"
 [U]::Keys(17, 18, 32); Start-Sleep 2; Shot "h-peek"
 [U]::Keys(27); Start-Sleep 2; Shot "i-peek-off"
 [U]::Keys(17, 18, 71); Start-Sleep 2; $k = [U]::Windows($p.Id).Count; [U]::Keys(17, 18, 71); Start-Sleep 2; "windows while hidden: $k, and shown again: $([U]::Windows($p.Id).Count)" | Tee-Object -Append out\numbers.txt
 Start-Sleep 6; $t = Get-Content home\settings.ini; $t
 if (-not ($t -match "^title\.cust\..*=School")) { Write-Host "::warning::The new panel is missing." }
 if (-not ($t -match "^Theme=Light")) { Write-Host "::warning::The theme didn't change." }
+if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
+if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log." }
+# the dock, the top bar and everything that opens over the desktop
+[U]::Click($x + 740, $y + 180); [U]::Click($x + 118, $y + 296); [U]::Click($x + 847, $y + 160); Start-Sleep 3
+Start-Process notepad; Start-Sleep 5; Shot "j-dock"
+$dk = Place "GlassDesk Dock"; "dock window: $dk" | Tee-Object -Append out\numbers.txt
+$mid = [int](($dk[0] + $dk[2]) / 2); foreach ($o in -40, -30, -20) { [U]::Move($mid + $o, $dk[3] - 40) }; Start-Sleep 2; Shot "k-dock-mouse"
+[U]::Move(900, 400); Start-Sleep 1
+[U]::Keys(17, 18, 70); Start-Sleep 3; [Windows.Forms.SendKeys]::SendWait("not"); Start-Sleep 3; Shot "l-search"; [Windows.Forms.SendKeys]::SendWait("{ESC}{ESC}"); Start-Sleep 1
+[U]::Keys(17, 18, 76); Start-Sleep 5; Shot "m-apps"; [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
+[U]::Keys(17, 18, 70); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait("control cen"); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 5; Shot "n-control"; [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
+[U]::Keys(17, 18, 38); Start-Sleep 3; Shot "o-mission"; [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
+$p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $p.Refresh(); "with the dock and the top bar: private memory {0:n1} MB   processor in 20 quiet seconds: {1:n2} s" -f ($p.PrivateMemorySize64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu) | Tee-Object -Append out\numbers.txt
+[U]::Keys(17, 18, 88); Start-Sleep 3; Shot "p-rescued"; Get-Content home\settings.ini | Select-String "^dock|^Dock"
 if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
 if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log." }
 Stop-Process -Id $p.Id

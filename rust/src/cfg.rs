@@ -2,7 +2,7 @@
 use crate::code::{escape, unescape};
 use std::{fs, path::{Path, PathBuf}};
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Cfg { lines: Vec<(String, String)>, pub file: PathBuf, pub dirty: bool }
 impl Cfg {
     /// Opens the settings. The first time, it starts with a copy of the C# app's settings (and never writes to those).
