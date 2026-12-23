@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GlassDesk admin</title>
+<style nonce="NONCE">
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f8,#0e0c17);--c:light-dark(#fff,#1a1824);--l:light-dark(#dfdee8,#302d3f);--ink:light-dark(#14131c,#f5f4fa);--s:light-dark(#63616f,#a6a3b5);--blue:light-dark(#2a78d6,#3987e5);--link:light-dark(#0a62e6,#7fb0ff);--red:light-dark(#b42318,#ff8a80)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+.in{max-width:1080px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}h2{font-size:19px;margin:0 0 4px}
+.head{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;margin-bottom:24px}.head a{margin-left:auto;color:var(--link)}
+button,input{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--l);background:var(--c);min-height:42px;padding:0 16px}button{cursor:pointer}button:hover{border-color:var(--blue)}:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+button.main{background:light-dark(#0a62e6,#7fb0ff);border-color:transparent;color:light-dark(#fff,#0b1430);font-weight:600}
+nav{display:flex;gap:4px;flex-wrap:wrap}nav button{border-color:transparent;background:none;color:var(--s)}nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-bottom:14px}
+.box{background:var(--c);border:1px solid var(--l);border-radius:20px;padding:18px 20px;min-width:0}
+.tile span{display:block;color:var(--s);font-size:14.5px}.tile b{display:block;font-size:38px;line-height:1.2;letter-spacing:-.02em}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.s{color:var(--s);font-size:14.5px;margin:0}
+.plot{position:relative;margin-top:16px}.plot svg{display:block;width:100%;height:auto;overflow:visible}.plot .b{fill:var(--blue)}.plot g:hover .b,.plot g:focus .b{opacity:.75}.plot g{outline:none}.plot line{stroke:var(--l)}.plot text{fill:var(--s);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 10px;font-size:14px;white-space:nowrap;transform:translate(-50%,-100%)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}th{font-weight:400;color:var(--s);text-align:left;font-size:14px}td,th{padding:7px 0;border-bottom:1px solid var(--l)}td+td,th+th{text-align:right;font-variant-numeric:tabular-nums;padding-left:14px}tr:last-child td{border:0}
+details{margin-top:12px}summary{cursor:pointer;color:var(--link);font-size:14.5px}
+article{background:var(--c);border:1px solid var(--l);border-radius:20px;padding:18px 20px;margin-bottom:14px}article p{margin:6px 0;overflow-wrap:anywhere}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.w{color:var(--red);font-weight:600;margin:0 0 12px}.w:empty{display:none}.v{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:light-dark(#0a62e6,#7fb0ff);color:light-dark(#fff,#0b1430);font-size:13px;font-weight:700;margin-left:6px;vertical-align:2px}
+pre{max-height:420px;overflow:auto;font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--l);padding-top:12px}
+canvas{display:block;max-width:100%;height:auto;border-radius:24px;margin-top:14px;box-shadow:0 6px 20px #0003}#run{position:fixed;right:0;bottom:0;width:2px;height:2px;border:0;opacity:.01;pointer-events:none}
+form{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body><div class="in">
+<div class="head"><h1>GlassDesk admin</h1><nav id="nav" hidden></nav><a href="/">Open the website</a></div>
+<form id="in"><label for="pw">Admin password</label><input id="pw" type="password" autocomplete="current-password" required><button class="main">Open</button></form>
+<p id="msg" class="w" role="status"></p><main id="list"></main></div>
+<script nonce="NONCE">
+const $ = i => document.getElementById(i), nf = n => Number(n || 0).toLocaleString("en-US"); let pw = "", tab = "stats", waiting = 0
+const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), typeof p === "string" ? { textContent: p } : p); e.append(...kids.filter(k => k != null)); return e }
+const S = (t, a, ...kids) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e }
+async function api(q) { const r = await fetch("/admin/api", { method: "POST", headers: { "X-Password": pw }, body: JSON.stringify(q) }); const j = await r.json(); if (!r.ok) throw Error(j.error); return j }
+const run = f => async () => { $("msg").textContent = ""; try { await f() } catch (e) { $("msg").textContent = e.message } }
+function nav() {
+  $("in").hidden = true; $("nav").hidden = false
+  $("nav").replaceChildren(...[["stats", "Overview"], ["waiting", "Waiting" + (waiting ? ` (${waiting})` : "")], ["approved", "Approved"], ["rejected", "Rejected"]].map(([k, t]) => { const b = el("button", { type: "button", textContent: t, onclick: run(() => { tab = k; return show() }) }); b.setAttribute("aria-pressed", k === tab); return b }))
+}
+async function show() {
+  const now = tab
+  if (now === "stats") { const d = await api({ do: "stats" }); if (tab !== now) return; waiting = d.states.find(x => x.state === "waiting")?.n || 0; nav(); overview(d); return }
+  const { widgets } = await api({ do: "list", state: now }); if (tab !== now) return; if (now === "waiting") waiting = widgets.length; nav(); clear()
+  $("list").replaceChildren(...(widgets.length ? widgets.map(card) : [el("p", { className: "s", textContent: now === "waiting" ? "No widgets are waiting. New ones show up here when someone presses Publish in GlassDesk." : "Nothing here." })]))
+}
+
+// ---------- overview
+const day = d => new Date(d + "T12:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+function overview(d) {
+  const list = [...Array(14)].map((_, i) => new Date(Date.parse(d.today) - (13 - i) * 864e5).toISOString().slice(0, 10)), n = (what, on) => d.days.find(x => x.day === on && x.what === what)?.n || 0, yes = list[12]
+  const app = on => { const i = d.app.findIndex(x => x.day === on); if (i < 0) return null; const a = d.app[i], b = d.app[i + 1]; return a.total - (b ? b.total : a.first) }
+  const tile = (name, v, note) => el("div", { className: "box tile" }, el("span", name), el("b", v == null ? "–" : nf(v)), el("p", { className: "s", textContent: note }))
+  const was = w => "Yesterday " + nf(n(w, yes)), last = d.app[0], started = last && d.app.length === 1
+  const tiles = el("div", { className: "tiles" }, tile("GlassDesk downloads today", last ? app(d.today) ?? 0 : null, last ? nf(last.total) + " in total" + (started ? ". Counting per day starts today" : app(yes) == null ? "" : ". Yesterday " + nf(app(yes))) : "GitHub didn't answer. Try again soon"),
+    tile("Widgets taken today", n("got", d.today), was("got")), tile("People on the website today", n("visitor", d.today), nf(n("visit", d.today)) + " visits. " + was("visitor")),
+    tile("People in the app's marketplace", n("app", d.today), was("app")), tile("Likes today", n("like", d.today), was("like")), tile("Widgets sent today", n("sent", d.today), nf(d.states.find(x => x.state === "approved")?.n) + " published"))
+  const table = (h, rows, none) => rows.length ? el("table", {}, el("tr", {}, ...h.map(t => el("th", t))), ...rows.map(r => el("tr", {}, ...r.map(t => el("td", typeof t === "number" ? nf(t) : t))))) : el("p", { className: "s", textContent: none })
+  const box = (t, note, ...k) => el("section", { className: "box" }, el("h2", t), el("p", { className: "s", textContent: note }), ...k)
+  const chart = (t, note, f) => box(t, note, bars(list, list.map(f)), el("details", {}, el("summary", "Show as a table"), table(["Day", t], list.map((x, i) => [day(x), f(x)]).reverse())))
+  $("list").replaceChildren(tiles, el("div", { className: "two" },
+    chart("People on the website", "Each day, last 14 days", x => n("visitor", x)), chart("GlassDesk downloads", "Each day, from GitHub", x => app(x) ?? 0), chart("Widgets taken", "Codes copied and files downloaded on the website", x => n("got", x)), chart("People in the app's marketplace", "Everyone who opened it in GlassDesk", x => n("app", x)),
+    box("Most taken widgets", "From the website, since counting started", table(["Widget", "Today", "Total"], d.top.map(x => [x.name, x.today, x.total]), "Nobody has taken one yet.")), box("GlassDesk versions", "People who opened the marketplace in the app, last 7 days", table(["Version", "People"], d.versions.map(x => [x.id, x.n]), "Nobody yet."))),
+    el("p", { className: "s", textContent: "Days start at midnight UTC. Each person counts once a day. Widgets added from inside the app can't be counted." }))
+  $("list").lastChild.style.marginTop = "18px"
+}
+// one bar per day, with the number on hover or focus
+function bars(days, v) {
+  const W = 440, H = 150, top = Math.max(4, ...v), x = i => 6 + i * (W - 12) / 14, w = 22, y = n => H - n / top * (H - 14), tip = el("div", { className: "tip", hidden: true }), s = S("svg", { viewBox: `0 0 ${W} ${H + 24}`, role: "group", "aria-label": "Bar chart" })
+  s.append(S("line", { x1: 0, x2: W, y1: H, y2: H })); const best = v.lastIndexOf(Math.max(...v))
+  v.forEach((n, i) => {
+    const h = H - y(n), g = S("g", { tabindex: 0, role: "img", "aria-label": `${day(days[i])}: ${nf(n)}` }, S("rect", { x: x(i), y: 0, width: (W - 12) / 14, height: H, fill: "transparent" }))
+    if (n) { const r = Math.min(4, h), a = x(i) + 4; g.append(S("path", { d: `M${a} ${H}V${H - h + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${H}z`, class: "b" })) }
+    const on = () => { tip.textContent = `${day(days[i])}: ${nf(n)}`; tip.hidden = false; tip.style.left = Math.min(88, Math.max(12, (x(i) + 15) / W * 100)) + "%"; tip.style.top = (H - h) / (H + 24) * 100 - 2 + "%" }; g.onpointerenter = g.onfocus = on; g.onpointerleave = g.onblur = () => { tip.hidden = true }; s.append(g)
+    if (i === best && n) { const t = S("text", { x: x(i) + 15, y: y(n) - 5, "text-anchor": "middle" }); t.textContent = nf(n); s.append(t) } if (i % 4 === 1) { const t = S("text", { x: x(i) + 15, y: H + 18, "text-anchor": "middle" }); t.textContent = i === 13 ? "Today" : day(days[i]); s.append(t) }
+  })
+  return el("div", { className: "plot" }, s, tip)
+}
+
+// ---------- widgets
+const plain = b => { const l = b.split("\n").find(x => x.startsWith("Code=")); return l ? l.slice(5).replace(/\\(.)/g, (m, c) => c === "n" ? "\n" : c === "t" ? "\t" : c) : b }
+const looksLikeUs = a => /glassd|stapc/.test(a.normalize("NFKD").toLowerCase().replace(/[0о]/g, "o").replace(/[1!|і]/g, "l").replace(/5/g, "s").replace(/[@а]/g, "a").replace(/3|е/g, "e").replace(/[^a-z]/g, ""))
+function card(w) {
+  const a = el("article"), row = el("div", { className: "row" }), add = (t, f, c = "") => { const b = el("button", { type: "button", textContent: t, className: c, onclick: run(f) }); row.append(b); return b }, h = el("h2", w.name)
+  a.append(h, el("p", { className: "s" }, "by " + w.author, w.verified ? el("span", { className: "v", title: "Verified", textContent: "✓" }) : null, ` · ${w.category} · ${w.w} × ${w.h} · ${Math.ceil(w.bytes / 1024)} KB · ${w.added.slice(0, 10)}`), el("p", w.about))
+  if (tab === "approved") a.append(el("p", { className: "s", textContent: `${nf(w.got)} taken on the website, ${nf(w.likes)} likes` })); if (w.reports) a.append(el("p", { className: "w", textContent: "Reported " + w.reports + " times" }))
+  if (looksLikeUs(w.author) && !w.verified) a.append(el("p", { className: "w", textContent: "This name looks like yours or GlassDesk's. Only approve it if you sent it." }))
+  const file = async () => (await api({ do: "file", id: w.id })).body
+  const see = add("Preview", async () => { const old = a.querySelector("canvas"); if (old) { stop(+old.dataset.v); old.remove(); see.textContent = "Preview"; return } const c = el("canvas"); a.append(c); see.textContent = "Close preview"; start(c, w, await file()) })
+  add("See the code", async () => { const old = a.querySelector("pre"); if (old) return old.remove(); const b = await file(), sites = b.split("\n").find(l => l.startsWith("Sites=")); a.append(el("pre", (sites ? "Gets data from: " + sites.slice(6).replaceAll("|", ", ") + "\n\n" : "") + plain(b))) })
+  add("Download", async () => { const l = el("a", { href: URL.createObjectURL(new Blob([await file()])), download: w.id + ".glasswidget" }); l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 5000) })
+  add(w.verified ? "Take away the V" : "Give the V", async () => { await api({ do: "verify", id: w.id, on: !w.verified }); await show() })
+  const move = s => async () => { await api({ do: "move", id: w.id, state: s }); await show() }
+  if (tab !== "approved") add("Approve", move("approved"), "main"); if (tab !== "rejected") add(tab === "approved" ? "Take down" : "Reject", move("rejected")); if (tab === "rejected") add("Delete forever", async () => { if (confirm("Delete " + w.name + " forever?")) { await api({ do: "delete", id: w.id }); await show() } })
+  a.insertBefore(row, null); return a
+}
+
+// ---------- previews, on the sealed-off page /run (see run.html)
+const views = new Map(); let frame, up, seq = 0, ready = new Promise(r => { up = r })
+function runner() { if (frame) return; frame = el("iframe", { id: "run", src: "/run", title: "Widget previews", tabIndex: -1 }); frame.setAttribute("sandbox", "allow-scripts"); document.body.append(frame) }
+const tell = m => frame.contentWindow.postMessage(m, "*"), F = "https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/"
+addEventListener("message", async ({ source, data: m }) => {
+  if (!frame || source !== frame.contentWindow || !m) return
+  if (m.ready) { const f = await Promise.all([["GDT", "400", "Text-Regular"], ["GDT", "700", "Text-Bold"], ["GDD", "400", "Display-Regular"], ["GDD", "700", "Display-Bold"], ["GDL", "400", "Light-Regular"]].map(async ([n, w, f]) => [n, w, await (await fetch(F + f + ".ttf")).arrayBuffer()])).catch(() => []); tell({ fonts: f }); return up() }
+  const v = views.get(m.id); if (!v) return m.bitmap?.close(); if (m.error) { $("msg").textContent = v.name + ": " + m.error; return }
+  if (m.bitmap instanceof ImageBitmap) { v.c.width = m.bitmap.width; v.c.height = m.bitmap.height; v.c.getContext("2d").drawImage(m.bitmap, 0, 0); m.bitmap.close(); v.every = m.refresh * 1000; v.last = Date.now() }
+})
+async function start(c, w, body) { runner(); const id = ++seq; c.dataset.v = id; c.width = w.w; c.height = w.h; c.style.width = w.w + "px"; views.set(id, { c, name: w.name, every: 6e4, last: Date.now() }); await ready; tell({ id, file: body, dark: matchMedia("(prefers-color-scheme: dark)").matches, scale: 2 }); c.onclick = q => tell({ id, x: q.offsetX / c.clientWidth * w.w, y: q.offsetY / c.clientHeight * w.h }) }
+function stop(id) { if (views.delete(id)) tell({ id, stop: true }) }
+const clear = () => { for (const id of [...views.keys()]) stop(id) }
+setInterval(() => { for (const [id, v] of views) if (Date.now() - v.last >= v.every) { v.last = Date.now(); tell({ id }) } }, 500)
+setInterval(() => { if (pw && tab === "stats" && !document.hidden && !$("nav").hidden && !document.querySelector("details[open]")) run(show)() }, 120000)
+$("in").onsubmit = e => { e.preventDefault(); pw = $("pw").value; run(show)() }
+</script></body></html>

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Widget preview</title>
+<!-- Runs widgets for the previews on the website. This page is sealed off: it can't see the website, use the internet or keep anything.
+     Every widget runs in a worker of its own, which is stopped when it takes too long. Only pictures leave this page. -->
+<script type="text/plain" id="code">
+"use strict";
+let W = 360, H = 170, S = 1, dark = true, cv, g, icons, cmds = [], taps = [], back = null, draw = null, inTap = false, blocks = null, uses = [], pts = 0
+const store = new Map(), post = self.postMessage.bind(self)
+const ICONS = "heart star sun moon cloud bolt music home mail bell check play folder gear game coffee photo globe drop flame leaf clock calendar chart up down plus minus x refresh list note book person pin chip memory disk battery heat speaker next pause".split(" ")
+const SYS = { red: ["#ff453a", "#ff3b30"], orange: ["#ff9f0a", "#ff9500"], yellow: ["#ffd60a", "#ffcc00"], green: ["#30d158", "#34c759"], mint: ["#66d4cf", "#00c7be"], teal: ["#40c8e0", "#30b0c7"], cyan: ["#64d2ff", "#32ade6"], blue: ["#0a84ff", "#007aff"], indigo: ["#5e5ce6", "#5856d6"], purple: ["#bf5af2", "#af52de"], pink: ["#ff375f", "#ff2d55"], brown: ["#ac8e68", "#a2845e"], gray: ["#8e8e93", "#8e8e93"], grey: ["#8e8e93", "#8e8e93"], accent: ["#0a84ff", "#007aff"], text: ["#ffffff", "#000000"], secondary: ["#9d9da4", "#7c7c82"], track: ["#ffffff28", "#00000014"], white: ["#ffffff", "#ffffff"], black: ["#000000", "#000000"], clear: ["#00000000", "#00000000"], transparent: ["#00000000", "#00000000"] }
+const clamp = (v, a, b) => v !== v ? a : Math.max(a, Math.min(b, v)), none = v => v === undefined || v === null
+const num = (v, d) => { v = v === undefined ? d : Number(v); return v !== v ? d : clamp(v, -20000, 20000) }
+const opt = o => o && typeof o === "object" && !Array.isArray(o) && !(o instanceof Date) ? o : {}
+const on = (o, k, d, lo, hi) => { if (none(o[k])) return d; const n = Number(o[k]); return n !== n ? d : clamp(n, lo, hi) }
+const os = (o, k, d) => typeof o[k] === "string" ? o[k] : d
+
+// ---- colors, as [r, g, b, a] ----
+function rgba(v, def) {
+  if (v && typeof v === "object" && "color" in v) { const c = rgba(v.color, def); return [c[0], c[1], c[2], c[3] * clamp(Number(v.alpha), 0, 1)] }
+  let s = typeof v === "string" ? v : def; if (Object.hasOwn(SYS, s)) s = SYS[s][dark ? 0 : 1]
+  if (/^#[0-9a-f]{3,4}$/i.test(s)) s = "#" + [...s.slice(1)].map(c => c + c).join("")
+  if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) return [1, 3, 5, 7].map(i => i < s.length ? parseInt(s.substr(i, 2), 16) : 255).map((x, i) => i === 3 ? x / 255 : x)
+  return rgba(s === def ? "text" : def, "text")
+}
+const css = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`, col = (v, def) => css(rgba(v, def))
+function brush(v, x, y, w, h, def) {
+  const l = v && Array.isArray(v.gradient) ? v.gradient : null; if (!l || !l.length) return col(v, def); if (l.length === 1 || w < .5 || h < .5) return col(l[0], def)
+  let a = Number(v.angle); if (!Number.isFinite(a)) a = 90; a *= Math.PI / 180; const c = Math.cos(a), s = Math.sin(a), d = (Math.abs(w * c) + Math.abs(h * s)) / 2, mx = x + w / 2, my = y + h / 2
+  const b = g.createLinearGradient(mx - c * d, my - s * d, mx + c * d, my + s * d), n = Math.min(12, l.length); for (let i = 0; i < n; i++) b.addColorStop(i / (n - 1), col(l[i], def)); return b
+}
+
+// ---- text ----
+const UP = .969, LINE = 1.21
+function font(size, weight) {
+  const bold = /^(bold|semibold|medium|heavy)$/.test(weight), big = size >= 20, fam = weight === "light" || weight === "thin" ? "GDL" : big && weight !== "semibold" && weight !== "medium" ? "GDD" : "GDT"
+  return `${bold ? 700 : 400} ${size}px ${fam},"Segoe UI",system-ui,sans-serif`
+}
+const wide = (s, f) => { g.font = f; return g.measureText(s).width }
+function cut(s, w) { if (g.measureText(s).width <= w + .5) return s; let a = 0, b = s.length; while (a < b) { const m = (a + b + 1) >> 1; if (g.measureText(s.slice(0, m).trimEnd() + "…").width <= w) a = m; else b = m - 1 } return s.slice(0, a).trimEnd() + "…" }
+function write(s, x, y, w, h, size, f, align, middle, wrap, fill) {
+  g.font = f; g.fillStyle = fill; let lines = []
+  for (const p of s.replace(/\r/g, "").split("\n")) {
+    if (!wrap) { lines.push(cut(p, w)); continue }
+    let l = ""; for (const word of p.split(/(?<= )/)) { if (l && g.measureText((l + word).trimEnd()).width > w) { lines.push(l.trimEnd()); l = "" } l += word } lines.push(l.trimEnd())
+  }
+  const lh = size * LINE, max = wrap ? Math.max(1, Math.floor((h + 1) / lh)) : lines.length; if (lines.length > max) { lines = lines.slice(0, max); lines[max - 1] = cut(lines[max - 1] + " …………", w) }
+  let ty = (middle ? y + (h - lh * lines.length) / 2 : y) + size * UP; g.textAlign = align === "center" ? "center" : align === "right" ? "right" : "left"; const tx = align === "center" ? x + w / 2 : align === "right" ? x + w : x
+  for (const l of lines) { g.fillText(l, tx, ty); ty += lh }
+}
+
+// ---- shapes ----
+function round(x, y, w, h, rad) {
+  g.beginPath(); const lim = Math.min(w, h) / 2; if (rad <= .5) return g.rect(x, y, w, h); if (rad * 1.52866 > lim) return g.roundRect(x, y, w, h, Math.min(rad, lim))
+  const P = [[1.52866, 0], [1.08849, 0], [.86841, 0], [.63149, .07491], [.37282, .16906], [.16906, .37282], [.07491, .63149], [0, .86841], [0, 1.08849], [0, 1.52866]]
+  ;[[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]].forEach(([ox, oy, dx, dy], i) => { let c = P.map(p => [ox + dx * p[0] * rad, oy + dy * p[1] * rad]); if (dx * dy > 0) c.reverse(); i ? g.lineTo(...c[0]) : g.moveTo(...c[0]); for (let k = 1; k < 10; k += 3) g.bezierCurveTo(...c[k], ...c[k + 1], ...c[k + 2]) }); g.closePath()
+}
+function sprite(n, x, y, s, c) {
+  if (!icons) return; const sx = n % 9 * 72, sy = Math.floor(n / 9) * 72, p = s * 4 / 64; if (!c) return g.drawImage(icons, sx, sy, 72, 72, x - p, y - p, s + 2 * p, s + 2 * p)
+  const px = Math.max(8, Math.ceil(s * S * 1.125)), t = new OffscreenCanvas(px, px), q = t.getContext("2d"); q.drawImage(icons, sx, sy, 72, 72, 0, 0, px, px); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, px, px); g.drawImage(t, x - p, y - p, s + 2 * p, s + 2 * p)
+}
+const glyph = (name, x, y, w, h, c) => { const d = Math.min(w, h), i = ICONS.indexOf(name); if (i >= 0) sprite(i, x + (w - d) / 2, y + (h - d) / 2, d, c) }
+function sky(x, y, s, c, day) { const k = c === 0 ? 0 : c <= 2 ? 2 : c === 45 || c === 48 ? 5 : c >= 95 ? 9 : c >= 71 && c <= 77 || c === 85 || c === 86 ? 8 : c >= 51 ? 7 : 4; sprite(ICONS.length + k + (k < 4 && !day ? 1 : 0), x, y, s) }
+const arc = (x, y, r, from, sweep, lw, c) => { g.beginPath(); g.lineWidth = lw; g.lineCap = "round"; g.strokeStyle = c; const a = (from - 90) * Math.PI / 180, b = a + clamp(sweep, -360, 360) * Math.PI / 180; g.arc(x, y, Math.max(0, r), a, b, sweep < 0); g.stroke() }
+
+// ---- what a script can call (the same as in GlassDesk, with made-up data) ----
+const fail = m => { throw Error(m) }
+const add = f => { if (cmds.length >= 3000) fail("This draws too many things (more than 3000)."); cmds.push(f) }
+function addTap(x, y, w, h, f) { if (typeof f !== "function") fail("A button needs something to do: add () => { … } at the end."); if (taps.length >= 500) fail("This has too many buttons (more than 500)."); taps.push({ x: num(x, 0), y: num(y, 0), w: Math.max(0, num(w, 0)), h: Math.max(0, num(h, 0)), f }) }
+const need = w => { if (!uses.includes(w)) fail(`Add uses: ["${w}"] to widget({ … }) at the top first.`) }, clicked = n => { if (!inTap) fail(n + "() only works when someone clicks: put it in a button.") }
+const ZONES = { "Los Angeles": "America/Los_Angeles", "Denver": "America/Denver", "Chicago": "America/Chicago", "New York": "America/New_York", "São Paulo": "America/Sao_Paulo", "London": "Europe/London", "Paris": "Europe/Paris", "Berlin": "Europe/Berlin", "Madrid": "Europe/Madrid", "Rome": "Europe/Rome", "Moscow": "Europe/Moscow", "Istanbul": "Europe/Istanbul", "Jerusalem": "Asia/Jerusalem", "Cairo": "Africa/Cairo", "Johannesburg": "Africa/Johannesburg", "Dubai": "Asia/Dubai", "Delhi": "Asia/Kolkata", "Bangkok": "Asia/Bangkok", "Singapore": "Asia/Singapore", "Beijing": "Asia/Shanghai", "Seoul": "Asia/Seoul", "Tokyo": "Asia/Tokyo", "Sydney": "Australia/Sydney", "Auckland": "Pacific/Auckland", "UTC": "UTC" }
+const two = n => String(n).padStart(2, "0"), word = (d, o) => d.toLocaleDateString("en-US", o)
+function date(d, f) {
+  return f.replace(/'([^']*)'|"([^"]*)"|\\(.)|d{1,4}|M{1,4}|y{1,4}|h{1,2}|H{1,2}|m{1,2}|s{1,2}|t{1,2}|f{1,3}|%/g, (m, a, b, c) => {
+    if (a !== undefined || b !== undefined || c !== undefined) return a ?? b ?? c; const h = d.getHours()
+    switch (m) { case "%": return ""; case "d": return d.getDate(); case "dd": return two(d.getDate()); case "ddd": return word(d, { weekday: "short" }); case "dddd": return word(d, { weekday: "long" }); case "M": return d.getMonth() + 1; case "MM": return two(d.getMonth() + 1); case "MMM": return word(d, { month: "short" }); case "MMMM": return word(d, { month: "long" }); case "h": return h % 12 || 12; case "hh": return two(h % 12 || 12); case "H": return h; case "HH": return two(h); case "m": return d.getMinutes(); case "mm": return two(d.getMinutes()); case "s": return d.getSeconds(); case "ss": return two(d.getSeconds()); case "t": return h < 12 ? "A" : "P"; case "tt": return h < 12 ? "AM" : "PM" }
+    return m[0] === "y" ? m.length > 2 ? String(d.getFullYear()).padStart(m.length, "0") : two(d.getFullYear() % 100) : two(d.getMilliseconds()).padStart(3, "0").slice(0, m.length)
+  })
+}
+function number(n, f) {
+  if (!Number.isFinite(n)) return String(n); let std = f.match(/^([NFPCDG])(\d*)$/i)
+  if (std) { const k = std[1].toUpperCase(), p = std[2] === "" ? k === "D" || k === "G" ? 0 : 2 : Math.min(15, +std[2]); if (k === "G") return String(n); if (k === "D") return (n < 0 ? "-" : "") + String(Math.abs(Math.round(n))).padStart(p, "0"); return (k === "C" ? "$" : "") + (k === "P" ? n * 100 : n).toLocaleString("en-US", { minimumFractionDigits: p, maximumFractionDigits: p, useGrouping: k !== "F" }) + (k === "P" ? "%" : "") }
+  const parts = f.split(";"); let pat = parts[0], v = n, sign = ""; if (n < 0) { if (parts[1]) { pat = parts[1]; v = -n } else { v = -n; sign = "-" } } else if (n === 0 && parts[2]) pat = parts[2]
+  if (pat.includes("%")) v *= 100; const m = pat.match(/[#0][#0,]*(\.[#0]*)?/); if (!m) return sign + pat.replace(/['"\\]/g, "")
+  const [whole, dec = ""] = m[0].split("."), t = v.toLocaleString("en-US", { minimumIntegerDigits: Math.max(1, (whole.match(/0/g) || []).length), minimumFractionDigits: (dec.match(/0/g) || []).length, maximumFractionDigits: dec.length, useGrouping: whole.includes(",") })
+  return (/[1-9]/.test(t) ? sign : "") + (pat.slice(0, m.index) + t + pat.slice(m.index + m[0].length)).replace(/['"\\]/g, "")
+}
+const api = {
+  widget() { }, background(v) { back = none(v) ? null : v },
+  gradient(l, a) { if (!Array.isArray(l)) fail('gradient() needs a list of colors, like gradient(["#ff7a4a", "#ec3468"]).'); return { gradient: [...l], angle: num(a, 90) } },
+  alpha: (color, a) => ({ color, alpha: num(a, 1) }),
+  text(s, x, y, o) {
+    s = s === undefined ? "" : String(s).slice(0, 2000); x = num(x, 0); y = num(y, 0); o = opt(o); const size = Math.round(on(o, "size", 14, 4, 300) * 2) / 2, f = font(size, os(o, "weight", "regular")), align = os(o, "align", "left"), wrap = !!o.wrap, w = on(o, "width", -1, 1, 5000), h = on(o, "height", -1, 1, 5000), c = o.color
+    add(() => { if (!s) return; const ww = w > 0 ? w : 4000, xx = w > 0 ? x : align === "center" ? x - 2000 : align === "right" ? x - 4000 : x, hh = h > 0 ? h : wrap ? 4000 : size * 1.4; write(s, xx, y, ww, hh, size, f, align, false, wrap, w > 0 ? brush(c, xx, y, ww, hh, "text") : brush(c, 0, y, W, hh, "text")) })
+  },
+  textWidth(s, o) { o = opt(o); return wide(String(s ?? "").slice(0, 2000), font(Math.round(on(o, "size", 14, 4, 300) * 2) / 2, os(o, "weight", "regular"))) },
+  rect(x, y, w, h, o) { x = num(x, 0); y = num(y, 0); w = num(w, 0); h = num(h, 0); o = opt(o); const { color: c, stroke: k } = o, r = on(o, "radius", 0, 0, 5000), l = on(o, "line", 1, .2, 200); if (w > 0 && h > 0) add(() => { round(x, y, w, h, r); if (!none(c) || none(k)) { g.fillStyle = brush(c, x, y, w, h, "text"); g.fill() } if (!none(k)) { g.strokeStyle = brush(k, x, y, w, h, "text"); g.lineWidth = l; g.stroke() } }) },
+  circle(x, y, r, o) { x = num(x, 0); y = num(y, 0); r = num(r, 0); o = opt(o); const { color: c, stroke: k } = o, l = on(o, "line", 1, .2, 200); if (r > 0) add(() => { g.beginPath(); g.arc(x, y, r, 0, 7); if (!none(c) || none(k)) { g.fillStyle = brush(c, x - r, y - r, r * 2, r * 2, "text"); g.fill() } if (!none(k)) { g.strokeStyle = brush(k, x - r, y - r, r * 2, r * 2, "text"); g.lineWidth = l; g.stroke() } }) },
+  line(a, b, c, d, o) { a = num(a, 0); b = num(b, 0); c = num(c, 0); d = num(d, 0); o = opt(o); const k = o.color, l = on(o, "line", 1, .2, 200), dash = !!o.dash; add(() => { g.beginPath(); g.lineCap = "round"; g.lineWidth = l; g.strokeStyle = col(k, "text"); if (dash) g.setLineDash([l * 3, l * 3]); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([]) }) },
+  shape(l, o) {
+    if (!Array.isArray(l)) fail("shape() needs a list of points, like [[0, 10], [20, 30]]."); o = opt(o); const p = l.map(q => Array.isArray(q) && q.length > 1 ? [num(q[0], 0), num(q[1], 0)] : fail("Each point in shape() is a pair, like [10, 20].")); pts += p.length; if (pts > 20000) fail("This draws too many points."); if (p.length < 2) return
+    const { fill, color: c, smooth, closed } = o, lw = on(o, "line", 2, .2, 200), n = p.length
+    add(() => {
+      g.beginPath(); g.moveTo(...p[0]); const at = i => closed ? p[(i + n) % n] : p[clamp(i, 0, n - 1)], K = .4 / 3
+      for (let i = 0; i < (closed ? n : n - 1); i++) { const a = at(i), b = at(i + 1); if (smooth && n > 2) { const z = at(i - 1), e = at(i + 2); g.bezierCurveTo(a[0] + (b[0] - z[0]) * K, a[1] + (b[1] - z[1]) * K, b[0] - (e[0] - a[0]) * K, b[1] - (e[1] - a[1]) * K, b[0], b[1]) } else g.lineTo(...b) } if (closed) g.closePath()
+      if (!none(fill)) { const X = p.map(q => q[0]), Y = p.map(q => q[1]), x = Math.min(...X), y = Math.min(...Y); g.fillStyle = brush(fill, x, y, Math.max(...X) - x, Math.max(...Y) - y, "text"); g.fill() }
+      if (!none(c) || none(fill)) { g.strokeStyle = col(c, "text"); g.lineWidth = lw; g.lineCap = g.lineJoin = "round"; g.stroke() }
+    })
+  },
+  ring(x, y, r, v, o) {
+    x = num(x, 0); y = num(y, 0); r = num(r, 0); v = clamp(num(v, 0), 0, 1); o = opt(o); const { color: c, track: t } = o, l = Math.min(on(o, "line", 8, .5, 400), r), from = on(o, "from", 0, -3600, 3600), sw = on(o, "sweep", 360, -360, 360); if (r <= 0) return
+    add(() => { const k = rgba(c && Array.isArray(c.gradient) && c.gradient.length ? c.gradient[0] : c, "accent"); arc(x, y, r - l / 2, from, sw, l, none(t) ? css([k[0], k[1], k[2], (dark ? 54 : 38) / 255]) : col(t, "track")); if (v > .003) arc(x, y, r - l / 2, from, sw * v, l, brush(c, x - r, y - r, r * 2, r * 2, "accent")) })
+  },
+  bar(x, y, w, v, o) { x = num(x, 0); y = num(y, 0); w = num(w, 0); v = clamp(num(v, 0), 0, 1); o = opt(o); const h = on(o, "height", 6, .5, 1000), { color: c, track: t } = o; if (w > 0) add(() => { g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fillStyle = brush(t, x, y, w, h, "track"); g.fill(); if (v > .003) { g.beginPath(); g.roundRect(x, y, Math.max(h, w * v), h, h / 2); g.fillStyle = brush(c, x, y, w, h, "accent"); g.fill() } }) },
+  icon(n, x, y, s, o) { n = String(n); x = num(x, 0); y = num(y, 0); s = clamp(num(s, 20), 2, 2000); if (!ICONS.includes(n)) fail(`There's no icon called “${n}”.`); const c = opt(o).color; add(() => glyph(n, x, y, s, s, col(c, "text"))) },
+  weatherIcon(x, y, s, c, day) { x = num(x, 0); y = num(y, 0); s = clamp(num(s, 24), 2, 1000); c = c === undefined ? 1 : Math.trunc(clamp(num(c, 0), 0, 99)); add(() => sky(x, y, s, c, day === undefined || !!day)) },
+  tap: addTap,
+  button(s, x, y, w, h, a, b) {
+    s = s === undefined ? "" : String(s).slice(0, 200); x = num(x, 0); y = num(y, 0); w = num(w, 80); h = num(h, 30); const o = opt(typeof a === "function" ? b : a), f = typeof a === "function" ? a : b; if (w <= 0 || h <= 0) return; addTap(x, y, w, h, f)
+    const { color: c, textColor: ink } = o, ic = os(o, "icon", ""), style = os(o, "style", "tinted"), size = Math.round(on(o, "size", 13, 4, 100) * 2) / 2, rad = Math.min(on(o, "radius", 1000, 0, 1000), w / 2, h / 2), fn = font(size, os(o, "weight", "semibold"))
+    add(() => { const k = rgba(c, "accent"), t = none(ink) ? style === "filled" ? "#fff" : css(k) : col(ink, "text"); round(x, y, w, h, rad); if (style === "filled") { g.fillStyle = brush(c, x, y, w, h, "accent"); g.fill() } else if (style !== "plain") { g.fillStyle = css([k[0], k[1], k[2], (dark ? 56 : 34) / 255]); g.fill() }
+      const is = ic ? size * 1.15 : 0, tw = s ? wide(s, fn) : 0, gap = is && tw ? 6 : 0, x0 = x + (w - is - gap - tw) / 2; if (is) glyph(ic, x0, y + (h - is) / 2, is, is, t); if (s) write(s, tw + is + gap > w ? x : x0 + is + gap, y, Math.min(w, tw + 2), h, size, fn, "left", true, false, t) })
+  },
+  now: () => new Date(),
+  format(v, f) { f = f === undefined ? null : String(f).slice(0, 60); return v instanceof Date ? date(v, f ?? "M/d/yyyy h:mm tt") : number(Number(v), f ?? "#,0.##") },
+  timeIn(c) { if (!Object.hasOwn(ZONES, c)) fail(`I don't know the time in “${c}”. Try: ${Object.keys(ZONES).join(", ")}.`); return new Date(new Date().toLocaleString("en-US", { timeZone: ZONES[c] })) },
+  clock24: () => false, system: () => ({ cpu: .34 + .08 * Math.sin(Date.now() / 2300), memory: .58, disk: .63, battery: .82, charging: false }),
+  weather() { need("weather"); return { temp: 21, high: 24, low: 15, city: "Lisbon", text: "Partly cloudy", code: 1 } },
+  music() { need("music"); return { title: "Neon Avenue", artist: "Glass Echoes", playing: song } }, playPause() { clicked("playPause"); need("music"); song = !song }, nextSong() { clicked("nextSong"); need("music") },
+  open() { clicked("open") }, load: (u, s, example) => example === undefined ? null : example, loadError: () => null,
+  store: Object.freeze({ get(k, d, example) { k = String(k); return store.has(k) ? JSON.parse(store.get(k)) : example !== undefined ? example : d }, set(k, v) { const j = JSON.stringify(v ?? null); if (String(k).length > 200 || j.length > 60000 || store.size > 500) fail("store can keep about 60,000 letters per widget."); store.set(String(k), j) }, remove(k) { store.delete(String(k)) } })
+}
+let song = true
+
+// ---- widgets made in the Studio, without code ----
+const bcol = c => c === "auto" || !c ? "text" : c === "sub" ? "secondary" : c, soft = a => css([dark ? 255 : 0, dark ? 255 : 0, dark ? 255 : 0, a])
+function value(s, n) { const y = n.getFullYear(), m = n.getMonth(), day = (n - new Date(y, m, n.getDate())) / 864e5; switch (s) { case "day": return day; case "week": return ((n.getDay() + 6) % 7 + day) / 7; case "month": return (n.getDate() - 1 + day) / new Date(y, m + 1, 0).getDate(); case "year": return (n - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1)) } return { cpu: .34, memory: .58, disk: .63, battery: .82 }[s] ?? 0 }
+function block(b, n) {
+  const [x, y, w, h] = b.r, size = b.size, f = font(size, b.bold ? "bold" : "regular"), op = b.opacity / 100, c = css((k => [k[0], k[1], k[2], k[3] * op])(rgba(bcol(b.color), "text"))), T = (s, sz, fnt, k, X, Y, WW, HH, al, wrap) => write(s, X + sz * .16, Y, Math.max(4, WW - sz * .3), HH, sz, fnt, al || "left", true, wrap, k), pc = v => Math.round(v * 100) + "%", v = value(b.source, n)
+  switch (b.kind) {
+    case "text": T(b.text, size, f, c, x, y, w, h, b.align, true); break
+    case "time": T(date(n, !b.format || b.format === "auto" ? "h:mm" : b.format), size, f, c, x, y, w, h, b.align); break
+    case "date": T(date(n, b.format || "dddd, d MMMM"), size, f, c, x, y, w, h, b.align); break
+    case "value": T((b.text ? b.text + "  " : "") + pc(v), size, f, c, x, y, w, h, b.align); break
+    case "icon": glyph(b.icon, x, y, w, h, c); break
+    case "analog": {
+      const d = Math.min(w, h), cx = x + w / 2, cy = y + h / 2, r = d / 2, hand = (a, len, lw, k) => { g.beginPath(); g.lineCap = "round"; g.lineWidth = Math.max(1, lw); g.strokeStyle = k; g.moveTo(cx - Math.sin(a) * r * .12, cy + Math.cos(a) * r * .12); g.lineTo(cx + Math.sin(a) * len, cy - Math.cos(a) * len); g.stroke() }
+      g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = `rgba(255,255,255,${dark ? .16 : .35})`; g.fill(); g.lineWidth = Math.max(1, d * .012); g.strokeStyle = soft(.25); g.stroke()
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, p = r * (i % 3 ? .8 : .74), q = r * .88; g.globalAlpha = i % 3 ? .47 : .86; g.beginPath(); g.lineCap = "round"; g.lineWidth = Math.max(1, d * (i % 3 ? .018 : .03)); g.strokeStyle = c; g.moveTo(cx + Math.sin(a) * p, cy - Math.cos(a) * p); g.lineTo(cx + Math.sin(a) * q, cy - Math.cos(a) * q); g.stroke() } g.globalAlpha = 1
+      const mi = n.getMinutes() + n.getSeconds() / 60; hand((n.getHours() % 12 + mi / 60) * Math.PI / 6, r * .5, d * .05, c); hand(mi * Math.PI / 30, r * .72, d * .035, c); if (b.seconds) hand(n.getSeconds() * Math.PI / 30, r * .8, d * .016, col("accent")); g.beginPath(); g.arc(cx, cy, d * .035, 0, 7); g.fillStyle = b.seconds ? col("accent") : c; g.fill(); break
+    }
+    case "ring": { const d = Math.min(w, h), t = clamp(b.thick, 1, d / 2.2), cx = x + w / 2, cy = y + h / 2, label = b.text && d > 60, big = d * (label ? .22 : .26); arc(cx, cy, (d - t) / 2, 0, 360, t, soft(.17)); if (v > .001) arc(cx, cy, (d - t) / 2, 0, 360 * v, t, c); write(pc(v), cx - d / 2, cy - big * .6 - (label ? big * .28 : 0), d, big * LINE, big, font(big, "bold"), "center", true, false, col("text")); if (label) write(b.text, cx - d / 2, cy + big * .2, d, big * .9, d * .11, font(d * .11, "regular"), "center", true, false, col("secondary")); break }
+    case "bar": { const t = clamp(b.thick, 2, h), label = b.text && h >= t + 12, ty = label ? y + h - t : y + (h - t) / 2; if (label) { const lh = h - t - 3, z = Math.min(14, lh * .85), q = font(z, "regular"); T(b.text, z, q, col("text"), x, y, w, lh, "left"); T(pc(v), z, q, col("secondary"), x, y, w, lh, "right") } g.beginPath(); g.roundRect(x, ty, w, t, t / 2); g.fillStyle = soft(.17); g.fill(); if (v > .001) { g.beginPath(); g.roundRect(x, ty, Math.max(t, w * v), t, t / 2); g.fillStyle = c; g.fill() } break }
+    case "countdown": {
+      const left = b.when - n, mid = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()), days = Math.round((mid(b.when) - mid(n)) / 864e5); let a, u; if (left <= 0) [a, u] = days === 0 ? ["Today", ""] : [Math.max(1, Math.floor(-left / 864e5)), "days ago"]; else if (left >= 864e5) [a, u] = [days, days === 1 ? "day" : "days"]; else if (left >= 36e5) { a = Math.floor(left / 36e5); u = a === 1 ? "hour" : "hours" } else { a = Math.max(1, Math.ceil(left / 6e4)); u = a === 1 ? "minute" : "minutes" }
+      const lh = b.text ? Math.min(h * .3, 15) : 0, z = Math.max(9, size * .38), q = font(z, "regular"), aw = wide(String(a), f) + size * .3, uw = u ? wide(u, q) + z * .3 : 0, x0 = b.align === "center" ? x + (w - aw - uw) / 2 : b.align === "right" ? x + w - aw - uw : x; T(String(a), size, f, c, x0, y, aw + 4, h - lh); if (u) T(u, z, q, col("secondary"), x0 + aw, y + (size - z) * .36, uw + 6, h - lh); if (lh) T(b.text, lh * .82, font(lh * .82, "regular"), col("secondary"), x, y + h - lh, w, lh, b.align); break
+    }
+    case "weather": { let X = x; if (b.format !== "place") { const s = Math.min(h, size * 1.5); sky(X, y + (h - s) / 2, s, 1, true); X += s + 6 } T("21°" + (b.format === "place" || b.format === "both" ? "  Lisbon" : ""), size, f, c, X, y, x + w - X, h); break }
+    case "music": { const s = Math.min(h, 34), bx = x + w - s, tw = bx - x - 6; T("Neon Avenue", size, font(size, "bold"), c, x, y, tw, h * .55); T("Glass Echoes", size * .85, font(size * .85, "regular"), col("secondary"), x, y + h / 2, tw, h / 2); g.beginPath(); g.arc(bx + s / 2, y + h / 2, s / 2, 0, 7); g.fillStyle = `rgba(255,255,255,${dark ? .16 : .27})`; g.fill(); glyph("pause", bx + s * .28, y + h / 2 - s * .22, s * .44, s * .44, col("text")); break }
+    case "shape": if (b.shape === "line") { g.beginPath(); g.lineCap = "round"; g.lineWidth = Math.max(1, b.thick * .3); g.strokeStyle = c; if (w >= h) { g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2) } else { g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h) } g.stroke() } else { g.beginPath(); if (b.shape === "circle") g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); else g.roundRect(x, y, w, h, Math.min(b.radius, w / 2, h / 2)); g.fillStyle = c; g.fill() } break
+    case "image": if (b.bmp) { const iw = b.bmp.width, ih = b.bmp.height, k = b.format === "contain" ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih), dw = Math.min(w, iw * k), dh = Math.min(h, ih * k), dx = x + (w - dw) / 2, dy = y + (h - dh) / 2; g.save(); g.beginPath(); g.roundRect(dx, dy, dw, dh, Math.min(b.radius, dw / 2, dh / 2)); g.clip(); g.globalAlpha = op; g.drawImage(b.bmp, (iw - dw / k) / 2, (ih - dh / k) / 2, dw / k, dh / k, dx, dy, dw, dh); g.restore() } break
+    case "button": { let k = c; if (b.format !== "text") { g.beginPath(); g.roundRect(x, y, w, h, Math.min(h / 2, 22)); g.fillStyle = b.format === "accent" ? col("accent") : `rgba(255,255,255,${dark ? .15 : .47})`; g.fill(); if (b.format === "accent") k = "#fff"; else { g.lineWidth = 1; g.strokeStyle = soft(.2); g.stroke() } } const is = b.icon ? Math.min(h / 2, size * 1.15) : 0, tw = b.text ? wide(b.text, f) : 0, gap = is && tw ? 6 : 0, x0 = x + (w - is - gap - tw) / 2; if (is) glyph(b.icon, x0, y + (h - is) / 2, is, is, k); if (tw) write(b.text, x0 + is + gap, y, tw + 2, h, size, f, "left", true, false, k) }
+  }
+}
+
+// ---- reading the file, and running ----
+const unesc = s => s.replace(/\\([\s\S])/g, (m, c) => c === "n" ? "\n" : c)
+async function open(text) {
+  let b = null, code = "", refresh = 60; const list = []
+  for (const line of text.replace(/\r/g, "").split("\n")) {
+    if (line === "[block]") { if (list.length >= 200) break; b = { kind: "text", r: [0, 0, 160, 30], text: "", color: "auto", size: 16, align: "left", source: "cpu", format: "", shape: "round", radius: 14, opacity: 100, icon: "", when: new Date(Date.now() + 2592e6), thick: 10, seconds: true }; list.push(b); continue }
+    const e = line.indexOf("="); if (e < 1) continue; const k = line.slice(0, e), v = unesc(line.slice(e + 1)), n = Number(v)
+    if (!b) { if (k === "Size") { const p = v.split(",").map(Number); W = clamp(p[0], 80, 1200); H = clamp(p[1], 50, 1200) } else if (k === "Refresh") refresh = clamp(n, 1, 86400); else if (k === "Uses") uses = v.split("|"); else if (k === "Code") code = v.slice(0, 200000); continue }
+    if (k === "Rect") { const p = v.split(",").map(Number); if (p.length === 4 && p.every(Number.isFinite)) b.r = [clamp(p[0], -2000, 2000), clamp(p[1], -2000, 2000), clamp(p[2], 4, 2400), clamp(p[3], 4, 2400)] } else if (k === "FontSize") b.size = clamp(n, 4, 400); else if (k === "Bold") b.bold = v === "1"; else if (k === "Seconds") b.seconds = v === "1"; else if (k === "Radius") b.radius = clamp(n, 0, 600); else if (k === "Opacity") b.opacity = clamp(n, 0, 100); else if (k === "Thick") b.thick = clamp(n, 1, 200); else if (k === "When") { const d = new Date(v.replace(" ", "T")); if (d == d && !isNaN(d)) b.when = d } else if (k === "Image") b.image = v; else if (["Kind", "Text", "Color", "Align", "Source", "Format", "Shape", "Icon"].includes(k)) b[k.toLowerCase()] = v.slice(0, 2000)
+  }
+  cv = new OffscreenCanvas(Math.round(W * S), Math.round(H * S)); g = cv.getContext("2d")
+  if (!code) { if (!list.length) fail("This widget is empty."); blocks = list; for (const q of list) if (q.kind === "image" && q.image) try { q.bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(q.image), c => c.charCodeAt(0))])) } catch { } return list.some(q => /time|analog|countdown/.test(q.kind)) ? 1 : 60 }
+  const names = Object.keys(api), off = ["self", "globalThis", "postMessage", "onmessage", "importScripts", "fetch", "XMLHttpRequest", "WebSocket", "Worker", "indexedDB", "caches", "setTimeout", "setInterval"]
+  draw = new Function(...names, "width", "height", "dark", ...off, "return (function () {\n" + code + "\n;return typeof draw === 'function' ? draw : null }).call({})")(...names.map(n => api[n]), W, H, dark); if (!draw) fail("The widget needs a draw() function."); return refresh
+}
+function paint() {
+  cmds = []; taps = []; pts = 0; if (draw) { back = null; draw({ width: W, height: H, dark }) }
+  g.setTransform(S, 0, 0, S, 0, 0); const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, dark ? "#2c2c2f" : "#fff"); b.addColorStop(1, dark ? "#1c1c1e" : "#f7f7fa"); g.fillStyle = b; g.fillRect(0, 0, W, H); if (back) { g.fillStyle = brush(back, 0, 0, W, H, "clear"); g.fillRect(0, 0, W, H) }
+  if (blocks) { const n = new Date(); for (const q of blocks) block(q, n) } else for (const c of cmds) { g.save(); c(); g.restore() }
+  const bitmap = cv.transferToImageBitmap(); post({ bitmap, taps: taps.map(({ x, y, w, h }) => [x, y, w, h]), refresh: every }, [bitmap])
+}
+let every = 60
+self.onmessage = async ({ data: m }) => {
+  try {
+    if (m.file !== undefined) {
+      S = m.scale; dark = m.dark; try { icons = await createImageBitmap(m.icons); for (const [n, w, b] of m.fonts) { const f = new FontFace(n, b, { weight: w }); await f.load(); self.fonts.add(f) } } catch { }
+      post({ up: true }); every = await open(m.file); paint()
+    } else { if (m.x !== undefined) { const t = taps.findLast(t => m.x >= t.x && m.y >= t.y && m.x < t.x + t.w && m.y < t.y + t.h); if (t) { inTap = true; try { t.f() } finally { inTap = false } } } paint() }
+  } catch (e) { post({ error: String(e && e.message || e).slice(0, 300) }) }
+}
+</script>
+<script nonce="NONCE">
+const live = new Map(), src = URL.createObjectURL(new Blob([document.getElementById("code").textContent], { type: "text/javascript" })), icons = new Blob([Uint8Array.from(atob("@@ICONS@@"), c => c.charCodeAt(0))], { type: "image/png" }); let fonts = []
+const say = (m, t) => parent.postMessage(m, "*", t)
+function stop(id, error) { const v = live.get(id); if (!v) return; clearTimeout(v.timer); v.w.terminate(); live.delete(id); if (error) say({ id, error }) }
+// a widget has 6 seconds to get going and 1.5 seconds for each picture; then it's stopped
+const wait = (id, v, ms) => { clearTimeout(v.timer); v.busy = true; v.timer = setTimeout(() => stop(id, "This widget took too long, so it was stopped."), ms) }
+onmessage = ({ source, data: m }) => {
+  if (source !== parent || !m) return; if (m.fonts) { fonts = m.fonts; return }
+  const v = live.get(m.id); if (m.stop) return stop(m.id)
+  if (m.file !== undefined) {
+    stop(m.id); const w = new Worker(src), n = { w, busy: true }; live.set(m.id, n); wait(m.id, n, 6000)
+    w.onmessage = ({ data: d }) => {
+      if (live.get(m.id) !== n) return; if (!n.busy || !d || typeof d !== "object") return stop(m.id, "This widget did something it can't do here.")
+      if (d.up === true && !n.up) { n.up = true; return wait(m.id, n, 1500) } clearTimeout(n.timer); n.busy = false; if (!(d.bitmap instanceof ImageBitmap)) return stop(m.id, String(d.error || "Something in this widget went wrong.").slice(0, 300))
+      say({ id: m.id, bitmap: d.bitmap, refresh: Math.max(1, Number(d.refresh) || 60), taps: Array.isArray(d.taps) ? d.taps.slice(0, 500).map(t => Array.from(t).slice(0, 4).map(Number)) : [] }, [d.bitmap])
+      if (n.next) { const q = n.next; n.next = null; wait(m.id, n, 1500); w.postMessage(q) }
+    }
+    w.onerror = e => { e.preventDefault(); stop(m.id, "Something in this widget went wrong.") }; w.postMessage({ file: m.file, dark: !!m.dark, scale: Math.max(.5, Math.min(3, m.scale)), icons, fonts })
+  } else if (v) { const q = m.x === undefined ? {} : { x: +m.x, y: +m.y }; if (v.busy) { if (q.x !== undefined) v.next = q } else { wait(m.id, v, 1500); v.w.postMessage(q) } }
+}
+say({ ready: true })
+</script>
+</html>
