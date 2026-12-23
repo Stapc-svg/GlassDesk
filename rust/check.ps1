@@ -2,6 +2,7 @@
 # Don't run this on your own PC: it puts test files on the desktop.
 if (-not $env:GITHUB_ACTIONS) { Write-Host "Only for GitHub Actions."; exit 1 }
 $ErrorActionPreference = "Stop"
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 3 } catch { Write-Host "The screen stays as it is: $_" }
 New-Item -ItemType Directory -Force out, home | Out-Null
 $desk = [Environment]::GetFolderPath("Desktop")
 foreach ($f in "Budget 2026.xlsx", "Ideas.md", "Invoice-1042.pdf", "Notes.txt", "Report final.docx", "backup.zip", "clip.mp4", "podcast.mp3", "Screenshot 9.png", "Screenshot 10.png", "sketch.png", "photo.jpg", "עבודה בהיסטוריה.docx") { Set-Content (Join-Path $desk $f) "test" }
@@ -33,9 +34,14 @@ public static class U {
 function Shot($name) {
   $b = [Windows.Forms.SystemInformation]::VirtualScreen
   $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i)
-  $g.CopyFromScreen($b.X, $b.Y, 0, 0, $i.Size); $i.Save((Join-Path (Resolve-Path out).Path "$name.png")); $g.Dispose(); $i.Dispose()
+  $g.CopyFromScreen($b.X, $b.Y, 0, 0, $i.Size); $i.Save((Join-Path (Resolve-Path out).Path "$name.png"))
+  # a small copy in the log, for people who can't download the pictures
+  $m = New-Object IO.MemoryStream; $q = New-Object Drawing.Imaging.EncoderParameters 1; $q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 70L
+  $i.Save($m, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq "image/jpeg"), $q); $t = [Convert]::ToBase64String($m.ToArray())
+  Write-Host "::group::Picture $name"; for ($k = 0; $k -lt $t.Length; $k += 4000) { Write-Host "PIC $name $($t.Substring($k, [Math]::Min(4000, $t.Length - $k)))" }; Write-Host "::endgroup::"
+  $g.Dispose(); $i.Dispose()
 }
-function Where($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$id|") } | Select-Object -First 1; if (-not $w) { throw "The window '$id' is missing." }; $q = $w.Split("|"); return @([int]$q[1], [int]$q[2], [int]$q[3], [int]$q[4]) }
+function Place($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$id|") } | Select-Object -First 1; if (-not $w) { throw "The window '$id' is missing." }; $q = $w.Split("|"); return @([int]$q[1], [int]$q[2], [int]$q[3], [int]$q[4]) }
 
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 Shot "0-before"
@@ -49,7 +55,7 @@ Start-Sleep 20; $p.Refresh()
 "exe: {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 15 seconds: {4:n2} s" -f ((Get-Item target\release\glassdesk.exe).Length / 1MB), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object out\numbers.txt
 
 # drag the first document into the pictures panel
-$d = Where "Documents"; $m = Where "Images"
+$d = Place "Documents"; $m = Place "Images"
 [U]::Move($d[0] + 60, $d[1] + 70); [U]::Down()
 1..12 | ForEach-Object { [U]::Move($d[0] + 60 + ($m[0] + 200 - $d[0] - 60) * $_ / 12, $d[1] + 70 + ($m[1] + 90 - $d[1] - 70) * $_ / 12); Start-Sleep -Milliseconds 80 }
 Shot "2-dragging"; [U]::Up(); Start-Sleep 2; Shot "3-dropped"
