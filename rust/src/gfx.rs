@@ -285,6 +285,30 @@ impl Canvas {
             self.rect(x - d, y - d + spread * 0.25, w + 2.0 * d, h + 2.0 * d, r + d, &[0.0, 0.0, 0.0, a].into());
         }
     }
+    /// The shadow of a whole window with this much room around it. The corners are drawn once and kept.
+    pub fn window_shadow(&mut self, pad: f32, r: f32) {
+        thread_local! { static KEPT: std::cell::RefCell<Vec<((u32, u32, u32), Pixmap)>> = const { std::cell::RefCell::new(vec![]) }; }
+        let (s, w, h) = (self.s, self.px.width() as usize, self.px.height() as usize);
+        let k = ((pad * 2.0 + r) * s).ceil() as usize;
+        let t = 2 * k + 1;
+        if w < t || h < t { return self.shadow(self.ox, self.oy, w as f32 / s - 2.0 * pad, h as f32 / s - 2.0 * pad, r, pad * 0.7, 0.36) }
+        KEPT.with(|l| {
+            let mut l = l.borrow_mut();
+            let key = (s.to_bits(), pad.to_bits(), r.to_bits());
+            if !l.iter().any(|x| x.0 == key) {
+                let mut c = Canvas { px: Pixmap::new(t as u32, t as u32).unwrap(), s, ox: pad, oy: pad };
+                let d = t as f32 / s - 2.0 * pad;
+                c.shadow(0.0, 0.0, d, d, r, pad * 0.7, 0.36);
+                if l.len() > 5 { l.remove(0); }
+                l.push((key, c.px));
+            }
+            let from = l.iter().find(|x| x.0 == key).unwrap().1.pixels();
+            for (y, row) in self.px.pixels_mut().chunks_exact_mut(w).enumerate() {
+                let f = &from[(if y < k { y } else if y >= h - k { y + t - h } else { k }) * t..][..t];
+                row[..k].copy_from_slice(&f[..k]); row[k..w - k].fill(f[k]); row[w - k..].copy_from_slice(&f[k + 1..]);
+            }
+        })
+    }
     /// Cuts everything outside a rounded box away.
     pub fn clip(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32) {
         let (Some(p), Some(mut m)) = (round(x, y, w, h, r), Mask::new(self.px.width(), self.px.height())) else { return };

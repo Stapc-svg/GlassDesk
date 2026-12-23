@@ -98,10 +98,10 @@ pub type Store = Rc<RefCell<BTreeMap<String, String>>>;
 pub type Acts = Rc<RefCell<Vec<(String, String)>>>;
 
 struct Engine { ctx: Context, _rt: Runtime, stop: Rc<Cell<Option<Instant>>> }
-pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value }
+pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value, /** the last run gave another picture than the one before */ pub changed: bool }
 
 impl Widget {
-    pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null } }
+    pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true } }
 
     fn env(&self, w: &World) -> String {
         json!({ "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "now": w.now, "uses": self.d.uses, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.ours { &w.cfg } else { &Value::Null } }).to_string()
@@ -154,6 +154,7 @@ impl Widget {
     }
     /// Runs the code once. With a point, that's where someone clicked.
     pub fn run(&mut self, w: &World, click: Option<(f32, f32)>) {
+        self.changed = true;
         if self.d.code.is_empty() { return }
         let env = self.env(w);
         if self.engine.is_none() || self.seen != Some((w.dark, w.sample)) {
@@ -171,6 +172,7 @@ impl Widget {
         let late = e.stop.get().is_some_and(|t| Instant::now() > t);
         match r.and_then(|s| serde_json::from_str::<Value>(&s).map_err(|e| e.to_string())) {
             Ok(v) => {
+                self.changed = self.error.is_some() || v != self.last;
                 self.error = None;
                 self.taps = v["taps"].as_array().map(|l| l.iter().map(|t| [f(&t[0]), f(&t[1]), f(&t[2]), f(&t[3])]).collect()).unwrap_or_default();
                 self.last = v;

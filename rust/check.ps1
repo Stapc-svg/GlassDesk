@@ -49,10 +49,11 @@ $p = Start-Process target\release\glassdesk.exe -PassThru
 Start-Sleep 15
 if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
 Shot "1-started"
+Start-Sleep 20   # as long as the other version gets, so both are measured when they are quiet
 [U]::Windows($p.Id) | Set-Content out\windows.txt; Get-Content out\windows.txt
 $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds
 Start-Sleep 20; $p.Refresh()
-"Rust version: exe {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 15 seconds: {4:n2} s" -f ((Get-Item target\release\glassdesk.exe).Length / 1MB), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object out\numbers.txt
+"Rust version: exe {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 35 seconds: {4:n2} s" -f ((Get-Item target\release\glassdesk.exe).Length / 1MB), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object out\numbers.txt
 
 # drag the first document into the pictures panel
 $d = Place "Documents"; $m = Place "Images"

@@ -5,8 +5,8 @@ function draw() {
   for (let i = 0; i < 60; i++) if (i % 5) { const a = i * P / 30; circle(cx + Math.sin(a) * (r - 4), cy - Math.cos(a) * (r - 4), .8, { color: alpha("white", .3) }) }
   for (let i = 1; i <= 12; i++) { const a = i * P / 6; text(i, cx + Math.sin(a) * (r - 13), cy - Math.cos(a) * (r - 13) - 7.5, { size: 12, weight: "semibold", align: "center", color: "white" }) }
   const hand = (a, back, len, w, c) => line(cx - Math.sin(a) * back, cy + Math.cos(a) * back, cx + Math.sin(a) * len, cy - Math.cos(a) * len, { line: w, color: c })
-  const s = t.getSeconds(), m = t.getMinutes() + s / 60, h = t.getHours() % 12 + m / 60
-  hand(h * P / 6, 0, 30, 4.6, "white"); hand(m * P / 30, 0, 48, 3.6, "white"); hand(s * P / 30, 11, 50, 1.4, "orange"); circle(cx, cy, 3.2, { color: "orange" }); circle(cx, cy, 1.2, { color: "#101012" })
+  const c = cfg(), sec = c.seconds, s = sec ? t.getSeconds() : 0, m = t.getMinutes() + s / 60, h = t.getHours() % 12 + m / 60
+  hand(h * P / 6, 0, 30, 4.6, "white"); hand(m * P / 30, 0, 48, 3.6, "white"); if (sec) hand(s * P / 30, 11, 50, 1.4, "orange"); circle(cx, cy, 3.2, { color: sec ? "orange" : "white" }); circle(cx, cy, 1.2, { color: "#101012" })
   text(format(t, "dddd").toUpperCase(), 160, 34, { size: 11.5, weight: "semibold", color: "orange", width: 150 })
   text(format(t, clock24() ? "HH:mm" : "h:mm"), 159, 45, { size: 42, weight: "light", width: 155 })
   text(format(t, "d MMMM") + (clock24() ? "" : "  " + format(t, "tt")), 160, 100, { size: 13, color: "secondary", width: 150 })

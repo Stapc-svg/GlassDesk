@@ -97,3 +97,15 @@ fn copied_codes_are_checked() {
     assert!(Design::from_share_code(&code.replacen(&sum, "00000000", 1)).is_err());
     assert!(Design::from_share_code("hello").is_err());
 }
+/// cargo test --profile fast -- --ignored --nocapture speed
+#[test] #[ignore]
+fn speed() {
+    let e = World { cfg: info::sample(), ..World::sample(true) };
+    for (id, _, d) in info::builtin() {
+        let mut w = Widget::new(d, Rc::new(NoNet)); w.ours = true; w.run(&e, None);
+        let mut c = gfx::Canvas::new(w.d.w, w.d.h, 1.0);
+        let t = Instant::now(); for _ in 0..50 { w.run(&e, None) } let a = t.elapsed();
+        let t = Instant::now(); for _ in 0..50 { w.draw(&mut c, &e) } let b = t.elapsed();
+        println!("{id:10} refresh {:6} s   code {:5.2} ms   drawing {:5.2} ms", w.d.refresh, a.as_secs_f64() * 20.0, b.as_secs_f64() * 20.0);
+    }
+}

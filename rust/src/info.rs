@@ -31,7 +31,7 @@ pub fn forecast(v: &Value, city: &str, f: bool) -> Option<Value> {
 pub fn sample() -> Value {
     let wave = |a: f64| (0..32).map(|i| 1.0e6 * (2.4 + a * (i as f64 * 0.5).sin() + (i as f64 * 0.23).cos())).collect::<Vec<_>>();
     let days: Vec<Value> = [("Thu", 2, 15, 24), ("Fri", 0, 14, 26), ("Sat", 61, 13, 19), ("Sun", 3, 11, 18), ("Mon", 1, 12, 22)].iter().map(|d| json!({ "name": d.0, "code": d.1, "low": d.2, "high": d.3 })).collect();
-    json!({ "todo": "[ ] Science project slides\n[ ] Return library books\n[x] Pay phone bill\n[ ] Back up photos", "notes": "Weekend trip\n- Pack the tent and the small lamp\n- Ask Noa about the car\n- Buy snacks", "countdown": { "title": "Summer trip", "date": "2026-11-29" }, "city": "Lisbon", "focusMin": 25, "breakMin": 5,
+    json!({ "seconds": true, "todo": "[ ] Science project slides\n[ ] Return library books\n[x] Pay phone bill\n[ ] Back up photos", "notes": "Weekend trip\n- Pack the tent and the small lamp\n- Ask Noa about the car\n- Buy snacks", "countdown": { "title": "Summer trip", "date": "2026-11-29" }, "city": "Lisbon", "focusMin": 25, "breakMin": 5,
         "drives": [{ "name": "C:", "total": 476u64 << 30, "free": 212u64 << 30 }, { "name": "D:", "total": 1863u64 << 30, "free": 640u64 << 30 }], "net": { "down": 5033164.0, "up": 628736.0, "hd": wave(1.4), "hu": wave(0.3).iter().map(|v| v / 8.0).collect::<Vec<_>>() },
         "forecast": { "city": "Lisbon", "temp": 21.3, "code": 2, "day": true, "text": "Partly cloudy", "high": 24, "low": 15, "f": false, "hours": (10..15).map(|h| json!({ "h": h, "temp": 9 + h, "code": if h < 12 { 1 } else { 2 }, "day": true })).collect::<Vec<_>>(),
             "days": days } })

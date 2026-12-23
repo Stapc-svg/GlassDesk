@@ -238,7 +238,7 @@ impl App {
         let w = &self.forecast;
         World { dark: self.dark, clock24: c.on("Clock24", true), sample: false, now: None, system: self.stats.system(&self.drives), music: self.music.clone(),
             weather: if w.is_null() { Value::Null } else { json!({ "temp": w["temp"], "high": w["high"], "low": w["low"], "city": w["city"], "text": w["text"], "code": w["code"], "day": w["day"] }) },
-            cfg: json!({ "todo": c.get("TodoText").map(code::unescape).unwrap_or("[ ] Click the circle when it's done\n[ ] Click To-do to write your own".into()), "notes": c.text("NotesText"), "countdown": cd, "city": c.text("WeatherCity"), "weatherError": self.weather_error, "forecast": w, "drives": self.drives, "net": self.stats.net(), "focusMin": c.num("FocusMinutes", 25.0), "breakMin": c.num("BreakMinutes", 5.0) }) }
+            cfg: json!({ "seconds": c.on("ShowSeconds", false), "todo": c.get("TodoText").map(code::unescape).unwrap_or("[ ] Click the circle when it's done\n[ ] Click To-do to write your own".into()), "notes": c.text("NotesText"), "countdown": cd, "city": c.text("WeatherCity"), "weatherError": self.weather_error, "forecast": w, "drives": self.drives, "net": self.stats.net(), "focusMin": c.num("FocusMinutes", 25.0), "breakMin": c.num("BreakMinutes", 5.0) }) }
     }
     fn glass(&self, r: RECT) -> Pixmap {
         let (m, _) = os::screen_at((r.left + r.right) / 2, (r.top + r.bottom) / 2);
@@ -249,10 +249,11 @@ impl App {
         let (x, y) = (x.clamp(0.0, (iw - 1.0).max(0.0)), y.clamp(0.0, (ih - 1.0).max(0.0)));
         gfx::shrink(&self.wall, x as u32, y as u32, (cw.round() as u32).max(1), (ch.round() as u32).max(1), (r.right - r.left) as u32, (r.bottom - r.top) as u32)
     }
-    fn paint(&mut self, i: usize) {
-        if self.hidden { return }
+    fn paint(&mut self, i: usize) { if !self.hidden { self.run(i); self.draw(i) } }
+    /// Runs a widget again, and draws it only if it looks different now.
+    fn refresh(&mut self, i: usize) { self.run(i); if matches!(&self.wins[i].body, Body::Widget(x) if x.changed) { self.draw(i) } }
+    fn run(&mut self, i: usize) {
         if let Body::Widget(_) = self.wins[i].body { let w = self.world(); if let Body::Widget(x) = &mut self.wins[i].body { x.run(&w, None); } self.after(i) }
-        self.draw(i)
     }
     fn draw(&mut self, i: usize) {
         let (w, h) = self.wins[i].size();
@@ -260,7 +261,7 @@ impl App {
         let mut c = Canvas::new(w + 2.0 * PAD, h + 2.0 * PAD, s);
         c.ox = PAD; c.oy = PAD;
         let r = if matches!(self.wins[i].body, Body::Fence(_)) { self.look.radius } else { 24.0 };
-        c.shadow(0.0, 0.0, w, h, r, PAD * 0.7, 0.36);
+        c.window_shadow(PAD, r);
         match &self.wins[i].body {
             Body::Fence(f) => { let g = self.glass(self.wins[i].rect()); f.draw(&mut c, &self.look, Some(&g), &self.icons) }
             Body::Widget(x) => { let mut t = Canvas::new(w, h, s); x.draw(&mut t, &self.world()); let p = (PAD * s).round() as i32; c.px.draw_pixmap(p, p, t.px.as_ref(), &Default::default(), Default::default(), None) }
@@ -270,8 +271,12 @@ impl App {
     }
     /// After a widget ran: when it's due again, and saving what it wants to remember.
     fn after(&mut self, i: usize) {
-        let Body::Widget(w) = &mut self.wins[i].body else { return };
-        self.wins[i].next = Instant::now() + Duration::from_secs_f32(w.d.refresh.max(1.0)) - Duration::from_millis(120);
+        let Body::Widget(w) = &self.wins[i].body else { return };
+        // a clock without a second hand only changes with the minute
+        let every = if w.ours && self.wins[i].id == "clock" && !self.cfg.on("ShowSeconds", false) { 60.0 } else { w.d.refresh.max(1.0) };
+        // slow ones start with a new minute, so the time on them is never behind
+        let early = if every >= 60.0 { (chrono::Local::now().timestamp_millis() % 60_000) as u64 } else { 120 };
+        self.wins[i].next = Instant::now() + Duration::from_secs_f32(every) - Duration::from_millis(early);
     }
     fn wallpaper(&mut self) {
         let p = os::wallpaper();
@@ -310,7 +315,7 @@ impl App {
         if music { self.music = os::MUSIC.lock().unwrap().0.clone() }
         if weather && Instant::now() >= self.weather_next { self.ask_weather() }
         let t = Instant::now();
-        for i in 0..self.wins.len() { if matches!(self.wins[i].body, Body::Widget(_)) && t >= self.wins[i].next { self.paint(i) } }
+        for i in 0..self.wins.len() { if matches!(self.wins[i].body, Body::Widget(_)) && t >= self.wins[i].next { self.refresh(i) } }
     }
     fn save(&mut self, all: bool) {
         self.cfg.save();
@@ -616,7 +621,7 @@ fn new_panel() -> Option<String> {
 }
 /// The menu of the tray icon.
 fn tray_menu() {
-    let Some((main, hidden, fences, theme, names, h24, stacks)) = app(|a| (a.owner(), a.hidden, a.cfg.on("ShowFences", false), a.cfg.get("Theme").unwrap_or("Auto").trim().to_string(), a.designs.iter().map(|d| (d.0.clone(), d.1.clone(), a.widget_on(&d.0))).collect::<Vec<_>>(), a.cfg.on("Clock24", true), a.cfg.on("Stacks", true))) else { return };
+    let Some((main, hidden, fences, theme, names, h24, stacks, sec)) = app(|a| (a.owner(), a.hidden, a.cfg.on("ShowFences", false), a.cfg.get("Theme").unwrap_or("Auto").trim().to_string(), a.designs.iter().map(|d| (d.0.clone(), d.1.clone(), a.widget_on(&d.0))).collect::<Vec<_>>(), a.cfg.on("Clock24", true), a.cfg.on("Stacks", true), a.cfg.on("ShowSeconds", false))) else { return };
     let (n, mut m) = (info::builtin().len(), os::Menu::new());
     m.add(if hidden { "Show everything" } else { "Hide everything" }, "hide", false).line().add("Tidy the desktop into panels", "fences", fences);
     if fences { m.add("New panel…", "new", false).add("Stack files of the same type", "stacks", stacks); }
@@ -624,7 +629,7 @@ fn tray_menu() {
     for (i, (id, name, on)) in names.iter().enumerate() { if i == n { s.line(); } s.add(name, &format!("w:{id}"), *on); }
     m.line().sub("Widgets", s).add("Add a widget file…", "file", false).add("Add a copied code", "paste", false).add("Find widgets on the website", "market", false);
     let mut s = os::Menu::new(); for (k, t) in [("Auto", "Same as Windows"), ("Dark", "Dark"), ("Light", "Light")] { s.add(t, &format!("theme:{k}"), theme == k); }
-    m.line().sub("Look", s).add("24-hour clock", "h24", h24).line().add("Exit", "exit", false);
+    m.line().sub("Look", s).add("24-hour clock", "h24", h24).add("Second hand", "sec", sec).line().add("Exit", "exit", false);
     let Some(k) = m.show(main) else { return };
     let add = |r: std::result::Result<(Design, String), String>| match r {
         Err(e) => os::message(main, "GlassDesk", &e),
@@ -646,6 +651,7 @@ fn tray_menu() {
         ("market", _) => os::open(MARKET),
         ("theme", t) => { app(|a| { a.cfg.set("Theme", t); a.restyle() }); }
         ("h24", _) => { app(|a| { a.cfg.set_on("Clock24", !h24); a.restyle() }); }
+        ("sec", _) => { app(|a| { a.cfg.set_on("ShowSeconds", !sec); a.restyle() }); }
         ("exit", _) => unsafe { PostQuitMessage(0) },
         _ => {}
     }
