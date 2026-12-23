@@ -136,7 +136,7 @@ fn settings_without_a_mouse() {
     u.key(Key::Tab(true));
     assert_eq!(u.key(Key::Space), (true, Some(Act::Flip("SingleClickOpen".into(), false))));
     // arrows move a slider by one step
-    let (mut u, _) = window(0, "round corners", 900.0, 600.0);
+    let (mut u, _) = window(0, "corners of your file panels", 900.0, 600.0);
     u.key(Key::Tab(true));
     assert_eq!(u.key(Key::Right).1, Some(Act::Set("Radius".into(), "18".into())));
     assert_eq!(u.key(Key::Left).1, Some(Act::Set("Radius".into(), "14".into())));
