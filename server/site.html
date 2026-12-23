@@ -18,7 +18,7 @@
 *{box-sizing:border-box}
 html{scroll-padding-top:84px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 GD,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
-button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--blue)}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--blue)}[hidden]{display:none!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .in{max-width:1120px;margin:0 auto;padding:0 20px}
 .b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink);font-weight:600;white-space:nowrap;transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .2s,border-color .2s,box-shadow .2s}
@@ -34,6 +34,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .tabs a{position:relative;color:#e4e0f6;text-decoration:none;font-weight:600;min-height:40px;padding:0 24px;display:grid;place-items:center;border-radius:999px;transition:color .25s}.tabs a[aria-current]{color:#14131c}
 .nav .b{background:#ffffff17;border-color:#ffffff30;color:#fff}.nav .b:hover{background:#ffffff2b;border-color:#ffffff70}.nav .b.get{background:#fff;border-color:#fff;color:#14131c}.nav .b.get:hover{transform:translateY(-1px);box-shadow:0 8px 24px #8f7bff80}
 .nav :focus-visible,.hero :focus-visible{outline-color:#fff}
+.v{display:inline-flex!important;align-items:center;gap:4px;vertical-align:-3px;margin-left:5px;color:var(--blue)!important;font-size:13px!important;font-weight:600}.v svg{width:17px;height:17px;fill:var(--blue);stroke:var(--on);stroke-width:2.6}.by b{display:flex!important;align-items:center;flex-wrap:wrap}.face img{width:100%;height:100%;border-radius:12px}.face.logo2{background:none!important;border-radius:12px}
 /* the wall of widgets */
 .hero{position:relative;overflow:hidden;background:#0e0a26;color:#fff;isolation:isolate}
 .hero i{position:absolute;z-index:-1;border-radius:50%;width:620px;height:620px;animation:drift 22s ease-in-out infinite alternate}
@@ -132,7 +133,7 @@ main{padding-top:24px!important}.post{border-radius:24px}.stage{padding:34px 14p
 <footer><div class="in"><span>GlassDesk is free and <a href="https://github.com/Stapc-svg/GlassDesk">open source</a>.</span><button id="t" type="button">Terms of service</button><a href="https://github.com/Stapc-svg/GlassDesk/issues">Report a problem</a></div></footer>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 <dialog id="terms" aria-labelledby="th"><button class="x" type="button" aria-label="Close">✕</button><h2 id="th">Marketplace terms of service</h2><ul>
-<li>Widgets come as they are. There's no promise that they work, or that what they show is right.</li><li>You choose what you add. Look at what a widget can do first, and only add it if you trust it.</li><li>Some widgets get data from other websites. Those websites see your IP address and have their own rules.</li><li>Don't rely on a widget for decisions about money, health or safety.</li><li>Only share what you made or may share. Nothing harmful, hateful or stolen.</li><li>If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.</li><li>When you like a widget, only a scrambled form of your address is kept, until the next day, so nobody can like it twice.</li><li>Widgets can be changed or taken out of the marketplace at any time.</li></ul></dialog>
+<li>Widgets come as they are. There's no promise that they work, or that what they show is right.</li><li>You choose what you add. Look at what a widget can do first, and only add it if you trust it.</li><li>Some widgets get data from other websites. Those websites see your IP address and have their own rules.</li><li>Don't rely on a widget for decisions about money, health or safety.</li><li>Only share what you made or may share. Nothing harmful, hateful or stolen.</li><li>If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.</li><li>We count visits, likes and downloads. To count each person once, a scrambled form of your address is kept until the next day. After that only the totals stay.</li><li>Widgets can be changed or taken out of the marketplace at any time.</li></ul></dialog>
 <div id="toast" role="status"></div>
 <script nonce="NONCE">
 const RAW = "https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/marketplace/", $ = i => document.getElementById(i)
@@ -142,8 +143,11 @@ const dark = matchMedia("(prefers-color-scheme: dark)")
 const okId = i => /^[a-z0-9-]{3,50}$/.test(i.id) && /^[0-9a-f]{64}$/.test(i.sha256) && i.w >= 40 && i.h >= 40
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
-const SVG = { heart: "M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z", share: "M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" }
+const SVG = { heart: "M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z", v: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM7.6 12.4l3 3 5.8-6.4", share: "M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" }
 function svg(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", SVG[n]); s.append(p); return s }
+// the V. Our own widgets come from GlassDesk's repository, and for published ones only the admin page can give it, so a copied name never gets one.
+const ours = i => !i.community || i.verified === true, isDev = i => /^stapc/i.test(i.author)
+function badge(i, short) { if (!ours(i)) return null; const t = isDev(i) ? "Developer" : /^glassdesk$/i.test(i.author) ? "Official" : "Verified"; const e = el("span", { className: "v", title: { Developer: "Verified: the developer of GlassDesk", Official: "Verified: the official GlassDesk account", Verified: "Verified by GlassDesk" }[t] }, svg("v")); e.append(short ? el("span", { className: "sr", textContent: "verified" }) : t); return e }
 const mix = s => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n }
 // wallpapers behind the widgets: two base colors and two lights
 const WALLS = [["#1d3f8f", "#e8785a", "#ffb27a", "#3f7de0"], ["#0d5c63", "#1f9d8b", "#8be0c4", "#0b3f66"], ["#6a2c8f", "#d9487d", "#ff9d7a", "#4a3bd0"], ["#2a4a2e", "#7ba23f", "#d9e07a", "#1f7a63"], ["#b3472d", "#f0a53c", "#ffdc82", "#a02a5a"], ["#1b2250", "#4059c9", "#8aa8ff", "#7a3fc4"]]
@@ -210,11 +214,13 @@ let sort = "new"
 const when = d => { const t = new Date(d + "T00:00"), n = Math.round((new Date().setHours(0, 0, 0, 0) - t) / 864e5); return isNaN(n) ? "" : n <= 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? n + " days ago" : t.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) }
 const soon = new IntersectionObserver(l => { let k = 0; for (const e of l) if (e.isIntersecting) { const t = e.target; soon.unobserve(t); t.style.transitionDelay = k++ * 60 + "ms"; t.classList.add("in-now"); t.classList.remove("in-soon"); setTimeout(() => { t.classList.remove("in-now"); t.style.transitionDelay = "" }, 1200) } }, { rootMargin: "0px 0px -6% 0px" })
 const appear = e => { if (!calm) { e.classList.add("in-soon"); soon.observe(e) } return e }
-async function copyCode(i) { const c = await shareCode(await file(i), i); if (c.length > 60000) throw Error("This widget is too big for a code. Download it instead."); await navigator.clipboard.writeText(c) }
+const took = i => { fetch("/v1/got", { method: "POST", body: JSON.stringify({ id: i.id }) }).catch(() => {}) }
+async function copyCode(i) { const c = await shareCode(await file(i), i); if (c.length > 60000) throw Error("This widget is too big for a code. Download it instead."); await navigator.clipboard.writeText(c); took(i) }
 function post(i, n) {
   const f = el("span", { className: "face", ariaHidden: "true" }, (i.author.match(/[\p{L}\p{N}]/u) || ["★"])[0].toUpperCase()), h = mix(i.author) % 360; f.style.background = `linear-gradient(145deg,hsl(${h} 60% 48%),hsl(${(h + 40) % 360} 65% 34%))`
+  if (ours(i) && /^glassdesk$/i.test(i.author)) { f.className = "face logo2"; f.replaceChildren(el("img", { alt: "", src: "https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/assets/logo.png" })) }
   const st = stage(i, n); st.append(view(i, Math.min(592, innerWidth - 68), 420, "live"))
-  return appear(el("article", { className: "post" }, el("div", { className: "by" }, f, el("div", {}, el("b", { textContent: i.author }), el("span", { textContent: [when(i.added), i.category].filter(Boolean).join(", ") }))), st,
+  return appear(el("article", { className: "post" }, el("div", { className: "by" }, f, el("div", {}, el("b", {}, i.author, badge(i)), el("span", { textContent: [when(i.added), i.category].filter(Boolean).join(", ") }))), st,
     el("div", { className: "txt" }, el("h3", {}, el("a", { href: "#" + i.id, textContent: i.name })), el("p", { textContent: i.about })),
     el("div", { className: "acts" }, likeButton(i), el("button", { type: "button", className: "act share", ariaLabel: "Share " + i.name, onclick: async () => { const url = location.origin + "/#" + i.id; try { if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: i.name, url }); else { await navigator.clipboard.writeText(url); toast("Link copied") } } catch { } } }, svg("share"), el("span", { textContent: "Share" })),
       el("button", { type: "button", className: "b main", textContent: "Copy code", ariaLabel: "Copy the code of " + i.name, onclick: async () => { try { await copyCode(i); toast("Copied. In GlassDesk: Settings › Marketplace › Add a share code…") } catch (e) { toast(e.message || "That didn't work. Try again.") } } }))))
@@ -237,7 +243,7 @@ function cats() {
 function show() {
   const q = $("q").value.trim().toLowerCase()
   const l = newest().filter(i => (cat === "All" || (cat === "Community" ? i.community : i.category === cat)) && (i.name + " " + i.about + " " + i.author + " " + i.category).toLowerCase().includes(q))
-  forget($("grid")); $("grid").replaceChildren(...l.map((i, n) => { const s = stage(i, n); s.append(view(i, 260, 180, "once")); return appear(lean(el("a", { href: "#" + i.id, className: "w" }, s, el("h3", { textContent: i.name }), el("p", { textContent: i.community ? "Community, by " + i.author : i.category })), s)) }))
+  forget($("grid")); $("grid").replaceChildren(...l.map((i, n) => { const s = stage(i, n); s.append(view(i, 260, 180, "once")); return appear(lean(el("a", { href: "#" + i.id, className: "w" }, s, el("h3", { textContent: i.name }), el("p", {}, i.community ? "Community, by " + i.author : i.category, badge(i, true))), s)) }))
   $("say").hidden = l.length > 0; if (!l.length) $("say").textContent = "No widgets found. Try another word."
 }
 let tab = ""
@@ -276,11 +282,11 @@ function openWidget(i) {
   const note = el("p", { id: "note", role: "status" }), list = el("ul", {}, el("li", { textContent: "Checking…" }))
   const act = f => async () => { note.textContent = ""; try { await f(await file(i)) } catch (e) { note.textContent = e.message || "That didn't work. Try again." } }
   const copy = el("button", { type: "button", className: "b main", textContent: "Copy code", onclick: act(async () => { await copyCode(i); note.textContent = "Copied. In GlassDesk: Settings › Marketplace › Add a share code…" }) })
-  const down = el("button", { type: "button", className: "b", textContent: "Download", onclick: act(b => { const a = el("a", { href: URL.createObjectURL(new Blob([b])), download: i.id + ".glasswidget" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); note.textContent = "Downloaded. In GlassDesk: Settings › Widgets › Add a widget file" }) })
+  const down = el("button", { type: "button", className: "b", textContent: "Download", onclick: act(b => { const a = el("a", { href: URL.createObjectURL(new Blob([b])), download: i.id + ".glasswidget" }); a.click(); took(i); setTimeout(() => URL.revokeObjectURL(a.href), 5000); note.textContent = "Downloaded. In GlassDesk: Settings › Widgets › Add a widget file" }) })
   const report = i.community && el("button", { type: "button", className: "link", textContent: "Report this widget", onclick: async () => { if (!confirm(`Report “${i.name}”? Do this if it's harmful, hateful, stolen or broken.`)) return; let ok = false; try { ok = (await fetch("/v1/report", { method: "POST", body: JSON.stringify({ id: i.id }) })).ok } catch {} note.textContent = ok ? "Thanks. It will be looked at." : "Couldn't send it. Try again later." } })
   const st = stage(i); st.append(view(i, Math.min(430, innerWidth - 64), 400, "live")); forget($("dlg"))
   $("dlg").replaceChildren(el("div", { className: "d" }, st, el("div", { className: "i" },
-    el("button", { type: "button", className: "x", ariaLabel: "Close", textContent: "✕", onclick: () => $("dlg").close() }), el("h2", { id: "dn", textContent: i.name }), el("div", { className: "s", textContent: "by " + i.author + ", " + i.category + ", " + i.w + " × " + i.h }), el("p", { textContent: i.about }),
+    el("button", { type: "button", className: "x", ariaLabel: "Close", textContent: "✕", onclick: () => $("dlg").close() }), el("h2", { id: "dn", textContent: i.name }), el("div", { className: "s" }, "by " + i.author, badge(i), el("br"), i.category + ", " + i.w + " × " + i.h), el("p", { textContent: i.about }),
     el("h3", { textContent: "What it can do" }), list, el("div", { className: "warn", textContent: "Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it." }), el("div", { className: "row" }, copy, down, likeButton(i)), note, report || null)))
   if (!$("dlg").open) $("dlg").showModal(); copy.focus()
   file(i).then(b => list.replaceChildren(...rights(b).map(t => el("li", { textContent: t }))), e => list.replaceChildren(el("li", { textContent: e.message })))

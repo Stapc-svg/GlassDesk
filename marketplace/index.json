@@ -99,6 +99,18 @@
    "added": "2026-12-22"
   },
   {
+   "id": "pixel-weather",
+   "name": "Pixel weather",
+   "author": "GlassDesk",
+   "about": "Today's weather as a pixel picture of a lighthouse bay. Click an hour to see it, and the temperature to switch between °C and °F. Weather by Open-Meteo.",
+   "category": "Weather",
+   "w": 324,
+   "h": 393,
+   "bytes": 159592,
+   "sha256": "61d748dc33bfa5fa7ccd2995a9d59240e791c50f31e34c97b830f8ba5f94f694",
+   "added": "2026-12-23"
+  },
+  {
    "id": "stopwatch",
    "name": "Stopwatch",
    "author": "GlassDesk",
