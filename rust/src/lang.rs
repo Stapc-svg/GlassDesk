@@ -30,15 +30,17 @@ pub fn t(s: &str) -> &str { if QUIET.with(|q| q.get()) { return s } #[cfg(not(wi
 /// The same, with something in the place of {0}: f("{0} files", 12).
 pub fn f(s: &str, x: impl std::fmt::Display) -> String { t(s).replace("{0}", &x.to_string()) }
 /// The names of the days (Sunday first), the months, and both short, in the language you chose. Windows knows them.
-pub struct Names { pub days: Vec<String>, pub months: Vec<String>, pub short_days: Vec<String>, pub short_months: Vec<String> }
+pub struct Names { pub days: Vec<String>, pub months: Vec<String>, pub short_days: Vec<String>, pub short_months: Vec<String>, /** one letter for each day, for calendars */ pub letters: Vec<String> }
+/// The day the week starts with where you live: 0 is Sunday.
+pub static FIRST: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static NAMES: std::sync::Mutex<Option<std::sync::Arc<Names>>> = std::sync::Mutex::new(None);
 pub fn names() -> Option<std::sync::Arc<Names>> { NAMES.lock().unwrap().clone() }
 #[cfg(windows)] fn learn(l: Option<&str>) {
-    use windows::Win32::Globalization::*; let n = l.map(|l| {
+    use windows::Win32::Globalization::*; { let mut b = [0u16; 8]; let n = unsafe { GetLocaleInfoEx(None, LOCALE_IFIRSTDAYOFWEEK, Some(&mut b)) }; if n > 1 { FIRST.store((b[0].saturating_sub(48) as u32 + 1) % 7, Ordering::Relaxed) } } let n = l.map(|l| {
         let code: Vec<u16> = match l { "he" => "he-IL", "es" => "es-ES", "fr" => "fr-FR", "de" => "de-DE", "pt" => "pt-BR", "ru" => "ru-RU", "zh" => "zh-CN", "ja" => "ja-JP", o => o }.encode_utf16().chain([0]).collect();
         let get = |k: u32| { let mut b = [0u16; 90]; let n = unsafe { GetLocaleInfoEx(windows::core::PCWSTR(code.as_ptr()), k, Some(&mut b)) }; String::from_utf16_lossy(&b[..(n.max(1) - 1) as usize]) };
         // Windows starts the week on Monday
-        let week = |k: u32| (0..7).map(|i| get(k + (i + 6) % 7)).collect(); let year = |k: u32| (0..12).map(|i| get(k + i)).collect(); std::sync::Arc::new(Names { days: week(LOCALE_SDAYNAME1), months: year(LOCALE_SMONTHNAME1), short_days: week(LOCALE_SABBREVDAYNAME1), short_months: year(LOCALE_SABBREVMONTHNAME1) })
+        let week = |k: u32| (0..7).map(|i| get(k + (i + 6) % 7)).collect(); let year = |k: u32| (0..12).map(|i| get(k + i)).collect(); std::sync::Arc::new(Names { days: week(LOCALE_SDAYNAME1), months: year(LOCALE_SMONTHNAME1), short_days: week(LOCALE_SABBREVDAYNAME1), short_months: year(LOCALE_SABBREVMONTHNAME1), letters: week(LOCALE_SSHORTESTDAYNAME1).into_iter().map(|d: String| d.chars().take(1).collect::<String>().to_uppercase()).collect() })
     }).filter(|n| n.days.iter().chain(&n.months).all(|x| !x.is_empty())); *NAMES.lock().unwrap() = n
 }
 #[cfg(not(windows))] fn learn(_: Option<&str>) {}

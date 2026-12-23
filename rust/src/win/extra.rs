@@ -117,11 +117,30 @@ impl App {
         if g == Glass::LiquidSoft { let edge = p.clone(); gfx::blur(&mut p, (3.0 * s) as usize); rim(&mut p, &edge, (3.0 * s) as usize, radius * s) }
         p
     }
-    pub(super) fn style_of(&self, id: &str) -> Option<Glass> { match self.cfg.get(&format!("wstyle.{id}")).or(self.cfg.get("WidgetLook")).unwrap_or("card").trim() { "mac" | "liquid" => Some(if self.cfg.get("LiquidKind").is_some_and(|k| k.trim() == "regular") { Glass::LiquidSoft } else { Glass::Liquid }), "glass" => Some(match self.look.glass { Glass::Clear => Glass::Clear, _ => Glass::Frosted }), _ => None } }
-    pub(super) fn wants_sharp(&self) -> bool { self.look.glass != Glass::Frosted && self.cfg.on("ShowFences", false) || self.designs.iter().any(|d| self.widget_on(&d.0) && self.style_of(&d.0).is_some_and(|g| g != Glass::Frosted)) }
+    pub(super) fn style_of(&self, id: &str) -> Option<Glass> { match self.look_of(id) { "mac" | "liquid" => Some(if self.cfg.get("LiquidKind").is_some_and(|k| k.trim() == "regular") { Glass::LiquidSoft } else { Glass::Liquid }), "glass" => Some(match self.look.glass { Glass::Clear => Glass::Clear, _ => Glass::Frosted }), _ => None } }
+    /// The look of a widget: "card", "mac" (liquid glass) or "glass". A clock with your own photos is on glass until you choose something else.
+    pub(super) fn look_of(&self, id: &str) -> &str { self.cfg.get(&format!("wstyle.{id}")).or(self.cfg.get("WidgetLook").filter(|_| id != "clock" || self.cfg.get("ClockStyle").is_none_or(|c| c.trim() != "mine"))).unwrap_or(if id == "clock" && self.cfg.get("ClockStyle").is_some_and(|c| c.trim() == "mine") { "glass" } else { "card" }).trim() }
+    /// What a widget on glass has behind it: "photo", "sky" or nothing.
+    pub(super) fn scene_of(&self, id: &str) -> Option<&'static str> {
+        if self.look_of(id) != "glass" { return None }
+        match id { "clock" => match self.cfg.get("ClockStyle").unwrap_or("photo").trim() { "off" => None, "drawn" => Some("sky"), _ => Some("photo") }, "weather" if self.cfg.on("WeatherScene", true) && !self.forecast.is_null() => Some("photo"), _ => None }
+    }
+    /// The picture for that, as big as the widget. It's kept until the time of day or the weather needs another one.
+    fn scene(&mut self, id: &str, w: u32, h: u32) -> Option<Rc<Pixmap>> {
+        use {crate::scenes, chrono::Timelike}; let now = chrono::Local::now(); let kind = self.scene_of(id)?;
+        let key = if id == "weather" { scenes::kind(self.forecast["code"].as_i64().unwrap_or(2), self.forecast["day"] != false).to_string() } else if kind == "sky" { format!("{:.1}", now.hour() as f32 + (now.minute() / 6) as f32 / 10.0) }
+            else if self.cfg.get("ClockStyle").is_some_and(|c| c.trim() == "mine") { let mut l = pictures(&self.cfg.text("ClockPhotos"), 1); l.sort_by_key(|p| p.to_string_lossy().to_lowercase()); if l.is_empty() { scenes::photo_name(now.hour()).into() } else { use chrono::Datelike; l[(now.ordinal() as usize * 48 + now.hour() as usize * 2 + now.minute() as usize / 30) % l.len()].to_string_lossy().into_owned() } } else { scenes::photo_name(now.hour()).to_string() };
+        let sign = format!("{key}|{w}|{h}"); if let Some(s) = self.scenes.iter().find(|s| s.0 == id && s.1 == sign) { return Some(s.2.clone()) }
+        let p = if id == "weather" { scenes::weather(&key, w, h) } else if kind == "sky" { scenes::sky(key.parse().unwrap_or(12.0), w, h) } else { let own = if key.contains(['\\', '/']) { fs::read(&key).ok().filter(|b| b.len() < 60 << 20).and_then(|b| gfx::decode_turned(&b)) } else { None }; scenes::cover(&own.or_else(|| scenes::photo(if key.contains(['\\', '/']) { "day" } else { &key }))?, w, h) };
+        let p = Rc::new(p); self.scenes.retain(|s| s.0 != id); self.scenes.push((id.into(), sign, p.clone())); Some(p)
+    }
+    pub(super) fn wants_sharp(&self) -> bool { self.cfg.on("DockOn", false) && self.cfg.get("DockLook").is_some_and(|l| l.trim() == "clear") || self.look.glass != Glass::Frosted && self.cfg.on("ShowFences", false) || self.designs.iter().any(|d| self.widget_on(&d.0) && self.style_of(&d.0).is_some_and(|g| g != Glass::Frosted)) }
     pub(super) fn dress(&mut self, i: usize) {
         let g = self.style_of(&self.wins[i].id).filter(|_| self.wins[i].id != "pop"); let (r, s) = (self.wins[i].rect(), self.wins[i].s);
-        let new = g.map(|g| { let liquid = matches!(g, Glass::Liquid | Glass::LiquidSoft); let pic = self.pane(r, g, 24.0, s); let a = if g == Glass::Liquid { 0.3 } else if liquid { 0.34 } else { (self.look.tint + if self.dark { 0.12 } else { 0.3 }).min(0.9) }; let a = gfx::readable(&pic, self.dark, a); Glassy { pic, ends: self.look.ends, a, liquid } });
+        let new = g.map(|g| { let liquid = matches!(g, Glass::Liquid | Glass::LiquidSoft); let pic = self.pane(r, g, 24.0, s); let a = if g == Glass::Liquid { 0.3 } else if liquid { 0.34 } else { (self.look.tint + if self.dark { 0.12 } else { 0.3 }).min(0.9) }; let a = gfx::readable(&pic, self.dark, a); (pic, a, liquid) });
+        let art = g.and_then(|_| { let id = self.wins[i].id.clone(); self.scene(&id, (r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32) });
+        let new = new.map(|(mut pic, mut a, liquid)| { if let Some(p) = art { let id = self.wins[i].id.as_str(); let (w, h) = (pic.width() as f32, pic.height() as f32); let mut t = Canvas { px: pic, s: 1.0, ox: 0.0, oy: 0.0 }; t.rect(0.0, 0.0, w, h, 0.0, &gfx::Brush::across(vec![gfx::alpha(self.look.ends[0], a * 0.85), gfx::alpha(self.look.ends[1], a)], 90.0, 0.0, 0.0, w, h)); pic = t.px; let (from, to) = if id == "weather" { (0.3, 0.62) } else if self.scene_of(id) == Some("sky") { (1.0, 2.0) } else { (0.4, 0.86) }; crate::scenes::over(&mut pic, (*p).clone(), from, to); a = 0.0 }
+            Glassy { pic, ends: self.look.ends, a, liquid } });
         if let Body::Widget(w) = &mut self.wins[i].body { w.glass = new }
     }
 

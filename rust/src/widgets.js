@@ -1,28 +1,58 @@
 //# clock|Clock|320|150|1|
+function dial(t, cx, cy, r, sec) {
+  const P = Math.PI, u = r / 60; circle(cx, cy, r, { color: "#101012" }); circle(cx, cy, r - .5, { stroke: alpha("white", .1) })
+  for (let i = 0; i < 60; i++) if (i % 5) { const a = i * P / 30; circle(cx + Math.sin(a) * (r - 4 * u), cy - Math.cos(a) * (r - 4 * u), .8 * u, { color: alpha("white", .3) }) }
+  for (let i = 1; i <= 12; i++) { const a = i * P / 6; text(i, cx + Math.sin(a) * (r - 13 * u), cy - Math.cos(a) * (r - 13 * u) - 7.5 * u, { size: 12 * u, weight: "semibold", align: "center", color: "white" }) }
+  const hand = (a, back, len, w, c) => line(cx - Math.sin(a) * back * u, cy + Math.cos(a) * back * u, cx + Math.sin(a) * len * u, cy - Math.cos(a) * len * u, { line: w * u, color: c })
+  const s = sec ? t.getSeconds() : 0, m = t.getMinutes() + s / 60, h = t.getHours() % 12 + m / 60
+  hand(h * P / 6, 0, 30, 4.6, "white"); hand(m * P / 30, 0, 48, 3.6, "white"); if (sec) hand(s * P / 30, 11, 50, 1.4, "orange"); circle(cx, cy, 3.2 * u, { color: sec ? "orange" : "white" }); circle(cx, cy, 1.2 * u, { color: "#101012" })
+}
 function draw() {
-  const t = now(), cx = 78, cy = 75, r = 60, P = Math.PI
-  circle(cx, cy, r, { color: "#101012" }); circle(cx, cy, r - .5, { stroke: alpha("white", .1) })
-  for (let i = 0; i < 60; i++) if (i % 5) { const a = i * P / 30; circle(cx + Math.sin(a) * (r - 4), cy - Math.cos(a) * (r - 4), .8, { color: alpha("white", .3) }) }
-  for (let i = 1; i <= 12; i++) { const a = i * P / 6; text(i, cx + Math.sin(a) * (r - 13), cy - Math.cos(a) * (r - 13) - 7.5, { size: 12, weight: "semibold", align: "center", color: "white" }) }
-  const hand = (a, back, len, w, c) => line(cx - Math.sin(a) * back, cy + Math.cos(a) * back, cx + Math.sin(a) * len, cy - Math.cos(a) * len, { line: w, color: c })
-  const c = cfg(), sec = c.seconds, s = sec ? t.getSeconds() : 0, m = t.getMinutes() + s / 60, h = t.getHours() % 12 + m / 60
-  hand(h * P / 6, 0, 30, 4.6, "white"); hand(m * P / 30, 0, 48, 3.6, "white"); if (sec) hand(s * P / 30, 11, 50, 1.4, "orange"); circle(cx, cy, 3.2, { color: sec ? "orange" : "white" }); circle(cx, cy, 1.2, { color: "#101012" })
-  text(format(t, "dddd").toUpperCase(), 160, 34, { size: 11.5, weight: "semibold", color: "orange", width: 150 })
-  text(format(t, clock24() ? "HH:mm" : "h:mm"), 159, 45, { size: 42, weight: "light", width: 155 })
-  text(format(t, "d MMMM") + (clock24() ? "" : "  " + format(t, "tt")), 160, 100, { size: 13, color: "secondary", width: 150 })
+  const t = now(), c = cfg(), h24 = clock24(), time = format(t, h24 ? "HH:mm" : "h:mm")
+  if (width < 200) { dial(t, 85, 78, 61, c.seconds); text(format(t, "ddd d").toUpperCase(), 85, 144, { size: 11.5, weight: "semibold", align: "center", color: "orange" }); return }
+  if (height > 300) {
+    text(format(t, "dddd").toUpperCase(), 20, 18, { size: 12.5, weight: "semibold", color: "orange", width: 180 }); text(format(t, "d MMMM"), 130, 18, { size: 12.5, color: "secondary", width: 180, align: "right" })
+    dial(t, 165, 168, 118, c.seconds); text(time + (h24 ? "" : " " + format(t, "tt")), 165, 298, { size: 38, weight: "light", align: "center" }); return
+  }
+  if (c.look !== "glass") {
+    dial(t, 78, 75, 60, c.seconds); text(format(t, "dddd").toUpperCase(), 160, 34, { size: 11.5, weight: "semibold", color: "orange", width: 150 }); text(time, 159, 45, { size: 42, weight: "light", width: 155 })
+    text(format(t, "d MMMM") + (h24 ? "" : "  " + format(t, "tt")), 160, 100, { size: 13, color: "secondary", width: 150 }); return
+  }
+  // on glass: the time in big letters, over a photo or a drawn sky
+  const h = t.getHours(), k = c.scene ? "white" : "text", low = c.scene === "sky" ? "white" : "text", soft = c.scene ? alpha("white", .88) : "secondary", o = { size: 60, weight: "light" }
+  text(h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening", 18, 14, { size: 13.5, weight: "semibold", color: soft })
+  if (c.scene) text(time, 15.5, 33.5, { ...o, color: alpha("black", .24) }); text(time, 16, 32, { ...o, color: k })
+  const more = [c.seconds ? format(t, "ss") : "", h24 ? "" : format(t, "tt")].filter(x => x).join(" "); if (more) text(more, 24 + textWidth(time, o), 67, { size: 21, color: c.scene ? "white" : "accent" })
+  const d = new Date(t.getFullYear(), t.getMonth(), t.getDate()); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const one = new Date(d.getFullYear(), 0, 4), week = 1 + Math.round(((d - one) / 864e5 - 3 + (one.getDay() + 6) % 7) / 7)
+  text(format(t, "dddd, d MMMM"), 18, 117, { size: 14.5, weight: "semibold", width: 210, color: low }); text(c.week.replace("{0}", week), 222, 119, { size: 12, width: 80, align: "right", color: c.scene === "sky" ? soft : "secondary" })
 }
 //# calendar|Calendar|320|356|60|
 let off = 0
+const same = (a, b) => a.toDateString() === b.toDateString(), when = (e, t) => { const d = new Date(e.day + "T00:00"), n = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); return (n === 0 ? "Today" : n === 1 ? "Tomorrow" : format(d, "ddd d MMM")) + (e.time ? " " + e.time : "") }
+const letters = first => [0, 1, 2, 3, 4, 5, 6].map(i => (cfg().letters || "SMTWTFS".split(""))[(i + first) % 7])
+function today(t, w, ev) {
+  text(format(t, "dddd").toUpperCase(), 18, 16, { size: 12, weight: "semibold", color: "red", width: w }); text(t.getDate(), 16, 28, { size: 46, weight: "light" })
+  if (!ev.length) return text(format(t, "MMMM yyyy"), 18, 92, { size: 13, color: "secondary", width: w })
+  ev.slice(0, 2).forEach((e, i) => { const y = 88 + i * 36; rect(18, y + 1, 3, 29, { radius: 1.5, color: i ? "purple" : "blue" }); text(e.title, 28, y, { size: 12.5, weight: "semibold", width: w - 10 }); text(when(e, t), 28, y + 16, { size: 11, color: "secondary", width: w - 10 }) })
+}
 function draw() {
-  const ev = cfg().events || [], t = now(), first = new Date(t.getFullYear(), t.getMonth() + off, 1)
+  const ev = cfg().events || [], t = now(), week = cfg().first || 0
+  if (width < 200) return today(t, 134, ev)
+  if (height < 200) {
+    today(t, 136, ev); const x0 = 176, cw = 166 / 7, m = new Date(t.getFullYear(), t.getMonth(), 1), s = (m.getDay() - week + 7) % 7
+    text(format(m, "MMMM").toUpperCase(), x0 + 4, 16, { size: 11, weight: "semibold", color: "red", width: 160 }); letters(week).forEach((d, i) => text(d, x0 + cw * (i + .5), 34, { size: 9, weight: "semibold", align: "center", color: "secondary" }))
+    for (let i = 1; i <= new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); i++) { const q = i - 1 + s, x = x0 + cw * (q % 7 + .5), y = 48 + Math.floor(q / 7) * 18, on = i === t.getDate(); if (on) circle(x, y + 7, 9, { color: "red" }); text(i, x, y, { size: 11, weight: on ? "bold" : "regular", align: "center", color: on ? "white" : "text" }) }
+    return
+  }
+  const first = new Date(t.getFullYear(), t.getMonth() + off, 1)
   text(format(first, "MMMM yyyy").toUpperCase(), 18, 17, { size: 13, weight: "semibold", color: "red" })
   button("‹", 246, 12, 26, 26, { color: "gray", textColor: "text", size: 16 }, () => { off-- }); button("›", 276, 12, 26, 26, { color: "gray", textColor: "text", size: 16 }, () => { off++ })
-  const cw = 284 / 7, start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay())
-  "SMTWTFS".split("").forEach((d, i) => text(d, 18 + cw * (i + .5), 50, { size: 11, weight: "semibold", align: "center", color: "secondary" }))
+  const cw = 284 / 7, start = new Date(first.getFullYear(), first.getMonth(), 1 - (first.getDay() - week + 7) % 7)
+  letters(week).forEach((d, i) => text(d, 18 + cw * (i + .5), 50, { size: 11, weight: "semibold", align: "center", color: "secondary" }))
   for (let i = 0; i < 42; i++) {
-    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), x = 18 + cw * (i % 7 + .5), y = 74 + Math.floor(i / 7) * 31, today = d.toDateString() === t.toDateString(), mine = d.getMonth() === first.getMonth()
-    if (today) circle(x, y + 9, 13.5, { color: "red" }); const key = format(d, "yyyy-MM-dd"); if (ev.some(e => e.day === key)) circle(x, y + 24, 1.9, { color: today ? "white" : "blue" })
-    text(d.getDate(), x, y, { size: 14, weight: today ? "bold" : "semibold", align: "center", color: today ? "white" : !mine ? alpha("text", .22) : i % 7 % 6 ? "text" : "secondary" })
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), x = 18 + cw * (i % 7 + .5), y = 74 + Math.floor(i / 7) * 31, on = same(d, t), mine = d.getMonth() === first.getMonth()
+    if (on) circle(x, y + 9, 13.5, { color: "red" }); const key = format(d, "yyyy-MM-dd"); if (ev.some(e => e.day === key)) circle(x, y + 24, 1.9, { color: on ? "white" : "blue" })
+    text(d.getDate(), x, y, { size: 14, weight: on ? "bold" : "semibold", align: "center", color: on ? "white" : !mine ? alpha("text", .22) : d.getDay() % 6 ? "text" : "secondary" })
   }
   line(18, 266, 302, 266, { color: alpha("text", .14) })
   const day = Math.floor((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(t.getFullYear(), 0, 1)) / 864e5 + 1.5), all = new Date(t.getFullYear(), 1, 29).getMonth() === 1 ? 366 : 365
@@ -45,6 +75,22 @@ function draw() {
 }
 //# weather|Weather|320|322|60|
 const heat = c => c < 0 ? "#6ec8ff" : c < 10 ? "#64d6e6" : c < 16 ? "#7adca0" : c < 22 ? "#d4dc5a" : c < 28 ? "#ffbe3c" : "#ff703c"
+// on glass: the sky fills the top, then how it feels, the sun's way and the next hours
+function glass(w) {
+  const S = cfg().scene, k = S ? "white" : "text", soft = S ? alpha("white", .88) : "secondary", r = Math.round, big = { size: 52, weight: "light" }, T = r(w.temp) + "°"
+  text(w.city, 18, 15, { size: 14.5, weight: "semibold", color: k, width: 180 }); text(`H ${r(w.high)}°  L ${r(w.low)}°`, 182, 16, { size: 12, color: soft, width: 120, align: "right" })
+  weatherIcon(18, 42, 60, w.code, w.day); text(T, 88, 39, { ...big, color: k }); const x = 96 + textWidth(T, big); text(w.text, x, 53, { size: 14, weight: "semibold", color: k, width: 306 - x }); text("Feels", x, 73, { size: 12, color: soft }); text(r(w.feels) + "°", x + 5 + textWidth("Feels", { size: 12 }), 73, { size: 12, color: soft })
+  ;[["Humidity", r(w.humidity) + "%"], ["Wind", r(w.wind) + (w.f ? " mph" : " km/h")], ["Rain", w.rain === null ? "—" : r(w.rain) + "%"]].forEach(([n, v], i) => { const q = 18 + i * 97.3; rect(q, 116, 89.3, 44, { radius: 12, color: alpha("text", dark ? .09 : .08), stroke: alpha("text", .09) }); text(n, q, 122, { size: 10.5, color: "secondary", width: 89.3, align: "center" }); text(v, q, 137, { size: 13.5, weight: "semibold", width: 89.3, align: "center" }) })
+  const m = s => { const p = (s || "").split(":"); return p.length > 1 ? +p[0] * 60 + +p[1] : null }, a = m(w.rise), b = m(w.set), t = now(), n = t.getHours() * 60 + t.getMinutes()
+  if (a !== null && b > a) {
+    const f = Math.max(0, Math.min(1, (n - a) / (b - a))), P = Math.PI, at = v => [160 - Math.cos(v * P) * 82, 224 - Math.sin(v * P) * 46], arc = (v, o) => shape([...Array(25)].map((_, i) => at(v * i / 24)), o), up = n > a && n < b, s = at(f)
+    text("Sunrise", 18, 192, { size: 10.5, color: "secondary" }); text(w.rise, 18, 206, { size: 12.5, weight: "semibold" }); text("Sunset", 302, 192, { size: 10.5, color: "secondary", align: "right" }); text(w.set, 302, 206, { size: 12.5, weight: "semibold", align: "right" })
+    for (let i = 0; i < 24; i += 2) shape([at(i / 24), at((i + 1) / 24)], { color: alpha("text", .22), line: 1.6 }); if (f > .02) arc(f, { color: "#ffc45a", line: 2.4 }); circle(s[0], s[1], 11, { color: alpha("#ffc85a", up ? .3 : .12) }); circle(s[0], s[1], 5, { color: up ? "#ffd26e" : alpha("text", .4) })
+  }
+  line(18, 236, 302, 236, { color: alpha("text", .12) })
+  w.hours.slice(0, 5).forEach((h, i) => { const q = 18 + i * 56.8; if (!i) rect(q + 2, 243, 52.8, 68, { radius: 12, color: alpha("accent", .2) }); text(clock24() ? String(h.h).padStart(2, "0") + ":00" : (h.h % 12 || 12) + (h.h < 12 ? " AM" : " PM"), q, 248, { size: 11, color: "secondary", width: 56.8, align: "center" }); weatherIcon(q + 16.4, 264, 24, h.code, h.day); text(r(h.temp) + "°", q, 291, { size: 13, weight: "semibold", width: 56.8, align: "center" }) })
+  tap(18, 12, 180, 24, () => app("city"))
+}
 function draw() {
   const w = cfg().forecast
   if (!w) {
@@ -52,12 +98,15 @@ function draw() {
     text("Weather", 18, 74, { size: 20, weight: "bold", color: "white" }); text(cfg().weatherError || (cfg().city ? "Loading…" : "Choose your city to see the weather here."), 18, 102, { size: 14, color: alpha("white", .85), width: 284, wrap: true, height: 60 })
     button("Choose a city", 18, 262, 140, 40, { style: "filled", color: "white", textColor: "#1e68ce", size: 14 }, () => app("city")); return
   }
+  if (cfg().look === "glass" && height > 200) return glass(w)
   const c = w.code, snow = c >= 71 && c <= 77 || c === 85 || c === 86, wet = c >= 51 && !snow
   background(gradient(c >= 95 ? ["#262c3e", "#545c76"] : !w.day ? c >= 3 ? ["#1c2236", "#464e68"] : ["#0a1230", "#343e70"] : wet ? ["#3e5474", "#708aa8"] : snow ? ["#688ab2", "#a0bad4"] : c >= 3 ? ["#4e6c96", "#809ec2"] : ["#1e68ce", "#60acf4"]))
   const W = "white", soft = alpha("white", .78), T = (s, x, y, size, weight, color, width, align) => text(s, x, y, { size, weight, color, width, align }), r = Math.round
-  T(w.city, 18, 16, 15, "semibold", W, 175); T(r(w.temp) + "°", 17, 31, 46, "light", W, 150); weatherIcon(277, 14, 25, c, w.day)
-  T(w.text, 132, 45, 13, "semibold", W, 170, "right"); T(`H ${r(w.high)}°  L ${r(w.low)}°`, 132, 63, 12.5, "regular", W, 170, "right")
-  w.hours.slice(0, 5).forEach((h, i) => { const x = 18 + i * 56.8; T(clock24() ? h.h : (h.h % 12 || 12) + (h.h < 12 ? " AM" : " PM"), x, 102, 11, "semibold", soft, 56.8, "center"); weatherIcon(x + 16.4, 119, 24, h.code, h.day); T(r(h.temp) + "°", x, 146, 13, "semibold", W, 56.8, "center") })
+  if (width < 200) { T(w.city, 18, 15, 14, "semibold", W, 136); T(r(w.temp) + "°", 17, 30, 44, "light", W, 120); weatherIcon(18, 92, 26, c, w.day); T(w.text, 18, 121, 12.5, "semibold", W, 140); T(`H ${r(w.high)}°  L ${r(w.low)}°`, 18, 138, 12, "regular", W, 140); tap(0, 0, 170, 170, () => app("city")); return }
+  T(w.city, 18, 16, 15, "semibold", W, 175); T(r(w.temp) + "°", 17, 31, 46, "light", W, 150); weatherIcon(width - 43, 14, 25, c, w.day)
+  T(w.text, width - 188, 45, 13, "semibold", W, 170, "right"); T(`H ${r(w.high)}°  L ${r(w.low)}°`, width - 188, 63, 12.5, "regular", W, 170, "right")
+  const cols = width > 340 ? 6 : 5, hw = (width - 36) / cols; w.hours.slice(0, cols).forEach((h, i) => { const x = 18 + i * hw; T(clock24() ? h.h : (h.h % 12 || 12) + (h.h < 12 ? " AM" : " PM"), x, 102, 11, "semibold", soft, hw, "center"); weatherIcon(x + hw / 2 - 12, 119, 24, h.code, h.day); T(r(h.temp) + "°", x, 146, 13, "semibold", W, hw, "center") })
+  if (height < 200) { tap(18, 12, 180, 24, () => app("city")); return }
   const lo = Math.min(...w.days.map(d => d.low)), hi = Math.max(...w.days.map(d => d.high)), rh = 27, cel = v => w.f ? (v - 32) / 1.8 : v
   w.days.slice(0, 5).forEach((d, i) => {
     const y = 174 + i * rh, m = y + rh / 2; line(18, y, 302, y, { color: alpha("white", .18) })

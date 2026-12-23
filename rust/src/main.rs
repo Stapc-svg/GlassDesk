@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod bar; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod info; mod lang; mod maker; mod market; mod news; mod sheet; mod tidy; mod ui; mod themes;
+mod bar; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod info; mod lang; mod maker; mod market; mod news; mod scenes; mod sheet; mod tidy; mod ui; mod themes;
 mod views; mod when;
 #[cfg(test)] mod tests;
 #[cfg(windows)] mod os;
@@ -23,6 +23,7 @@ fn main() {
             c.save(&a[2]);
         }
         Some("--desk") => desk(&a, &w),
+        Some("--sizes") => sizes(&a, dark),
         Some("--dock") => dock(&a, dark),
         Some("--view") => view(&a, dark),
         Some("--settings") => settings(&a, dark),
@@ -48,6 +49,25 @@ fn start() {
     if test.is_none() && !home.exists() { let _ = std::fs::rename(data.join("GlassDesk 4"), &home); }
     win::run(home, if test.is_some() { None } else { Some(data.join("GlassDesk")) }, !quiet && test.is_none());
 }
+/// glassdesk --sizes WALLPAPER OUT.png [light]: the clock, the calendar and the weather in every size, and on glass, for tests.
+fn sizes(a: &[String], dark: bool) {
+    let wall = gfx::decode(&std::fs::read(&a[1]).unwrap()).unwrap(); let mut c = gfx::Canvas::new(1640.0, 1180.0, 1.0); c.image(&wall, 0.0, 0.0, 1640.0, 1180.0, 0.0, false, 1.0); let mut soft = c.px.clone(); gfx::blur(&mut soft, 18);
+    let k = cfg::Cfg::default(); let look = fence::Look::from(&k, dark); let mut y = 20.0;
+    let one = |c: &mut gfx::Canvas, id: &str, kind: &str, x: f32, y: f32, scene: Option<gfx_scene>, hour: i64, code: i64| {
+        let mut d = info::builtin().into_iter().find(|q| q.0 == id).unwrap().2; if let Some((w, h)) = info::size(id, kind) { d.w = w; d.h = h } let (w, h) = (d.w, d.h);
+        let mut s = info::sample(); s["events"] = serde_json::json!([{ "day": "2026-10-22", "time": "15:30", "title": "Team call" }, { "day": "2026-10-24", "time": "", "title": "Mom's birthday" }]); s["forecast"]["code"] = code.into(); s["forecast"]["day"] = (hour < 19).into(); if let Some(q) = &scene { s["look"] = "glass".into(); s["scene"] = match q { gfx_scene::Photo => "photo".into(), gfx_scene::Sky => "sky".into(), gfx_scene::None => false.into() } }
+        let w0 = code::World { now: Some(1792662060000 + (hour - 9) * 3600_000), cfg: s, clock24: true, ..code::World::sample(dark) }; let w0 = code::World { sample: false, ..w0 };
+        let mut g = code::Widget::new(d, Rc::new(code::NoNet)); g.ours = true;
+        if let Some(q) = scene { let mut pic = gfx::shrink(&soft, x as u32, y as u32, w as u32, h as u32, w as u32, h as u32); let (from, to, p) = if id == "clock" { match q { gfx_scene::Photo => (0.4, 0.86, Some(scenes::cover(&scenes::photo(scenes::photo_name(hour as u32)).unwrap(), w as u32, h as u32))), gfx_scene::Sky => (1.0, 2.0, Some(scenes::sky(hour as f32, w as u32, h as u32))), _ => (0.0, 1.0, None) } } else { (0.3, 0.62, Some(scenes::weather(scenes::kind(code, hour < 19), w as u32, h as u32))) };
+            let a = gfx::readable(&pic, dark, 0.4); let mut t = gfx::Canvas { px: pic, s: 1.0, ox: 0.0, oy: 0.0 }; t.rect(0.0, 0.0, w, h, 0.0, &gfx::Brush::across(vec![gfx::alpha(look.ends[0], a * 0.85), gfx::alpha(look.ends[1], a)], 90.0, 0.0, 0.0, w, h)); pic = t.px; if let Some(p) = p { scenes::over(&mut pic, p, from, to) } g.glass = Some(code::Glassy { pic, ends: look.ends, a: 0.0, liquid: false }) }
+        g.run(&w0, None); if let Some(e) = &g.error { println!("{id} {kind}: {e}") } let mut t = gfx::Canvas::new(w, h, 1.0); g.draw(&mut t, &w0); c.px.draw_pixmap(x as i32, y as i32, t.px.as_ref(), &Default::default(), tiny_skia::Transform::identity(), None);
+    };
+    for id in ["clock", "calendar", "weather"] { let mut x = 20.0; for kind in ["small", "medium", "large"] { one(&mut c, id, kind, x, y, None, 9, 2); x += info::size(id, kind).unwrap().0 + 20.0 } y += 380.0 }
+    use gfx_scene::{Photo, Sky}; for (i, (q, h)) in [(Photo, 7), (Photo, 12), (Photo, 18), (Photo, 23), (Sky, 6), (Sky, 13), (Sky, 22)].into_iter().enumerate() { one(&mut c, "clock", "medium", 950.0, 20.0 + 162.0 * i as f32, Some(q), h, 0) }
+    for (i, (h, code)) in [(9, 2), (13, 73), (22, 0)].into_iter().enumerate() { one(&mut c, "weather", "large", if i == 2 { 1290.0 } else { 1290.0 }, 20.0 + 335.0 * i as f32, Some(Photo), h, code) }
+    c.save(&a[2]);
+}
+#[allow(non_camel_case_types)] enum gfx_scene { Photo, Sky, None }
 /// glassdesk --view search|apps|control WALLPAPER OUT.png [WORDS] [light]: the windows that open over everything, for tests.
 fn view(a: &[String], dark: bool) {
     use views::{Env, View};
@@ -57,11 +77,11 @@ fn view(a: &[String], dark: bool) {
         for (n, l) in ["auto", "light", "clear", "black"].iter().enumerate() { let mut k = k.clone(); k.set("MenuBarLook", l); let mut d = bar::sample(); if n == 2 { d["island"] = "pill".into() } c.oy = 42.0 * n as f32; let g = gfx::shrink(&soft, 0, c.oy as u32, 1600, 28, 1600, 28); bar::draw(&mut c, &bar::style(&k, dark), 1600.0, 28.0, Some(&g), &d, &|_| None, None); }
         return c.save(&a[3]);
     }
-    let mut v: Box<dyn View> = match a[1].as_str() { "fan" => Box::new(views::Fan::new((0..8).map(|i| (["Holiday.jpg", "Budget 2026.xlsx", "clip.mp4", "Report final version.docx", "notes.txt", "SteamSetup.exe", "song.mp3", "page.pdf"][i].to_string(), format!("f{i}"))).collect(), Some("x".into()), 7, 0, true)), "search" => Box::new(views::Search::new(views::sample(), a.get(4).map(String::as_str).unwrap_or(""))), "apps" => Box::new(views::Apps::new(views::sample(), 960.0, 640.0)), _ => Box::new(views::Control::default()) };
+    let mut v: Box<dyn View> = match a[1].as_str() { "fan" => Box::new(views::Fan::new((0..8).map(|i| (["Holiday.jpg", "Budget 2026.xlsx", "clip.mp4", "Report final version.docx", "notes.txt", "SteamSetup.exe", "song.mp3", "page.pdf"][i].to_string(), format!("f{i}"))).collect(), Some("x".into()), 7, 0, true)), "search" => Box::new(views::Search::new(views::sample(), a.get(4).map(String::as_str).unwrap_or(""))), "apps" => Box::new(views::Apps::new(views::sample(), 960.0, 640.0)), "side" => { let mut v = views::Side::new(1000.0); let w = code::World { now: Some(1792662060000), cfg: info::sample(), ..code::World::sample(dark) }; v.pictures(info::builtin().into_iter().filter(|d| "clock calendar weather system music todo".contains(&d.0)).map(|(id, _, d)| { let mut x = code::Widget::new(d, Rc::new(code::NoNet)); x.ours = true; x.run(&w, None); let mut t = gfx::Canvas::new(x.d.w, x.d.h, 340.0 / x.d.w); x.draw(&mut t, &w); (id, Rc::new(t.px), 340.0, x.d.h * 340.0 / x.d.w) }).collect()); std::thread::sleep(std::time::Duration::from_millis(300)); Box::new(v) } _ => Box::new(views::Control::default()) };
     let (w, h) = v.size(); let mut c = gfx::Canvas::new(w, h, 1.0); c.image(&wall, 0.0, 0.0, w, h, 0.0, false, 1.0); let mut soft = c.px.clone(); gfx::blur(&mut soft, 16);
     let d = serde_json::json!({ "wifi": true, "ssid": "Home", "bt": true, "dark": dark, "awake": false, "vol": 0.55, "bright": 0.7, "music": { "title": "Weekend Drive", "artist": "GlassDesk Radio", "playing": true } });
     let t = std::time::Instant::now();
-    v.draw(&mut c, &Env { st: &st, icon: &|_| None, data: &d, glass: &|r| Some(gfx::shrink(&soft, r[0] as u32, r[1] as u32, r[2] as u32, r[3] as u32, r[2] as u32, r[3] as u32)) });
+    v.draw(&mut c, &Env { st: &st, icon: &|_| None, data: &d, glass: &|r, _| Some(gfx::shrink(&soft, r[0] as u32, r[1] as u32, r[2] as u32, r[3] as u32, r[2] as u32, r[3] as u32)) });
     println!("{:.1} ms", t.elapsed().as_secs_f32() * 1000.0); c.save(&a[3]);
 }
 /// glassdesk --dock WALLPAPER OUT.png MOUSE [name=value …] [light]: the dock with made-up apps, for tests.
@@ -138,7 +158,7 @@ fn sheets(a: &[String], dark: bool) {
 #[cfg(not(windows))]
 fn words(l: &str) {
     let mut c = cfg::Cfg::default(); c.set("Language", l); lang::choose(&c); lang::MISSING.lock().unwrap().clear();
-    let f = ui::sample(|_, _| None); ui::pages(&f, &c); for k in ["DockEdge", "DockShow", "DockTaskbar", "DockEffect", "DockLook", "DockIconStyle", "MenuBarLook", "MenuBarIsland", "MenuBarBattery", "corner0", "GlassStyle", "LiquidKind", "WidgetLook", "DockStackView", "DockIconPack", "ClockStyle"] { for o in ui::options(k) { lang::t(o.1); } }
+    let f = ui::sample(|_, _| None); ui::pages(&f, &c); for k in ["DockEdge", "DockShow", "DockTaskbar", "DockEffect", "DockLook", "DockIconStyle", "MenuBarLook", "MenuBarIsland", "MenuBarBattery", "corner0", "GlassStyle", "LiquidKind", "WidgetLook", "GlassLook", "DockStackView", "DockIconPack", "ClockStyle"] { for o in ui::options(k) { lang::t(o.1); } }
     for n in ["welcome", "keys", "cleanup", "organize", "market", "market:catch-the-star", "terms", "share", "code", "make:clock"] { sheets(&["--sheet".into(), n.into(), "".into(), "/tmp/w.png".into()], true) }
     let mut l: Vec<String> = lang::MISSING.lock().unwrap().iter().cloned().collect(); l.sort(); for w in l { println!("{}", w.replace('\n', "\\n")) }
 }

@@ -36,7 +36,8 @@ pub fn options(k: &str) -> &'static [(&'static str, &'static str)] {
     match k {
         "DockEdge" => &[("bottom", "Bottom"), ("left", "Left"), ("right", "Right")], "DockShow" => &[("smart", "Until a window needs the space"), ("always", "Always"), ("auto", "Only when the mouse is there")],
         "DockStackView" => &[("fan", "Fan out"), ("grid", "Open as a panel")], "DockTaskbar" => &[("hide", "Hidden"), ("autohide", "Hides by itself"), ("keep", "Stays")], "DockEffect" => &[("magnify", "Magnify"), ("grow", "Grow a little"), ("none", "None")],
-        "DockLook" => &[("auto", "Same as GlassDesk"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("midnight", "Midnight"), ("aurora", "Aurora")],
+        "DockLook" => &[("auto", "Same as GlassDesk"), ("dark", "Dark"), ("light", "Light"), ("clear", "Liquid glass"), ("midnight", "Midnight"), ("aurora", "Aurora")],
+        "GlassLook" => &[("", "Choose…"), ("liquid", "Liquid glass"), ("frosted", "Frosted"), ("dark", "Dark glass"), ("leopard", "Silver"), ("solid", "Solid")], "ClockStyle" => &[("photo", "Photos of the time of day"), ("drawn", "A drawn sky"), ("mine", "My own photos"), ("off", "Only glass")],
         "DockIconStyle" => &[("default", "Normal"), ("dark", "Dark"), ("clear", "Clear"), ("tinted", "One color"), ("glass", "Colored glass"), ("mono", "White"), ("vivid", "Vivid"), ("pastel", "Pastel")],
         "MenuBarLook" => &[("auto", "Like the dock"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("black", "Black")], "MenuBarIsland" => &[("notch", "Notch"), ("pill", "Pill"), ("off", "Nothing")], "MenuBarBattery" => &[("percent", "Picture and number"), ("icon", "Picture"), ("text", "Number")],
         "GlassStyle" => &[("frosted", "Frosted"), ("liquid", "Liquid glass"), ("clear", "Clear")], "LiquidKind" => &[("clear", "Clear"), ("regular", "A little frosted")], "WidgetLook" => &[("card", "Cards"), ("mac", "Liquid glass"), ("glass", "Glass")],
@@ -101,9 +102,10 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
         Page { name: "Appearance", icon: "", tile: ["#4C4F5C", "#23252E"], about: "Light or dark, your color, and the glass.", parts: vec![
             ("Light or dark", vec![Row { title: String::new(), sub: "light dark theme mode auto".into(), ctls: vec![Ctl::Themes(c.get("Theme").unwrap_or("Auto").trim().to_string())], pic: None }]),
             ("Theme", vec![Row { title: String::new(), sub: "theme gallery mica acrylic ocean neon".into(), ctls: vec![Ctl::Gallery(crate::themes::now(c).id.into())], pic: None }]),
+            ("One look for everything", vec![row("Glass everywhere", "Changes the dock, the top bar, your panels and your widgets together", vec![pick("GlassLook")])]),
             ("Color", vec![row("Accent color", "For switches, badges and highlights", vec![Ctl::Colors(accent(c))]), row("Match my wallpaper", "The accent color comes from your wallpaper, and changes with it", vec![flip("WallAccent", false)])]),
             ("Glass and size", vec![
-                row("Glass", "Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory", vec![pick("GlassStyle")]), row("Liquid glass is", "", vec![pick("LiquidKind")]),
+                row("Glass", "Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory", vec![pick("GlassStyle")]), row("Liquid glass is", "", vec![pick("LiquidKind")]), row("Live glass", "The dock and what opens from it blur your open windows, not only your wallpaper", vec![flip("RealGlass", true)]),
                 row("Glass tint", "Lower is clearer glass", vec![slide("Opacity", 5.0, 95.0, 5.0, 30.0, " %")]),
                 row("Round corners", "The corners of your file panels", vec![slide("Radius", 0.0, 28.0, 2.0, 16.0, " px")]),
                 row("Panel size", "Makes text, icons and widgets bigger", vec![slide("UiScale", 80.0, 150.0, 5.0, 100.0, " %")])]) ] },
@@ -112,19 +114,24 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("How they look", vec![row("Style", "For all widgets. Right-click one to give it its own", vec![pick("WidgetLook")])]),
             ("Photos", vec![row("A new picture every", "", vec![slide("PhotoMinutes", 1.0, 120.0, 1.0, 10.0, " min")])]),
             ("Clock and weather", vec![
+                row("Behind the time", "Puts the clock on glass. The photos change with the time of day", vec![pick("ClockStyle")]), row("My clock photos", &if c.text("ClockPhotos").is_empty() { "A folder with your own pictures. Another one every 30 minutes".to_string() } else { file_name(&c.text("ClockPhotos")) }, vec![button("Choose…", "myphotos")]),
+                row("The sky behind the weather", "Sun, clouds, rain, snow or stars, when the weather is on glass", vec![flip("WeatherScene", true)]),
                 row("24-hour clock", "Off: 12 hours with AM and PM", vec![flip("Clock24", true)]), row("Second hand", "On the round clock. It uses a little more power", vec![flip("ShowSeconds", false)]),
                 row("Use °F", "Off: °C", vec![flip("WeatherF", false)])]),
+            ("Computer", vec![row("All drives", "Off: only the drive with Windows", vec![flip("AllDrives", true)])]),
             ("Focus timer", vec![row("Work for", "", vec![slide("FocusMinutes", 5.0, 90.0, 5.0, 25.0, " min")]), row("Then a break of", "", vec![slide("BreakMinutes", 1.0, 30.0, 1.0, 5.0, " min")])]),
+            ("Widget panel", vec![row("Your widgets at the right", "Click the clock in the top bar, or push the mouse into a hot corner", vec![button("Open", "gd:widgets")])]),
             ("Layout", vec![row("Widget positions", "Puts all widgets back in columns on the right", vec![button("Tidy up", "resetwidgets")]), row("Widget sizes", "Makes every widget its normal size again", vec![button("Reset", "resetsizes")])]) ] },
         Page { name: "Desktop panels", icon: "folder", tile: ["#FFB340", "#FF8A00"], about: "Your desktop files, sorted into glass panels. Files stay where they are.", parts: vec![
             ("Panels", vec![
                 row("Tidy the desktop into panels", "Hides the normal icons while the panels show them", vec![flip("ShowFences", false)]),
+                row("Hide the normal icons", "While the panels are on", vec![flip("HideDesktopIcons", true)]),
                 row("Hide empty panels", "A panel appears when there's a file for it", vec![flip("HideEmptyFences", true)]),
                 row("Stack similar files", "4 or more files of one type become a stack. Click it to open", vec![flip("Stacks", true)])]),
             ("Tidy up", vec![row("Organize the desktop", "See where every file goes, and leave some out", vec![main("Organize…", "organize")]), row("Old files", "Old screenshots, installers and files you don't open. Nothing moves until you say so", vec![button("Look…", "cleanup")]), row("Remind me", "Once a week at most, when there are 5 or more old files", vec![flip("SmartCleanup", false)])]),
             ("What counts as old", vec![row("Screenshots", "Older than 2 weeks", vec![flip("CleanShots", true)]), row("Installers", "In Downloads for over 2 weeks", vec![flip("CleanInstallers", true)]), row("Desktop files", "That you haven't opened in 2 months", vec![flip("CleanDesktop", true)]), row("Big downloads", "Over 500 MB and a month old", vec![flip("CleanBig", true)])]),
             ("Your panels", panels), ("Rules", rules),
-            ("Layout", vec![row("Panel positions", "Puts all panels back in tidy columns on the left", vec![button("Tidy up", "resetpanels")])]) ] },
+            ("Layout", vec![row("Screenshots of games", "Panels for the folders of Xbox Game Bar, NVIDIA, AMD, Steam and Windows", vec![button("Add them", "captures")]), row("Panel positions", "Puts all panels back in tidy columns on the left", vec![button("Tidy up", "resetpanels")]), row("Look at the desktop again", "It happens by itself. This is for when a picture of a file is wrong", vec![button("Refresh", "rescan")])]) ] },
         Page { name: "Dock", icon: "dock", tile: ["#3D9BFF", "#0A6CFF"], about: "Your apps, folders and widgets at the edge of the screen.", parts: vec![
             ("Dock", vec![
                 row("Show the dock", "Ctrl + Alt + X turns it off again at any time, and brings the Windows taskbar back", vec![flip("DockOn", false)]),
@@ -133,7 +140,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Windows taskbar", "While the dock is on. It comes back when GlassDesk closes", vec![pick("DockTaskbar")])]),
             ("Look", vec![
                 row("Glass", "", vec![pick("DockLook")]), row("Glass tint", "Lower is clearer glass", vec![slide("DockOpacity", 0.0, 100.0, 5.0, 45.0, " %")]), row("Round corners", "", vec![slide("DockRadius", 0.0, 40.0, 2.0, 22.0, " px")]),
-                row("Icon size", "", vec![slide("DockIcon", 32.0, 96.0, 4.0, 48.0, " px")]), row("Under the mouse", "What icons do when you point at them", vec![pick("DockEffect")]), row("How big they get", "", vec![slide("DockMag", 100.0, 250.0, 10.0, 150.0, " %")]),
+                row("Icon size", "", vec![slide("DockIcon", 32.0, 96.0, 4.0, 48.0, " px")]), row("Apps", "Their part of that size", vec![slide("DockAppSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Start button", "", vec![slide("DockStartSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Widgets in the dock", "", vec![slide("DockWidgetSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Under the mouse", "What icons do when you point at them", vec![pick("DockEffect")]), row("How big they get", "", vec![slide("DockMag", 100.0, 250.0, 10.0, 150.0, " %")]),
                 row("Bright edge", "", vec![flip("DockBorder", true)]), row("Shine", "", vec![flip("DockShine", true)])]),
             ("Icons", vec![
                 row("Icon colors", "", vec![pick("DockIconStyle")]), row("The one color", "When you chose one color for all icons", vec![button("Choose…", "tint")]), row("Every icon on the same tile", "", vec![flip("DockTiles", true)]), row("Icon pack", "A folder with pictures named like your apps: chrome.png, spotify.png…", vec![button("Choose…", "packs")]),
@@ -142,7 +149,8 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("Open windows", vec![
                 row("Show open apps", "Also the ones you didn't put in the dock", vec![flip("DockRunning", true)]), row("Show minimized windows", "They wait next to the Recycle Bin", vec![flip("DockMinimized", true)]), row("Previews", "Small live pictures of an app's windows when you point at it", vec![flip("DockPreviews", true)])]),
             ("Other", vec![
-                row("Lock the dock", "Icons can't be moved or removed by accident", vec![flip("DockLocked", false)]), row("Quiet while you play", "No glass and no moving icons during games and full-screen films", vec![flip("DockLiteGames", true)]),
+                row("Lock the dock", "Icons can't be moved or removed by accident", vec![flip("DockLocked", false)]), row("Quiet while you play", "No glass and no moving icons during games and full-screen films", vec![flip("DockLiteGames", true)]), row("Quiet when the PC is busy", "The same, while the processor and the memory work hard", vec![flip("DockLiteBusy", true)]), row("Busy: processor", "", vec![slide("DockLiteCpu", 20.0, 95.0, 5.0, 30.0, " %")]), row("Busy: memory", "", vec![slide("DockLiteRam", 20.0, 95.0, 5.0, 50.0, " %")]),
+                row("Your docks in a file", "Every dock you made: Work, Games… Right-click the dock for another one", vec![button("Save…", "docksave"), button("Open…", "dockopen")]),
                 row("Start over", "The first dock again: your taskbar's apps, two widgets, Downloads and the Recycle Bin", vec![button("Reset…", "resetdock")])]) ] },
         Page { name: "Top bar", icon: "bar", tile: ["#8A8F9E", "#5B6070"], about: "The app in front, battery, sound and the time. It comes with the dock.", parts: vec![
             ("Top bar", vec![row("Show the top bar", if c.on("DockOn", false) { "Right-click it to change it" } else { "Turn the dock on first" }, vec![flip("MenuBarOn", true)]), row("Look", "", vec![pick("MenuBarLook")]), row("Height", "", vec![slide("MenuBarHeight", 22.0, 40.0, 2.0, 28.0, " px")]), row("Battery", "", vec![pick("MenuBarBattery")])]),
@@ -150,7 +158,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("In the middle", vec![row("Shape", "Click it for Task Manager", vec![pick("MenuBarIsland")]), row("Processor", "", vec![list("MenuBarIslandShows", "cpu,ram", "cpu")]), row("Memory", "", vec![list("MenuBarIslandShows", "cpu,ram", "ram")]), row("Network speed", "", vec![list("MenuBarIslandShows", "cpu,ram", "net")]), row("Music", "", vec![list("MenuBarIslandShows", "cpu,ram", "music")])]) ] },
         Page { name: "Search and apps", icon: "find", tile: ["#C26BFF", "#8E3BE0"], about: "Find apps, files and settings, do sums, and see all your windows.", parts: vec![
             ("Search", vec![row("Search", &if f.spot.is_empty() { "Finds apps, files, settings, and what you copied. It also does sums".to_string() } else { say("Press {0}. It finds apps, files, settings and what you copied, and does sums", &f.spot) }, vec![flip("SpotlightOn", true)]), row("Also with Ctrl + Alt + F", "", vec![flip("SearchHotkey", true)]), row("Try it", "", vec![button("Open", "gd:search")])]),
-            ("Applications", vec![row("All your apps on one page", &keys("Ctrl + Alt + L", "Press Ctrl + Alt + L"), vec![button("Open", "gd:apps")]), row("The Start button in the dock opens it", "Off: it opens the Windows Start menu", vec![flip("LaunchpadOn", true)])]),
+            ("Applications", vec![row("All your apps on one page", &keys("Ctrl + Alt + L", "Press Ctrl + Alt + L"), vec![button("Open", "gd:apps")]), row("The Start button in the dock opens it", "Off: it opens the Windows Start menu", vec![flip("LaunchpadOn", true)]), row("The Windows key opens it", "While the dock is on. Right-click Start in the dock for the Start menu", vec![flip("WinKeyLaunchpad", true)])]),
             ("Windows", vec![row("Mission Control", &keys("Ctrl + Alt + ↑", "Every open window side by side. Press Ctrl + Alt + ↑"), vec![button("Open", "gd:mission")]), row("Win + ` goes to the app's next window", "", vec![flip("CycleKey", true)]), row("Control Center", "Wi-Fi, Bluetooth, dark mode, brightness, sound and music", vec![button("Open", "gd:control")])]) ] },
         Page { name: "Screen", icon: "screen", tile: ["#37C8D6", "#1390A8"], about: "Your wallpaper, and the corners of your screen.", parts: vec![
             ("Wallpaper", vec![row("Change it by itself", if c.text("WallpaperFolder").is_empty() { "Another picture from your Pictures folder" } else { "Another picture from the folder you chose" }, vec![button("Folder…", "wallfolder"), flip("WallpaperOn", false)]), row("Every", "", vec![slide("WallpaperMinutes", 5.0, 240.0, 5.0, 30.0, " min")]), row("Another one now", "", vec![button("Next", "wallnext")])]),
@@ -170,7 +178,8 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("Good to know", vec![
                 row("Keys and tricks", "Every key and trick on one page", vec![button("Open", "keys")]),
                 row("Move a panel", "Drag its title. Drag an edge or a corner to resize it", vec![]), row("Roll a panel up", "Click the arrow in its title", vec![]),
-                row("Right-click", "Every file, panel and widget has its own menu", vec![]), row("The icon next to the clock", "Click it to hide or show everything. Right-click it for the menu", vec![])]) ] },
+                row("Right-click", "Every file, panel and widget has its own menu", vec![]), row("The icon next to the clock", "Click it to hide or show everything. Right-click it for the menu", vec![])]),
+            ("Close", vec![row("Close GlassDesk Rust", "Your desktop icons and the taskbar come back", vec![button("Exit", "exit")])]) ] },
     ]
 }
 pub fn accent(c: &Cfg) -> Rgba { let a = c.get("Accent").unwrap_or("").trim().trim_start_matches('#').to_string(); hex(&format!("#{a}")).unwrap_or([124.0, 156.0, 255.0, 1.0]) }

@@ -23,7 +23,9 @@ pub(super) fn open(kind: &str, make: impl FnOnce() -> Box<dyn Sheet>) -> Option<
         let (ww, wh) = ((r.right - r.left).min(wa.right - wa.left - 16), (r.bottom - r.top).min(wa.bottom - wa.top - 16)); let every = sheet.every();
         let h = CreateWindowExW(Default::default(), w!("GlassDeskSheet"), os::pc(&os::w(crate::lang::t(&sheet.name()))), WS_OVERLAPPEDWINDOW, (wa.left + wa.right - ww) / 2, (wa.top + wa.bottom - wh) / 2, ww, wh, None, None, Some(me), None).ok()?;
         app(|a| a.sheets.push(Open { hwnd: h, kind: kind.into(), sheet: Some(sheet), cursor: 0 })); os::title_bar(h); if every > 0 { SetTimer(Some(h), 1, every, None); }
-        let _ = ShowWindow(h, SW_SHOW); let _ = SetForegroundWindow(h); Some(h)
+        let _ = ShowWindow(h, SW_SHOW);
+        // in front of everything, also when Windows doesn't give a new app the keyboard
+        for t in [HWND_TOPMOST, HWND_NOTOPMOST] { let _ = SetWindowPos(h, Some(t), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } let _ = SetForegroundWindow(h); Some(h)
     }
 }
 /// Tells a page something: an answer, a file that came in.

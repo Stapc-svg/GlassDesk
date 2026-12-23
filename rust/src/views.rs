@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::{collections::HashMap, rc::Rc};
 use tiny_skia::Pixmap;
 
-pub struct Env<'a> { pub st: &'a Style, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub data: &'a Value, pub glass: &'a dyn Fn([f32; 4]) -> Option<Pixmap> }
+pub struct Env<'a> { pub st: &'a Style, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub data: &'a Value, pub glass: &'a dyn Fn([f32; 4], f32) -> Option<Pixmap> }
 pub type Answer = (bool, Option<String>); // (draw again, command)
 pub trait View {
     fn size(&self) -> (f32, f32);
@@ -21,6 +21,8 @@ pub trait View {
     fn learn(&mut self, _i: &Rc<Index>) {}
     /// Something in it is still moving.
     fn moving(&self) -> bool { false }
+    /// Pictures of your widgets, for the panel that shows them: (id, picture, width, height).
+    fn pictures(&mut self, _l: Vec<(String, Rc<Pixmap>, f32, f32)>) {}
 }
 #[derive(Clone, Debug, Default)]
 pub struct Entry { pub name: String, pub sub: String, pub icon: String, pub cmd: String, pub kind: u8 }
@@ -65,7 +67,7 @@ pub fn number(v: f64) -> String { let r = (v * 1e10).round() / 1e10; if r.abs() 
 fn encode(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
 
 fn inside(r: &[f32; 4], x: f32, y: f32) -> bool { x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3] }
-fn glass(c: &mut Canvas, e: &Env, r: [f32; 4], round: f32) { let mut s = e.st.clone(); s.radius = round; c.shadow(r[0], r[1], r[2], r[3], round, 14.0, 0.3); let g = (e.glass)(r); dock::panel(c, &s, r, g.as_ref()) }
+fn glass(c: &mut Canvas, e: &Env, r: [f32; 4], round: f32) { let mut s = e.st.clone(); s.radius = round; c.shadow(r[0], r[1], r[2], r[3], round, 14.0, 0.3); let g = (e.glass)(r, round); dock::panel(c, &s, r, g.as_ref()) }
 /// An app's icon, or one of our own ("glyph:gear").
 fn picture(c: &mut Canvas, e: &Env, icon: &str, name: &str, x: f32, y: f32, d: f32) {
     if let Some(g) = icon.strip_prefix("glyph:") { let mut k = g.split('/'); let g = k.next().unwrap_or("gear"); let col = hex(k.next().unwrap_or("#6b7080")).unwrap_or(e.st.accent); c.rect(x, y, d, d, d * 0.23, &Brush::across(vec![col, [col[0] * 0.78, col[1] * 0.78, col[2] * 0.78, 1.0]], 90.0, x, y, d, d)); c.icon(g, x + d * 0.22, y + d * 0.22, d * 0.56, &WHITE.into()); return }
@@ -251,6 +253,38 @@ impl View for Control {
     }
     fn key(&mut self, k: Key) -> Answer { if k == Key::Esc { (false, Some("close:".into())) } else { (false, None) } }
 }
+/// The widget panel at the right: the day, your widgets, and a button to choose them.
+pub struct Side { h: f32, list: Vec<(String, Rc<Pixmap>, f32, f32)>, scroll: f32, hover: bool, born: std::time::Instant }
+impl Side {
+    pub fn new(h: f32) -> Side { Side { h, list: vec![], scroll: 0.0, hover: false, born: std::time::Instant::now() } }
+    fn tall(&self) -> f32 { self.list.iter().map(|l| l.3 + 14.0).sum() }
+    fn room(&self) -> f32 { self.h - 32.0 - 78.0 - 62.0 }
+    fn slide(&self) -> f32 { let t = (self.born.elapsed().as_secs_f32() / 0.22).min(1.0); (1.0 - t).powi(3) * 70.0 }
+}
+impl View for Side {
+    fn size(&self) -> (f32, f32) { (404.0, self.h) }
+    fn moving(&self) -> bool { self.born.elapsed().as_millis() < 260 }
+    fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.list = l; self.scroll = self.scroll.clamp(0.0, (self.tall() - self.room()).max(0.0)) }
+    fn draw(&mut self, c: &mut Canvas, e: &Env) {
+        let ox = c.ox; c.ox += self.slide(); let (ink, sub) = (e.st.ink(), alpha(e.st.ink(), 0.64)); glass(c, e, [16.0, 16.0, 372.0, self.h - 32.0], 26.0);
+        let now = chrono::Local::now(); c.text(&crate::when::format(&now, "dddd"), 34.0, 30.0, 330.0, 30.0, Put::new(22.0, Face::DisplayBold), &ink.into()); c.text(&crate::when::format(&now, "d MMMM"), 34.0, 60.0, 330.0, 20.0, Put::new(13.5, Face::Text), &sub.into());
+        // the list goes on a sheet of its own, so nothing sticks out while you scroll
+        let mut t = Canvas::new(344.0, self.room(), c.s); let mut y = -self.scroll;
+        for (_, p, w, h) in &self.list { if y + h > -4.0 && y < self.room() + 4.0 { t.px.draw_pixmap((2.0 * c.s) as i32, (y * c.s) as i32, (**p).as_ref(), &Default::default(), Default::default(), None); let _ = w; } y += h + 14.0 }
+        c.px.draw_pixmap(((30.0 + c.ox) * c.s) as i32, ((94.0 + c.oy) * c.s) as i32, t.px.as_ref(), &Default::default(), Default::default(), None);
+        if self.list.is_empty() { c.text("No widgets yet", 16.0, 94.0, 372.0, 80.0, Put::new(14.0, Face::Text).center().middle(), &sub.into()) }
+        if self.tall() > self.room() { let k = self.room() / self.tall(); c.rect(379.0, 94.0 + self.scroll * k, 4.0, self.room() * k, 2.0, &alpha(ink, 0.3).into()) }
+        let y = self.h - 66.0; c.rect(132.0, y, 140.0, 34.0, 17.0, &alpha(ink, if self.hover { 0.2 } else { 0.12 }).into()); c.text("Edit widgets", 132.0, y, 140.0, 34.0, Put::new(13.0, Face::TextBold).center().middle(), &ink.into()); c.ox = ox;
+    }
+    fn over(&mut self, x: f32, y: f32, _: bool) -> Answer { let h = inside(&[132.0, self.h - 66.0, 140.0, 34.0], x, y); let new = h != self.hover; self.hover = h; (new, None) }
+    fn click(&mut self, x: f32, y: f32, right: bool) -> Answer {
+        if inside(&[132.0, self.h - 66.0, 140.0, 34.0], x, y) || right { return (false, Some("sideedit:".into())) }
+        let mut at = 94.0 - self.scroll; if y > 94.0 && y < 94.0 + self.room() { for (id, _, w, h) in &self.list { if inside(&[32.0, at, *w, *h], x, y) { return (false, Some(format!("side:{:.0},{:.0},{id}", x - 32.0, y - at))) } at += h + 14.0 } }
+        if inside(&[16.0, 16.0, 372.0, self.h - 32.0], x, y) { (false, None) } else { (false, Some("close:".into())) }
+    }
+    fn wheel(&mut self, by: f32) -> bool { let old = self.scroll; self.scroll = (self.scroll + by).clamp(0.0, (self.tall() - self.room()).max(0.0)); old != self.scroll }
+    fn key(&mut self, k: Key) -> Answer { if k == Key::Esc { (false, Some("close:".into())) } else { (false, None) } }
+}
 /// Small signs the icon set doesn't have.
 pub fn glyph(c: &mut Canvas, n: &str, x: f32, y: f32, k: Rgba) {
     let b: Brush = k.into();
@@ -298,7 +332,7 @@ impl View for Fan {
     fn moving(&self) -> bool { self.t(self.rows()) < 1.0 }
     fn wants(&self) -> Vec<String> { self.list.iter().map(|l| l.1.clone()).collect() }
     fn draw(&mut self, c: &mut Canvas, e: &Env) {
-        let dark = e.st.dark; let label = |c: &mut Canvas, s: &str, right: f32, y: f32, hot: bool, a: f32, left: bool| { let s = crate::lang::t(s); let w = (text_width(s, 13.5, Face::TextBold) + 26.0).min(290.0); let x = if left { right } else { right - w }; let r = [x, y - 15.0, w, 30.0]; if let Some(g) = (e.glass)(r) { c.image(&g, r[0], r[1], r[2], r[3], 15.0, false, a) } let b: Rgba = if hot { crate::ui::deep(e.st.accent).0 } else if dark { [24.0, 27.0, 40.0, 0.72] } else { [255.0, 255.0, 255.0, 0.82] }; c.rect(r[0], r[1], r[2], r[3], 15.0, &alpha(b, a).into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 14.5, &[255.0, 255.0, 255.0, a * 0.2].into(), 1.0); c.text(&format!("\u{200E}{s}"), r[0] + 13.0, r[1], w - 24.0, 30.0, Put::new(13.5, Face::TextBold).middle(), &alpha(if hot { crate::ui::deep(e.st.accent).1 } else { e.st.ink() }, a).into()) };
+        let dark = e.st.dark; let label = |c: &mut Canvas, s: &str, right: f32, y: f32, hot: bool, a: f32, left: bool| { let s = crate::lang::t(s); let w = (text_width(s, 13.5, Face::TextBold) + 26.0).min(290.0); let x = if left { right } else { right - w }; let r = [x, y - 15.0, w, 30.0]; if let Some(g) = (e.glass)(r, 15.0) { c.image(&g, r[0], r[1], r[2], r[3], 15.0, false, a) } let b: Rgba = if hot { crate::ui::deep(e.st.accent).0 } else if dark { [24.0, 27.0, 40.0, 0.72] } else { [255.0, 255.0, 255.0, 0.82] }; c.rect(r[0], r[1], r[2], r[3], 15.0, &alpha(b, a).into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 14.5, &[255.0, 255.0, 255.0, a * 0.2].into(), 1.0); c.text(&format!("\u{200E}{s}"), r[0] + 13.0, r[1], w - 24.0, 30.0, Put::new(13.5, Face::TextBold).middle(), &alpha(if hot { crate::ui::deep(e.st.accent).1 } else { e.st.ink() }, a).into()) };
         for i in (0..self.rows()).rev() {
             let (x, y) = self.place(i); let a = self.t(i); if a <= 0.02 { continue } let hot = self.hover == Some(i); let left = self.side > 0; let z = if hot { 48.0 } else { 44.0 };
             if let Some((name, path)) = self.list.get(i) { let edge = if left { x + 32.0 } else { x - 32.0 }; label(c, name, edge, y, hot, a, left); if let Some(p) = (e.icon)(path) { c.image(&p, x - z / 2.0, y - z / 2.0, z, z, 0.0, true, a) } else { c.rect(x - 15.0, y - 19.0, 30.0, 38.0, 5.0, &alpha(e.st.accent, a * 0.8).into()) } }

@@ -66,24 +66,26 @@ impl Style {
     pub fn ink(&self) -> Rgba { if self.dark { [246.0, 247.0, 252.0, 0.96] } else { [18.0, 20.0, 28.0, 0.94] } }
 }
 
-pub struct Dock { pub items: Vec<Item>, pub edge: Edge, pub size: f32, pub most: f32, pub effect: String, pub mouse: Option<(f32, f32)>, pub awake: f32, pub hover: Option<usize>, pub press: Option<usize>, pub drop: Option<usize>, pub away: f32, pub hide: bool, last: Instant, pub lite: bool }
+pub struct Dock { pub items: Vec<Item>, pub edge: Edge, pub size: f32, pub most: f32, pub effect: String, pub mouse: Option<(f32, f32)>, pub awake: f32, pub hover: Option<usize>, pub press: Option<usize>, pub drop: Option<usize>, pub away: f32, pub hide: bool, last: Instant, pub lite: bool, /** Start, apps and widgets each have their own part of the size */ pub parts: [f32; 3] }
 pub const PAD: f32 = 7.0;
 const GAP: f32 = 7.0;
 const FOOT: f32 = 7.0; // room for the dots
 pub const MARGIN: f32 = 6.0; // between the dock and the edge of the screen
 pub const ABOVE: f32 = 40.0; // room for the name over an icon
 impl Dock {
-    pub fn new(items: Vec<Item>, c: &crate::cfg::Cfg) -> Dock { let mut d = Dock { items, edge: Edge::Bottom, size: 48.0, most: 1.5, effect: String::new(), mouse: None, awake: 0.0, hover: None, press: None, drop: None, away: 1.0, hide: false, last: Instant::now(), lite: false }; d.style(c); d }
+    pub fn new(items: Vec<Item>, c: &crate::cfg::Cfg) -> Dock { let mut d = Dock { items, edge: Edge::Bottom, size: 48.0, most: 1.5, effect: String::new(), mouse: None, awake: 0.0, hover: None, press: None, drop: None, away: 1.0, hide: false, last: Instant::now(), lite: false, parts: [1.0; 3] }; d.style(c); d }
     pub fn style(&mut self, c: &crate::cfg::Cfg) {
         self.edge = match c.get("DockEdge").map(str::trim) { Some("left") => Edge::Left, Some("right") => Edge::Right, _ => Edge::Bottom };
         self.size = c.num("DockIcon", 48.0).clamp(28.0, 96.0) as f32;
+        self.parts = ["DockStartSize", "DockAppSize", "DockWidgetSize"].map(|k| (c.num(k, 100.0) as f32 / 100.0).clamp(0.4, 1.0));
         self.effect = c.get("DockEffect").unwrap_or("magnify").trim().to_string();
         self.most = match self.effect.as_str() { "magnify" => c.num("DockMag", 150.0).clamp(100.0, 250.0) as f32 / 100.0, "grow" => 1.18, _ => 1.0 };
     }
     pub fn flat(&self) -> bool { self.edge == Edge::Bottom }
     /// How thick the bar is.
     pub fn thick(&self) -> f32 { self.size + 2.0 * PAD + FOOT - 2.0 }
-    fn long(&self, i: &Item) -> f32 { let s = if i.wide() && self.flat() { self.size * 1.9 } else { self.size }; s * i.size * i.shown }
+    fn part(&self, i: &Item) -> f32 { self.parts[match i.kind { Kind::Start => 0, Kind::Widget => 2, _ => 1 }] }
+    fn long(&self, i: &Item) -> f32 { let s = if i.wide() && self.flat() { self.size * 1.9 } else { self.size }; s * i.size * i.shown * self.part(i) }
     /// A line stands where the apps end, and where you put one yourself.
     fn line(&self, i: usize) -> bool { i + 1 < self.items.len() && (self.items[i].line || self.items[i].applike() != self.items[i + 1].applike()) }
     fn total(&self, normal: bool) -> f32 { 2.0 * PAD - GAP + 3.0 + self.items.iter().enumerate().map(|(i, t)| (if normal { self.long(t) / t.size } else { self.long(t) }) + GAP * t.shown + if self.line(i) { 13.0 } else { 0.0 }).sum::<f32>() }
@@ -107,8 +109,9 @@ impl Dock {
         let bar = match self.edge { Edge::Bottom => [start, wh - MARGIN - th + slide, len, th], Edge::Left => [MARGIN - slide, start, th, len], Edge::Right => [ww - MARGIN - th + slide, start, th, len] };
         let mut x = start + PAD + 1.5; let mut out = vec![];
         for (i, t) in self.items.iter().enumerate() {
-            let (n, s) = (self.long(t), self.size * t.size * t.shown);
+            let (n, s) = (self.long(t), self.size * t.size * t.shown * self.part(t)); let up0 = self.size * (1.0 - self.part(t)) / 2.0;
             let up = t.bounce.map_or(0.0, |b| { let p = b.elapsed().as_secs_f32(); if p < 3.0 { (p * 2.1 * std::f32::consts::PI).sin().abs() * self.size * 0.42 * (1.0 - p / 3.4) } else { 0.0 } });
+            let up = up + up0;
             out.push(match self.edge {
                 Edge::Bottom => [x, bar[1] + th - FOOT - PAD + 2.0 - s - up, n, s],
                 Edge::Left => [bar[0] + FOOT + PAD - 2.0 + up, x, s, n],

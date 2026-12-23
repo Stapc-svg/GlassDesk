@@ -7,7 +7,7 @@ pub(super) static POP: AtomicIsize = AtomicIsize::new(0); // the panel that's op
 pub(super) struct Shown {
     pub hwnd: HWND, pub d: Dock, st: Style, s: f32, x: i32, y: i32, pub screen: RECT, tiles: HashMap<String, Rc<Pixmap>>, raw: HashMap<String, Option<Rc<Pixmap>>>, asked: HashSet<String>, said: String, strip: Option<Pixmap>,
     going: bool, visible: bool, press: Option<(usize, (i32, i32), bool)>, still: Instant, out: Instant, ticks: u64, busy: u32, pub covered: bool, mode: String,
-    peek: Option<Peek>, pop: Option<String>, /** pictures of an icon pack by name */ pack: HashMap<String, String>, /** the icon you hold over another one, and since when */ merge: Option<(usize, Instant)>, front: (isize, Instant),
+    peek: Option<Peek>, pop: Option<String>, /** pictures of an icon pack by name */ pack: HashMap<String, String>, /** the icon you hold over another one, and since when */ merge: Option<(usize, Instant)>, front: (isize, Instant), /** the live glass, and whether a window is behind the dock */ back: Option<live::Back>, pub behind: bool, tucked: bool,
 }
 /// Small pictures of windows, taken while they were open: what a minimized one shows in the dock. They stay in memory.
 static SHOTS: Mutex<Vec<(isize, Option<Pixmap>)>> = Mutex::new(vec![]);
@@ -51,7 +51,7 @@ impl App {
                 let t: IDropTarget = DockDrop { ok: Default::default() }.into(); let _ = RegisterDragDrop(h, &t);
                 let _ = RegisterHotKey(Some(self.main), 4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x58);
                 let (screen, _) = os::screen_at(0, 0); let now = Instant::now();
-                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None, pack: HashMap::new(), merge: None, front: (0, now) });
+                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None, pack: HashMap::new(), merge: None, front: (0, now), back: None, behind: false, tucked: false });
             }
             if self.cfg.all("dock.").is_empty() { self.save_dock() }
         }
@@ -112,14 +112,18 @@ impl App {
         let go = k.d.step();
         let gone = k.d.away >= 1.0;
         if gone && k.visible { k.visible = false; unsafe { let _ = ShowWindow(k.hwnd, SW_HIDE); } }
+        let liquid = k.st.look == "clear" && k.st.own.is_none(); let see = k.behind && !k.d.lite && !gone;
         if !gone {
             let (ww, wh) = k.d.window(); let mut c = Canvas::new(ww, wh, k.s);
-            if k.strip.is_none() { k.strip = Some(self.glass(RECT { left: k.x, top: k.y, right: k.x + c.px.width() as i32, bottom: k.y + c.px.height() as i32 })) }
-            let (b, _) = k.d.places(); let g = k.strip.as_ref().map(|t| { let p = |v: f32| (v * k.s).max(0.0) as u32; let (x, y) = (p(b[0]).min(t.width() - 1), p(b[1]).min(t.height() - 1)); gfx::shrink(t, x, y, p(b[2]), p(b[3]), p(b[2]).max(1), p(b[3]).max(1)) });
+            if k.strip.is_none() && !see { k.strip = Some(self.glass(RECT { left: k.x, top: k.y, right: k.x + c.px.width() as i32, bottom: k.y + c.px.height() as i32 })) }
+            let (b, _) = k.d.places();
+            let g = if see { Some(live::empty()) } else if liquid && !k.d.lite && self.sharp.is_some() { let z = |v: f32| (v * k.s).round() as i32; Some(self.pane(RECT { left: k.x + z(b[0]), top: k.y + z(b[1]), right: k.x + z(b[0] + b[2]), bottom: k.y + z(b[1] + b[3]) }, fence::Glass::Liquid, k.st.radius, k.s)) } else { k.strip.as_ref().map(|t| { let p = |v: f32| (v * k.s).max(0.0) as u32; let (x, y) = (p(b[0]).min(t.width() - 1), p(b[1]).min(t.height() - 1)); gfx::shrink(t, x, y, p(b[2]), p(b[3]), p(b[2]).max(1), p(b[3]).max(1)) }) };
             k.d.draw(&mut c, &k.st, g.as_ref(), &k.tiles);
             present(k.hwnd, &c.px, k.x, k.y);
             if !k.visible { k.visible = true; unsafe { let _ = SetWindowPos(k.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); } }
-        }
+            // clear liquid glass doesn't blur: you look right through it
+            live::sync(&mut k.back, see && !liquid, k.hwnd, (k.x, k.y), (c.px.width() as i32, c.px.height() as i32), &[live::part(b, k.st.radius, k.s)]);
+        } else { live::sync(&mut k.back, false, k.hwnd, (0, 0), (0, 0), &[]) }
         if !go { k.going = false; unsafe { let _ = KillTimer(Some(k.hwnd), 1); } }
         self.dock = Some(k);
     }
@@ -155,7 +159,7 @@ impl App {
     pub(super) fn dock_tick(&mut self) {
         let mode = self.cfg.get("DockShow").unwrap_or("smart").trim().to_string();
         let (previews, lite) = (self.cfg.on("DockPreviews", true), self.cfg.on("DockLiteGames", true));
-        let busy = self.cfg.on("DockLiteBusy", true) && self.stats.cpu * 100.0 >= self.cfg.num("DockLiteCpu", 30.0).max(60.0);
+        let busy = self.cfg.on("DockLiteBusy", true) && self.stats.cpu * 100.0 >= self.cfg.num("DockLiteCpu", 30.0) && self.stats.memory() * 100.0 >= self.cfg.num("DockLiteRam", 50.0); let can = live::can(&self.cfg);
         let Some(k) = &mut self.dock else { return };
         k.ticks += 1;
         let (mx, my) = shell::cursor(); let sc = k.screen; let (ww, wh) = k.d.window(); let (px, py) = ((mx - k.x) as f32 / k.s, (my - k.y) as f32 / k.s);
@@ -166,16 +170,20 @@ impl App {
         let over_pop = pop != 0 && inside(shell::hw(pop)) || k.peek.as_ref().is_some_and(|p| inside(p.hwnd));
         let dragging = !matches!(self.press, Press::None) || k.press.is_some();
         if on || over_pop || edge || dragging { k.out = Instant::now() }
+        let mut glassy = false;
         if k.ticks % 3 == 0 {
             let full = shell::full_screen();
             let bar = { let (b, _) = (k.d.thick() + dock::MARGIN, ()); let t = (b * k.s) as i32; match k.d.edge { Edge::Bottom => RECT { left: k.x + (60.0 * k.s) as i32, top: sc.bottom - t, right: k.x + ((ww - 60.0) * k.s) as i32, bottom: sc.bottom }, Edge::Left => RECT { left: sc.left, top: k.y, right: sc.left + t, bottom: k.y + (wh * k.s) as i32 }, Edge::Right => RECT { left: sc.right - t, top: k.y, right: sc.right, bottom: k.y + (wh * k.s) as i32 } } };
-            k.covered = full || match mode.as_str() { "always" => false, "auto" => true, _ => k.ticks > 6 && shell::windows().iter().any(|w| !w.small && { let r = shell::bounds(shell::hw(w.h)); r.left < bar.right && r.right > bar.left && r.top < bar.bottom - 2 && r.bottom > bar.top + 2 }) };
+            let near = k.ticks > 6 && shell::windows().iter().any(|w| !w.small && { let r = shell::bounds(shell::hw(w.h)); r.left < bar.right && r.right > bar.left && r.top < bar.bottom - 2 && r.bottom > bar.top + 2 });
+            k.covered = full || match mode.as_str() { "always" => false, "auto" => true, _ => near }; if k.behind != (near && can) { k.behind = near && can; glassy = true }
             if full && !on { k.out -= Duration::from_secs(5) }
             k.busy = if busy { (k.busy + 1).min(20) } else { k.busy.saturating_sub(1) };
             k.d.lite = lite && (full || shell::game_in_front()) || k.busy > 14;
         }
+        // Windows likes to show its taskbar again: when you minimize something, or with the Start menu
+        if k.ticks % 2 == 0 { match k.mode.as_str() { "hide" => shell::taskbar_away(true), "autohide" if k.d.edge == Edge::Bottom => { let t = on || over_pop || edge || dragging; if t || k.tucked { shell::taskbar_away(t) } k.tucked = t } _ => {} } }
         let hide = k.covered && k.out.elapsed().as_millis() > 450;
-        let mut wake = hide != k.d.hide; k.d.hide = hide;
+        let mut wake = hide != k.d.hide || glassy; k.d.hide = hide;
         if self.over.as_ref().is_some_and(|o| o.fan()) && k.d.hover.is_some() { k.d.hover = None; k.d.mouse = None; wake = true }
         if !on && k.d.mouse.is_some() && k.press.is_none() { k.d.mouse = None; k.d.hover = None; wake = true }
         // the windows of the app under the mouse
@@ -239,7 +247,7 @@ impl App {
             dock::Kind::Folder => { let id = format!("folder.{}", fence::hash(&i.path)); let mut l = fence::list(std::path::Path::new(&i.path)); if self.cfg.get(&format!("sort.{id}")).is_none() { l.sort_by(|a, b| b.modified.cmp(&a.modified)); l.truncate(60); let g = fence::Group { id, caption: i.name.clone(), kind: Kind::Folder(i.path.clone()), items: l }; return Some(Body::Fence(Fence::new(g, &self.cfg))) } files(&id, &i.name, Kind::Folder(i.path.clone()), l) }
             dock::Kind::Panel => { let g = fence::organize(&self.cfg, &self.desktops, true).into_iter().find(|g| g.id == i.path)?; Some(Body::Fence(Fence::new(g, &self.cfg))) }
             dock::Kind::Group => { let l = i.members.iter().map(|m| { let mut q = fence::Item::new(&m.path, false); q.name = m.name.clone(); q }).collect(); files("dockgroup", if i.name.is_empty() { "Group" } else { &i.name }, Kind::Folder(String::new()), l) }
-            dock::Kind::Widget => { let id = dock::opens(&i.path); let d = self.designs.iter().find(|d| d.0 == id)?; let mut w = Widget::new(d.2.clone(), Rc::new(Sites { net: self.net.clone(), sites: vec![] })); w.ours = true; Some(Body::Widget(Box::new(w))) }
+            dock::Kind::Widget => { let w = self.fresh(dock::opens(&i.path))?; Some(Body::Widget(Box::new(w))) }
             _ => None,
         }
     }
@@ -355,7 +363,7 @@ fn click(n: usize, new: bool) {
     let Some(Some(i)) = app(|a| a.dock.as_ref().and_then(|k| k.d.items.get(n).cloned())) else { return };
     let run = || { if shell::start(&i.path, &[]) { app(|a| { if let Some(k) = &mut a.dock { if let Some(q) = k.d.items.get_mut(n) { q.bounce = Some(Instant::now()) } } a.dock_wake() }); } else if let Some(m) = app(|a| a.owner()) { os::message(m, &i.name, "Windows can't open this. The app may be gone; you can take it out of the dock.") } };
     match i.kind {
-        dock::Kind::Start => if app(|a| a.cfg.on("LaunchpadOn", true)) == Some(true) { over::launchpad() } else { shell::start_menu() },
+        dock::Kind::Start => if app(|a| a.cfg.on("LaunchpadOn", true)) == Some(true) { over::launchpad() } else { *side::LET.lock().unwrap() = Some(Instant::now()); shell::start_menu() },
         dock::Kind::App | dock::Kind::Running => { app(|a| a.peek_close()); if i.windows.is_empty() || new { run() } else if !i.front { shell::activate(i.windows[0]) } else if i.windows.len() == 1 { shell::minimize(i.windows[0]) } else { shell::activate(*i.windows.last().unwrap()) } }
         dock::Kind::Minimized => shell::activate(i.windows.first().copied().unwrap_or(0)),
         dock::Kind::Trash => os::open("shell:RecycleBinFolder"),
@@ -390,14 +398,14 @@ fn menu(n: Option<usize>) {
     }
     let mut s = os::Menu::new(); s.add("App…", "addapp", false).add("Folder…", "addfolder", false).line(); for w in dock::WIDGETS { s.add(w.1, &format!("addwidget:{}", w.0), false); }
     m.sub("Add to the dock", s);
-    let mut s = os::Menu::new(); for e in &envs { s.add(e, &format!("env:{e}"), *e == env); } s.line().add("New dock…", "newenv", false); if envs.len() > 1 { s.add("Delete this dock…", "delenv", false); } m.sub("Docks", s);
+    let mut s = os::Menu::new(); for e in &envs { s.add(e, &format!("env:{e}"), *e == env); } s.line().add("New dock…", "newenv", false); if envs.len() > 1 { s.add("Delete this dock…", "delenv", false); } s.line().add("Save your docks in a file…", "docksave", false).add("Open a file with docks…", "dockopen", false); m.sub("Docks", s);
     { let l = app(|a| a.packs()).unwrap_or_default(); let mut s = os::Menu::new(); for (id, name, on) in &l { s.add(name, &format!("pack:{id}"), *on); } s.line().add("Choose a folder of pictures…", "packfolder", false).add("Open the icons folder", "packopen", false); m.sub("Icon pack", s); }
     m.add("Dock color…", "tintdock", false); if app(|a| !a.cfg.text("DockColor").is_empty()).unwrap_or(false) { m.add("Normal color", "notint", false); }
     m.add("Lock the dock", "lock", locked).add("Dock settings…", "settings", false).add("Turn the dock off", "off", false);
     let Some(c) = m.show(main) else { return }; let (c, v) = c.split_once(':').map_or((c.clone(), String::new()), |x| (x.0.into(), x.1.to_string()));
     let with = |f: &dyn Fn(&mut Item)| { app(|a| { if let Some(k) = &mut a.dock { if let Some(i) = k.d.items.get_mut(n) { f(i); k.tiles.clear() } } a.save_dock(); a.dock_place(); a.dock_wake() }); };
     match c.as_str() {
-        "click" => click(n, false), "new" => click(n, true), "start" => shell::start_menu(), "win" => shell::activate(v.parse().unwrap_or(0)),
+        "click" => click(n, false), "new" => click(n, true), "start" => { *side::LET.lock().unwrap() = Some(Instant::now()); shell::start_menu() } "win" => shell::activate(v.parse().unwrap_or(0)),
         "where" => if let Some(i) = i { let p = if i.exe.is_empty() { i.path } else { i.exe }; os::show_in_folder(&p) },
         "keep" => { app(|a| if let Some(k) = &mut a.dock { if let Some(i) = k.d.items.get_mut(n) { i.kind = dock::Kind::App } a.save_dock(); a.dock_wake() }); }
         "icon" => if let Some(p) = os::pick(main, "Pictures and icons\0*.png;*.ico;*.jpg;*.jpeg\0") { with(&|i| i.picture = p.clone()) }, "noicon" => with(&|i| i.picture.clear()),
@@ -413,6 +421,7 @@ fn menu(n: Option<usize>) {
         "env" => { app(|a| a.dock_switch(&v)); }
         "pack" => { app(|a| { a.cfg.set_text("DockIconPack", &v); a.dock_apply() }); } "packfolder" => pack_folder(main), "packopen" => if let Some(d) = app(|a| a.home.join("icons")) { let _ = fs::create_dir_all(&d); os::open(&d.to_string_lossy()) },
         "tintdock" => if let Some(q) = os::pick_color(main, app(|a| gfx::hex(&a.cfg.text("DockColor"))).flatten().unwrap_or([40.0, 60.0, 120.0, 1.0])) { app(|a| { a.cfg.set("DockColor", &format!("#{q}")); a.dock_apply() }); }, "notint" => { app(|a| { a.cfg.remove("DockColor"); a.dock_apply() }); }
+        "docksave" => save_docks(main), "dockopen" => open_docks(main),
         "newenv" => if let Some(t) = os::ask("New dock", "Name, like Work or Games", "", false).filter(|t| !t.trim().is_empty()) { app(|a| a.dock_switch(t.trim())); },
         "delenv" => if os::sure(main, "Delete dock", &format!("Delete the dock “{env}”?")) { app(|a| { let to = envs.iter().find(|e| **e != env).cloned().unwrap_or("Main".into()); a.dock_switch(&to); let l: Vec<String> = a.cfg.all("dockenv.").into_iter().map(|x| x.0).filter(|k| k.split_once('.').is_some_and(|x| code::unescape(x.1) == env)).collect(); for k in l { a.cfg.remove(&format!("dockenv.{k}")) } }); },
         "lock" => { app(|a| { a.cfg.set_on("DockLocked", !locked); a.touch() }); } "settings" => settings::open(Some(settings::DOCK)), "off" => { app(|a| { a.cfg.set_on("DockOn", false); a.changed("DockOn") }); }
@@ -510,4 +519,23 @@ impl App {
         if !own.is_empty() { l.push((String::new(), own.rsplit('\\').next().unwrap_or(&own).to_string(), now.is_empty())) }
         if let Ok(d) = fs::read_dir(self.home.join("icons")) { for f in d.flatten().filter(|f| f.path().is_dir()) { let n = f.file_name().to_string_lossy().into_owned(); let on = now == n; l.push((n.clone(), n, on)) } } l
     }
+}
+
+// ---------- your docks in a file ----------
+const FILES: &str = "GlassDesk dock\0*.glassdock\0";
+/// The same file as in the regular GlassDesk: "env" and "item" lines.
+pub(super) fn save_docks(main: HWND) {
+    let Some(t) = app(|a| { let now = a.cfg.get("DockEnv").unwrap_or("Main").to_string(); let mut l = vec!["glassdock 1".to_string(), format!("env\t{now}")]; for (_, v) in a.cfg.all("dock.") { l.push(format!("item\t{now}\t{v}")) }
+        let mut last = String::new(); for (k, v) in a.cfg.all("dockenv.") { let Some(n) = k.split_once('.').map(|x| code::unescape(x.1)) else { continue }; if n != last { l.push(format!("env\t{n}")); last = n.clone() } if !v.is_empty() { l.push(format!("item\t{n}\t{}", code::unescape(&v))) } } l.join("\r\n") }) else { return };
+    if let Some(p) = os::save_as(main, FILES, "My dock", "glassdock") { if fs::write(&p, t).is_err() { os::message(main, "Your docks", "The file couldn't be saved here.") } }
+}
+pub(super) fn open_docks(main: HWND) {
+    let Some(p) = os::pick(main, FILES) else { return }; let t = fs::read_to_string(&p).unwrap_or_default(); let mut l: Vec<(String, Vec<String>)> = vec![];
+    for x in t.trim_start_matches('\u{feff}').lines().take(4000) { let p: Vec<&str> = x.trim_end().splitn(3, '\t').collect(); match p[..] { ["env", n] if !l.iter().any(|e| e.0 == n) => l.push((n.into(), vec![])), ["item", n, v] => if Item::parse(v).is_some() { match l.iter_mut().find(|e| e.0 == n) { Some(e) => e.1.push(v.into()), None => l.push((n.into(), vec![v.into()])) } }, _ => {} } }
+    if l.is_empty() || !t.trim_start_matches('\u{feff}').starts_with("glassdock") { return os::message(main, "Your docks", "This file isn't a GlassDesk dock.") }
+    app(|a| {
+        let first = l[0].0.clone(); let now = a.cfg.get("DockEnv").unwrap_or("Main").to_string(); if now == first { a.cfg.set("DockEnv", &format!("{now} (old)")) }
+        let mut all: Vec<(String, String)> = a.cfg.all("dockenv.").into_iter().filter_map(|(k, v)| Some((code::unescape(k.split_once('.')?.1), v))).filter(|e| !l.iter().any(|n| n.0 == e.0)).collect(); for (n, v) in l { for i in v { all.push((n.clone(), code::escape(&i))) } }
+        for (k, _) in a.cfg.all("dockenv.") { a.cfg.remove(&format!("dockenv.{k}")) } for (n, (e, v)) in all.iter().enumerate() { a.cfg.set(&format!("dockenv.{n}.{}", code::escape(e)), v) } a.dock_switch(&first); a.touch()
+    });
 }

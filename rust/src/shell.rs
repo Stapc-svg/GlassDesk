@@ -108,6 +108,8 @@ pub fn taskbar(mode: &str, note: &std::path::Path) {
     }
 }
 pub fn taskbar_visible() -> bool { bars().first().is_some_and(|b| unsafe { IsWindowVisible(*b) }.as_bool()) }
+/// Hides it right away when Windows showed it again, or lets it come back.
+pub fn taskbar_away(on: bool) { for b in bars() { unsafe { if IsWindowVisible(b).as_bool() == on { let _ = ShowWindow(b, if on { SW_HIDE } else { SW_SHOWNA }); } } } }
 /// Opens Windows' own Start menu.
 pub fn start_menu() { unsafe { if let Some(b) = bars().first() { let _ = PostMessageW(Some(*b), WM_SYSCOMMAND, WPARAM(SC_TASKLIST as usize), LPARAM(0)); } } }
 

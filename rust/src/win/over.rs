@@ -2,10 +2,13 @@
 use super::*;
 use crate::{dock::{self, Item, Style}, shell::{self, Thumb}, sys, ui::Key, views::{self, Entry, Env, Index, View}};
 
-pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant }
+pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant, back: Option<live::Back>, /** a window is behind it, so Windows blurs it live */ see: bool }
 pub(super) static FOUND: Mutex<Option<Vec<Entry>>> = Mutex::new(None);
 const ICON: i32 = 72;
-impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } }
+impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
+/// What closed last, and when: the key that opened it closes it too.
+static CLOSED: Mutex<Option<(&'static str, Instant)>> = Mutex::new(None);
+pub(super) fn just_closed(k: &str) -> bool { CLOSED.lock().unwrap().is_some_and(|c| c.0 == k && c.1.elapsed().as_millis() < 500) }
 
 /// Opens one of them, or closes it when it's already open.
 pub(super) fn open(kind: &'static str, text: &str) {
@@ -19,15 +22,15 @@ pub(super) fn open(kind: &'static str, text: &str) {
         let Some((view, st, top)) = app(|a| {
             a.index_fresh(); if kind == "control" { sys::ask("look:", a.main.0 as isize, WM_SYS) }
             let i = a.index.clone();
-            let v: Box<dyn View> = match kind { "search" => Box::new(views::Search::new(i, text)), "apps" => Box::new(views::Apps::new(i, (sw * 0.8).clamp(480.0, 1010.0), (sh * 0.76).clamp(360.0, 700.0))), _ => Box::<views::Control>::default() };
+            let v: Box<dyn View> = match kind { "search" => Box::new(views::Search::new(i, text)), "widgets" => side::view(((sh - a.bar_height() as f32 / s - 8.0) - if a.dock.as_ref().is_some_and(|d| d.d.flat()) { 78.0 } else { 0.0 }).clamp(320.0, 1100.0)), "apps" => Box::new(views::Apps::new(i, (sw * 0.8).clamp(480.0, 1010.0), (sh * 0.76).clamp(360.0, 700.0))), _ => Box::<views::Control>::default() };
             (v, Style::from(&a.cfg, a.dark), a.bar_height())
         }) else { return };
         let (w, h) = view.size(); let (pw, ph) = ((w * s) as i32, (h * s) as i32);
-        let (x, y) = match kind { "control" => (sc.right - pw, if top > 0 { sc.top + top } else { sc.bottom - ph - (96.0 * s) as i32 }), "apps" => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sc.bottom - sc.top - ph) as f32 * 0.42) as i32), _ => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sh * 0.17) * s) as i32) };
-        let name = match kind { "search" => w!("GlassDesk search"), "apps" => w!("Applications"), _ => w!("Control Center") };
+        let (x, y) = match kind { "widgets" => (sc.right - pw, sc.top + top), "control" => (sc.right - pw, if top > 0 { sc.top + top } else { sc.bottom - ph - (96.0 * s) as i32 }), "apps" => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sc.bottom - sc.top - ph) as f32 * 0.42) as i32), _ => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sh * 0.17) * s) as i32) };
+        let name = match kind { "search" => w!("GlassDesk search"), "apps" => w!("Applications"), "widgets" => w!("Your widgets"), _ => w!("Control Center") };
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), name, WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { a.over = Some(Shown { hwnd: hw, kind, view, s, x, y, strip: None, held: false, st, born: Instant::now() }); a.over_draw() });
-        let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw));
+        app(|a| { let see = live::can(&a.cfg) && live::covered(RECT { left: x, top: y, right: x + pw, bottom: y + ph }); a.over = Some(Shown { hwnd: hw, kind, view, s, x, y, strip: None, held: false, st, born: Instant::now(), back: None, see }); if kind == "widgets" { if a.forecast.is_null() { a.weather_next = Instant::now() } a.side_feed() } else { a.over_draw() } });
+        let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw)); app(|a| a.over_draw()); if kind == "widgets" { SetTimer(Some(hw), 1, 12, None); }
     }
 }
 pub(super) fn launchpad() { open("apps", "") }
@@ -38,7 +41,7 @@ pub(super) fn open_at(view: Box<dyn View>, place: impl FnOnce(i32, i32, f32) -> 
         let me = os::GetModuleHandle(); RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: w!("GlassDeskOver"), hIcon: os::app_icon(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
         let (cx, cy) = shell::cursor(); let s = os::scale_at(cx, cy); let (w, h) = view.size(); let (pw, ph) = ((w * s) as i32, (h * s) as i32); let (x, y) = place(pw, ph, s);
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), w!("Files"), WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, strip: None, held: false, st, born: Instant::now() }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
+        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, strip: None, held: false, st, born: Instant::now(), back: None, see: false }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
         let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw));
     }
 }
@@ -49,14 +52,16 @@ impl App {
         for w in o.view.wants() { let k = format!("over:{w}"); if !self.pics.contains_key(&w) && self.asked.insert(k.clone()) { let _ = self.icon_tx.send((k, ICON)); } }
         let mut d = sys::now(); d["awake"] = json!(self.awake); d["music"] = self.music.clone();
         let (w, h) = o.view.size(); let mut c = Canvas::new(w, h, o.s);
-        if o.strip.is_none() { o.strip = Some(self.glass(RECT { left: o.x, top: o.y, right: o.x + c.px.width() as i32, bottom: o.y + c.px.height() as i32 })) }
-        let (t, s) = (o.strip.as_ref().unwrap(), o.s);
-        let glass = |r: [f32; 4]| { let p = |v: f32| (v * s).max(0.0) as u32; Some(gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1))) };
+        if o.strip.is_none() && !o.see { o.strip = Some(self.glass(RECT { left: o.x, top: o.y, right: o.x + c.px.width() as i32, bottom: o.y + c.px.height() as i32 })) }
+        let s = o.s; let parts: RefCell<Vec<[i32; 5]>> = Default::default(); let none = live::empty(); let t = o.strip.as_ref().unwrap_or(&none);
+        let glass = |r: [f32; 4], round: f32| { if o.see { parts.borrow_mut().push(live::part(r, round, s)); return Some(live::empty()) } let p = |v: f32| (v * s).max(0.0) as u32; Some(gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1))) };
         let pics = &self.pics; o.view.draw(&mut c, &Env { st: &o.st, icon: &|i| pics.get(i).cloned().flatten(), data: &d, glass: &glass });
-        present(o.hwnd, &c.px, o.x, o.y); self.over = Some(o)
+        present(o.hwnd, &c.px, o.x, o.y); if o.see && !o.view.moving() && unsafe { IsWindowVisible(o.hwnd) }.as_bool() { let l = parts.take(); live::sync(&mut o.back, true, o.hwnd, (o.x, o.y), (c.px.width() as i32, c.px.height() as i32), &l) } self.over = Some(o)
     }
     pub(super) fn over_icon(&mut self, p: String, i: Option<Pixmap>) { self.pics.insert(p, i.map(Rc::new)); self.over_draw() }
-    pub(super) fn over_close(&mut self) { if let Some(o) = self.over.take() { unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }
+    /// Makes sure what opened has the keyboard, also when something else came to the front meanwhile.
+    pub(super) fn over_front(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now(); shell::activate(o.hwnd.0 as isize) } }
+    pub(super) fn over_close(&mut self) { self.side.clear(); if let Some(o) = self.over.take() { *CLOSED.lock().unwrap() = Some((o.kind, Instant::now())); unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }
     /// Looks for apps and files again when the last time was a while ago. It happens beside the app, so nothing waits.
     pub(super) fn index_fresh(&mut self) {
         if self.index_at.is_some_and(|t| t.elapsed().as_secs() < 90) { return self.index_mix() }
@@ -144,14 +149,15 @@ pub(super) fn command(c: &str) {
         "vol" | "bright" | "mute" | "wifi" | "bt" | "dark" | "volby" => sys::ask(c, main.0 as isize, WM_SYS),
         "awake" => { app(|a| { a.awake = !a.awake; sys::awake(a.awake); a.over_draw() }); }
         "quiet" => { close(); os::open("ms-settings:quiethours") } "shot" => { close(); os::open("ms-screenclip:") } "lock" => { close(); sys::lock() }
-        "volume" => os::open("ms-settings:sound"),
+        "volume" => os::open("ms-settings:sound"), "tasks" => side::tasks(main), "sideedit" => side::edit(main),
+        "side" => { let mut p = v.splitn(3, ','); let (x, y, id) = (p.next().and_then(|n| n.parse().ok()).unwrap_or(0.0), p.next().and_then(|n| n.parse().ok()).unwrap_or(0.0), p.next().unwrap_or("")); let l = app(|a| a.side_click(id, x, y)).unwrap_or_default(); if l.iter().any(|a| !matches!(a.0.as_str(), "playPause" | "nextSong" | "todo" | "sys" | "copy" | "bell")) { close() } for (k, v) in l { act(&k, &v) } app(|a| a.side_feed()); }
         "tray" => { let e = v.to_lowercase(); match shell::windows().into_iter().find(|w| w.exe.to_lowercase() == e) { Some(w) => shell::activate(w.h), None => { shell::start(v, &[]); } } }
         "music" => os::MUSIC.lock().unwrap().1.push(v.into()),
         "sys" => { close(); match v { "lock" => sys::lock(), "sleep" => sys::sleep(), "off" => os::shut_down(), "empty" => { unsafe { let _ = SHEmptyRecycleBinW(Some(main), None, 0); } app(|a| { a.icons.remove(fence::RECYCLE); a.asked.remove(fence::RECYCLE); a.dock_forget(fence::RECYCLE); a.sync() }); } _ => {} } }
         "gd" => { close(); let (v, id) = v.split_once(' ').unwrap_or((v, "")); match v {
             "settings" => settings::open(id.parse().ok()), "welcome" => sheets::news(0), "studio" => sheets::studio(id), "share" => sheets::share(id), "editmine" => sheets::edit_mine(id), "hide" => { app(|a| { let n = !a.hidden; a.hide(n) }); } "panel" => { new_panel(); } "apps" => open("apps", ""), "control" => open("control", ""), "search" => open("search", ""), "mission" => mission(),
             "dock" => { app(|a| { let v = !a.cfg.on("DockOn", false); a.cfg.set_on("DockOn", v); a.changed("DockOn") }); } "fences" => { app(|a| { let v = !a.cfg.on("ShowFences", false); a.cfg.set_on("ShowFences", v); a.changed("ShowFences") }); } "widget" => { app(|a| { let on = a.widget_on(id); a.show_widget(id, !on) }); }
-            "market" => sheets::marketplace(None), "code" => sheets::edit(None, ""), "make" => sheets::studio("blank"), "organize" => sheets::organize(), "cleanup" => sheets::cleanup(), "keys" => sheets::news(1), "update" => more::check(id.is_empty()), "wallpaper" => { app(|a| a.next_wallpaper()); } "theme" => { app(|a| a.theme(id)); } "desktop" => shell::show_desktop(), "widgets" => { app(|a| { let n = !a.peek; a.peek(n) }); } _ => {}
+            "market" => sheets::marketplace(None), "code" => sheets::edit(None, ""), "make" => sheets::studio("blank"), "organize" => sheets::organize(), "cleanup" => sheets::cleanup(), "keys" => sheets::news(1), "update" => more::check(id.is_empty()), "wallpaper" => { app(|a| a.next_wallpaper()); } "theme" => { app(|a| a.theme(id)); } "desktop" => shell::show_desktop(), "widgets" => open("widgets", ""), "peek" => { app(|a| { let n = !a.peek; a.peek(n) }); } _ => {}
         } }
         _ => {}
     }

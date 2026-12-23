@@ -71,6 +71,7 @@ impl App {
         match k {
             "WallAccent" => { self.wall_key.0.clear(); self.wallpaper(); self.restyle() } "GlassStyle" | "LiquidKind" => { self.wall_key.0.clear(); self.restyle(); self.wallpaper() } "WidgetLook" => { for (k, _) in self.cfg.all("wstyle.") { self.cfg.remove(&format!("wstyle.{k}")) } self.sync() }
             "WallpaperOn" | "WallpaperMinutes" => self.wall_next = Instant::now() + Duration::from_secs(if k == "WallpaperOn" { 1 } else { 60 * self.cfg.num("WallpaperMinutes", 30.0) as u64 }), "PhotoMinutes" => self.photo_next = Instant::now() + Duration::from_secs(60 * self.cfg.num("PhotoMinutes", 10.0) as u64), "PerDisplayLayouts" => self.monitors(), "Language" => { crate::lang::choose(&self.cfg); if let Some(s) = &mut self.shown { s.forget() } self.restyle(); self.sync() }
+            "RealGlass" => { if let Some(d) = &mut self.dock { d.behind = false } self.dock_wake() } "ClockStyle" | "WeatherScene" => { self.scenes.clear(); if k == "ClockStyle" { self.cfg.set("wstyle.clock", "glass") } else if self.cfg.on(k, true) { self.cfg.set("wstyle.weather", "glass") } self.sync() } "HideDesktopIcons" => self.sync(), "AllDrives" => self.redraw(), "GlassLook" => self.look_everywhere(),
             "Theme" | "Accent" | "Radius" | "Opacity" | "Clock24" | "ShowSeconds" => self.restyle(),
             "UiScale" => self.rescale(),
             "Hotkey" | "PeekHotkey" => self.keys(),
@@ -83,6 +84,12 @@ impl App {
             _ => {}
         }
         self.touch()
+    }
+    /// One look for everything: the dock, the top bar, the panels and the widgets.
+    fn look_everywhere(&mut self) {
+        let d = self.dark; let (dock, bar, glass, tint, over, color, live, widgets) = match self.cfg.get("GlassLook").unwrap_or("").trim() { "liquid" => ("clear", "clear", "liquid", 30, 25, "", true, "mac"), "frosted" => ("auto", "auto", "frosted", 60, 55, "", true, "card"), "dark" => ("dark", "dark", "frosted", 70, 65, "#1C1C22", true, "card"), "leopard" => ("light", "light", "frosted", 60, 55, "#C9CDD6", true, "card"), "solid" => (if d { "dark" } else { "light" }, if d { "black" } else { "light" }, "frosted", 92, 100, if d { "#1E2028" } else { "#F2F4F9" }, false, "card"), _ => return };
+        for (k, v) in [("DockLook", dock), ("MenuBarLook", bar), ("GlassStyle", glass), ("LiquidKind", "clear"), ("DockColor", color), ("WidgetLook", widgets)] { self.cfg.set(k, v) } self.cfg.set("Opacity", &tint.to_string()); self.cfg.set("DockOpacity", &over.to_string()); self.cfg.set_on("RealGlass", live);
+        self.changed("WidgetLook"); self.changed("GlassStyle"); if self.dock.is_some() { self.dock_apply() } self.bar_apply()
     }
     /// Panels or widgets go back to where a new GlassDesk would put them.
     fn tidy(&mut self, panels: bool) {
@@ -116,6 +123,7 @@ fn command(h: HWND, k: &str, id: &str) {
         "choose" => {
             let Some(now) = app(|a| ui::chosen(&a.cfg, id)) else { return }; let mut m = os::Menu::new(); for (v, n) in ui::options(id) { m.add(n, v, *v == now); }
             let Some(v) = m.show(h) else { return };
+            if id == "ClockStyle" && v == "mine" && app(|a| a.cfg.text("ClockPhotos").is_empty()) != Some(false) { return my_photos(h) }
             app(|a| if let Some(n) = id.strip_prefix("corner").and_then(|n| n.parse::<usize>().ok()) { let mut l: Vec<String> = (0..4).map(|i| ui::chosen(&a.cfg, &format!("corner{i}"))).collect(); l[n] = v.clone(); a.cfg.set("HotCorners", &l.join(",")); a.touch() } else { a.cfg.set(id, &v); a.changed(id) });
         }
         "list" => { let (k, v) = id.split_once(':').unwrap_or((id, "")); app(|a| { let def = if k == "MenuBarShows" { "app,title,tray,battery,wifi,volume,search,control,date" } else { "cpu,ram" }; let mut l: Vec<String> = a.cfg.get(k).unwrap_or(def).split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(); if let Some(i) = l.iter().position(|x| x == v) { l.remove(i); } else { l.push(v.into()) } a.cfg.set(k, &l.join(",")); a.changed(k) }); }
@@ -152,7 +160,9 @@ fn command(h: HWND, k: &str, id: &str) {
         }
         "delrule" => { app(|a| { let mut l: Vec<String> = a.cfg.all("rule.").into_iter().map(|x| x.1).collect(); if let Ok(i) = id.parse::<usize>() { if i < l.len() { l.remove(i); } } a.cfg.set_list("rule.", &l); a.sync() }); }
         "resetpanels" => { app(|a| a.tidy(true)); } "resetwidgets" => { app(|a| a.tidy(false)); }
-        "resetsizes" => { app(|a| { for (id, _) in a.cfg.all("zoom.") { a.cfg.remove(&format!("zoom.{id}")) } a.rescale() }); }
+        "resetsizes" => { app(|a| { for (id, _) in a.cfg.all("zoom.") { a.cfg.remove(&format!("zoom.{id}")) } a.rescale(); for (id, _) in a.cfg.all("wsize.") { a.cfg.remove(&format!("wsize.{id}")); a.again(&id) } }); }
+        "myphotos" => my_photos(h), "docksave" => dockwin::save_docks(h), "dockopen" => dockwin::open_docks(h), "rescan" => { app(|a| { a.icons.clear(); a.asked.clear(); a.sync() }); } "exit" => unsafe { PostQuitMessage(0) },
+        "captures" => { let n = app(|a| { let mut l: Vec<String> = a.cfg.all("folder.").into_iter().map(|x| x.1).collect(); let mut n = 0; for p in side::captures() { let p = p.to_string_lossy().into_owned(); if !l.iter().any(|q| fence::same(&code::unescape(q), &p)) { l.push(code::escape(&p)); n += 1 } } if n > 0 { a.cfg.set_list("folder.", &l); a.cfg.set_on("ShowFences", true); a.sync() } n }).unwrap_or(0); if n == 0 { os::message(h, "Screenshots of games", "There are no other folders with screenshots. Windows, Xbox Game Bar, NVIDIA, AMD and Steam were looked at.") } }
         "import" => if os::sure(h, "Settings from GlassDesk 3", "Replace the settings here with a new copy of the ones from GlassDesk 3?\n\nYour GlassDesk 3 settings stay as they are.") { app(|a| a.import()); os::title_bar(h) },
         _ => {}
     }

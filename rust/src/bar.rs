@@ -6,7 +6,7 @@ use tiny_skia::Pixmap;
 
 pub struct Spot { pub r: [f32; 4], pub cmd: String, pub tip: String }
 /// Everything there can be, and its name in the settings.
-pub const SHOWS: [(&str, &str); 9] = [("app", "The app in front"), ("title", "The name of its window"), ("tray", "Background apps"), ("battery", "Battery"), ("wifi", "Wi-Fi"), ("volume", "Sound"), ("search", "Search"), ("control", "Control Center"), ("date", "Date")];
+pub const SHOWS: [(&str, &str); 10] = [("app", "The app in front"), ("title", "The name of its window"), ("tray", "Background apps"), ("net", "Network speed"), ("battery", "Battery"), ("wifi", "Wi-Fi"), ("volume", "Sound"), ("search", "Search"), ("control", "Control Center"), ("date", "Date")];
 pub fn style(c: &crate::cfg::Cfg, dark: bool) -> Style {
     let mut s = Style::from(c, dark); s.radius = 0.0; s.border = false; s.shine = false;
     match c.get("MenuBarLook").unwrap_or("auto").trim() { "dark" => { s.dark = true; s.look = "dark".into(); s.own = None } "light" => { s.dark = false; s.look = "light".into(); s.own = None } "clear" => { s.look = "clear".into(); s.tint = 0.05; s.own = None } "black" => { s.dark = true; s.own = Some([0.0, 0.0, 0.0, 1.0]); s.tint = 1.2 } _ => {} }
@@ -41,13 +41,14 @@ pub fn draw(c: &mut Canvas, s: &Style, w: f32, h: f32, glass: Option<&Pixmap>, d
         if bw > 0.0 { let k: Rgba = if d["charging"].as_bool() == Some(true) { [48.0, 209.0, 88.0, 1.0] } else if v < 0.2 { [255.0, 69.0, 58.0, 1.0] } else { ink }; c.frame(q, mid - 5.5 * z, 22.0 * z, 11.0 * z, 3.4 * z, &alpha(ink, 0.6).into(), 1.2); c.rect(q + 23.2 * z, mid - 2.0 * z, 1.8 * z, 4.0 * z, 0.9 * z, &alpha(ink, 0.6).into()); c.rect(q + 2.0 * z, mid - 3.5 * z, 18.0 * z * v.max(0.08), 7.0 * z, 1.8 * z, &k.into()) }
         if tw > 0.0 { c.text(&t, q + bw + 2.0, 0.0, tw, h, Put::new(12.0 * z, face(false)).middle(), &ink.into()) }
     }
+    if has("net") { let v = |k: &str| { let v = d["net"][k].as_f64().unwrap_or(0.0); if v > 1048576.0 { format!("{:.1} MB/s", v / 1048576.0) } else { format!("{:.0} KB/s", v / 1024.0) } }; let nw = 122.0 * z; x -= nw + 8.0; put(c, &mut l, [x, 0.0, nw + 8.0, h], "url:ms-settings:network-status", "Network speed"); c.text(&format!("↓ {}", v("down")), x + 4.0, 0.0, nw / 2.0, h, Put::new(11.0 * z, face(false)).middle(), &alpha(ink, 0.85).into()); c.text(&format!("↑ {}", v("up")), x + 6.0 + nw / 2.0, 0.0, nw / 2.0, h, Put::new(11.0 * z, face(false)).middle(), &alpha(ink, 0.85).into()) }
     if has("tray") { for t in d["tray"].as_array().into_iter().flatten().take(9) { let (n, k) = (t["name"].as_str().unwrap_or(""), t["icon"].as_str().unwrap_or("")); if x < (w + iw) / 2.0 + 60.0 { break } x -= 26.0 * z; put(c, &mut l, [x, 0.0, 26.0 * z, h], &format!("tray:{}", t["exe"].as_str().unwrap_or("")), n); let r = [x + 5.0 * z, mid - 8.0 * z, 16.0 * z, 16.0 * z]; if let Some(p) = icon(k) { dock::put(c, &p, r, 1.0) } else { c.rect(r[0], r[1], r[2], r[3], 4.0, &alpha(ink, 0.3).into()); c.text(&n.chars().take(1).collect::<String>().to_uppercase(), r[0], r[1], r[2], r[3], Put::new(10.0 * z, face(true)).center().middle(), &ink.into()) } } }
     // the island in the middle
     if isle != "off" {
         let (ix, black): (f32, Brush) = ((w - iw) / 2.0, [0.0, 0.0, 0.0, 1.0].into());
         if isle == "pill" { c.rect(ix, 3.0, iw, h - 6.0, h / 2.0, &black) } else { c.rect(ix, -14.0, iw, h + 14.0, 9.0 * z, &black) }
         let i = l.len(); if over == Some(i) { c.rect(ix, if isle == "pill" { 3.0 } else { -14.0 }, iw, if isle == "pill" { h - 6.0 } else { h + 14.0 }, 9.0 * z, &[255.0, 255.0, 255.0, 0.1].into()) }
-        l.push(Spot { r: [ix, 0.0, iw, h], cmd: "app:taskmgr.exe".into(), tip: "Task Manager".into() });
+        l.push(Spot { r: [ix, 0.0, iw, h], cmd: "tasks:".into(), tip: "Task Manager".into() });
         let parts: Vec<&str> = d["isleshows"].as_str().unwrap_or("cpu,ram").split(',').map(str::trim).filter(|p| !p.is_empty()).take(3).collect(); let pw = iw / parts.len().max(1) as f32;
         for (n, p) in parts.iter().enumerate() {
             let px = ix + pw * n as f32; let white: Brush = [255.0, 255.0, 255.0, 0.92].into();

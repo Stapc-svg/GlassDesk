@@ -25,6 +25,11 @@ pub fn dark_mode() -> bool {
     let (mut v, mut n) = (1u32, 4u32);
     unsafe { RegGetValueW(HKEY_CURRENT_USER, w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"), w!("AppsUseLightTheme"), RRF_RT_REG_DWORD, None, Some(&mut v as *mut _ as *mut c_void), Some(&mut n)) }.is_ok() && v == 0
 }
+/// Windows' own "Transparency effects".
+pub fn see_through() -> bool {
+    let (mut v, mut n) = (1u32, 4u32);
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"), w!("EnableTransparency"), RRF_RT_REG_DWORD, None, Some(&mut v as *mut _ as *mut c_void), Some(&mut n)) }.is_err() || v != 0
+}
 pub fn scale_at(x: i32, y: i32) -> f32 {
     unsafe { let m = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST); let (mut a, mut b) = (96, 96); let _ = GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut a, &mut b); (a as f32 / 96.0).clamp(0.5, 5.0) }
 }
@@ -175,6 +180,8 @@ impl Stats {
             }
         }
     }
+    /// How full the memory is, from 0 to 1.
+    pub fn memory(&self) -> f64 { let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() }; unsafe { let _ = GlobalMemoryStatusEx(&mut m); } if m.ullTotalPhys > 0 { 1.0 - m.ullAvailPhys as f64 / m.ullTotalPhys as f64 } else { 0.0 } }
     pub fn net(&self) -> Value { json!({ "down": self.down.last().unwrap_or(&0.0), "up": self.up.last().unwrap_or(&0.0), "hd": if self.down.is_empty() { vec![0.0; 32] } else { self.down.clone() }, "hu": if self.up.is_empty() { vec![0.0; 32] } else { self.up.clone() } }) }
     pub fn system(&self, drives: &[Value]) -> Value {
         unsafe {
