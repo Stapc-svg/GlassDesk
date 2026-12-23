@@ -1,19 +1,32 @@
-# GlassDesk in Rust (test version)
+# GlassDesk Rust
 
-GlassDesk is being written again in Rust, one part at a time. The version you can download today is still the C# one in [`src`](../src). This folder doesn't change it.
+The second version of GlassDesk, written again in Rust. It does what the regular GlassDesk 3.6 does, and it is an app of its own:
 
-## What works
+| | Regular GlassDesk | GlassDesk Rust |
+| --- | --- | --- |
+| Written in | C# (folder [`src`](../src)) | Rust (this folder) |
+| Version | 3.6 | 0.9 (test version) |
+| Settings | `%AppData%\GlassDesk` | `%AppData%\GlassDesk Rust` |
+| Installer | `GlassDesk-Setup-3.6.1.msi` | `GlassDesk-Rust-0.9.0-x64.msi` |
+| Works on | Windows, Linux, Android widgets | Windows 10 and 11, 64-bit |
 
-- Desktop files in glass panels: sorted by type, your own panels and rules, folders as panels, stacks, dragging, the real Windows file menu
-- 12 built-in widgets: clock, calendar, system, weather, to-do, notes, countdown, quote, network, focus timer, music, day
-- Widgets from the marketplace and from code: the same files and the same share codes as GlassDesk 3.5
-- The settings window: light or dark, colors, glass, widgets, panels, rules and energy, with a search. It also works without a mouse
-- `Ctrl + Alt + G` hides or shows everything, `Ctrl + Alt + Space` brings your panels in front of your windows
-- Tray icon and menu, and starting with Windows. The first start copies your settings from the C# version and never writes to them
+Both can be installed, but only one can run at a time. The first start of GlassDesk Rust copies your settings and your own widgets from the regular one, and never writes to them. Each one only updates itself.
 
-## Not built yet
+## What it has
 
-Dock, menu bar, Applications window and search, Widget Studio, code editor and marketplace window, updates and installer, photo, GitHub and game widgets, languages, Linux.
+- **Desktop files in glass panels**: sorted by type, your own panels and rules, folders as panels, stacks, dragging, the real Windows file menu, panels that open under the mouse
+- **17 widgets**, as cards, on glass or in liquid glass. The clock, the calendar and the weather come in three sizes, with a photo or a drawn sky behind them on glass
+- **The marketplace**, the code editor and the Widget Studio, with the same files and share codes as the regular GlassDesk
+- **The dock**: magnifying icons, live previews, folders that fan out, groups, icon packs and colors, docks for every moment, widgets that open from it, pictures of minimized windows
+- **The top bar** with background apps, Control Center, a Task Manager menu and the widget panel
+- **Search**, all your apps on one page, Mission Control, hot corners, round screen corners
+- **26 themes**, wallpapers that change by themselves or with light and dark mode, organizing and tidying up, daily backups, updates, nine languages
+
+## What is different from the regular one
+
+- Behind the dock, the search and the other windows that open, Windows blurs what is there. The regular one can also bend it at the edge ("liquid glass"). Here that is done with your wallpaper only
+- Words that only this version has are in English and Hebrew. The other languages use the regular GlassDesk's words and show English for the rest
+- There is no Linux version yet
 
 ## Build it
 
@@ -24,19 +37,18 @@ cargo test
 cargo build --release
 ```
 
-The program is `target\release\glassdesk.exe`. Close the normal GlassDesk before you start it. Its settings are in `%AppData%\GlassDesk 4`.
-
-On Linux, `win.sh` builds the Windows program. The comments in it say what it needs.
+The program is `target\release\glassdesk.exe`. On Linux, `win.sh` builds the Windows program and `installer/build.sh EXE OUT.msi` makes the installer (it needs `wixl`). The comments in them say what they need.
 
 ## How it's put together
 
 | File | What it does |
 | --- | --- |
-| `gfx.rs` | Drawing: shapes, text, icons, blur |
+| `gfx.rs`, `scenes.rs` | Drawing: shapes, text, icons, blur, liquid glass, and the skies behind widgets |
 | `code.rs`, `widget.js` | Runs widget code. A widget gets 64 MB of memory, a quarter of a second per picture, and only the sites it names. It can't reach files or programs |
 | `fence.rs` | Which file goes into which panel, and how a panel looks |
 | `info.rs`, `widgets.js` | The built-in widgets, written with the same commands other people use |
-| `cfg.rs` | Reads and saves the settings |
-| `ui.rs`, `win/settings.rs` | The settings window |
-| `os.rs`, `win.rs` | Everything that talks to Windows |
-| `tests.rs` | Tests, also with widgets that try to misbehave |
+| `dock.rs`, `bar.rs`, `views.rs` | The dock, the top bar, and what opens over everything |
+| `market.rs`, `editor.rs`, `maker.rs`, `tidy.rs`, `news.rs` | The marketplace, the code editor, the Widget Studio, tidying up, and the welcome window |
+| `cfg.rs`, `themes.rs`, `lang.rs`, `ui.rs` | Settings, themes, languages and the settings window |
+| `os.rs`, `shell.rs`, `sys.rs`, `win.rs`, `win/` | Everything that talks to Windows |
+| `tests.rs`, `check.ps1` | Tests, also with widgets that try to misbehave, and a check on a real Windows PC at GitHub |

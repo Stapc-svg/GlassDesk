@@ -93,7 +93,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Show or hide everything", &keys("Ctrl + Alt + G", "Press Ctrl + Alt + G anywhere"), vec![flip("Hotkey", true)]),
                 row("Peek at your desktop", &keys("Ctrl + Alt + Space", "Ctrl + Alt + Space brings your panels in front of your open windows. Press it again, or Esc, to go back"), vec![flip("PeekHotkey", true)])]),
             ("On the desktop", vec![
-                row("Lock positions", "Panels and widgets can't be moved or resized by accident", vec![flip("LockPositions", false)]),
+                row("Lock positions", "Panels and widgets can't be moved or resized by accident", vec![flip("LockPositions", false)]), row("Stay behind windows", "Off: a panel or widget comes in front when you click it", vec![flip("KeepBehindWindows", true)]),
                 row("Open with a single click", "Open files in panels with one click instead of two", vec![flip("SingleClickOpen", false)]),
                 row("A layout for every set of monitors", "Dock or undock a laptop, and everything goes back to its place for those monitors", vec![flip("PerDisplayLayouts", true)])]),
             ("Language", vec![row("Language", "Words that aren't translated yet stay in English", vec![pick("Language")])]),
@@ -121,7 +121,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("Computer", vec![row("All drives", "Off: only the drive with Windows", vec![flip("AllDrives", true)])]),
             ("Focus timer", vec![row("Work for", "", vec![slide("FocusMinutes", 5.0, 90.0, 5.0, 25.0, " min")]), row("Then a break of", "", vec![slide("BreakMinutes", 1.0, 30.0, 1.0, 5.0, " min")])]),
             ("Widget panel", vec![row("Your widgets at the right", "Click the clock in the top bar, or push the mouse into a hot corner", vec![button("Open", "gd:widgets")])]),
-            ("Layout", vec![row("Widget positions", "Puts all widgets back in columns on the right", vec![button("Tidy up", "resetwidgets")]), row("Widget sizes", "Makes every widget its normal size again", vec![button("Reset", "resetsizes")])]) ] },
+            ("Layout", vec![row("Widget positions", "Puts all widgets back in columns on the right", vec![button("Tidy up", "resetwidgets")]), row("Widget sizes", "Drag the bottom right corner of a widget, or right-click it. This makes them all normal again", vec![button("Reset", "resetsizes")])]) ] },
         Page { name: "Desktop panels", icon: "folder", tile: ["#FFB340", "#FF8A00"], about: "Your desktop files, sorted into glass panels. Files stay where they are.", parts: vec![
             ("Panels", vec![
                 row("Tidy the desktop into panels", "Hides the normal icons while the panels show them", vec![flip("ShowFences", false)]),

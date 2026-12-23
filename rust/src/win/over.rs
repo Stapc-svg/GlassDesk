@@ -2,10 +2,10 @@
 use super::*;
 use crate::{dock::{self, Item, Style}, shell::{self, Thumb}, sys, ui::Key, views::{self, Entry, Env, Index, View}};
 
-pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant, back: Option<live::Back>, /** a window is behind it, so Windows blurs it live */ see: bool }
+pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant, /** the glass with your windows in it */ pub live: Option<Pixmap> }
 pub(super) static FOUND: Mutex<Option<Vec<Entry>>> = Mutex::new(None);
 const ICON: i32 = 72;
-impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
+impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn area(&self) -> RECT { let (w, h) = self.view.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
 /// What closed last, and when: the key that opened it closes it too.
 static CLOSED: Mutex<Option<(&'static str, Instant)>> = Mutex::new(None);
 pub(super) fn just_closed(k: &str) -> bool { CLOSED.lock().unwrap().is_some_and(|c| c.0 == k && c.1.elapsed().as_millis() < 500) }
@@ -29,7 +29,7 @@ pub(super) fn open(kind: &'static str, text: &str) {
         let (x, y) = match kind { "widgets" => (sc.right - pw, sc.top + top), "control" => (sc.right - pw, if top > 0 { sc.top + top } else { sc.bottom - ph - (96.0 * s) as i32 }), "apps" => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sc.bottom - sc.top - ph) as f32 * 0.42) as i32), _ => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sh * 0.17) * s) as i32) };
         let name = match kind { "search" => w!("GlassDesk search"), "apps" => w!("Applications"), "widgets" => w!("Your widgets"), _ => w!("Control Center") };
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), name, WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { let see = live::can(&a.cfg) && live::covered(RECT { left: x, top: y, right: x + pw, bottom: y + ph }); a.over = Some(Shown { hwnd: hw, kind, view, s, x, y, strip: None, held: false, st, born: Instant::now(), back: None, see }); if kind == "widgets" { if a.forecast.is_null() { a.weather_next = Instant::now() } a.side_feed() } else { a.over_draw() } });
+        app(|a| { let mut o = Shown { hwnd: hw, kind, view, s, x, y, strip: None, held: false, st, born: Instant::now(), live: None }; let r = o.area(); if live::can(&a.cfg) && !live::sign(r).is_empty() { o.live = a.live_now(live::OVER, r) } a.over = Some(o); if kind == "widgets" { if a.forecast.is_null() { a.weather_next = Instant::now() } a.side_feed() } else { a.over_draw() } });
         let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw)); app(|a| a.over_draw()); if kind == "widgets" { SetTimer(Some(hw), 1, 12, None); }
     }
 }
@@ -41,7 +41,7 @@ pub(super) fn open_at(view: Box<dyn View>, place: impl FnOnce(i32, i32, f32) -> 
         let me = os::GetModuleHandle(); RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: w!("GlassDeskOver"), hIcon: os::app_icon(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
         let (cx, cy) = shell::cursor(); let s = os::scale_at(cx, cy); let (w, h) = view.size(); let (pw, ph) = ((w * s) as i32, (h * s) as i32); let (x, y) = place(pw, ph, s);
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), w!("Files"), WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, strip: None, held: false, st, born: Instant::now(), back: None, see: false }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
+        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, strip: None, held: false, st, born: Instant::now(), live: None }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
         let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw));
     }
 }
@@ -52,11 +52,11 @@ impl App {
         for w in o.view.wants() { let k = format!("over:{w}"); if !self.pics.contains_key(&w) && self.asked.insert(k.clone()) { let _ = self.icon_tx.send((k, ICON)); } }
         let mut d = sys::now(); d["awake"] = json!(self.awake); d["music"] = self.music.clone();
         let (w, h) = o.view.size(); let mut c = Canvas::new(w, h, o.s);
-        if o.strip.is_none() && !o.see { o.strip = Some(self.glass(RECT { left: o.x, top: o.y, right: o.x + c.px.width() as i32, bottom: o.y + c.px.height() as i32 })) }
-        let s = o.s; let parts: RefCell<Vec<[i32; 5]>> = Default::default(); let none = live::empty(); let t = o.strip.as_ref().unwrap_or(&none);
-        let glass = |r: [f32; 4], round: f32| { if o.see { parts.borrow_mut().push(live::part(r, round, s)); return Some(live::empty()) } let p = |v: f32| (v * s).max(0.0) as u32; Some(gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1))) };
+        if o.strip.is_none() { o.strip = Some(self.glass(RECT { left: o.x, top: o.y, right: o.x + c.px.width() as i32, bottom: o.y + c.px.height() as i32 })) }
+        let (t, s) = (o.live.as_ref().or(o.strip.as_ref()).unwrap(), o.s);
+        let glass = |r: [f32; 4], _: f32| { let p = |v: f32| (v * s).max(0.0) as u32; Some(gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1))) };
         let pics = &self.pics; o.view.draw(&mut c, &Env { st: &o.st, icon: &|i| pics.get(i).cloned().flatten(), data: &d, glass: &glass });
-        present(o.hwnd, &c.px, o.x, o.y); if o.see && !o.view.moving() && unsafe { IsWindowVisible(o.hwnd) }.as_bool() { let l = parts.take(); live::sync(&mut o.back, true, o.hwnd, (o.x, o.y), (c.px.width() as i32, c.px.height() as i32), &l) } self.over = Some(o)
+        present(o.hwnd, &c.px, o.x, o.y); self.over = Some(o)
     }
     pub(super) fn over_icon(&mut self, p: String, i: Option<Pixmap>) { self.pics.insert(p, i.map(Rc::new)); self.over_draw() }
     /// Makes sure what opened has the keyboard, also when something else came to the front meanwhile.

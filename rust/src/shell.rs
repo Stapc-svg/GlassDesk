@@ -53,6 +53,13 @@ pub fn hw(h: isize) -> HWND { HWND(h as *mut c_void) }
 pub fn front() -> isize { unsafe { GetForegroundWindow() }.0 as isize }
 /// A window without its invisible border.
 pub fn bounds(h: HWND) -> RECT { let mut r = RECT::default(); unsafe { if DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &mut r as *mut _ as *mut c_void, size_of::<RECT>() as u32).is_err() { let _ = GetWindowRect(h, &mut r); } } r }
+/// A normal window got above one that should always be on top: it goes back up. Other windows that are always on top may stay where they are.
+pub fn keep_up(h: HWND) {
+    unsafe {
+        let l: Vec<isize> = windows().iter().filter(|w| !w.small && GetWindowLongPtrW(hw(w.h), GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 == 0).map(|w| w.h).collect(); let mut p = h;
+        for _ in 0..400 { let Ok(q) = GetWindow(p, GW_HWNDPREV) else { return }; if q.is_invalid() { return } if l.contains(&(q.0 as isize)) { let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); return } p = q }
+    }
+}
 /// Something in front fills its whole screen: a film, a game, a browser in full screen.
 pub fn full_screen() -> bool {
     unsafe {
@@ -110,6 +117,10 @@ pub fn taskbar(mode: &str, note: &std::path::Path) {
 pub fn taskbar_visible() -> bool { bars().first().is_some_and(|b| unsafe { IsWindowVisible(*b) }.as_bool()) }
 /// Hides it right away when Windows showed it again, or lets it come back.
 pub fn taskbar_away(on: bool) { for b in bars() { unsafe { if IsWindowVisible(b).as_bool() == on { let _ = ShowWindow(b, if on { SW_HIDE } else { SW_SHOWNA }); } } } }
+/// Is the Start menu open?
+pub fn start_open() -> bool { thread_local! { static A: Option<IAppVisibility> = unsafe { CoCreateInstance(&AppVisibility, None, CLSCTX_INPROC_SERVER).ok() }; } A.with(|a| a.as_ref().is_some_and(|a| unsafe { a.IsLauncherVisible() }.is_ok_and(|v| v.as_bool()))) }
+/// The same command that opens it closes it again.
+pub fn start_close() { start_menu() }
 /// Opens Windows' own Start menu.
 pub fn start_menu() { unsafe { if let Some(b) = bars().first() { let _ = PostMessageW(Some(*b), WM_SYSCOMMAND, WPARAM(SC_TASKLIST as usize), LPARAM(0)); } } }
 

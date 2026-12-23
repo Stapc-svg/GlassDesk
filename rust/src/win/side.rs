@@ -4,6 +4,8 @@ use crate::{shell, views};
 use windows::Win32::{System::{ProcessStatus::*, RemoteDesktop::ProcessIdToSessionId, Threading::*}, UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK}};
 
 pub(super) const SHOWS: &str = "clock,calendar,weather,system,music,todo";
+/// How much bigger a widget is in the panel.
+fn fit(w: f32) -> f32 { (340.0 / w).min(1.25) }
 impl App {
     pub(super) fn side_list(&self) -> Vec<String> { self.cfg.get("WidgetPanelShows").unwrap_or(SHOWS).split(',').map(|x| x.trim().to_string()).filter(|x| self.designs.iter().any(|d| d.0 == *x)).collect() }
     pub(super) fn side_open(&self) -> bool { self.over.as_ref().is_some_and(|o| o.side()) }
@@ -27,7 +29,7 @@ impl App {
     pub(super) fn side_feed(&mut self) {
         if !self.side_open() { self.side.clear(); return } self.side_fill(); let now = Instant::now(); let w = self.world(); let mut out = vec![]; let s = self.over.as_ref().map_or(1.0, |o| o.scale());
         for id in self.side_list() {
-            let draw = |x: &Widget| { let k = 340.0 / x.d.w * s; let mut c = Canvas::new(x.d.w, x.d.h, k); x.draw(&mut c, &w); (id.clone(), Rc::new(c.px), 340.0, x.d.h * 340.0 / x.d.w) };
+            let draw = |x: &Widget| { let z = fit(x.d.w); let mut c = Canvas::new(x.d.w, x.d.h, z * s); x.draw(&mut c, &w); (id.clone(), Rc::new(c.px), x.d.w * z, x.d.h * z) };
             if let Some(q) = self.wins.iter().find(|q| q.id == id && !q.roll) { if let Body::Widget(x) = &q.body { out.push(draw(x)); continue } }
             if let Some(q) = self.side.iter_mut().find(|q| q.0 == id) { if now >= q.2 { q.1.run(&w, None); q.2 = now + Duration::from_secs_f32(q.1.d.refresh.max(1.0)) } out.push(draw(&q.1)) }
         }
@@ -35,7 +37,7 @@ impl App {
     }
     /// A click on a widget in the panel. It answers with what the widget wants to do.
     pub(super) fn side_click(&mut self, id: &str, x: f32, y: f32) -> Vec<(String, String)> {
-        let w = self.world(); let at = |q: &Widget| Some((x * q.d.w / 340.0, y * q.d.w / 340.0));
+        let w = self.world(); let at = |q: &Widget| Some((x / fit(q.d.w), y / fit(q.d.w)));
         let acts = if let Some(i) = self.wins.iter().position(|q| q.id == id && !q.roll) { let a = if let Body::Widget(q) = &mut self.wins[i].body { let p = at(q); q.run(&w, p); std::mem::take(&mut *q.acts.borrow_mut()) } else { vec![] }; self.draw(i); a } else if let Some(q) = self.side.iter_mut().find(|q| q.0 == id) { let p = at(&q.1); q.1.run(&w, p); q.2 = Instant::now(); std::mem::take(&mut *q.1.acts.borrow_mut()) } else { vec![] };
         self.save_side(); self.side_feed(); acts
     }
@@ -81,10 +83,19 @@ thread_local! { static HOOK: std::cell::Cell<bool> = const { std::cell::Cell::ne
 /// Opening the real Start menu on purpose lets it through for a moment.
 pub(super) static LET: Mutex<Option<Instant>> = Mutex::new(None);
 extern "system" fn came(_: HWINEVENTHOOK, _: u32, h: HWND, _: i32, _: i32, _: u32, _: u32) {
-    if h.is_invalid() || LET.lock().unwrap().is_some_and(|t| t.elapsed().as_millis() < 1500) || !shell::exe_of(h).to_lowercase().ends_with("\\startmenuexperiencehost.exe") { return }
-    if app(|a| a.cfg.on("DockOn", false) && a.cfg.on("WinKeyLaunchpad", true) && a.cfg.on("LaunchpadOn", true)) != Some(true) { return }
+    if h.is_invalid() || LET.lock().unwrap().is_some_and(|t| t.elapsed().as_millis() < 1500) { return }
+    // on newer Windows the search box in the Start menu comes to the front, which is another program
+    let e = shell::exe_of(h).to_lowercase(); if !["\\startmenuexperiencehost.exe", "\\searchhost.exe", "\\searchapp.exe", "\\shellexperiencehost.exe"].iter().any(|n| e.ends_with(n)) { return }
+    let Some(Some(main)) = app(|a| (a.cfg.on("DockOn", false) && a.cfg.on("WinKeyLaunchpad", true) && a.cfg.on("LaunchpadOn", true)).then_some(a.main)) else { return };
+    TRIES.with(|t| t.set(12)); start_check(main); unsafe { SetTimer(Some(main), 3, 30, None); }
+}
+thread_local! { static TRIES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
+/// Is it really the Start menu, and not the search? It needs a moment to open.
+pub(super) fn start_check(main: HWND) {
+    let left = TRIES.with(|t| { let n = t.get(); t.set(n.saturating_sub(1)); n }); if left == 0 { unsafe { let _ = KillTimer(Some(main), 3); } return }
+    if !shell::start_open() { return } TRIES.with(|t| t.set(0));
     // pressed again: it closes, like the Start menu
-    if over::just_closed("apps") { unsafe { let _ = SetForegroundWindow(GetShellWindow()); } return }
+    if over::just_closed("apps") { shell::start_close(); return }
     over::open("apps", ""); app(|a| a.over_front());
 }
 pub(super) fn listen() { if HOOK.with(|h| h.replace(true)) { return } unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(came), 0, 0, WINEVENT_OUTOFCONTEXT); } }

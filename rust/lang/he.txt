@@ -364,3 +364,75 @@ Tidy 1 file	סידור קובץ אחד
 Looking…	מחפש…
 There are no files on your desktop.	אין קבצים בשולחן העבודה.
 Nothing to tidy. Your desktop, Downloads and screenshots look tidy already.	אין מה לסדר. שולחן העבודה, ההורדות וצילומי המסך כבר מסודרים.
+A drawn sky	שמיים מצוירים
+A folder with your own pictures. Another one every 30 minutes	תיקייה עם תמונות משלך. תמונה אחרת כל 30 דקות
+All drives	כל הכוננים
+Behind the time	מאחורי השעה
+Busy: processor	עמוס: מעבד
+Changes the dock, the top bar, your panels and your widgets together	משנה יחד את הדוק, הסרגל העליון, הפאנלים והווידג׳טים
+Click the clock in the top bar, or push the mouse into a hot corner	לוחצים על השעון בסרגל העליון, או דוחפים את העכבר לפינה חמה
+Close GlassDesk Rust	סגירת GlassDesk Rust
+Computer	מחשב
+Every dock you made: Work, Games… Right-click the dock for another one	כל הדוקים שיצרת: עבודה, משחקים… לחיצה ימנית על הדוק כדי ליצור עוד אחד
+Glass everywhere	זכוכית בכל מקום
+Hide the normal icons	הסתרת הסמלים הרגילים
+It happens by itself. This is for when a picture of a file is wrong	זה קורה לבד. זה בשביל מקרה שבו תמונה של קובץ לא נכונה
+Live glass	זכוכית חיה
+Look at the desktop again	לבדוק שוב את שולחן העבודה
+My own photos	תמונות משלי
+My own photos…	תמונות משלי…
+Off: only the drive with Windows	כבוי: רק הכונן עם Windows
+One look for everything	מראה אחד לכל דבר
+Only glass	רק זכוכית
+Panels for the folders of Xbox Game Bar, NVIDIA, AMD, Steam and Windows	פאנלים לתיקיות של Xbox Game Bar, NVIDIA, AMD, Steam ו-Windows
+Photos of the time of day	תמונות לפי השעה ביום
+Puts the clock on glass. The photos change with the time of day	שם את השעון על זכוכית. התמונות מתחלפות עם השעה ביום
+Quiet when the PC is busy	שקט כשהמחשב עמוס
+Screenshots of games	צילומי מסך ממשחקים
+Silver	כסוף
+Sun, clouds, rain, snow or stars, when the weather is on glass	שמש, עננים, גשם, שלג או כוכבים, כשמזג האוויר על זכוכית
+The Windows key opens it	מקש Windows פותח את זה
+The dock and what opens from it blur your open windows, not only your wallpaper	הדוק ומה שנפתח ממנו מטשטשים את החלונות הפתוחים, ולא רק את הרקע
+The same, while the processor and the memory work hard	אותו דבר, כשהמעבד והזיכרון עובדים קשה
+The sky behind the weather	השמיים מאחורי מזג האוויר
+Their part of that size	החלק שלהן מהגודל הזה
+While the dock is on. Right-click Start in the dock for the Start menu	כשהדוק פועל. לחיצה ימנית על התחל בדוק פותחת את תפריט התחל
+While the panels are on	כשהפאנלים פועלים
+Widgets in the dock	ווידג׳טים בדוק
+Your desktop icons and the taskbar come back	הסמלים בשולחן העבודה ושורת המשימות חוזרים
+Your docks in a file	הדוקים שלך בקובץ
+Your widgets at the right	הווידג׳טים שלך בצד ימין
+Edit widgets	עריכת ווידג׳טים
+Save your docks in a file…	שמירת הדוקים בקובץ…
+Open a file with docks…	פתיחת קובץ עם דוקים…
+Your docks	הדוקים שלך
+The file couldn't be saved here.	אי אפשר לשמור את הקובץ כאן.
+This file isn't a GlassDesk dock.	הקובץ הזה הוא לא דוק של GlassDesk.
+There are no other folders with screenshots. Windows, Xbox Game Bar, NVIDIA, AMD and Steam were looked at.	אין תיקיות נוספות עם צילומי מסך. נבדקו Windows, Xbox Game Bar, NVIDIA, AMD ו-Steam.
+Close it	סגירה
+The regular GlassDesk starts with Windows too, and only one of the two can run.\n\nShould GlassDesk Rust start instead?	גם GlassDesk הרגיל נפתח עם Windows, ורק אחד מהשניים יכול לפעול.\n\nלפתוח את GlassDesk Rust במקומו?
+The regular GlassDesk was opened, and only one of the two can run. GlassDesk Rust closes now.	GlassDesk הרגיל נפתח, ורק אחד מהשניים יכול לפעול. GlassDesk Rust נסגר עכשיו.
+At an app in the dock for its windows. At a folder, panel or widget to open it.	על אפליקציה בדוק כדי לראות את החלונות שלה. על תיקייה, פאנל או ווידג׳ט כדי לפתוח.
+Drop a panel on a panel, or a widget on a widget. The dots under it show the others.	גוררים פאנל על פאנל, או ווידג׳ט על ווידג׳ט. הנקודות למטה מראות את האחרים.
+Everything has its own menu: files, panels, widgets, the dock and the top bar.	לכל דבר יש תפריט: קבצים, פאנלים, ווידג׳טים, הדוק והסרגל העליון.
+Files between panels, a panel or an app onto the dock, and off it to take it out.	קבצים בין פאנלים, פאנל או אפליקציה אל הדוק, והחוצה ממנו כדי להוציא.
+In games and full-screen films, GlassDesk stops until you're done.	במשחקים ובסרטים במסך מלא, GlassDesk עוצר עד שמסיימים.
+Mission Control: every open window side by side.	Mission Control: כל החלונות הפתוחים זה לצד זה.
+Peek: your panels and widgets come in front of your windows. Esc puts them back.	הצצה: הפאנלים והווידג׳טים באים לפני החלונות. Esc מחזיר אותם.
+Right-click a widget › Roll up. Only its name is left, until you click it.	לחיצה ימנית על ווידג׳ט › גלילה. נשאר רק השם שלו, עד שלוחצים עליו.
+Something wrong? Turns the dock off, and brings the Windows taskbar and your panels back.	משהו לא בסדר? מכבה את הדוק, ומחזיר את שורת המשימות ואת הפאנלים.
+The next window of the app in front.	החלון הבא של האפליקציה שמלפנים.
+All your apps on one page.	כל האפליקציות בעמוד אחד.
+Hides or shows everything.	מסתיר או מציג הכול.
+Over a stack for the next one, over the dock for your next dock, over the sound icon in the top bar for the volume.	מעל ערימה כדי לעבור לבא, מעל הדוק כדי לעבור לדוק הבא, מעל סמל הצליל בסרגל העליון כדי לשנות את העוצמה.
+Windows key	מקש Windows
+While the dock is on: all your apps. Right-click Start in the dock for the Start menu.	כשהדוק פועל: כל האפליקציות. לחיצה ימנית על התחל בדוק פותחת את תפריט התחל.
+The clock	השעון
+In the top bar: opens your widgets at the right of the screen. The numbers in the middle show what uses the most memory.	בסרגל העליון: פותח את הווידג׳טים בצד ימין של המסך. המספרים באמצע מראים מה משתמש בהכי הרבה זיכרון.
+Stay behind windows	להישאר מאחורי חלונות
+Off: a panel or widget comes in front when you click it	כבוי: פאנל או ווידג׳ט בא קדימה כשלוחצים עליו
+Drag the bottom right corner of a widget, or right-click it. This makes them all normal again	גוררים את הפינה הימנית התחתונה של ווידג׳ט, או לחיצה ימנית עליו. זה מחזיר את כולם לגודל רגיל
+Push the mouse into a corner of the screen. Choose what happens in Settings › Screen.	דוחפים את העכבר לפינה של המסך. בוחרים מה קורה בהגדרות › מסך.
+Search: finds apps, files, settings and what you copied. It also does sums.	חיפוש: מוצא אפליקציות, קבצים, הגדרות ומה שהעתקת. הוא גם מחשב.
+Turn the wheel	גלגלת העכבר
+Widgets, with blocks or with code. Settings › Widgets.	ווידג׳טים, עם בלוקים או עם קוד. הגדרות › ווידג׳טים.

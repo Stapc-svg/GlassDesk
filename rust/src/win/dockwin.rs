@@ -7,7 +7,7 @@ pub(super) static POP: AtomicIsize = AtomicIsize::new(0); // the panel that's op
 pub(super) struct Shown {
     pub hwnd: HWND, pub d: Dock, st: Style, s: f32, x: i32, y: i32, pub screen: RECT, tiles: HashMap<String, Rc<Pixmap>>, raw: HashMap<String, Option<Rc<Pixmap>>>, asked: HashSet<String>, said: String, strip: Option<Pixmap>,
     going: bool, visible: bool, press: Option<(usize, (i32, i32), bool)>, still: Instant, out: Instant, ticks: u64, busy: u32, pub covered: bool, mode: String,
-    peek: Option<Peek>, pop: Option<String>, /** pictures of an icon pack by name */ pack: HashMap<String, String>, /** the icon you hold over another one, and since when */ merge: Option<(usize, Instant)>, front: (isize, Instant), /** the live glass, and whether a window is behind the dock */ back: Option<live::Back>, pub behind: bool, tucked: bool,
+    peek: Option<Peek>, pop: Option<String>, /** pictures of an icon pack by name */ pack: HashMap<String, String>, /** the icon you hold over another one, and since when */ merge: Option<(usize, Instant)>, front: (isize, Instant), /** the glass with your windows in it, and whether one is behind the dock */ pub live: Option<Pixmap>, pub behind: bool, /** what was there when it was made, and when */ seen: (String, Instant), /** it looked the same the last time */ pub calm: bool, tucked: bool,
 }
 /// Small pictures of windows, taken while they were open: what a minimized one shows in the dock. They stay in memory.
 static SHOTS: Mutex<Vec<(isize, Option<Pixmap>)>> = Mutex::new(vec![]);
@@ -16,6 +16,7 @@ fn shoot(h: isize) {
     if SHOOTING.swap(true, Ordering::Relaxed) { return }
     std::thread::spawn(move || { let p = os::window_picture(shell::hw(h), 256); { let mut l = SHOTS.lock().unwrap(); l.retain(|s| s.0 != h); if p.is_some() { l.push((h, p)) } let n = l.len(); if n > 24 { l.drain(..n - 24); } } SHOOTING.store(false, Ordering::Relaxed) });
 }
+impl Shown { /** where its window is */ pub(super) fn area(&self) -> RECT { let (w, h) = self.d.window(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } }
 struct Peek { hwnd: HWND, key: String, cards: Vec<(Thumb, isize, String)>, over: Option<(usize, bool)>, s: f32 }
 fn note(home: &std::path::Path) -> PathBuf { home.join("taskbar.txt") }
 impl App {
@@ -51,7 +52,7 @@ impl App {
                 let t: IDropTarget = DockDrop { ok: Default::default() }.into(); let _ = RegisterDragDrop(h, &t);
                 let _ = RegisterHotKey(Some(self.main), 4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x58);
                 let (screen, _) = os::screen_at(0, 0); let now = Instant::now();
-                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None, pack: HashMap::new(), merge: None, front: (0, now), back: None, behind: false, tucked: false });
+                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None, pack: HashMap::new(), merge: None, front: (0, now), live: None, behind: false, seen: (String::new(), now), calm: false, tucked: false });
             }
             if self.cfg.all("dock.").is_empty() { self.save_dock() }
         }
@@ -115,15 +116,13 @@ impl App {
         let liquid = k.st.look == "clear" && k.st.own.is_none(); let see = k.behind && !k.d.lite && !gone;
         if !gone {
             let (ww, wh) = k.d.window(); let mut c = Canvas::new(ww, wh, k.s);
-            if k.strip.is_none() && !see { k.strip = Some(self.glass(RECT { left: k.x, top: k.y, right: k.x + c.px.width() as i32, bottom: k.y + c.px.height() as i32 })) }
+            if k.strip.is_none() { k.strip = Some(self.glass(RECT { left: k.x, top: k.y, right: k.x + c.px.width() as i32, bottom: k.y + c.px.height() as i32 })) }
             let (b, _) = k.d.places();
-            let g = if see { Some(live::empty()) } else if liquid && !k.d.lite && self.sharp.is_some() { let z = |v: f32| (v * k.s).round() as i32; Some(self.pane(RECT { left: k.x + z(b[0]), top: k.y + z(b[1]), right: k.x + z(b[0] + b[2]), bottom: k.y + z(b[1] + b[3]) }, fence::Glass::Liquid, k.st.radius, k.s)) } else { k.strip.as_ref().map(|t| { let p = |v: f32| (v * k.s).max(0.0) as u32; let (x, y) = (p(b[0]).min(t.width() - 1), p(b[1]).min(t.height() - 1)); gfx::shrink(t, x, y, p(b[2]), p(b[3]), p(b[2]).max(1), p(b[3]).max(1)) }) };
+            let g = if see && liquid { Some(live::empty()) } else if liquid && !k.d.lite && self.sharp.is_some() { let z = |v: f32| (v * k.s).round() as i32; Some(self.pane(RECT { left: k.x + z(b[0]), top: k.y + z(b[1]), right: k.x + z(b[0] + b[2]), bottom: k.y + z(b[1] + b[3]) }, fence::Glass::Liquid, k.st.radius, k.s)) } else { k.live.as_ref().filter(|_| see).or(k.strip.as_ref()).map(|t| { let p = |v: f32| (v * k.s).max(0.0) as u32; let (x, y) = (p(b[0]).min(t.width() - 1), p(b[1]).min(t.height() - 1)); gfx::shrink(t, x, y, p(b[2]), p(b[3]), p(b[2]).max(1), p(b[3]).max(1)) }) };
             k.d.draw(&mut c, &k.st, g.as_ref(), &k.tiles);
             present(k.hwnd, &c.px, k.x, k.y);
             if !k.visible { k.visible = true; unsafe { let _ = SetWindowPos(k.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); } }
-            // clear liquid glass doesn't blur: you look right through it
-            live::sync(&mut k.back, see && !liquid, k.hwnd, (k.x, k.y), (c.px.width() as i32, c.px.height() as i32), &[live::part(b, k.st.radius, k.s)]);
-        } else { live::sync(&mut k.back, false, k.hwnd, (0, 0), (0, 0), &[]) }
+        }
         if !go { k.going = false; unsafe { let _ = KillTimer(Some(k.hwnd), 1); } }
         self.dock = Some(k);
     }
@@ -170,12 +169,14 @@ impl App {
         let over_pop = pop != 0 && inside(shell::hw(pop)) || k.peek.as_ref().is_some_and(|p| inside(p.hwnd));
         let dragging = !matches!(self.press, Press::None) || k.press.is_some();
         if on || over_pop || edge || dragging { k.out = Instant::now() }
-        let mut glassy = false;
+        let mut glassy = false; let mut fresh = None;
         if k.ticks % 3 == 0 {
             let full = shell::full_screen();
             let bar = { let (b, _) = (k.d.thick() + dock::MARGIN, ()); let t = (b * k.s) as i32; match k.d.edge { Edge::Bottom => RECT { left: k.x + (60.0 * k.s) as i32, top: sc.bottom - t, right: k.x + ((ww - 60.0) * k.s) as i32, bottom: sc.bottom }, Edge::Left => RECT { left: sc.left, top: k.y, right: sc.left + t, bottom: k.y + (wh * k.s) as i32 }, Edge::Right => RECT { left: sc.right - t, top: k.y, right: sc.right, bottom: k.y + (wh * k.s) as i32 } } };
             let near = k.ticks > 6 && shell::windows().iter().any(|w| !w.small && { let r = shell::bounds(shell::hw(w.h)); r.left < bar.right && r.right > bar.left && r.top < bar.bottom - 2 && r.bottom > bar.top + 2 });
-            k.covered = full || match mode.as_str() { "always" => false, "auto" => true, _ => near }; if k.behind != (near && can) { k.behind = near && can; glassy = true }
+            k.covered = full || match mode.as_str() { "always" => false, "auto" => true, _ => near }; if k.behind != (near && can) { k.behind = near && can; if !near { k.live = None; k.seen.0.clear() } glassy = true }
+            // clear glass needs no picture: you look through it. The other kinds get a new one when windows move, and now and then
+            if k.behind && !k.d.lite && k.visible && !k.d.hide && k.st.look != "clear" && k.st.own.is_none_or(|c| c[3] < 1.0 || k.st.tint < 1.0) { let a = k.area(); let now = live::sign(a); let wait = if k.calm { 4000 } else { 1200 }; if now != k.seen.0 || k.seen.1.elapsed().as_millis() > wait { k.seen = (now, Instant::now()); fresh = Some(a) } }
             if full && !on { k.out -= Duration::from_secs(5) }
             k.busy = if busy { (k.busy + 1).min(20) } else { k.busy.saturating_sub(1) };
             k.d.lite = lite && (full || shell::game_in_front()) || k.busy > 14;
@@ -193,6 +194,7 @@ impl App {
         let shut = open.is_some() && show.is_none() && k.out.elapsed().as_millis() > 300;
         let away = pop != 0 && k.out.elapsed().as_millis() > 900 && !dragging;
         let list = k.ticks % 4 == 0; let data = k.ticks % 10 == 0;
+        if let Some(a) = fresh { self.live_ask(live::DOCK, a); }
         if shut { self.peek_close() }
         if let Some((key, l)) = show { self.peek_open(&key, &l) }
         if away { self.pop_close() }
@@ -201,7 +203,7 @@ impl App {
         if list && self.cfg.on("DockMinimized", true) { let f = shell::front(); if let Some(k) = &mut self.dock { if k.front.0 != f { k.front = (f, Instant::now() - Duration::from_secs(9)) } else if !k.d.lite && k.front.1.elapsed().as_secs() >= 10 && k.d.items.iter().any(|i| i.windows.contains(&f)) { k.front.1 = Instant::now(); shoot(f) } } }
         // an icon held over another one: they become a group
         if let Some(k) = &mut self.dock { if let Some((n, t)) = k.merge { if t.elapsed().as_millis() > 480 && k.d.drop != Some(n) { k.d.drop = Some(n); wake = true } } }
-        if data { self.dock_tiles(); wake |= self.dock.as_ref().is_some_and(|k| k.visible) }
+        if data { if let Some(k) = self.dock.as_ref().filter(|k| k.visible && !k.covered) { shell::keep_up(k.hwnd) } self.dock_tiles(); wake |= self.dock.as_ref().is_some_and(|k| k.visible) }
         if wake { self.dock_wake() }
     }
 
@@ -459,7 +461,12 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             }
             WM_MBUTTONUP => if let Some(n) = app(|a| at(a).and_then(|(x, y)| a.dock.as_ref()?.d.at(x, y))).flatten() { click(n, true) },
             WM_RBUTTONUP => { let n = app(|a| at(a).and_then(|(x, y)| a.dock.as_ref()?.d.at(x, y))).flatten(); menu(n) }
-            WM_MOUSEWHEEL => {}
+            // the next dock: Work, Games …
+            WM_MOUSEWHEEL => { app(|a| {
+                static LAST: Mutex<Option<Instant>> = Mutex::new(None); let mut t = LAST.lock().unwrap(); if t.is_some_and(|t| t.elapsed().as_millis() < 450) { return }
+                let env = a.cfg.get("DockEnv").unwrap_or("Main").to_string(); let mut e = vec![env.clone()]; for (x, _) in a.cfg.all("dockenv.") { if let Some((_, n)) = x.split_once('.') { let n = code::unescape(n); if !e.contains(&n) { e.push(n) } } } if e.len() < 2 { return } e.sort(); *t = Some(Instant::now());
+                let i = e.iter().position(|n| *n == env).unwrap_or(0); let to = e[if (wp.0 >> 16) as i16 > 0 { (i + e.len() - 1) % e.len() } else { (i + 1) % e.len() }].clone(); a.dock_switch(&to)
+            }); }
             _ => return DefWindowProcW(h, m, wp, lp),
         }
         LRESULT(0)

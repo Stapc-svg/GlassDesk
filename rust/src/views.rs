@@ -270,7 +270,7 @@ impl View for Side {
         let now = chrono::Local::now(); c.text(&crate::when::format(&now, "dddd"), 34.0, 30.0, 330.0, 30.0, Put::new(22.0, Face::DisplayBold), &ink.into()); c.text(&crate::when::format(&now, "d MMMM"), 34.0, 60.0, 330.0, 20.0, Put::new(13.5, Face::Text), &sub.into());
         // the list goes on a sheet of its own, so nothing sticks out while you scroll
         let mut t = Canvas::new(344.0, self.room(), c.s); let mut y = -self.scroll;
-        for (_, p, w, h) in &self.list { if y + h > -4.0 && y < self.room() + 4.0 { t.px.draw_pixmap((2.0 * c.s) as i32, (y * c.s) as i32, (**p).as_ref(), &Default::default(), Default::default(), None); let _ = w; } y += h + 14.0 }
+        for (_, p, w, h) in &self.list { if y + h > -4.0 && y < self.room() + 4.0 { t.px.draw_pixmap(((2.0 + (340.0 - w) / 2.0) * c.s) as i32, (y * c.s) as i32, (**p).as_ref(), &Default::default(), Default::default(), None) } y += h + 14.0 }
         c.px.draw_pixmap(((30.0 + c.ox) * c.s) as i32, ((94.0 + c.oy) * c.s) as i32, t.px.as_ref(), &Default::default(), Default::default(), None);
         if self.list.is_empty() { c.text("No widgets yet", 16.0, 94.0, 372.0, 80.0, Put::new(14.0, Face::Text).center().middle(), &sub.into()) }
         if self.tall() > self.room() { let k = self.room() / self.tall(); c.rect(379.0, 94.0 + self.scroll * k, 4.0, self.room() * k, 2.0, &alpha(ink, 0.3).into()) }
@@ -279,7 +279,7 @@ impl View for Side {
     fn over(&mut self, x: f32, y: f32, _: bool) -> Answer { let h = inside(&[132.0, self.h - 66.0, 140.0, 34.0], x, y); let new = h != self.hover; self.hover = h; (new, None) }
     fn click(&mut self, x: f32, y: f32, right: bool) -> Answer {
         if inside(&[132.0, self.h - 66.0, 140.0, 34.0], x, y) || right { return (false, Some("sideedit:".into())) }
-        let mut at = 94.0 - self.scroll; if y > 94.0 && y < 94.0 + self.room() { for (id, _, w, h) in &self.list { if inside(&[32.0, at, *w, *h], x, y) { return (false, Some(format!("side:{:.0},{:.0},{id}", x - 32.0, y - at))) } at += h + 14.0 } }
+        let mut at = 94.0 - self.scroll; if y > 94.0 && y < 94.0 + self.room() { for (id, _, w, h) in &self.list { let l = 32.0 + (340.0 - w) / 2.0; if inside(&[l, at, *w, *h], x, y) { return (false, Some(format!("side:{:.0},{:.0},{id}", x - l, y - at))) } at += h + 14.0 } }
         if inside(&[16.0, 16.0, 372.0, self.h - 32.0], x, y) { (false, None) } else { (false, Some("close:".into())) }
     }
     fn wheel(&mut self, by: f32) -> bool { let old = self.scroll; self.scroll = (self.scroll + by).clamp(0.0, (self.tall() - self.room()).max(0.0)); old != self.scroll }

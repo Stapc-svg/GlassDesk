@@ -150,6 +150,18 @@ Share them as `.glasswidget` files. Buttons in a widget someone else made ask be
 
 <p align="center"><a href="docs/FEATURES.md"><b>See everything GlassDesk can do →</b></a></p>
 
+## 🦀 Two versions: regular and Rust
+
+There are two GlassDesks now. The **regular** one is the one most people should download. **GlassDesk Rust** is the same app written again in Rust. It's a test version (0.9), for Windows 10 and 11.
+
+| | Regular | Rust (test version) |
+| --- | --- | --- |
+| Good for | Everyone, and Linux | Trying the new one |
+| Settings | Its own | Its own. The first start copies yours |
+| Updates | Its own | Its own |
+
+Both can be installed, but only one can run at a time. More about it: [`rust/README.md`](rust/README.md).
+
 <a id="install"></a>
 
 ## 🚀 Install in 30 seconds

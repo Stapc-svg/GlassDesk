@@ -25,6 +25,10 @@ const WM_DO: u32 = WM_APP + 7;
 const WM_SYS: u32 = WM_APP + 6;
 pub const WM_SETTINGS: u32 = WM_APP + 4; // GlassDesk was started a second time
 static PEEK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Panels may come in front of other windows when you click them.
+static ABOVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The mouse is on the corner that makes a widget bigger.
+static CORNER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 enum Body { Fence(Fence), Widget(Box<Widget>) }
 struct Win { hwnd: HWND, id: String, body: Body, x: i32, y: i32, s: f32, next: Instant, hand: bool, roll: bool }
@@ -100,7 +104,7 @@ pub fn run(home: PathBuf, old: Option<PathBuf>, hello: bool) {
 
         let a = App::new(home, old, main);
         APP.with(|x| *x.borrow_mut() = Some(a));
-        app(|a| { a.monitors(); a.wallpaper(); a.colors(); a.dock_apply(); a.bar_apply(); a.sync(); a.tray(NIM_ADD); a.keys(); a.corners_apply(); }); side::listen();
+        app(|a| { a.monitors(); a.wallpaper(); a.colors(); a.dock_apply(); a.bar_apply(); a.sync(); a.tray(NIM_ADD); a.keys(); a.corners_apply(); ABOVE.store(!a.cfg.on("KeepBehindWindows", true), Ordering::Relaxed); }); side::listen();
         SetTimer(Some(main), 2, 100, None); let _ = windows::Win32::System::DataExchange::AddClipboardFormatListener(main);
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
@@ -452,7 +456,7 @@ impl App {
         if let Some((l, _)) = self.stack_of(&id) { let (sw, sh) = w.size(); if y > sh { let k = ((x - (sw / 2.0 - l.len() as f32 * 6.0)) / 12.0).floor().clamp(0.0, l.len() as f32 - 1.0) as usize; self.press = Press::None; let _ = unsafe { ReleaseCapture() }; self.flip = Some((id, k)); return } }
         if w.roll { self.press = go; return }
         self.press = match &w.body {
-            Body::Widget(q) => if q.hit(x, y) { Press::Tap { id, x, y } } else if locked { Press::None } else { go },
+            Body::Widget(q) => if !locked && x > q.d.w - 16.0 && y > q.d.h - 16.0 { Press::Size { id, right: true, bottom: true } } else if q.hit(x, y) { Press::Tap { id, x, y } } else if locked { Press::None } else { go },
             Body::Fence(f) => {
                 let (right, bottom) = (x > f.w - 7.0, y > f.height() - 7.0);
                 if !f.rolled && !locked && (right || bottom || x > f.w - 18.0 && y > f.height() - 18.0) { let corner = !right && !bottom; Press::Size { id, right: right || corner, bottom: bottom || corner } }
@@ -475,8 +479,13 @@ impl App {
                 if matches!(w.body, Body::Fence(_)) || w.roll || self.style_of(&self.wins[i].id).is_some() { self.draw(i) } // the glass shows what's behind it now
             }
             Press::Size { id, right, bottom } => {
-                let (r, b) = (*right, *bottom);
-                if let Some(i) = self.by(id) {
+                let (r, b) = (*right, *bottom); let id = id.clone();
+                // everything in a widget grows with it
+                if let Some((i, w)) = self.by(&id).and_then(|i| if let Body::Widget(q) = &self.wins[i].body { Some((i, q.d.w)) } else { None }) {
+                    let (one, old) = (os::scale_at(self.wins[i].x, self.wins[i].y) * self.cfg.num("UiScale", 100.0).clamp(80.0, 150.0) as f32 / 100.0, self.cfg.num(&format!("zoom.{id}"), 100.0)); let z = (((p.x - self.wins[i].x) as f32 + 4.0) / (w * one) * 100.0).clamp(60.0, 220.0); let z = (z / 5.0).round() as f64 * 5.0;
+                    if z != old { self.cfg.set(&format!("zoom.{id}"), &z.to_string()); self.wins[i].s = self.scale_of(&self.wins[i]); self.draw(i) } return Later::Nothing
+                }
+                if let Some(i) = self.by(&id) {
                     let (wx, wy, s) = (self.wins[i].x, self.wins[i].y, self.wins[i].s);
                     if let Body::Fence(f) = &mut self.wins[i].body { if r { f.w = ((p.x - wx) as f32 / s + 2.0).clamp(170.0, 1600.0) } if b { f.h = ((p.y - wy) as f32 / s + 2.0).clamp(110.0, 1600.0) } f.clamp() }
                     self.wants(); self.draw(i)
@@ -495,7 +504,7 @@ impl App {
                 unsafe { let mut t = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 }; let _ = TrackMouseEvent(&mut t); }
                 let mut again = false;
                 match &mut self.wins[i].body {
-                    Body::Widget(w) => { let hand = w.hit(x, y); self.wins[i].hand = hand }
+                    Body::Widget(w) => { let hand = w.hit(x, y); CORNER.store(x > w.d.w - 16.0 && y > w.d.h - 16.0, Ordering::Relaxed); self.wins[i].hand = hand }
                     Body::Fence(f) => { f.inside = true; if f.auto && f.rolled { f.rolled = false; f.clamp(); again = true } let hit = f.hit(x, y); let (t, o) = (matches!(hit, Hit::Title | Hit::Chevron), if let Hit::Tile(n) = hit { Some(n) } else { None }); if t != f.hover_title || o != f.hover { f.hover_title = t; f.hover = o; again = true } }
                 }
                 if again { self.wants(); self.draw(i); if matches!(&self.wins[i].body, Body::Fence(f) if f.auto) { self.raise(i) } }
@@ -838,9 +847,9 @@ extern "system" fn panel_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESUL
     unsafe {
         let next = match m {
             // stay under every normal window
-            WM_WINDOWPOSCHANGING => { if PEEK.load(Ordering::Relaxed) || dockwin::POP.load(Ordering::Relaxed) == h.0 as isize { return LRESULT(0) } let p = &mut *(lp.0 as *mut WINDOWPOS); p.hwndInsertAfter = HWND_BOTTOM; p.flags &= !SWP_NOZORDER; return LRESULT(0) }
+            WM_WINDOWPOSCHANGING => { if ABOVE.load(Ordering::Relaxed) || PEEK.load(Ordering::Relaxed) || dockwin::POP.load(Ordering::Relaxed) == h.0 as isize { return LRESULT(0) } let p = &mut *(lp.0 as *mut WINDOWPOS); p.hwndInsertAfter = HWND_BOTTOM; p.flags &= !SWP_NOZORDER; return LRESULT(0) }
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
-            WM_LBUTTONDOWN => { app(|a| a.down(h, lp)); None }
+            WM_LBUTTONDOWN => { if ABOVE.load(Ordering::Relaxed) { let _ = SetWindowPos(h, Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } app(|a| a.down(h, lp)); None }
             WM_LBUTTONDBLCLK => app(|a| a.double(h, lp)),
             WM_MOUSEMOVE => app(|a| a.moving(h, lp)),
             WM_LBUTTONUP => app(|a| a.up(h, lp)),
@@ -852,7 +861,7 @@ extern "system" fn panel_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESUL
                 if let Body::Fence(f) = &mut a.wins[i].body { if f.wheel(-d / 120.0 * 84.0) { a.wants(); a.draw(i) } }
             }); None }
             WM_MOUSELEAVE => { app(|a| if let Some(i) = a.find(h) { if let Body::Fence(f) = &mut a.wins[i].body { f.inside = false; let shut = f.auto && !f.rolled; f.rolled |= f.auto; if shut || f.hover.is_some() || f.hover_title { f.hover = None; f.hover_title = false; a.draw(i) } } }); None }
-            WM_SETCURSOR => { if app(|a| a.find(h).is_some_and(|i| a.wins[i].hand)).unwrap_or(false) { SetCursor(LoadCursorW(None, IDC_HAND).ok()); return LRESULT(1) } return DefWindowProcW(h, m, wp, lp) }
+            WM_SETCURSOR => { if CORNER.load(Ordering::Relaxed) && app(|a| a.find(h).is_some_and(|i| matches!(a.wins[i].body, Body::Widget(_)) && a.wins[i].id != "pop") && !a.cfg.on("LockPositions", false)) == Some(true) { SetCursor(LoadCursorW(None, IDC_SIZENWSE).ok()); return LRESULT(1) } if app(|a| a.find(h).is_some_and(|i| a.wins[i].hand)).unwrap_or(false) { SetCursor(LoadCursorW(None, IDC_HAND).ok()); return LRESULT(1) } return DefWindowProcW(h, m, wp, lp) }
             _ => return DefWindowProcW(h, m, wp, lp),
         };
         if let Some(l) = next { later(l) }
@@ -863,6 +872,7 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
     unsafe {
         if os::menu_message(m, wp, lp) { return LRESULT(0) }
         match m {
+            WM_TIMER if wp.0 == 3 => side::start_check(h),
             WM_TIMER => { app(|a| if wp.0 == 2 { a.dock_tick(); a.bar_tick() } else { a.tick() }); }
             WM_NET => { app(|a| a.answers()); }
             WM_ICONS => { app(|a| { let (own, l): (Vec<_>, Vec<_>) = std::mem::take(&mut *a.icon_rx.lock().unwrap()).into_iter().partition(|x| x.0.starts_with("dock:") || x.0.starts_with("over:")); for (p, i) in own { if p.starts_with("dock:") { a.dock_icon(p[5..].to_string(), i) } else { a.over_icon(p[5..].to_string(), i) } } let got: HashSet<String> = l.iter().map(|x| x.0.clone()).collect(); for (p, i) in l { a.icons.insert(p, i.map(Rc::new)); } for i in 0..a.wins.len() { if matches!(&a.wins[i].body, Body::Fence(f) if f.items.iter().any(|q| got.contains(&q.path))) { a.draw(i) } } }); }
@@ -870,6 +880,7 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             WM_DO if wp.0 == 9 => { app(|a| a.feed()); }
             WM_DO if wp.0 == 10 => more::found(), WM_DO if wp.0 == 11 => os::message(h, "Updates", "The update couldn't be downloaded. Try again later."), WM_DO if wp.0 == 12 => PostQuitMessage(0), WM_DO if wp.0 == 13 => { app(|a| a.remind()); }
             WM_DO if wp.0 == 14 => { os::message(h, "GlassDesk Rust", "The regular GlassDesk was opened, and only one of the two can run. GlassDesk Rust closes now."); PostQuitMessage(0) }
+            WM_DO if wp.0 == 15 => { app(|a| a.live_in()); }
             WM_DO => { for c in app(|a| std::mem::take(&mut a.todo)).unwrap_or_default() { over::command(&c) } }
             WM_INDEX => { app(|a| a.index_mix()); }
             WM_SYS => { app(|a| { a.over_draw(); a.bar_draw(); if let Some(i) = a.by("quick") { a.paint(i) } }); }

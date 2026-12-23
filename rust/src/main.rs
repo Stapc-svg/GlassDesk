@@ -55,10 +55,10 @@ fn sizes(a: &[String], dark: bool) {
     let k = cfg::Cfg::default(); let look = fence::Look::from(&k, dark); let mut y = 20.0;
     let one = |c: &mut gfx::Canvas, id: &str, kind: &str, x: f32, y: f32, scene: Option<gfx_scene>, hour: i64, code: i64| {
         let mut d = info::builtin().into_iter().find(|q| q.0 == id).unwrap().2; if let Some((w, h)) = info::size(id, kind) { d.w = w; d.h = h } let (w, h) = (d.w, d.h);
-        let mut s = info::sample(); s["events"] = serde_json::json!([{ "day": "2026-10-22", "time": "15:30", "title": "Team call" }, { "day": "2026-10-24", "time": "", "title": "Mom's birthday" }]); s["forecast"]["code"] = code.into(); s["forecast"]["day"] = (hour < 19).into(); if let Some(q) = &scene { s["look"] = "glass".into(); s["scene"] = match q { gfx_scene::Photo => "photo".into(), gfx_scene::Sky => "sky".into(), gfx_scene::None => false.into() } }
+        let mut s = info::sample(); s["events"] = serde_json::json!([{ "day": "2026-10-22", "time": "15:30", "title": "Team call" }, { "day": "2026-10-24", "time": "", "title": "Mom's birthday" }]); s["forecast"]["code"] = code.into(); s["forecast"]["day"] = (hour < 19).into(); if let Some(q) = &scene { s["look"] = "glass".into(); s["scene"] = match q { gfx_scene::Photo => "photo".into(), gfx_scene::Sky => "sky".into() } }
         let w0 = code::World { now: Some(1792662060000 + (hour - 9) * 3600_000), cfg: s, clock24: true, ..code::World::sample(dark) }; let w0 = code::World { sample: false, ..w0 };
         let mut g = code::Widget::new(d, Rc::new(code::NoNet)); g.ours = true;
-        if let Some(q) = scene { let mut pic = gfx::shrink(&soft, x as u32, y as u32, w as u32, h as u32, w as u32, h as u32); let (from, to, p) = if id == "clock" { match q { gfx_scene::Photo => (0.4, 0.86, Some(scenes::cover(&scenes::photo(scenes::photo_name(hour as u32)).unwrap(), w as u32, h as u32))), gfx_scene::Sky => (1.0, 2.0, Some(scenes::sky(hour as f32, w as u32, h as u32))), _ => (0.0, 1.0, None) } } else { (0.3, 0.62, Some(scenes::weather(scenes::kind(code, hour < 19), w as u32, h as u32))) };
+        if let Some(q) = scene { let mut pic = gfx::shrink(&soft, x as u32, y as u32, w as u32, h as u32, w as u32, h as u32); let (from, to, p) = if id == "clock" { match q { gfx_scene::Photo => (0.4, 0.86, Some(scenes::cover(&scenes::photo(scenes::photo_name(hour as u32)).unwrap(), w as u32, h as u32))), gfx_scene::Sky => (1.0, 2.0, Some(scenes::sky(hour as f32, w as u32, h as u32))) } } else { (0.3, 0.62, Some(scenes::weather(scenes::kind(code, hour < 19), w as u32, h as u32))) };
             let a = gfx::readable(&pic, dark, 0.4); let mut t = gfx::Canvas { px: pic, s: 1.0, ox: 0.0, oy: 0.0 }; t.rect(0.0, 0.0, w, h, 0.0, &gfx::Brush::across(vec![gfx::alpha(look.ends[0], a * 0.85), gfx::alpha(look.ends[1], a)], 90.0, 0.0, 0.0, w, h)); pic = t.px; if let Some(p) = p { scenes::over(&mut pic, p, from, to) } g.glass = Some(code::Glassy { pic, ends: look.ends, a: 0.0, liquid: false }) }
         g.run(&w0, None); if let Some(e) = &g.error { println!("{id} {kind}: {e}") } let mut t = gfx::Canvas::new(w, h, 1.0); g.draw(&mut t, &w0); c.px.draw_pixmap(x as i32, y as i32, t.px.as_ref(), &Default::default(), tiny_skia::Transform::identity(), None);
     };
@@ -67,7 +67,7 @@ fn sizes(a: &[String], dark: bool) {
     for (i, (h, code)) in [(9, 2), (13, 73), (22, 0)].into_iter().enumerate() { one(&mut c, "weather", "large", if i == 2 { 1290.0 } else { 1290.0 }, 20.0 + 335.0 * i as f32, Some(Photo), h, code) }
     c.save(&a[2]);
 }
-#[allow(non_camel_case_types)] enum gfx_scene { Photo, Sky, None }
+#[allow(non_camel_case_types)] enum gfx_scene { Photo, Sky }
 /// glassdesk --view search|apps|control WALLPAPER OUT.png [WORDS] [light]: the windows that open over everything, for tests.
 fn view(a: &[String], dark: bool) {
     use views::{Env, View};
