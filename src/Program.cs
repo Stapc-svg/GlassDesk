@@ -180,6 +180,13 @@ namespace GlassDesk
                     using (var b = new System.Drawing.Bitmap(i.W * 2, i.H * 2, PixelFormat.Format32bppArgb)) { using (var g = System.Drawing.Graphics.FromImage(b)) { Gfx.Setup(g); CodePicture.Draw(g, c, new System.Drawing.RectangleF(0, 0, i.W * 2, i.H * 2), 2, app.CardVariant(dark), null); } b.Save(Path.Combine(dir, i.Id + (dark ? "-dark.png" : "-light.png")), ImageFormat.Png); }
                 }
             }
+            // the icons, white on nothing, for the website's live previews: 9 in a row, then the weather ones
+            int n = WRender.Icons.Length, cell = 72; int[] codes = { 0, 100, 1, 101, 3, 45, 51, 61, 71, 95 };
+            using (var b = new System.Drawing.Bitmap(cell * 9, cell * ((n + codes.Length + 8) / 9), PixelFormat.Format32bppArgb))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(b)) { Gfx.Setup(g); for (int i = 0; i < n + codes.Length; i++) { var r = new System.Drawing.RectangleF(i % 9 * cell + 4, i / 9 * cell + 4, cell - 8, cell - 8); if (i < n) WRender.Glyph(g, WRender.Icons[i], r, System.Drawing.Color.White); else WeatherWidget.WeatherIcon(g, r, codes[i - n] % 100, codes[i - n] < 100); } }
+                b.Save(Path.Combine(dir, "icons.png"), ImageFormat.Png);
+            }
             return 0;
         }
         /// <summary>(3.5) Pictures of the marketplace, the code editor and every marketplace widget.</summary>

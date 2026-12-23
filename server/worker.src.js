@@ -1,9 +1,10 @@
-// GlassDesk community server and marketplace website. Edit worker.src.js and site.html, then run build.py;
+// GlassDesk community server and marketplace website. Edit worker.src.js, site.html and run.html, then run build.py;
 // it makes worker.js, the one file you paste into a Cloudflare Worker.
 // It needs two settings on the Worker:
 //   DB              a D1 database binding
 //   ADMIN_PASSWORD  a secret with at least 12 characters
-// Widgets wait until you approve them on /admin. Nothing here ever runs a widget's code.
+// Widgets wait until you approve them on /admin. The server never runs a widget's code; the website's previews do,
+// in the visitor's browser, on the sealed-off page /run (see run.html).
 
 const MAX_FILE = 300 * 1024, PER_DAY = 5, MAX_WAITING = 300
 const CATEGORIES = ["Time", "Productivity", "System", "Weather", "Finance", "News", "Health", "Fun", "Other"]
@@ -15,6 +16,7 @@ export default {
     try {
       const { pathname: path } = new URL(request.url), get = request.method === "GET", post = request.method === "POST"
       if ((get || request.method === "HEAD") && path === "/") return site()
+      if (get && path === "/run") return runner()
       if (!env.DB) return json({ error: "The server isn't finished: add the D1 binding called DB." }, 500)
       if (!ready) ready = setup(env.DB).catch(e => { ready = null; throw e })
       await ready
@@ -23,6 +25,8 @@ export default {
       if (get && file) return widget(env, file[1])
       if (post && path === "/v1/submit") return submit(request, env)
       if (post && path === "/v1/report") return report(request, env)
+      if (get && path === "/v1/likes") return likes(env)
+      if (post && path === "/v1/like") return like(request, env)
       if (get && path === "/admin") return adminPage()
       if (post && path === "/admin/api") return admin(request, env)
       return json({ error: "Not found" }, 404)
@@ -37,7 +41,8 @@ async function setup(db) {
   await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS widgets (id TEXT PRIMARY KEY, name TEXT NOT NULL, author TEXT NOT NULL, about TEXT NOT NULL, category TEXT NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL, sha TEXT NOT NULL UNIQUE, bytes INTEGER NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', reports INTEGER NOT NULL DEFAULT 0, added TEXT NOT NULL)"),
     db.prepare("CREATE INDEX IF NOT EXISTS by_state ON widgets (state, added)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, day TEXT NOT NULL)")
+    db.prepare("CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, day TEXT NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS likes (id TEXT PRIMARY KEY, n INTEGER NOT NULL)")
   ])
 }
 
@@ -45,7 +50,29 @@ async function setup(db) {
 const SITE = "@@SITE@@"
 function site() {
   const nonce = hex(crypto.getRandomValues(new Uint8Array(16))), gh = "https://raw.githubusercontent.com"
-  return new Response(SITE.replaceAll("NONCE", nonce), { headers: { ...base("text/html"), "Cache-Control": "no-cache", "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src ${gh} data:; font-src https://cdn.jsdelivr.net; connect-src 'self' ${gh}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` } })
+  return new Response(SITE.replaceAll("NONCE", nonce), { headers: { ...base("text/html"), "Cache-Control": "no-cache", "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src ${gh} data:; font-src https://cdn.jsdelivr.net; connect-src 'self' ${gh} https://cdn.jsdelivr.net; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` } })
+}
+
+/** The page that runs widgets for the previews. "sandbox" gives it an empty place of its own: no cookies, no access to the website, and no internet. */
+const RUN = "@@RUN@@"
+function runner() {
+  const nonce = hex(crypto.getRandomValues(new Uint8Array(16)))
+  return new Response(RUN.replaceAll("NONCE", nonce), { headers: { ...base("text/html"), "Cache-Control": "no-cache", "Content-Security-Policy": `sandbox allow-scripts; default-src 'none'; script-src 'nonce-${nonce}' 'unsafe-eval'; worker-src blob:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'` } })
+}
+
+// ---------- likes: one per person per widget per day
+const OWN = "@@OWN@@"
+async function likes(env) {
+  const { results } = await env.DB.prepare("SELECT id, n FROM likes WHERE n > 0 LIMIT 2000").all()
+  return json({ likes: Object.fromEntries(results.map(r => [r.id, r.n])) }, 200, { "Cache-Control": "public, max-age=20" })
+}
+async function like(request, env) {
+  let q; try { q = JSON.parse(await read(request, 1000)) } catch { }
+  const id = q && q.id; if (typeof id !== "string" || !(OWN.includes(id) || await env.DB.prepare("SELECT 1 FROM widgets WHERE id = ? AND state = 'approved'").bind(id).first())) return json({ error: "Which widget?" }, 400)
+  const what = "like:" + id; let n
+  if (q.off) { if (await uncount(env, what, request)) n = await env.DB.prepare("UPDATE likes SET n = MAX(0, n - 1) WHERE id = ? RETURNING n").bind(id).first("n") }
+  else if (await count(env, what, request) === 1) n = await env.DB.prepare("INSERT INTO likes (id, n) VALUES (?, 1) ON CONFLICT (id) DO UPDATE SET n = n + 1 RETURNING n").bind(id).first("n")
+  return json({ likes: n ?? ((await env.DB.prepare("SELECT n FROM likes WHERE id = ?").bind(id).first("n")) || 0) })
 }
 
 // ---------- for the app
@@ -114,7 +141,7 @@ async function admin(request, env) {
   }
   if (q.do === "file") return json({ body: await env.DB.prepare("SELECT body FROM widgets WHERE id = ?").bind(String(q.id)).first("body") })
   if (q.do === "move" && STATES.includes(q.state)) { await env.DB.prepare("UPDATE widgets SET state = ?, reports = 0 WHERE id = ?").bind(q.state, String(q.id)).run(); return json({ ok: true }) }
-  if (q.do === "delete") { await env.DB.prepare("DELETE FROM widgets WHERE id = ?").bind(String(q.id)).run(); return json({ ok: true }) }
+  if (q.do === "delete") { await env.DB.batch([env.DB.prepare("DELETE FROM widgets WHERE id = ?").bind(String(q.id)), env.DB.prepare("DELETE FROM likes WHERE id = ?").bind(String(q.id))]); return json({ ok: true }) }
   return json({ error: "Bad request" }, 400)
 }
 
@@ -164,9 +191,12 @@ async function read(request, max) {
   return new TextDecoder().decode(all)
 }
 
+async function key(env, what, request) { const day = new Date().toISOString().slice(0, 10); return [day, await hash([day, what, request.headers.get("CF-Connecting-IP") || "", env.ADMIN_PASSWORD || ""].join("|"))] }
+/** Takes back what this person counted today. False when there was nothing. */
+async function uncount(env, what, request) { return !!await env.DB.prepare("DELETE FROM hits WHERE k = ? RETURNING k").bind((await key(env, what, request))[1]).first("k") }
 /** Counts something per person per day. Only a scrambled form of the address is kept, and only until the next day. */
 async function count(env, what, request, add = 1) {
-  const day = new Date().toISOString().slice(0, 10), k = await hash([day, what, request.headers.get("CF-Connecting-IP") || "", env.ADMIN_PASSWORD || ""].join("|"))
+  const [day, k] = await key(env, what, request)
   if (!add) return (await env.DB.prepare("SELECT n FROM hits WHERE k = ?").bind(k).first("n")) || 0
   const n = await env.DB.prepare("INSERT INTO hits (k, n, day) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1 RETURNING n").bind(k, day).first("n")
   if (n === 1) await env.DB.prepare("DELETE FROM hits WHERE day < ?").bind(day).run()

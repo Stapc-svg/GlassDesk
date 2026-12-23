@@ -13,79 +13,127 @@
 @font-face{font-family:GD;src:url(https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/Text-Regular.ttf);font-weight:400;font-display:swap}
 @font-face{font-family:GD;src:url(https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/Text-Bold.ttf);font-weight:600 700;font-display:swap}
 @font-face{font-family:GDD;src:url(https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/Display-Bold.ttf);font-weight:700;font-display:swap}
-:root{--bg:#f4f4f8;--card:#fff;--ink:#14131c;--sub:#63616f;--line:#dfdee8;--blue:#0a62e6;--on:#fff;--red:#c4271b;--tile:linear-gradient(150deg,#c9d4ff,#e6cdf7 60%,#ffd9cf);--sh:0 10px 24px rgba(40,30,90,.22)}
-@media (prefers-color-scheme:dark){:root{--bg:#0e0c17;--card:#1a1824;--ink:#f5f4fa;--sub:#a6a3b5;--line:#302d3f;--blue:#7fb0ff;--on:#0b1430;--red:#ff8a80;--tile:linear-gradient(150deg,#27336f,#4b2a72 60%,#6d3350);--sh:0 12px 28px rgba(0,0,0,.45)}}
+:root{--bg:#f4f4f8;--card:#fff;--ink:#14131c;--sub:#63616f;--line:#dfdee8;--blue:#0a62e6;--on:#fff;--red:#c4271b;--like:#d3245a}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0c17;--card:#1a1824;--ink:#f5f4fa;--sub:#a6a3b5;--line:#302d3f;--blue:#7fb0ff;--on:#0b1430;--red:#ff8a80;--like:#ff6b93}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 GD,"Segoe UI",system-ui,sans-serif}
-button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--blue)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.in{max-width:1160px;margin:0 auto;padding:0 20px}
-header{background:#0e0a26;color:#fff;position:relative;overflow:hidden}
-header:before{content:"";position:absolute;inset:-30% -10%;background:radial-gradient(34% 60% at 62% 20%,#5b3df5cc,transparent),radial-gradient(30% 60% at 92% 80%,#d936c8b0,transparent),radial-gradient(28% 50% at 48% 100%,#1c7dffa0,transparent)}
-header .in{position:relative}
-header .top{z-index:1;display:flex;align-items:center;gap:12px;padding-top:18px;padding-bottom:0}
-.top img{width:36px;height:36px}.top b{font-size:18px;margin-right:auto}
-.top a{color:#fff;text-decoration:none;padding:10px 4px;white-space:nowrap}.top a:hover{text-decoration:underline}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;min-height:400px;gap:24px}
-h1{font:700 clamp(38px,5.4vw,64px)/1.02 GDD,GD,"Segoe UI",sans-serif;letter-spacing:-.03em;margin:0 0 16px;text-wrap:balance}
-.hero p{font-size:19px;color:#dcd7f2;margin:0 0 24px;max-width:34ch}
-.wall{height:400px;position:relative;perspective:1300px}
-.wall div{position:absolute;inset:70px -90px -110px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-content:center;transform:rotateX(16deg) rotateY(-22deg) rotateZ(8deg)}
-.wall img{width:100%;display:block;box-shadow:0 20px 34px rgba(4,0,24,.5)}.wall .m{grid-column:span 2}
-.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink);font-weight:600}
-.b:hover{border-color:var(--blue)}.b.main{background:var(--blue);border-color:var(--blue);color:var(--on)}.b.main:hover{filter:brightness(1.1)}
-.hero .b{background:#fff;color:#14131c;border-color:#fff}
-.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 0}
-.bar .in{display:flex;gap:12px;align-items:center}
-#q{width:210px;min-height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
-#q::placeholder{color:var(--sub);opacity:1}
-#cats{display:flex;gap:2px;overflow-x:auto;padding:3px;scrollbar-width:none}
-#cats button{border:0;background:none;border-radius:999px;padding:0 11px;min-height:40px;white-space:nowrap;color:var(--sub)}
-#cats button:hover{color:var(--ink)}#cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
-main.in{padding-top:32px;padding-bottom:72px;min-height:60vh}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:24px 20px}
-.w{background:none;border:0;padding:0;text-align:left;display:block;width:100%}
-.tile{height:220px;border-radius:22px;background:var(--tile);display:grid;place-items:center;overflow:hidden;padding:20px;transition:transform .2s}
-.w:hover .tile{transform:translateY(-4px)}
-.tile img,.tile .art{max-width:100%;max-height:100%;box-shadow:var(--sh)}.tile img{display:block}
-.art{display:grid;place-items:center;background:#1c1a27;color:#fff;font:700 64px/1 GDD,GD,sans-serif;border-radius:24px}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 GD,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--blue)}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.in{max-width:1120px;margin:0 auto;padding:0 20px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink);font-weight:600;white-space:nowrap;transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .2s,border-color .2s,box-shadow .2s}
+.b:hover{border-color:var(--blue)}.b:active,.act:active{transform:scale(.95)}.b.main{background:var(--blue);border-color:var(--blue);color:var(--on)}.b.main:hover{box-shadow:0 8px 22px color-mix(in srgb,var(--blue) 45%,transparent)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* top bar */
+.nav{position:sticky;top:0;z-index:5;background:#0e0a26;color:#fff;box-shadow:0 1px 0 #ffffff1c}
+.nav .in{display:flex;align-items:center;gap:14px;height:68px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:18px}.logo img{width:34px;height:34px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}.logo:hover img{transform:rotate(-10deg) scale(1.1)}
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:0 auto;background:#ffffff17;border-radius:999px;padding:4px}
+.tabs:before{content:"";position:absolute;inset:4px 50% 4px 4px;border-radius:999px;background:#fff;transition:transform .4s cubic-bezier(.3,1.35,.5,1)}
+.tabs.two:before{transform:translateX(100%)}
+.tabs a{position:relative;color:#e4e0f6;text-decoration:none;font-weight:600;min-height:40px;padding:0 24px;display:grid;place-items:center;border-radius:999px;transition:color .25s}.tabs a[aria-current]{color:#14131c}
+.nav .b{background:#ffffff17;border-color:#ffffff30;color:#fff}.nav .b:hover{background:#ffffff2b;border-color:#ffffff70}.nav .b.get{background:#fff;border-color:#fff;color:#14131c}.nav .b.get:hover{transform:translateY(-1px);box-shadow:0 8px 24px #8f7bff80}
+.nav :focus-visible,.hero :focus-visible{outline-color:#fff}
+/* the wall of widgets */
+.hero{position:relative;overflow:hidden;background:#0e0a26;color:#fff;isolation:isolate}
+.hero i{position:absolute;z-index:-1;border-radius:50%;width:620px;height:620px;animation:drift 22s ease-in-out infinite alternate}
+.hero i:nth-of-type(1){background:radial-gradient(closest-side,#5b3df5d0,#5b3df548 50%,#5b3df514 78%,transparent);left:38%;top:-260px}.hero i:nth-of-type(2){background:radial-gradient(closest-side,#d936c8a8,#d936c848 50%,#d936c814 78%,transparent);right:-120px;top:60px;animation-duration:28s;animation-delay:-9s}.hero i:nth-of-type(3){background:radial-gradient(closest-side,#1c7dff90,#1c7dff48 50%,#1c7dff14 78%,transparent);left:16%;top:150px;animation-duration:32s;animation-delay:-16s}
+@keyframes drift{to{transform:translate(-90px,60px) scale(1.18)}}
+.hero .in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;height:400px;gap:30px}
+h1{font:700 clamp(38px,5.2vw,62px)/1.02 GDD,GD,"Segoe UI",sans-serif;letter-spacing:-.03em;margin:0 0 16px;text-wrap:balance}
+.hero p{font-size:19px;color:#dcd7f2;margin:0 0 24px;max-width:33ch}.hero .b{background:#fff;color:#14131c;border-color:#fff}
+.wall{position:absolute;inset:0 calc(50% - 50vw) 0 46%;overflow:hidden;perspective:1300px;-webkit-mask:linear-gradient(90deg,transparent,#000 22%);mask:linear-gradient(90deg,transparent,#000 22%)}
+.tilt{position:absolute;inset:-60px -200px -60px 10px;display:grid;grid-auto-rows:min-content;align-content:center;gap:18px;transform:rotateX(calc(16deg + var(--ry,0)*-5deg)) rotateY(calc(-22deg + var(--rx,0)*7deg)) rotateZ(8deg);transition:transform .5s ease-out}
+.belt{display:flex;gap:18px;width:max-content;animation:roll 70s linear infinite}.belt:nth-child(2){animation-direction:reverse;animation-duration:84s}
+.belt img{height:148px;width:auto;display:block;box-shadow:0 20px 34px rgba(4,0,24,.5)}
+@keyframes roll{to{transform:translateX(calc(-50% - 9px))}}
+/* the feed */
+main{min-height:70vh;padding-top:36px!important;padding-bottom:80px!important}
+.feed{display:grid;grid-template-columns:minmax(0,640px) minmax(0,300px);gap:36px;justify-content:center;align-items:start}
+.sort{display:flex;gap:6px;align-items:center;margin:0 0 18px}.sort h2{font:700 26px/1.2 GDD,GD,sans-serif;letter-spacing:-.02em;margin:0 auto 0 0}
+.chip{border:0;background:none;border-radius:999px;padding:0 14px;min-height:44px;white-space:nowrap;color:var(--sub);transition:background .2s,color .2s}.chip:hover{color:var(--ink)}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.post{background:var(--card);border-radius:28px;margin:0 0 28px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 14px 34px rgba(30,20,70,.07)}
+.by{display:flex;align-items:center;gap:12px;padding:16px 20px}.by b,.by span{display:block;line-height:1.3}.by span{color:var(--sub);font-size:14.5px}
+.face{width:42px;height:42px;border-radius:50%;display:grid!important;place-items:center;color:#fff!important;font:700 18px/1 GDD,GD,sans-serif!important;flex:none}
+.stage{position:relative;overflow:hidden;display:grid;place-items:center;isolation:isolate;padding:44px 24px;min-height:300px;background:linear-gradient(155deg,var(--a),var(--b))}
+.stage:before,.stage:after{content:"";position:absolute;z-index:-1;border-radius:50%;width:92%;aspect-ratio:1;animation:drift 15s ease-in-out infinite alternate paused}
+.stage:before{background:radial-gradient(closest-side,var(--c),color-mix(in srgb,var(--c) 62%,transparent) 38%,color-mix(in srgb,var(--c) 18%,transparent) 72%,transparent);right:-22%;top:-46%}.stage:after{background:radial-gradient(closest-side,var(--d),color-mix(in srgb,var(--d) 62%,transparent) 38%,color-mix(in srgb,var(--d) 18%,transparent) 72%,transparent);left:-26%;bottom:-60%;animation-duration:19s;animation-delay:-8s}
+.on.stage:before,.on.stage:after{animation-play-state:running}
+.view{position:relative;max-width:100%;box-shadow:0 18px 40px rgba(8,4,30,.34),0 0 0 1px rgba(255,255,255,.14);transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.view>*{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:inherit}
+.view canvas{opacity:0;transition:opacity .35s;touch-action:manipulation}.view canvas.ok{opacity:1}
+.art{display:grid!important;place-items:center;color:#fff;font:700 64px/1 GDD,GD,sans-serif}
+.oops{display:grid!important;place-content:center;text-align:center;padding:16px;background:#1c1c1e;color:#fff;font-size:14px;gap:4px}
+.txt{padding:18px 20px 4px}.txt h3{font:700 22px/1.2 GDD,GD,sans-serif;letter-spacing:-.015em;margin:0 0 4px}.txt h3 a{color:inherit;text-decoration:none}.txt h3 a:hover{text-decoration:underline}.txt p{margin:0;color:var(--sub);overflow-wrap:anywhere}
+.acts{display:flex;gap:4px;align-items:center;padding:10px 12px 14px}.act{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--sub);font-weight:600;transition:background .2s,color .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}.act:hover{background:var(--bg);color:var(--ink)}
+.acts .b{margin-left:auto}
+.like{position:relative}.like[aria-pressed=true]{color:var(--like)}.like[aria-pressed=true] svg{fill:currentColor}.like.pop svg{animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.35) rotate(-8deg)}}
+.like u{position:absolute;left:22px;top:50%;width:7px;height:7px;margin:-3px;border-radius:50%;background:var(--k);animation:fly .7s ease-out forwards;pointer-events:none}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) scale(0)}}
+aside{position:sticky;top:92px;display:grid;gap:16px}.side{background:var(--card);border-radius:24px;padding:20px;box-shadow:0 1px 0 var(--line)}.side h2{font-size:17px;margin:0 0 6px}.side p{margin:0 0 14px;color:var(--sub);font-size:15px}.side ol{list-style:none;margin:0 -8px;padding:0}
+.side li a{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;padding:7px 8px;border-radius:14px;min-height:48px}.side li a:hover{background:var(--bg)}.side li b{display:block;line-height:1.25}.side li span span{color:var(--sub);font-size:14px}.side li .stage{width:64px;height:46px;min-height:0;border-radius:11px;padding:7px;flex:none}.side li .view{box-shadow:0 3px 8px rgba(8,4,30,.35)}.side .art{font-size:15px}
+/* appears while scrolling */
+.in-soon{opacity:0;transform:translateY(34px) scale(.985)}.in-now{transition:opacity .6s,transform .8s cubic-bezier(.2,1,.3,1)}
+/* browse */
+.tools{display:flex;gap:14px;align-items:center;margin-bottom:26px}
+#q{width:210px;min-height:46px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px}#q::placeholder{color:var(--sub);opacity:1}
+#cats{display:flex;gap:2px;overflow-x:auto;padding:4px;scrollbar-width:none}
+#cats .chip{padding:0 11px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px 20px}
+.w{color:inherit;text-decoration:none;display:block;perspective:900px;border-radius:24px}
+.w .stage{height:224px;min-height:0;border-radius:24px;padding:20px;transition:transform .35s ease-out,box-shadow .35s;transform:rotateX(calc(var(--ry,0)*-9deg)) rotateY(calc(var(--rx,0)*9deg))}
+.w:hover .stage{box-shadow:0 18px 38px rgba(20,10,60,.24)}.w:hover .view{transform:scale(1.045)}
 .w h3{font-size:17px;margin:12px 4px 0}.w p{margin:0 4px;color:var(--sub);font-size:14.5px}
-.say{color:var(--sub);padding:40px 0;text-align:center}
-dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:26px;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
-dialog::backdrop{background:rgba(8,5,20,.6)}
-.d{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.d .tile{height:auto;min-height:320px;border-radius:0;padding:32px}
+.say{color:var(--sub);padding:60px 0;text-align:center}
+/* one widget */
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:28px;width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(8,5,20,.66)}dialog[open]{animation:rise .45s cubic-bezier(.2,1.25,.4,1)}dialog[open]::backdrop{animation:fade .3s}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.94)}}@keyframes fade{from{opacity:0}}
+.d{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.d .stage{min-height:360px;padding:32px 24px}
 .i{padding:28px;min-width:0;overflow-wrap:anywhere}.i h2{font:700 28px/1.15 GDD,GD,sans-serif;letter-spacing:-.02em;margin:0 44px 2px 0}
 .i h3{font-size:15px;margin:20px 0 6px}.i ul{margin:0;padding-left:20px}.i li{margin:3px 0}
 .s{color:var(--sub);font-size:14.5px}.warn{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:20px 0 16px;font-size:14.5px}
-.row{display:flex;gap:10px;flex-wrap:wrap}.x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:20px;z-index:1;transition:transform .3s}.x:hover{transform:rotate(90deg)}
 .link{background:none;border:0;padding:10px 0;color:var(--red);font-size:14.5px;text-decoration:underline}
 #note{min-height:24px;margin:12px 0 0;font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;z-index:9;transform:translate(-50%,140px);background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 20px;font-weight:600;width:max-content;max-width:calc(100vw - 32px);transition:transform .45s cubic-bezier(.2,1.2,.4,1),visibility .45s;visibility:hidden}#toast.up{transform:translate(-50%,0);visibility:visible}
+#run{position:fixed;right:0;bottom:0;width:2px;height:2px;border:0;opacity:.01;pointer-events:none}
 .how{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:48px 0}
 .how .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px}
 .how h2{font:700 26px/1.2 GDD,GD,sans-serif;letter-spacing:-.02em;margin:0 0 10px}.how ol,.how p{margin:0 0 16px}.how ol{padding-left:22px}.how li{margin:6px 0}
 footer{padding:28px 0 48px;color:var(--sub);font-size:14.5px}footer .in{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
 footer button{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline}
 #terms{padding:28px}#terms h2{margin:0 50px 10px 0}
-@media (max-width:820px){.hero{grid-template-columns:1fr;padding-top:36px}.wall{height:250px}.wall div{inset:0 -60px auto 20px;align-content:start}.bar .in{flex-direction:column;align-items:stretch}#q{width:100%}.d{grid-template-columns:1fr}.d .tile{min-height:0;padding:24px 56px}.top a.g{display:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:940px){.feed{grid-template-columns:minmax(0,640px)}aside{display:none}}
+@media (max-width:760px){
+.nav .in{height:auto;flex-wrap:wrap;gap:10px 8px;padding-top:12px;padding-bottom:12px}.logo{margin-right:auto}.nav .b{padding:0 16px;min-height:44px}.tabs{order:9;width:100%}html{scroll-padding-top:140px}
+.hero .in{grid-template-columns:1fr;height:auto;padding-top:34px;gap:0}.wall{position:relative;inset:auto;height:220px;margin:0 -20px;-webkit-mask:none;mask:none}.tilt{inset:0 -60px 0 -20px}.nav .git{display:none}.belt img{height:96px}
+main{padding-top:24px!important}.post{border-radius:24px}.stage{padding:34px 14px;min-height:240px}.acts{padding:8px 8px 12px}.act{padding:0 10px}.acts .b{padding:0 16px}.act.share span{display:none}
+.tools{flex-direction:column;align-items:stretch}#q{width:100%}.d{grid-template-columns:1fr}.d .stage{min-height:0;padding:60px 20px 30px}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}.in-soon{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<header>
-  <div class="in top"><img src="https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/assets/logo.png" alt=""><b>GlassDesk</b><a class="g" href="https://github.com/Stapc-svg/GlassDesk">GitHub</a><a href="https://github.com/Stapc-svg/GlassDesk/releases/latest">Get GlassDesk</a></div>
-  <div class="in hero"><div><h1>Widgets for your desktop</h1><p>All free. Pick one, add it to GlassDesk, and it's on your Windows desktop.</p><a class="b" href="#widgets">See the widgets</a></div><div class="wall" aria-hidden="true"><div id="wall"></div></div></div>
-</header>
-<div class="bar" id="widgets"><div class="in"><input id="q" type="search" placeholder="Search widgets" aria-label="Search widgets"><div id="cats" role="group" aria-label="Categories"></div></div></div>
-<main class="in"><div id="grid"></div><p class="say" id="say" role="status">Loading widgets…</p></main>
+<nav class="nav" aria-label="GlassDesk"><div class="in"><a class="logo" href="#feed"><img src="https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/assets/logo.png" alt="">GlassDesk</a>
+  <div class="tabs" id="tabs"><a href="#feed">Feed</a><a href="#browse">Browse</a></div>
+  <a class="b git" href="https://github.com/Stapc-svg/GlassDesk">GitHub</a><a class="b get" href="https://github.com/Stapc-svg/GlassDesk/releases/latest">Get GlassDesk</a></div></nav>
+<header class="hero" id="hero"><i></i><i></i><i></i><div class="in"><div><h1>Widgets for your desktop</h1><p>They run right here, so click around. Like one? Add it to your Windows desktop for free.</p><button class="b" type="button" id="luck">Surprise me</button></div><div class="wall" aria-hidden="true"><div class="tilt" id="wall"><div class="belt"></div><div class="belt"></div></div></div></div></header>
+<main class="in">
+  <div class="feed" id="feed-view"><section aria-labelledby="fh"><div class="sort"><h2 id="fh">Feed</h2><button class="chip" type="button" data-s="new" aria-pressed="true">Newest</button><button class="chip" type="button" data-s="top" aria-pressed="false">Most liked</button></div><div id="posts"></div></section>
+    <aside><div class="side" id="top" hidden><h2>Most liked</h2><ol></ol></div><div class="side"><h2>Share your own</h2><p>Make a widget in GlassDesk, then choose Share this widget… › Publish. No account needed. It's checked before it shows up here.</p><a class="b" href="https://github.com/Stapc-svg/GlassDesk/blob/main/docs/WIDGET-CODE.md">How to write a widget</a></div></aside></div>
+  <div id="browse-view" hidden><div class="tools"><input id="q" type="search" placeholder="Search widgets" aria-label="Search widgets"><div id="cats" role="group" aria-label="Categories"></div></div><div id="grid"></div></div>
+  <p class="say" id="say" role="status">Loading widgets…</p>
+</main>
 <section class="how"><div class="in">
   <div><h2>Add one to your desktop</h2><ol><li>Get <a href="https://github.com/Stapc-svg/GlassDesk/releases/latest">GlassDesk for Windows</a> (3.6 or newer).</li><li>Pick a widget here and press <b>Copy code</b>.</li><li>In GlassDesk, open <b>Settings › Marketplace</b>, choose <b>Add a share code…</b> and paste.</li></ol><p class="s">Downloaded the file instead? Go to Settings › Widgets › Add a widget file.</p></div>
   <div><h2>Made your own?</h2><p>In GlassDesk, choose <b>Share this widget… › Publish</b>. You don't need an account. Once it's been checked, it shows up here and in the app.</p><p><a href="https://github.com/Stapc-svg/GlassDesk/blob/main/docs/WIDGET-CODE.md">How to write a widget</a></p></div>
 </div></section>
-<footer><div class="in"><span>GlassDesk is free and open source.</span><button id="t" type="button">Terms of service</button><a href="https://github.com/Stapc-svg/GlassDesk/issues">Report a problem</a></div></footer>
+<footer><div class="in"><span>GlassDesk is free and <a href="https://github.com/Stapc-svg/GlassDesk">open source</a>.</span><button id="t" type="button">Terms of service</button><a href="https://github.com/Stapc-svg/GlassDesk/issues">Report a problem</a></div></footer>
 <dialog id="dlg" aria-labelledby="dn"></dialog>
 <dialog id="terms" aria-labelledby="th"><button class="x" type="button" aria-label="Close">✕</button><h2 id="th">Marketplace terms of service</h2><ul>
-<li>Widgets come as they are. There's no promise that they work, or that what they show is right.</li><li>You choose what you add. Look at what a widget can do first, and only add it if you trust it.</li><li>Some widgets get data from other websites. Those websites see your IP address and have their own rules.</li><li>Don't rely on a widget for decisions about money, health or safety.</li><li>Only share what you made or may share. Nothing harmful, hateful or stolen.</li><li>If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.</li><li>Widgets can be changed or taken out of the marketplace at any time.</li></ul></dialog>
+<li>Widgets come as they are. There's no promise that they work, or that what they show is right.</li><li>You choose what you add. Look at what a widget can do first, and only add it if you trust it.</li><li>Some widgets get data from other websites. Those websites see your IP address and have their own rules.</li><li>Don't rely on a widget for decisions about money, health or safety.</li><li>Only share what you made or may share. Nothing harmful, hateful or stolen.</li><li>If you publish a widget, its code, its pictures and the name you type become public. It's checked before others see it.</li><li>When you like a widget, only a scrambled form of your address is kept, until the next day, so nobody can like it twice.</li><li>Widgets can be changed or taken out of the marketplace at any time.</li></ul></dialog>
+<div id="toast" role="status"></div>
 <script nonce="NONCE">
 const RAW = "https://raw.githubusercontent.com/Stapc-svg/GlassDesk/main/marketplace/", $ = i => document.getElementById(i)
 const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); e.append(...kids.filter(k => k != null)); return e }
@@ -93,24 +141,111 @@ let all = [], cat = "All"
 const dark = matchMedia("(prefers-color-scheme: dark)")
 const okId = i => /^[a-z0-9-]{3,50}$/.test(i.id) && /^[0-9a-f]{64}$/.test(i.sha256) && i.w >= 40 && i.h >= 40
 
-// the widget's picture, with the round corners it has on the desktop
-function picture(i, tall, forceDark) {
-  const s = Math.min(1, tall / i.h), round = e => { e.style.borderRadius = 24 / i.w * 100 + "% / " + 24 / i.h * 100 + "%"; return e }
-  const art = () => { const a = el("div", { className: "art", ariaHidden: "true" }, (i.name.match(/[\p{L}\p{N}]/u) || ["★"])[0].toUpperCase()); let n = 0; for (const c of i.id) n = (n * 31 + c.charCodeAt(0)) % 360; a.style.cssText = `width:${i.w * s}px;aspect-ratio:${i.w}/${i.h};background:linear-gradient(145deg,hsl(${n} 62% 46%),hsl(${(n + 50) % 360} 62% 30%))`; return round(a) }
-  if (i.community) return art()
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
+const SVG = { heart: "M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z", share: "M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" }
+function svg(n) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", SVG[n]); s.append(p); return s }
+const mix = s => { let n = 7; for (const c of s) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n }
+// wallpapers behind the widgets: two base colors and two lights
+const WALLS = [["#1d3f8f", "#e8785a", "#ffb27a", "#3f7de0"], ["#0d5c63", "#1f9d8b", "#8be0c4", "#0b3f66"], ["#6a2c8f", "#d9487d", "#ff9d7a", "#4a3bd0"], ["#2a4a2e", "#7ba23f", "#d9e07a", "#1f7a63"], ["#b3472d", "#f0a53c", "#ffdc82", "#a02a5a"], ["#1b2250", "#4059c9", "#8aa8ff", "#7a3fc4"]]
+function stage(i, n) { const e = el("div", { className: "stage" }), w = WALLS[(n ?? mix(i.id)) % WALLS.length]; w.forEach((c, k) => e.style.setProperty("--" + "abcd"[k], c)); return e }
+
+// ---------- previews: the widget itself, running on the sealed-off page /run (no internet, made-up data, stopped when it takes too long)
+const frame = el("iframe", { id: "run", src: "/run", title: "Widget previews", tabIndex: -1, ariaHidden: "true" }), views = new Map(); let up = false, seq = 0
+frame.setAttribute("sandbox", "allow-scripts"); document.body.append(frame)
+const tell = m => { if (up) frame.contentWindow.postMessage(m, "*") }
+const F = "https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@v3.6.1/assets/fonts/"
+const fonts = Promise.all([["GDT", "400", "Text-Regular"], ["GDT", "700", "Text-Bold"], ["GDD", "400", "Display-Regular"], ["GDD", "700", "Display-Bold"], ["GDL", "400", "Light-Regular"]].map(async ([n, w, f]) => { const r = await fetch(F + f + ".ttf"); if (!r.ok) throw Error(); return [n, w, await r.arrayBuffer()] })).catch(() => [])
+addEventListener("message", async ({ source, data: m }) => {
+  if (source !== frame.contentWindow || !m || typeof m !== "object") return
+  if (m.ready) { const f = await fonts; up = true; tell({ fonts: f }); for (const v of views.values()) if (v.seen) v.start(); return }
+  const v = views.get(m.id); if (!v) return m.bitmap && m.bitmap.close(); if (m.error) return v.oops(String(m.error))
+  if (!(m.bitmap instanceof ImageBitmap)) return; v.c.width = m.bitmap.width; v.c.height = m.bitmap.height; v.c.getContext("2d").drawImage(m.bitmap, 0, 0); m.bitmap.close(); v.c.classList.add("ok"); v.taps = m.taps; v.every = m.refresh * 1000; v.last = Date.now()
+  if (v.once) { v.running = false; tell({ id: v.id, stop: true }) }
+})
+setInterval(() => { if (document.hidden) return; for (const v of views.values()) if (v.running && v.seen && Date.now() - v.last >= v.every - 60) { v.last = Date.now(); tell({ id: v.id }) } }, 250)
+const watch = new IntersectionObserver(l => { for (const e of l) { const v = views.get(+e.target.dataset.v); if (!v) continue; v.seen = e.isIntersecting; e.target.closest(".stage")?.classList.toggle("on", v.seen); if (v.seen) v.start(); else rest() } }, { rootMargin: "80px" })
+// widgets out of sight keep going (so a game isn't lost) until there are more than eight
+function rest() { const run = [...views.values()].filter(v => v.running), away = run.filter(v => !v.seen).sort((a, b) => a.last - b.last); while (run.length > 8 && away.length) { const v = away.shift(); run.splice(run.indexOf(v), 1); v.stop() } }
+function forget(box) { for (const n of box.querySelectorAll("[data-v]")) { const v = views.get(+n.dataset.v); if (v) { v.stop(); watch.unobserve(n); views.delete(v.id) } } }
+
+const art = i => { const n = mix(i.id) % 360, a = el("div", { className: "art", ariaHidden: "true" }, (i.name.match(/[\p{L}\p{N}]/u) || ["★"])[0].toUpperCase()); a.style.background = `linear-gradient(145deg,hsl(${n} 62% 46%),hsl(${(n + 50) % 360} 62% 30%))`; return a }
+function picture(i, forceDark) {
+  if (i.community) return art(i)
   const m = el("img", { alt: "", width: i.w, height: i.h, loading: "lazy", src: RAW + "previews/" + i.id + (forceDark || dark.matches ? "-dark.png" : "-light.png") })
-  m.style.cssText = `width:${i.w * s}px;height:auto`; m.onerror = () => { if (m.src.includes("/main/")) m.src = m.src.replace("/main/", "/dock-2.3/"); else m.replaceWith(art()) }; return round(m)
+  m.onerror = () => { if (m.src.includes("/main/")) m.src = m.src.replace("/main/", "/dock-2.3/"); else m.replaceWith(art(i)) }; return m
+}
+// how: "live" runs and can be clicked, "once" draws one picture (only for widgets we have no picture of), "still" is just the picture
+function view(i, box, tall, how) {
+  const s = Math.min(1.25, tall / i.h, box / i.w), e = el("div", { className: "view" }, picture(i)); e.style.cssText = `width:${i.w * s}px;aspect-ratio:${i.w}/${i.h};border-radius:${24 / i.w * 100}%/${24 / i.h * 100}%`
+  if (how === "still" && !i.community || how === "once" && !i.community) return e
+  const c = el("canvas"), v = { id: ++seq, c, taps: [], every: 6e4, last: 0, once: how !== "live", running: false, seen: false }; e.append(c); e.dataset.v = v.id; views.set(v.id, v)
+  if (how === "live") { c.setAttribute("role", "img"); c.setAttribute("aria-label", "Live preview of " + i.name) }
+  v.start = async () => { if (v.running || v.done || !up) return; v.running = true; v.done = v.once; try { const b = await file(i); if (views.has(v.id) && v.running) tell({ id: v.id, file: new TextDecoder().decode(b), dark: dark.matches, scale: Math.min(2, devicePixelRatio || 1) * Math.max(1, s) }) } catch { v.running = false } }
+  v.stop = () => { if (v.running) { v.running = false; tell({ id: v.id, stop: true }) } }
+  v.oops = t => { v.running = false; v.done = true; if (how === "live" && !e.querySelector(".oops")) e.append(el("div", { className: "oops" }, el("b", { textContent: "This preview stopped" }), el("span", { textContent: t }))) }
+  if (how === "live") {
+    const at = q => [q.offsetX / c.clientWidth * i.w, q.offsetY / c.clientHeight * i.h], hit = ([x, y]) => v.taps.some(t => x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3])
+    c.onpointermove = q => { c.style.cursor = hit(at(q)) ? "pointer" : "" }
+    c.onclick = q => { const p = at(q); if (!hit(p) || !v.running) return; v.last = Date.now(); tell({ id: v.id, x: p[0], y: p[1] }); if (!calm) e.animate([{ transform: "scale(.985)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.3,1.6,.5,1)" }) }
+  }
+  watch.observe(e); return e
 }
 
+// ---------- likes
+let likes = {}, mine = new Set(); try { mine = new Set(JSON.parse(localStorage.getItem("likes") || "[]")) } catch { }
+const total = i => Math.max(likes[i.id] || 0, mine.has(i.id) ? 1 : 0)
+function likeButton(i) {
+  const t = el("span"), b = el("button", { type: "button", className: "act like" }, svg("heart"), t); b.dataset.like = i.id
+  b.paint = () => { const on = mine.has(i.id), n = total(i); b.setAttribute("aria-pressed", on); t.textContent = n ? n.toLocaleString("en-US") : "Like"; b.ariaLabel = `Like ${i.name}` + (n ? `, ${n} so far` : "") }; b.paint()
+  b.onclick = async () => {
+    const on = !mine.has(i.id), was = likes[i.id] || 0; on ? mine.add(i.id) : mine.delete(i.id); likes[i.id] = Math.max(0, was + (on ? 1 : -1)); const all = () => { for (const x of document.querySelectorAll(".like")) if (x.dataset.like === i.id) x.paint(); try { localStorage.setItem("likes", JSON.stringify([...mine])) } catch { } }; all()
+    if (on && !calm) { b.classList.remove("pop"); b.offsetWidth; b.classList.add("pop"); for (let k = 0; k < 12; k++) { const d = el("u"), a = k / 12 * 6.283, r = 26 + Math.random() * 16; d.style.cssText = `--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px;--k:hsl(${330 + k * 9} 90% 62%)`; b.append(d); setTimeout(() => d.remove(), 700) } }
+    try { const r = await fetch("/v1/like", { method: "POST", body: JSON.stringify({ id: i.id, off: !on }) }); if (!r.ok) throw 0; likes[i.id] = (await r.json()).likes } catch { likes[i.id] = was; on ? mine.delete(i.id) : mine.add(i.id); toast("That didn't work. Try again.") } all()
+  }; return b
+}
+let bye; function toast(t) { $("toast").textContent = t; $("toast").classList.add("up"); clearTimeout(bye); bye = setTimeout(() => $("toast").classList.remove("up"), 4500) }
+
+// ---------- the feed
+let sort = "new"
+const when = d => { const t = new Date(d + "T00:00"), n = Math.round((new Date().setHours(0, 0, 0, 0) - t) / 864e5); return isNaN(n) ? "" : n <= 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? n + " days ago" : t.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) }
+const soon = new IntersectionObserver(l => { let k = 0; for (const e of l) if (e.isIntersecting) { const t = e.target; soon.unobserve(t); t.style.transitionDelay = k++ * 60 + "ms"; t.classList.add("in-now"); t.classList.remove("in-soon"); setTimeout(() => { t.classList.remove("in-now"); t.style.transitionDelay = "" }, 1200) } }, { rootMargin: "0px 0px -6% 0px" })
+const appear = e => { if (!calm) { e.classList.add("in-soon"); soon.observe(e) } return e }
+async function copyCode(i) { const c = await shareCode(await file(i), i); if (c.length > 60000) throw Error("This widget is too big for a code. Download it instead."); await navigator.clipboard.writeText(c) }
+function post(i, n) {
+  const f = el("span", { className: "face", ariaHidden: "true" }, (i.author.match(/[\p{L}\p{N}]/u) || ["★"])[0].toUpperCase()), h = mix(i.author) % 360; f.style.background = `linear-gradient(145deg,hsl(${h} 60% 48%),hsl(${(h + 40) % 360} 65% 34%))`
+  const st = stage(i, n); st.append(view(i, Math.min(592, innerWidth - 68), 420, "live"))
+  return appear(el("article", { className: "post" }, el("div", { className: "by" }, f, el("div", {}, el("b", { textContent: i.author }), el("span", { textContent: [when(i.added), i.category].filter(Boolean).join(", ") }))), st,
+    el("div", { className: "txt" }, el("h3", {}, el("a", { href: "#" + i.id, textContent: i.name })), el("p", { textContent: i.about })),
+    el("div", { className: "acts" }, likeButton(i), el("button", { type: "button", className: "act share", ariaLabel: "Share " + i.name, onclick: async () => { const url = location.origin + "/#" + i.id; try { if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: i.name, url }); else { await navigator.clipboard.writeText(url); toast("Link copied") } } catch { } } }, svg("share"), el("span", { textContent: "Share" })),
+      el("button", { type: "button", className: "b main", textContent: "Copy code", ariaLabel: "Copy the code of " + i.name, onclick: async () => { try { await copyCode(i); toast("Copied. In GlassDesk: Settings › Marketplace › Add a share code…") } catch (e) { toast(e.message || "That didn't work. Try again.") } } }))))
+}
+const newest = () => [...all].sort((a, b) => (b.added || "").localeCompare(a.added || "") || !!b.community - !!a.community)
+const ranked = () => all.filter(i => total(i) > 0).sort((a, b) => total(b) - total(a))
+function feed() {
+  const l = newest(); if (sort === "top") l.sort((a, b) => total(b) - total(a))
+  forget($("posts")); $("posts").replaceChildren(...l.map(post)); for (const b of document.querySelectorAll("[data-s]")) b.setAttribute("aria-pressed", b.dataset.s === sort)
+  const t = ranked().slice(0, 5); $("top").hidden = !t.length; forget($("top")); $("top").querySelector("ol").replaceChildren(...t.map(i => { const s = stage(i); s.append(view(i, 50, 32, "once")); return el("li", {}, el("a", { href: "#" + i.id }, s, el("span", {}, el("b", { textContent: i.name }), el("span", { textContent: total(i) === 1 ? "1 like" : total(i) + " likes" })))) }))
+}
+for (const b of document.querySelectorAll("[data-s]")) b.onclick = () => { sort = b.dataset.s; feed() }
+
+// ---------- browse
+function lean(e, f) { if (!calm && matchMedia("(hover: hover)").matches) { e.onpointermove = q => { const r = e.getBoundingClientRect(); f.style.setProperty("--rx", ((q.clientX - r.left) / r.width * 2 - 1).toFixed(3)); f.style.setProperty("--ry", ((q.clientY - r.top) / r.height * 2 - 1).toFixed(3)) }; e.onpointerleave = () => { f.style.setProperty("--rx", 0); f.style.setProperty("--ry", 0) } } return e }
 function cats() {
   const has = ["All", ...(all.some(i => i.community) ? ["Community"] : []), ...new Set(all.map(i => i.category).sort())]
-  $("cats").replaceChildren(...has.map(c => { const b = el("button", { type: "button", textContent: c, onclick: () => { cat = c; cats(); show() } }); b.setAttribute("aria-pressed", c === cat); return b }))
+  $("cats").replaceChildren(...has.map(c => { const b = el("button", { type: "button", className: "chip", textContent: c, onclick: () => { cat = c; cats(); show() } }); b.setAttribute("aria-pressed", c === cat); return b }))
 }
 function show() {
   const q = $("q").value.trim().toLowerCase()
-  const l = all.filter(i => (cat === "All" || (cat === "Community" ? i.community : i.category === cat)) && (i.name + " " + i.about + " " + i.author + " " + i.category).toLowerCase().includes(q))
-  $("grid").replaceChildren(...l.map(i => el("button", { type: "button", className: "w", onclick: () => { location.hash = i.id } }, el("div", { className: "tile" }, picture(i, 180)), el("h3", { textContent: i.name }), el("p", { textContent: i.community ? "Community, by " + i.author : i.category }))))
+  const l = newest().filter(i => (cat === "All" || (cat === "Community" ? i.community : i.category === cat)) && (i.name + " " + i.about + " " + i.author + " " + i.category).toLowerCase().includes(q))
+  forget($("grid")); $("grid").replaceChildren(...l.map((i, n) => { const s = stage(i, n); s.append(view(i, 260, 180, "once")); return appear(lean(el("a", { href: "#" + i.id, className: "w" }, s, el("h3", { textContent: i.name }), el("p", { textContent: i.community ? "Community, by " + i.author : i.category })), s)) }))
   $("say").hidden = l.length > 0; if (!l.length) $("say").textContent = "No widgets found. Try another word."
+}
+let tab = ""
+function go(t) {
+  $("tabs").classList.toggle("two", t === "browse"); [...$("tabs").children].forEach((a, k) => (k === 1) === (t === "browse") ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"))
+  if (tab === t || !all.length) return; const first = !tab; tab = t
+  const swap = () => { $("feed-view").hidden = $("hero").hidden = t === "browse"; $("browse-view").hidden = t !== "browse"; $("say").hidden = true; if (t === "browse") { forget($("posts")); $("posts").replaceChildren(); cats(); show() } else { forget($("grid")); $("grid").replaceChildren(); feed() } scrollTo(0, 0) }
+  if (!first && !calm && document.startViewTransition) document.startViewTransition(swap); else swap()
 }
 
 // ---------- one widget
@@ -140,27 +275,31 @@ async function shareCode(b, i) {
 function openWidget(i) {
   const note = el("p", { id: "note", role: "status" }), list = el("ul", {}, el("li", { textContent: "Checking…" }))
   const act = f => async () => { note.textContent = ""; try { await f(await file(i)) } catch (e) { note.textContent = e.message || "That didn't work. Try again." } }
-  const copy = el("button", { type: "button", className: "b main", textContent: "Copy code", onclick: act(async b => { const c = await shareCode(b, i); if (c.length > 60000) throw Error("This widget is too big for a code. Download it instead."); await navigator.clipboard.writeText(c); note.textContent = "Copied. In GlassDesk: Settings › Marketplace › Add a share code…" }) })
+  const copy = el("button", { type: "button", className: "b main", textContent: "Copy code", onclick: act(async () => { await copyCode(i); note.textContent = "Copied. In GlassDesk: Settings › Marketplace › Add a share code…" }) })
   const down = el("button", { type: "button", className: "b", textContent: "Download", onclick: act(b => { const a = el("a", { href: URL.createObjectURL(new Blob([b])), download: i.id + ".glasswidget" }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); note.textContent = "Downloaded. In GlassDesk: Settings › Widgets › Add a widget file" }) })
   const report = i.community && el("button", { type: "button", className: "link", textContent: "Report this widget", onclick: async () => { if (!confirm(`Report “${i.name}”? Do this if it's harmful, hateful, stolen or broken.`)) return; let ok = false; try { ok = (await fetch("/v1/report", { method: "POST", body: JSON.stringify({ id: i.id }) })).ok } catch {} note.textContent = ok ? "Thanks. It will be looked at." : "Couldn't send it. Try again later." } })
-  $("dlg").replaceChildren(el("div", { className: "d" }, el("div", { className: "tile" }, picture(i, 330)), el("div", { className: "i" },
+  const st = stage(i); st.append(view(i, Math.min(430, innerWidth - 64), 400, "live")); forget($("dlg"))
+  $("dlg").replaceChildren(el("div", { className: "d" }, st, el("div", { className: "i" },
     el("button", { type: "button", className: "x", ariaLabel: "Close", textContent: "✕", onclick: () => $("dlg").close() }), el("h2", { id: "dn", textContent: i.name }), el("div", { className: "s", textContent: "by " + i.author + ", " + i.category + ", " + i.w + " × " + i.h }), el("p", { textContent: i.about }),
-    el("h3", { textContent: "What it can do" }), list, el("div", { className: "warn", textContent: "Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it." }), el("div", { className: "row" }, copy, down), note, report || null)))
+    el("h3", { textContent: "What it can do" }), list, el("div", { className: "warn", textContent: "Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it." }), el("div", { className: "row" }, copy, down, likeButton(i)), note, report || null)))
   if (!$("dlg").open) $("dlg").showModal(); copy.focus()
   file(i).then(b => list.replaceChildren(...rights(b).map(t => el("li", { textContent: t }))), e => list.replaceChildren(el("li", { textContent: e.message })))
 }
-const route = () => { const i = all.find(x => x.id === location.hash.slice(1)); if (i) openWidget(i); else if ($("dlg").open) $("dlg").close() }
-$("dlg").onclose = () => { if (all.some(x => x.id === location.hash.slice(1))) history.replaceState(null, "", location.pathname) }
+const route = () => { const h = location.hash.slice(1), i = all.find(x => x.id === h); if (i) { if (!tab) go("feed"); openWidget(i) } else { if ($("dlg").open) $("dlg").close(); go(h === "browse" ? "browse" : "feed") } }
+$("dlg").onclose = () => { forget($("dlg")); $("dlg").replaceChildren(); if (all.some(x => x.id === location.hash.slice(1))) history.replaceState(null, "", tab === "browse" ? "#browse" : location.pathname) }
 for (const d of [$("dlg"), $("terms")]) d.onclick = e => { if (e.target === d && (e.offsetX < 0 || e.offsetY < 0 || e.offsetX > d.offsetWidth || e.offsetY > d.offsetHeight)) d.close() }
 $("terms").querySelector(".x").onclick = () => $("terms").close(); $("t").onclick = () => $("terms").showModal()
-$("q").oninput = show; onhashchange = route; dark.onchange = show
+$("q").oninput = show; onhashchange = route; dark.onchange = () => { const t = tab; tab = ""; go(t || "feed") }
+$("luck").onclick = () => { const l = all.filter(i => "#" + i.id !== location.hash); if (l.length) location.hash = l[Math.floor(Math.random() * l.length)].id }
+$("tabs").firstChild.onclick = document.querySelector(".logo").onclick = () => { if (tab === "feed") scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }) }
+lean($("hero"), $("wall"))
 
 const list = async (u, community) => { const r = await fetch(u); if (!r.ok) throw Error(); return (await r.json()).widgets.filter(okId).map(i => ({ ...i, community })) }
-Promise.allSettled([list(RAW + "index.json", false), list("/v1/index.json", true)]).then(([a, b]) => {
+Promise.allSettled([list(RAW + "index.json", false), list("/v1/index.json", true), fetch("/v1/likes").then(async r => r.ok ? (await r.json()).likes : {})]).then(([a, b, c]) => {
   const own = a.value || []; all = [...own, ...(b.value || []).filter(i => !own.some(o => o.id === i.id))]
   if (!all.length) { $("say").textContent = "The widgets can't be loaded right now. Check your connection and try again."; return }
-  for (const id of ["moon", "world-clock", "pc-rings", "habits", "tic-tac-toe", "water", "now-playing", "dice", "crypto", "exchange-rates"]) { const i = own.find(x => x.id === id); if (i) { const p = picture(i, 999, true); p.style.width = "100%"; p.loading = "eager"; if (i.w > 200) p.className = "m"; $("wall").append(p) } }
-  cats(); show(); route()
+  const l = own.filter(i => i.h <= 180); [l.filter((_, k) => k % 2), l.filter((_, k) => !(k % 2))].forEach((r, k) => { for (const i of [...r, ...r]) { const p = picture(i, true); p.loading = "eager"; p.style.borderRadius = 24 / i.w * 100 + "%/" + 24 / i.h * 100 + "%"; $("wall").children[k].append(p) } })
+  likes = c.value || {}; route()
 })
 </script>
 </body>
