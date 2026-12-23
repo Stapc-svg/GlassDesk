@@ -81,10 +81,11 @@ try {
   $exe = "$env:LOCALAPPDATA\Programs\GlassDesk\GlassDesk.exe"
   Get-Process GlassDesk -ErrorAction SilentlyContinue | Stop-Process; Start-Sleep 1
   New-Item -ItemType Directory -Force "$env:APPDATA\GlassDesk" | Out-Null
-  Copy-Item home\settings.ini "$env:APPDATA\GlassDesk\settings.ini"; Add-Content "$env:APPDATA\GlassDesk\settings.ini" "AutoUpdate=0`r`nDockOn=0`r`nDockAsked=1"
+  Copy-Item home\settings.ini "$env:APPDATA\GlassDesk\settings.ini"; Add-Content "$env:APPDATA\GlassDesk\settings.ini" ("AutoUpdate=0", "DockOn=0", "DockAsked=1", "ShowDay=0", "ShowCountdown=0", "ShowQuote=0", "ShowMusic=0", "ShowGitHub=0", "ShowQuick=0")
   $o = Start-Process $exe -PassThru -ArgumentList "--startup"
-  Start-Sleep 35; $o.Refresh(); $cpu = $o.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $o.Refresh()
-  "today's version ($([IO.Path]::GetFileName($msi))): exe {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 35 seconds: {4:n2} s" -f ((Get-Item $exe).Length / 1MB), ($o.PrivateMemorySize64 / 1MB), ($o.WorkingSet64 / 1MB), ($o.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object -Append out\numbers.txt
+  Start-Sleep 12; [U]::Move(1170, 711); [U]::Down(); [U]::Up()   # its welcome window: "Get started"
+  Start-Sleep 25; $o.Refresh(); $cpu = $o.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $o.Refresh()
+  "today's version ($([IO.Path]::GetFileName($msi))): exe {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 37 seconds: {4:n2} s" -f ((Get-Item $exe).Length / 1MB), ($o.PrivateMemorySize64 / 1MB), ($o.WorkingSet64 / 1MB), ($o.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object -Append out\numbers.txt
   Shot "6-todays-version"
   Stop-Process -Id $o.Id
 } catch { Write-Host "::warning::Couldn't compare with today's version: $_" }

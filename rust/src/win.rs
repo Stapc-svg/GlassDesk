@@ -153,7 +153,15 @@ impl App {
         let mut groups: Vec<fence::Group> = if fences { fence::organize(&self.cfg, &self.desktops, true).into_iter().filter(|g| !g.items.is_empty() || g.kind != Kind::Category || !empty).collect() } else { vec![] };
         let want: Vec<String> = self.designs.iter().map(|d| d.0.clone()).filter(|id| self.widget_on(id)).collect();
         self.wins.retain(|w| { let keep = match &w.body { Body::Fence(_) => groups.iter().any(|g| g.id == w.id), Body::Widget(_) => want.contains(&w.id) }; if !keep { unsafe { let _ = RevokeDragDrop(w.hwnd); let _ = DestroyWindow(w.hwnd); } } keep });
-        for w in &mut self.wins { if let Body::Fence(f) = &mut w.body { if let Some(i) = groups.iter().position(|g| g.id == f.id) { f.update(groups.remove(i), &self.cfg) } } }
+        let mut grown = vec![];
+        for w in &mut self.wins { if let Body::Fence(f) = &mut w.body { if let Some(i) = groups.iter().position(|g| g.id == f.id) {
+            // a panel you haven't resized yourself always fits its files
+            let (fits, old) = ((f.h - f.natural()).abs() < 1.0, f.h);
+            f.update(groups.remove(i), &self.cfg);
+            if fits { f.h = f.natural(); f.clamp(); if f.h != old { grown.push(w.id.clone()) } }
+        } } }
+        for id in &grown { if self.cfg.rect(id).is_some() { self.keep(id) } }
+        if !grown.is_empty() && matches!(self.press, Press::None) { self.reflow() }
         for g in groups { let f = Fence::new(g, &self.cfg); self.make(f.id.clone(), Body::Fence(f)) }
         for id in want {
             if self.wins.iter().any(|w| w.id == id) { continue }
@@ -189,6 +197,12 @@ impl App {
             if !self.hidden { let _ = SetWindowPos(w.hwnd, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); }
         }
         self.wins.push(w);
+    }
+    /// Panels you haven't moved yourself line up again, so none covers another.
+    fn reflow(&mut self) {
+        let (kept, loose): (Vec<Win>, Vec<Win>) = std::mem::take(&mut self.wins).into_iter().partition(|w| self.cfg.rect(&w.id).is_some());
+        self.wins = kept;
+        for mut w in loose { (w.x, w.y) = self.free(&w, matches!(w.body, Body::Fence(_))); self.wins.push(w) }
     }
     /// When Windows Explorer starts again, the windows it owned are gone. This makes them again.
     fn revive(&mut self) {
