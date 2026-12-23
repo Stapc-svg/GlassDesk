@@ -52,7 +52,7 @@ Shot "1-started"
 [U]::Windows($p.Id) | Set-Content out\windows.txt; Get-Content out\windows.txt
 $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds
 Start-Sleep 20; $p.Refresh()
-"exe: {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 15 seconds: {4:n2} s" -f ((Get-Item target\release\glassdesk.exe).Length / 1MB), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object out\numbers.txt
+"Rust version: exe {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 15 seconds: {4:n2} s" -f ((Get-Item target\release\glassdesk.exe).Length / 1MB), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object out\numbers.txt
 
 # drag the first document into the pictures panel
 $d = Place "Documents"; $m = Place "Images"
@@ -72,3 +72,20 @@ Start-Sleep 12; Shot "5-explorer-restarted"
 $k = [U]::Windows($p.Id).Count; "windows before Explorer restarted: $n, after: $k" | Tee-Object -Append out\numbers.txt
 if ($k -lt $n) { Write-Host "::warning::Panels are missing after Explorer restarted." }
 Stop-Process -Id $p.Id
+
+# the same desktop and settings in the version people download today, to compare
+try {
+  gh release download -R Stapc-svg/GlassDesk --pattern "GlassDesk-Setup-*.msi" --dir old --clobber
+  $msi = (Get-ChildItem old\*.msi | Select-Object -First 1).FullName
+  Start-Process msiexec -ArgumentList "/i", "`"$msi`"", "/qn" -Wait
+  $exe = "$env:LOCALAPPDATA\Programs\GlassDesk\GlassDesk.exe"
+  Get-Process GlassDesk -ErrorAction SilentlyContinue | Stop-Process; Start-Sleep 1
+  New-Item -ItemType Directory -Force "$env:APPDATA\GlassDesk" | Out-Null
+  Copy-Item home\settings.ini "$env:APPDATA\GlassDesk\settings.ini"; Add-Content "$env:APPDATA\GlassDesk\settings.ini" "AutoUpdate=0`r`nDockOn=0`r`nDockAsked=1"
+  $o = Start-Process $exe -PassThru -ArgumentList "--startup"
+  Start-Sleep 35; $o.Refresh(); $cpu = $o.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $o.Refresh()
+  "today's version ($([IO.Path]::GetFileName($msi))): exe {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 35 seconds: {4:n2} s" -f ((Get-Item $exe).Length / 1MB), ($o.PrivateMemorySize64 / 1MB), ($o.WorkingSet64 / 1MB), ($o.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object -Append out\numbers.txt
+  Shot "6-todays-version"
+  Stop-Process -Id $o.Id
+} catch { Write-Host "::warning::Couldn't compare with today's version: $_" }
+exit 0

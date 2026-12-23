@@ -36,6 +36,8 @@ jobs:
       - run: cargo build --locked --release
       - name: Start it and take pictures
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}   # only to download the newest release
         run: ./check.ps1
       - uses: actions/upload-artifact@v4
         if: always()
