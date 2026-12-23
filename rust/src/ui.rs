@@ -24,7 +24,7 @@ pub fn about(id: &str) -> &'static str {
     match id {
         "clock" => "Time and date", "calendar" => "The month. Click the arrows for another one", "system" => "Processor, memory, drives and battery", "weather" => "Today and the next days, from Open-Meteo",
         "todo" => "Tick things off right on the desktop", "notes" => "A yellow note. Click it to write", "countdown" => "Days until a birthday, a trip or the holidays", "quote" => "A new quote every day",
-        "network" => "Download and upload speed, live", "focus" => "Work, then a break. Click it to start", "music" => "The song that's playing, with pause and next", "day" => "How much of the day, week, month and year has passed", _ => "",
+        "network" => "Download and upload speed, live", "focus" => "Work, then a break. Click it to start", "music" => "The song that's playing, with pause and next", "day" => "How much of the day, week, month and year has passed", "photos" => "Your own pictures, a new one every few minutes", "github" => "Stars, followers and your last 14 days", "quick" => "Wi-Fi, Bluetooth, dark mode, sound and brightness", "game" => "Graphics card, its memory and heat, and the processor", "clip" => "What you copied last. Click one to copy it again", _ => "",
     }
 }
 fn row(title: &str, sub: &str, ctls: Vec<Ctl>) -> Row { Row { title: title.into(), sub: sub.into(), ctls, pic: None } }
@@ -249,7 +249,7 @@ impl Ui {
         let v = e.0; v * v * (3.0 - 2.0 * v)
     }
     pub fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, f: &Facts, cfg: &Cfg, dark: bool) {
-        let l = Look { dark, accent: accent(cfg), radius: 14.0, tint: 0.3 };
+        let l = Look::plain(dark, accent(cfg));
         let (ink, sub, fill) = (l.text(), l.sub(), deep(l.accent));
         let (back, side): ([&str; 2], [&str; 2]) = if dark { (["#141829", "#0C0F1B"], ["#1C2340", "#1A1830"]) } else { (["#F7F8FC", "#EEF1F9"], ["#E6EBFA", "#EAE7F6"]) };
         let brush = |s: [&str; 2], x: f32, w: f32| Brush::across(vec![hex(s[0]).unwrap(), hex(s[1]).unwrap()], 90.0, x, 0.0, w, h);

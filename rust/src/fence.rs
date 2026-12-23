@@ -112,15 +112,22 @@ fn natural(a: &str, b: &str) -> Ordering {
 
 /// How the panels look: the colors for dark or light, and the glass.
 #[derive(Clone)]
-pub struct Look { pub dark: bool, pub accent: Rgba, pub radius: f32, pub tint: f32 }
+pub struct Look { pub dark: bool, pub accent: Rgba, pub radius: f32, pub tint: f32, pub ends: [Rgba; 2], pub glow: Option<Rgba>, pub neon: bool, pub solid: bool, /** frosted, blur, clear or liquid */ pub glass: Glass }
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Glass { Frosted, Clear, Liquid, LiquidSoft }
 impl Look {
-    pub fn from(c: &Cfg, dark: bool) -> Look { Look { dark, accent: crate::ui::accent(c), radius: c.num("Radius", 16.0).clamp(0.0, 28.0) as f32, tint: c.num("Opacity", 30.0).clamp(5.0, 95.0) as f32 / 100.0 } }
+    pub fn from(c: &Cfg, dark: bool) -> Look {
+        let t = crate::themes::now(c);
+        let glass = match c.get("GlassStyle").unwrap_or("frosted").trim() { "clear" | "transparent" => Glass::Clear, "liquid" => if c.get("LiquidKind").is_some_and(|k| k.trim() == "regular") { Glass::LiquidSoft } else { Glass::Liquid }, _ => Glass::Frosted };
+        Look { dark, accent: crate::ui::accent(c), radius: c.num("Radius", 16.0).clamp(0.0, 28.0) as f32, tint: c.num("Opacity", 30.0).clamp(5.0, 95.0) as f32 / 100.0, ends: t.colors(dark), glow: t.glow(), neon: t.neon(), solid: t.solid(), glass }
+    }
+    pub fn plain(dark: bool, accent: Rgba) -> Look { Look { dark, accent, radius: 14.0, tint: 0.3, ends: if dark { [[24.0, 27.0, 40.0, 1.0], [14.0, 16.0, 26.0, 1.0]] } else { [[255.0, 255.0, 255.0, 1.0], [240.0, 243.0, 250.0, 1.0]] }, glow: None, neon: false, solid: false, glass: Glass::Frosted } }
     pub fn text(&self) -> Rgba { if self.dark { [244.0, 246.0, 252.0, 0.94] } else { [18.0, 20.0, 28.0, 0.94] } }
     pub fn sub(&self) -> Rgba { if self.dark { [220.0, 226.0, 240.0, 0.62] } else { [40.0, 46.0, 60.0, 0.68] } }
 }
 
 pub enum Tile { File(usize), Stack { ext: String, n: usize, open: bool } }
-pub struct Fence { pub id: String, pub caption: String, pub kind: Kind, pub items: Vec<Item>, pub tiles: Vec<Tile>, pub open: HashSet<String>, pub w: f32, pub h: f32, pub scroll: f32, pub hover: Option<usize>, pub hover_title: bool, pub rolled: bool, pub color: Option<Rgba>, pub zoom: f32, pub drop: bool, pub stacks: bool }
+pub struct Fence { pub id: String, pub caption: String, pub kind: Kind, pub items: Vec<Item>, pub tiles: Vec<Tile>, pub open: HashSet<String>, pub w: f32, pub h: f32, pub scroll: f32, pub hover: Option<usize>, pub hover_title: bool, pub rolled: bool, pub color: Option<Rgba>, pub zoom: f32, pub drop: bool, pub stacks: bool, /** opens only while the mouse is on it */ pub auto: bool, pub inside: bool }
 pub const TITLE: f32 = 40.0;
 const GAP: f32 = 10.0;
 pub type Icons = HashMap<String, Option<Rc<Pixmap>>>;
@@ -129,7 +136,7 @@ pub enum Hit { Title, Chevron, Tile(usize), Empty }
 
 impl Fence {
     pub fn new(g: Group, c: &Cfg) -> Fence {
-        let mut f = Fence { id: g.id, caption: String::new(), kind: g.kind.clone(), items: vec![], tiles: vec![], open: HashSet::new(), w: 372.0, h: 0.0, scroll: 0.0, hover: None, hover_title: false, rolled: false, color: None, zoom: 1.0, drop: false, stacks: true };
+        let mut f = Fence { id: g.id, caption: String::new(), kind: g.kind.clone(), items: vec![], tiles: vec![], open: HashSet::new(), w: 372.0, h: 0.0, scroll: 0.0, hover: None, hover_title: false, rolled: false, color: None, zoom: 1.0, drop: false, auto: false, inside: false, stacks: true };
         f.update(Group { id: f.id.clone(), ..g }, c);
         f.h = f.natural();
         f
@@ -138,7 +145,8 @@ impl Fence {
         self.caption = g.caption;
         self.items = g.items;
         self.kind = g.kind;
-        self.rolled = c.on(&format!("col.{}", self.id), false);
+        self.auto = c.on(&format!("fauto.{}", self.id), false);
+        self.rolled = if self.auto { !self.inside } else { c.on(&format!("col.{}", self.id), false) };
         self.color = c.get(&format!("fcolor.{}", self.id)).and_then(|v| hex(&format!("#{}", v.trim())));
         self.zoom = match c.get(&format!("ficon.{}", self.id)).map(str::trim) { Some("small") => 0.8, Some("large") => 1.3, _ => 1.0 };
         self.stacks = c.on("Stacks", true);
@@ -193,11 +201,14 @@ impl Fence {
     pub fn draw(&self, c: &mut Canvas, l: &Look, glass: Option<&Pixmap>, icons: &Icons) {
         let (w, h, r) = (self.w, self.height(), l.radius);
         if let Some(g) = glass { c.image(g, 0.0, 0.0, w, h, r, false, 1.0) }
-        let (top, bot) = if l.dark { ([24.0, 27.0, 40.0], [14.0, 16.0, 26.0]) } else { ([255.0, 255.0, 255.0], [240.0, 243.0, 250.0]) };
-        let a = if glass.is_some() { l.tint + if l.dark { 0.1 } else { 0.3 } } else { 0.86 };
-        c.rect(0.0, 0.0, w, h, r, &Brush::across(vec![[top[0], top[1], top[2], a * 0.85], [bot[0], bot[1], bot[2], a]], 90.0, 0.0, 0.0, w, h));
+        let liquid = matches!(l.glass, Glass::Liquid | Glass::LiquidSoft);
+        let a = if l.solid { 0.985 } else if glass.is_none() { 0.86 } else if liquid { l.tint * 0.55 + if l.dark { 0.04 } else { 0.12 } } else { l.tint + if l.dark { 0.1 } else { 0.3 } };
+        c.rect(0.0, 0.0, w, h, r, &Brush::across(vec![alpha(l.ends[0], a * 0.85), alpha(l.ends[1], a)], 90.0, 0.0, 0.0, w, h));
+        // a soft light in two corners, in the theme's own colors
+        if let Some(g) = l.glow { let k = if l.dark { 0.17 } else { 0.12 }; c.rect(0.0, 0.0, w, h, r, &Brush::across(vec![alpha(l.accent, k), alpha(l.accent, 0.0), alpha(g, 0.0), alpha(g, k)], 45.0, 0.0, 0.0, w, h)) }
         if let Some(k) = self.color { c.rect(0.0, 0.0, w, h, r, &alpha(k, 0.3).into()) }
-        c.frame(0.5, 0.5, w - 1.0, h - 1.0, r - 0.5, &Brush::across(vec![[255.0, 255.0, 255.0, if l.dark { 0.3 } else { 0.8 }], [255.0, 255.0, 255.0, if l.dark { 0.1 } else { 0.4 }]], 90.0, 0.0, 0.0, w, h), 1.0);
+        if l.neon { c.frame(0.8, 0.8, w - 1.6, h - 1.6, r - 0.8, &Brush::across(vec![l.accent, l.glow.unwrap_or(l.accent)], 45.0, 0.0, 0.0, w, h), 1.6) }
+        else if !liquid { let e = if l.solid { 0.4 } else { 1.0 }; c.frame(0.5, 0.5, w - 1.0, h - 1.0, r - 0.5, &Brush::across(vec![[255.0, 255.0, 255.0, e * if l.dark { 0.3 } else { 0.8 }], [255.0, 255.0, 255.0, e * if l.dark { 0.1 } else { 0.4 }]], 90.0, 0.0, 0.0, w, h), 1.0) }
         // the title
         let k: Brush = self.color.unwrap_or(l.accent).into();
         if self.kind == Kind::Custom { c.rect(14.0, 16.0, 8.0, 8.0, 0.0, &k) } else { c.circle(18.0, 20.0, 4.0, &k) }

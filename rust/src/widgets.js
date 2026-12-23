@@ -14,18 +14,19 @@ function draw() {
 //# calendar|Calendar|320|356|60|
 let off = 0
 function draw() {
-  const t = now(), first = new Date(t.getFullYear(), t.getMonth() + off, 1)
+  const ev = cfg().events || [], t = now(), first = new Date(t.getFullYear(), t.getMonth() + off, 1)
   text(format(first, "MMMM yyyy").toUpperCase(), 18, 17, { size: 13, weight: "semibold", color: "red" })
   button("‹", 246, 12, 26, 26, { color: "gray", textColor: "text", size: 16 }, () => { off-- }); button("›", 276, 12, 26, 26, { color: "gray", textColor: "text", size: 16 }, () => { off++ })
   const cw = 284 / 7, start = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay())
   "SMTWTFS".split("").forEach((d, i) => text(d, 18 + cw * (i + .5), 50, { size: 11, weight: "semibold", align: "center", color: "secondary" }))
   for (let i = 0; i < 42; i++) {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), x = 18 + cw * (i % 7 + .5), y = 74 + Math.floor(i / 7) * 31, today = d.toDateString() === t.toDateString(), mine = d.getMonth() === first.getMonth()
-    if (today) circle(x, y + 9, 13.5, { color: "red" })
+    if (today) circle(x, y + 9, 13.5, { color: "red" }); const key = format(d, "yyyy-MM-dd"); if (ev.some(e => e.day === key)) circle(x, y + 24, 1.9, { color: today ? "white" : "blue" })
     text(d.getDate(), x, y, { size: 14, weight: today ? "bold" : "semibold", align: "center", color: today ? "white" : !mine ? alpha("text", .22) : i % 7 % 6 ? "text" : "secondary" })
   }
   line(18, 266, 302, 266, { color: alpha("text", .14) })
   const day = Math.floor((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(t.getFullYear(), 0, 1)) / 864e5 + 1.5), all = new Date(t.getFullYear(), 1, 29).getMonth() === 1 ? 366 : 365
+  if (ev.length) { ev.slice(0, 2).forEach((e, i) => { const y = 280 + i * 30, d = new Date(e.day + "T00:00"), n = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); rect(18, y, 3.5, 24, { radius: 1.7, color: i ? "purple" : "blue" }); text(e.title, 30, y + 2, { size: 13.5, weight: "semibold", width: 170 }); text((n === 0 ? "Today" : n === 1 ? "Tomorrow" : format(d, "ddd d MMM")) + (e.time ? "  " + e.time : ""), 302, y + 4, { size: 12, color: "secondary", align: "right" }) }); if (off) tap(18, 12, 200, 26, () => { off = 0 }); return }
   text(format(t, "dddd, d MMMM"), 18, 282, { size: 14, weight: "semibold" }); text("Day " + day + " of " + all, 18, 303, { size: 12, color: "secondary" }); bar(18, 326, 284, day / all, { height: 5, color: "red" })
   if (off) tap(18, 12, 200, 26, () => { off = 0 })
 }
@@ -133,7 +134,7 @@ function draw() {
 //# music|Music|326|112|1|music
 function draw() {
   const m = music(), s = "white"; background(gradient(["#983a9c", "#5b2370"]))
-  rect(14, 12, 88, 88, { radius: 14, color: gradient(["#7a3ce0", "#ff5a96"], 45) }); for (const r of [12, 20, 28]) circle(58, 56, r, { stroke: alpha("white", .35), line: 1.2 }); icon("music", 47, 45, 22, { color: s })
+  if (cfg().cover) picture("cover", 14, 12, 88, 88, { radius: 14 }); else { rect(14, 12, 88, 88, { radius: 14, color: gradient(["#7a3ce0", "#ff5a96"], 45) }); for (const r of [12, 20, 28]) circle(58, 56, r, { stroke: alpha("white", .35), line: 1.2 }); icon("music", 47, 45, 22, { color: s }) }
   if (!m) { text("Nothing playing", 118, 34, { size: 16, weight: "semibold", color: s, width: 190 }); text("Start a song in any app", 118, 57, { size: 13, color: alpha("white", .7), width: 190 }); return }
   text(m.title, 118, 18, { size: 16, weight: "semibold", color: s, width: 190 }); text(m.artist, 118, 39, { size: 13, color: alpha("white", .7), width: 190 })
   const b = (n, x, y, z, f) => { icon(n, x, y, z, { color: s }); tap(x - 9, y - 9, z + 18, z + 18, f) }; b(m.playing ? "pause" : "play", 118, 68, 24, () => playPause()); b("next", 168, 68, 24, () => nextSong())
@@ -143,4 +144,48 @@ function draw() {
   const t = now(), D = new Date(t.getFullYear(), t.getMonth(), t.getDate()), d = (t - D) / 864e5, y = t.getFullYear()
   const l = [["Day", d, "#ff145a"], ["Week", ((t.getDay() + 6) % 7 + d) / 7, dark ? "#a0ff14" : "#6ec800"], ["Month", (t.getDate() - 1 + d) / new Date(y, t.getMonth() + 1, 0).getDate(), "#00d2f0"], ["Year", (t - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1)), "#b45af0"]]
   l.forEach(([n, v, c], i) => { ring(79, 75, 61 - i * 13, v, { line: 10.5, color: c }); const x = 166 + i % 2 * 80, yy = 28 + Math.floor(i / 2) * 52; text(n, x, yy, { size: 12.5, color: "secondary" }); text(Math.floor(v * 100) + "%", x, yy + 14, { size: 22, weight: "bold", color: c }) })
+}
+//# photos|Photos|320|240|2|
+function draw() {
+  const p = cfg().photo
+  if (!p) { icon("photo", 142, 70, 36, { color: "purple" }); text("Your photos", 160, 118, { size: 16, weight: "semibold", align: "center" }); text("Click to choose a folder", 160, 142, { size: 13, color: "secondary", align: "center" }); tap(0, 0, 320, 240, () => app("photofolder")); return }
+  background("black"); picture("photo", 0, 0, 320, 240, { radius: 24 }); tap(0, 0, 320, 240, () => app("nextphoto"))
+}
+//# github|GitHub|320|196|900||api.github.com
+function draw() {
+  const u = cfg().github, k = "https://api.github.com/users/" + encodeURIComponent(u), W = 284
+  if (!u) { icon("star", 142, 54, 36, { color: "yellow" }); text("GitHub", 160, 102, { size: 16, weight: "semibold", align: "center" }); text("Click to type your username", 160, 126, { size: 13, color: "secondary", align: "center" }); tap(0, 0, 320, 196, () => app("github")); return }
+  const me = load(k, 900, { followers: 24, public_repos: 12, name: u }), repos = load(k + "/repos?per_page=100&sort=pushed", 900, [{ stargazers_count: 318 }]), ev = load(k + "/events/public?per_page=100", 900, [])
+  text(u, 18, 15, { size: 15, weight: "semibold", width: 200 }); text("GitHub", 302, 16, { size: 12.5, color: "secondary", align: "right" }); tap(18, 8, 200, 28, () => app("github"))
+  if (!me) { text(loadError(k) || "Loading…", 18, 60, { size: 13, color: "secondary", width: W, wrap: true }); return }
+  const n = v => v >= 1000 ? format(v / 1000, "0.0") + "k" : String(v), stars = (repos || []).reduce((a, r) => a + (r.fork ? 0 : r.stargazers_count || 0), 0)
+  ;[["Stars", stars, "yellow"], ["Followers", me.followers, "blue"], ["Repos", me.public_repos, "green"]].forEach(([t, v, c], i) => { text(n(v), 18 + i * 98, 44, { size: 26, weight: "bold" }); text(t, 18 + i * 98, 77, { size: 12, color: c, weight: "semibold" }) })
+  const D = new Date(now().getFullYear(), now().getMonth(), now().getDate()).getTime(), days = Array(14).fill(0); for (const e of ev || []) { const d = 13 - Math.floor((D + 864e5 - 1 - new Date(e.created_at).getTime()) / 864e5); if (d >= 0 && d < 14) days[d]++ }
+  const top = Math.max(4, ...days); days.forEach((v, i) => { const h = 6 + 50 * v / top; rect(18 + i * 20.5, 164 - h, 15, h, { radius: 4, color: v ? alpha("green", .45 + .55 * v / top) : "track" }) }); text("Last 14 days", 18, 172, { size: 11, color: "secondary" })
+}
+//# quick|Quick settings|320|206|2|
+function draw() {
+  const s = cfg().sys || {}, b = [["Wi-Fi", "globe", s.wifi, "wifi"], ["Bluetooth", "chip", s.bt, "bt"], ["Dark", "moon", s.dark, "dark"], ["Mute", "speaker", s.mute, "mute"]]
+  b.forEach(([t, ic, on, k], i) => { const x = 47 + i * 75.5, no = on === null || on === undefined; circle(x, 44, 25, { color: on ? "blue" : "track" }); icon(ic, x - 11, 33, 22, { color: on ? "white" : no ? "gray" : "text" }); text(t, x, 76, { size: 12, align: "center", color: no ? "secondary" : "text" }); if (!no) tap(x - 30, 14, 60, 80, () => app("sys", k + ":")) })
+  const bar2 = (y, ic, v, k) => {
+    icon(ic, 18, y, 20, { color: v === null || v === undefined ? "gray" : "text" }); if (v === null || v === undefined) { text(k === "vol" ? "No speakers" : "This screen can't change it", 50, y + 2, { size: 12.5, color: "secondary" }); return }
+    bar(50, y + 3, 206, v, { height: 14, color: "blue" }); circle(57 + 192 * v, y + 10, 9.5, { color: "white" }); text(Math.round(v * 100) + "%", 302, y + 2, { size: 12.5, align: "right", color: "secondary" })
+    for (let i = 0; i <= 20; i++) tap(50 + 206 * (i - .5) / 20, y - 8, 206 / 20, 36, () => app("sys", k + ":" + i * 5))
+  }
+  bar2(112, "speaker", s.vol, "vol"); bar2(156, "sun", s.bright, "bright")
+}
+//# game|Game stats|320|196|2|system
+const load80 = []
+function draw() {
+  const g = cfg().gpu || {}, s = system(), hot = v => v > .9 ? "red" : null; load80.push(g.load || 0); while (load80.length < 40) load80.unshift(0); if (load80.length > 40) load80.shift()
+  text("Game stats", 18, 14, { size: 14, weight: "semibold" }); text(g.name || "", 302, 16, { size: 11.5, color: "secondary", align: "right", width: 0 })
+  const l = [["GPU", g.load, g.load === undefined ? "–" : Math.round(g.load * 100) + "%", "green"], ["Graphics memory", g.total ? g.used / g.total : 0, g.total ? format(g.used / 2 ** 30, "0.0") + " GB" : "–", "blue"], ["CPU", s.cpu, Math.round(s.cpu * 100) + "%", "orange"], [g.temp ? "GPU heat" : "Memory", g.temp ? g.temp / 100 : s.memory, g.temp ? Math.round(g.temp) + "°" : Math.round(s.memory * 100) + "%", g.temp ? "red" : "purple"]]
+  l.forEach(([t, v, w, c], i) => { const x = 50 + i * 73.5; ring(x, 74, 27, v || 0, { line: 6, color: hot(v) || c }); text(w, x, 66, { size: 12.5, weight: "bold", align: "center" }); text(t.split(" ")[0] === "Graphics" ? "VRAM" : t, x, 107, { size: 11.5, color: "secondary", align: "center" }) })
+  const p = load80.map((v, i) => [18 + 284 * i / 39, 180 - 44 * v]); shape([...p, [302, 182], [18, 182]], { fill: gradient([alpha("green", .4), alpha("green", 0)]), closed: true }); shape(p, { color: "green", line: 1.8, smooth: true })
+}
+//# clip|Clipboard|320|230|2|
+function draw() {
+  const l = cfg().clips || []; icon("note", 18, 15, 17, { color: "orange" }); text("Clipboard", 42, 14, { size: 14, weight: "semibold", color: "orange" })
+  if (!l.length) { text("Copy something, and it shows up here. GlassDesk never saves it.", 18, 50, { size: 13, color: "secondary", width: 284, wrap: true }); return }
+  l.slice(0, 5).forEach((t, i) => { const y = 42 + i * 36; rect(14, y, 292, 31, { radius: 9, color: "track" }); text(t, 26, y + 7, { size: 13, width: 268 }); tap(14, y, 292, 31, () => app("copy", i)) })
 }

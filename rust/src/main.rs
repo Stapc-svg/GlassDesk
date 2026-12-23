@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod bar; mod cfg; mod code; mod dock; mod fence; mod gfx; mod info; mod ui; mod views; mod when;
+mod bar; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod info; mod maker; mod market; mod sheet; mod ui; mod themes;
+mod views; mod when;
 #[cfg(test)] mod tests;
 #[cfg(windows)] mod os;
 #[cfg(windows)] mod shell;
@@ -25,6 +26,7 @@ fn main() {
         Some("--dock") => dock(&a, dark),
         Some("--view") => view(&a, dark),
         Some("--settings") => settings(&a, dark),
+        Some("--sheet") => sheets(&a, dark),
         _ => start(),
     }
 }
@@ -109,4 +111,21 @@ fn desk(a: &[String], w: &code::World) {
         c.px.draw_pixmap(x as i32, y as i32, t.px.as_ref(), &Default::default(), tiny_skia::Transform::identity(), None); y += wg.d.h + 22.0;
     }
     c.save(&a[3]);
+}
+
+/// Draws one of the windows with a page: --sheet NAME WALLPAPER OUT.png [W H SCALE] [what to do first, like down:100,200]
+fn sheets(a: &[String], dark: bool) {
+    use sheet::*;
+    let wall = std::fs::read(&a[2]).ok().and_then(|b| gfx::decode(&b)); let cfg = cfg::Cfg::default(); let world = code::World { cfg: info::sample(), ..code::World::sample(dark) };
+    let mut s: Box<dyn Sheet> = match a[1].as_str() { "code" => Box::new(editor::Editor::fresh("hello")), "share" => Box::new(maker::Share::new(maker::start("clock"), "Stapc")), n if n.starts_with("make:") => Box::new(maker::Maker::new(maker::start(&n[5..]), "")), n => { let mut m = market::Market::new(n != "terms"); if let Some(i) = n.strip_prefix("market:") { m.show(i) } Box::new(m) } };
+    let host = Host { dark, accent: ui::accent(&cfg), cfg: &cfg, icon: &|_| None, wall: wall.as_ref(), net: std::rc::Rc::new(code::NoNet), world: &world };
+    let n: Vec<f32> = a[4..].iter().filter_map(|x| x.parse().ok()).collect(); let z = s.size(); let (w, h, k) = (*n.first().unwrap_or(&z[0]), *n.get(1).unwrap_or(&z[1]), *n.get(2).unwrap_or(&1.0));
+    let mut c = gfx::Canvas::new(w, h, k); s.draw(&mut c, w, h, &host);
+    for _ in 0..8 { s.on(Ev::Tick, &host); } s.draw(&mut gfx::Canvas::new(w, h, k), w, h, &host);
+    for t in &a[4..] {
+        let p: Vec<f32> = t.split_once(':').map(|x| x.1.split(',').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+        match t.split(':').next().unwrap_or("") { "click" => { for v in [Ev::Over(p[0], p[1]), Ev::Down(p[0], p[1], false), Ev::Up(p[0], p[1])] { println!("{:?}", s.on(v, &host)) } } "drag" => { s.on(Ev::Over(p[0], p[1]), &host); s.on(Ev::Down(p[0], p[1], false), &host); for i in 1..=10 { let t = i as f32 / 10.0; s.on(Ev::Drag(p[0] + (p[2] - p[0]) * t, p[1] + (p[3] - p[1]) * t), &host); } if p.len() < 5 { s.on(Ev::Up(p[2], p[3]), &host); } } "over" => { s.on(Ev::Over(p[0], p[1]), &host); } "wheel" => { s.on(Ev::Wheel(p[0], p[1], p[2]), &host); } "type" => { for l in t[5..].chars() { s.on(Ev::Letter(l), &host); } } _ => continue }
+        for _ in 0..12 { s.on(Ev::Tick, &host); } s.draw(&mut gfx::Canvas::new(w, h, k), w, h, &host);
+    }
+    for _ in 0..12 { s.on(Ev::Tick, &host); } let mut c = gfx::Canvas::new(w, h, k); s.draw(&mut c, w, h, &host); c.save(&a[3]);
 }

@@ -6,10 +6,10 @@ use std::{cell::{Cell, RefCell}, collections::BTreeMap, rc::Rc, time::{Duration,
 
 /// One piece of a widget made in the Studio, without code.
 #[derive(Clone, Default)]
-pub struct Block { pub kind: String, pub r: [f32; 4], pub text: String, pub color: String, pub size: f32, pub align: String, pub source: String, pub format: String, pub shape: String, pub radius: f32, pub opacity: f32, pub icon: String, pub when: String, pub thick: f32, pub seconds: bool, pub bold: bool, pub image: Option<Rc<tiny_skia::Pixmap>> }
+pub struct Block { pub kind: String, pub r: [f32; 4], pub text: String, pub color: String, pub size: f32, pub align: String, pub source: String, pub format: String, pub shape: String, pub radius: f32, pub opacity: f32, pub icon: String, pub when: String, pub thick: f32, pub seconds: bool, pub bold: bool, pub image: Option<Rc<tiny_skia::Pixmap>>, pub target: String, /** the picture as it stands in the file */ pub data: String }
 
 #[derive(Clone, Default)]
-pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block> }
+pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block>, /** someone else made it */ pub strange: bool, /** where it came from: its name in the marketplace, and the checksum of that file */ pub store: (String, String) }
 
 pub fn unescape(s: &str) -> String {
     let (mut o, mut it) = (String::with_capacity(s.len()), s.chars());
@@ -36,17 +36,17 @@ impl Design {
             let list = |v: &str| v.split('|').map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty()).collect::<Vec<_>>();
             if let Some(b) = &mut block {
                 match k {
-                    "Kind" => b.kind = v, "Text" => b.text = v.chars().take(2000).collect(), "Color" => b.color = v, "Align" => b.align = v, "Source" => b.source = v, "Format" => b.format = v, "Shape" => b.shape = v, "Icon" => b.icon = v, "When" => b.when = v,
+                    "Kind" => b.kind = v, "Text" => b.text = v.chars().take(2000).collect(), "Color" => b.color = v, "Align" => b.align = v, "Source" => b.source = v, "Format" => b.format = v, "Shape" => b.shape = v, "Icon" => b.icon = v, "When" => b.when = v, "Target" => b.target = v.chars().take(1000).collect(),
                     "Rect" => { let p: Vec<f32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect(); if let [x, y, w, h] = p[..] { b.r = [x.clamp(-2000.0, 2000.0), y.clamp(-2000.0, 2000.0), w.clamp(4.0, 2400.0), h.clamp(4.0, 2400.0)] } }
                     "FontSize" => b.size = num(&v, 4.0, 400.0, 16.0), "Radius" => b.radius = num(&v, 0.0, 600.0, 14.0), "Opacity" => b.opacity = num(&v, 0.0, 100.0, 100.0), "Thick" => b.thick = num(&v, 1.0, 200.0, 10.0),
                     "Bold" => b.bold = v == "1", "Seconds" => b.seconds = v == "1",
-                    "Image" => { use base64::Engine; b.image = base64::engine::general_purpose::STANDARD.decode(v.trim()).ok().and_then(|x| decode(&x)).map(Rc::new) }
+                    "Image" => { use base64::Engine; b.data = v.trim().into(); b.image = base64::engine::general_purpose::STANDARD.decode(v.trim()).ok().and_then(|x| decode(&x)).map(Rc::new) }
                     _ => {}
                 }
                 continue;
             }
             match k {
-                "GlassWidget" => ok = true, "Name" => d.name = v, "Author" => d.author = v, "About" => d.about = v, "Category" => d.category = v, "Refresh" => d.refresh = num(&v, 1.0, 86400.0, 60.0),
+                "GlassWidget" => ok = true, "Name" => d.name = v, "Author" => d.author = v, "About" => d.about = v, "Category" => d.category = v, "Imported" => d.strange = v == "1", "Store" => { d.strange = !v.is_empty(); d.store.0 = v } "StoreHash" => d.store.1 = v, "Refresh" => d.refresh = num(&v, 1.0, 86400.0, 60.0),
                 "Size" => { let p: Vec<f32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect(); if let [w, h] = p[..] { d.w = w.clamp(80.0, 1200.0); d.h = h.clamp(50.0, 1200.0) } }
                 "Sites" => d.sites = list(&v), "Uses" => d.uses = list(&v), "Code" => d.code = v.chars().take(200_000).collect(), _ => {}
             }
@@ -55,6 +55,41 @@ impl Design {
         if !ok { return Err("This isn't a GlassDesk widget.".into()) }
         if d.code.is_empty() && d.blocks.is_empty() { return Err("This widget is empty.".into()) }
         Ok(d)
+    }
+    /// Writes the file again, the way the regular GlassDesk reads it too.
+    pub fn write(&self) -> String {
+        let mut o = String::new(); let mut w = |k: &str, v: &str| { o.push_str(k); o.push('='); o.push_str(&escape(v)); o.push_str("\r\n") };
+        let n = |v: f32| { let s = format!("{v:.2}"); s.trim_end_matches('0').trim_end_matches('.').to_string() };
+        w("GlassWidget", "1"); w("Name", &self.name); if self.strange { w("Imported", "1") } w("Size", &format!("{},{}", n(self.w), n(self.h)));
+        for (k, v) in [("Author", &self.author), ("About", &self.about), ("Category", &self.category), ("Store", &self.store.0), ("StoreHash", &self.store.1)] { if !v.is_empty() { w(k, v) } }
+        if !self.code.is_empty() { w("Refresh", &n(self.refresh)); if !self.sites.is_empty() { w("Sites", &self.sites.join("|")) } if !self.uses.is_empty() { w("Uses", &self.uses.join("|")) } w("Code", &self.code); return o }
+        for b in &self.blocks {
+            o.push_str("[block]\r\n"); let mut w = |k: &str, v: &str| { o.push_str(k); o.push('='); o.push_str(&escape(v)); o.push_str("\r\n") }; let k = b.kind.as_str();
+            w("Kind", k); w("Rect", &format!("{},{},{},{}", n(b.r[0]), n(b.r[1]), n(b.r[2]), n(b.r[3]))); if !b.text.is_empty() { w("Text", &b.text) } w("Color", &b.color); w("FontSize", &n(b.size)); if b.bold { w("Bold", "1") } if b.align != "left" { w("Align", &b.align) }
+            if matches!(k, "value" | "ring" | "bar") { w("Source", &b.source) } if !b.format.is_empty() { w("Format", &b.format) } if k == "shape" { w("Shape", &b.shape) } if matches!(k, "shape" | "image") { w("Radius", &n(b.radius)) } if b.opacity != 100.0 { w("Opacity", &n(b.opacity)) }
+            if !b.icon.is_empty() { w("Icon", &b.icon) } if !b.target.is_empty() { w("Target", &b.target) } if k == "countdown" { w("When", &b.when) } if matches!(k, "ring" | "bar" | "shape") { w("Thick", &n(b.thick)) } if k == "analog" { w("Seconds", if b.seconds { "1" } else { "0" }) } if !b.data.is_empty() { w("Image", &b.data) }
+        }
+        o
+    }
+    /// The code people send each other: the packed file with a checksum.
+    pub fn share_code(&self) -> String {
+        use {base64::Engine, sha2::Digest, std::io::Write};
+        let f = self.write(); let sum: String = sha2::Sha256::digest(f.as_bytes()).iter().take(4).map(|b| format!("{b:02x}")).collect();
+        let mut z = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::best()); let _ = z.write_all(f.as_bytes()); format!("GLASSDESK1.{sum}{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(z.finish().unwrap_or_default()))
+    }
+    /// Reads what the code says about itself at the top: widget({ name, size, … }).
+    pub fn inspect(code: &str) -> Result<Design, String> {
+        let mut w = Widget::new(Design { w: 360.0, h: 170.0, code: code.into(), ..Default::default() }, Rc::new(NoNet)); let env = w.env(&World::sample(true)); let e = w.start(&env)?; e.stop.set(Some(Instant::now() + Duration::from_millis(1000)));
+        let t: String = e.ctx.with(|c| { let f: Function = c.globals().get("__meta").map_err(|e| e.to_string())?; f.call::<_, String>((code,)).catch(&c).map_err(|e| plain(e, code)) })?;
+        let m: Value = serde_json::from_str(&t).map_err(|e| e.to_string())?; let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); let l = |k: &str| m[k].as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
+        Ok(Design { name: s("name"), about: s("about"), author: s("author"), category: s("category"), w: f(&m["w"]), h: f(&m["h"]), refresh: f(&m["refresh"]), sites: l("sites"), uses: l("uses"), code: code.into(), ..Default::default() })
+    }
+    /// What the widget may do, in plain words: (icon, words).
+    pub fn rights(&self) -> Vec<(&'static str, String)> {
+        let says = |w: &str| self.code.split(|c: char| !c.is_alphanumeric() && c != '_').any(|x| x == w); let mut l: Vec<(&'static str, String)> = self.sites.iter().map(|s| ("globe", format!("Gets data from {s}"))).collect();
+        if self.uses.iter().any(|u| u == "music") || self.blocks.iter().any(|b| b.kind == "music") { l.push(("music", "Sees which song is playing, and can pause or skip it".into())) } if self.uses.iter().any(|u| u == "weather") || self.blocks.iter().any(|b| b.kind == "weather") { l.push(("cloud", "Sees your weather and the city you picked".into())) }
+        if says("open") || self.blocks.iter().any(|b| !b.target.is_empty()) { l.push(("up", "Opens pages when you click".into())) } if says("system") { l.push(("chip", "Sees how busy your PC is".into())) }
+        if self.sites.is_empty() { l.push(("check", "Can't use the internet".into())) } l.push(("check", "Can't see your files or start programs".into())); l
     }
     /// Reads the code people copy from the website: "GLASSDESK1." + 8 letters of the checksum + the packed file.
     pub fn from_share_code(code: &str) -> Result<(Design, String), String> {
@@ -98,10 +133,12 @@ pub type Store = Rc<RefCell<BTreeMap<String, String>>>;
 pub type Acts = Rc<RefCell<Vec<(String, String)>>>;
 
 struct Engine { ctx: Context, _rt: Runtime, stop: Rc<Cell<Option<Instant>>> }
-pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value, /** the last run gave another picture than the one before */ pub changed: bool }
+pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value, /** the last run gave another picture than the one before */ pub changed: bool, /** pictures our own widgets show: a photo, an album cover */ pub pics: std::collections::HashMap<String, Rc<tiny_skia::Pixmap>>, /** glass instead of a card */ pub glass: Option<Glassy> }
+/// The glass under a widget: what lies behind it, and the color over that.
+pub struct Glassy { pub pic: tiny_skia::Pixmap, pub ends: [Rgba; 2], pub a: f32, pub liquid: bool }
 
 impl Widget {
-    pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true } }
+    pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true, pics: Default::default(), glass: None } }
 
     fn env(&self, w: &World) -> String {
         json!({ "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "now": w.now, "uses": self.d.uses, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.ours { &w.cfg } else { &Value::Null } }).to_string()
@@ -148,14 +185,19 @@ impl Widget {
                 // our own widgets get one more command: app("name", value)
                 if self.ours { let a: Function = n.get("act")?; s.call::<_, ()>((self.d.code.as_str(), env, a)) } else { s.call::<_, ()>((self.d.code.as_str(), env)) }
             };
-            go().catch(&c).map_err(|e| plain(e, self.d.code.lines().count()))
+            go().catch(&c).map_err(|e| plain(e, &self.d.code))
         })?;
         Ok(Engine { ctx, _rt: rt, stop })
     }
     /// Runs the code once. With a point, that's where someone clicked.
     pub fn run(&mut self, w: &World, click: Option<(f32, f32)>) {
         self.changed = true;
-        if self.d.code.is_empty() { return }
+        if self.d.code.is_empty() {
+            // a widget made of blocks: its buttons, and the music
+            let l: Vec<&Block> = self.d.blocks.iter().filter(|b| b.kind == "music" || b.kind == "button" && !b.target.is_empty()).collect(); self.taps = l.iter().map(|b| b.r).collect();
+            if let Some((x, y)) = click { if let Some(b) = l.iter().rev().find(|b| x >= b.r[0] && y >= b.r[1] && x < b.r[0] + b.r[2] && y < b.r[1] + b.r[3]) { self.acts.borrow_mut().push(if b.kind == "music" { ("playPause".into(), String::new()) } else { ("go".into(), b.target.clone()) }) } }
+            return
+        }
         let env = self.env(w);
         if self.engine.is_none() || self.seen != Some((w.dark, w.sample)) {
             self.seen = Some((w.dark, w.sample));
@@ -167,7 +209,7 @@ impl Widget {
         let r = e.ctx.with(|c| {
             let f: Function = c.globals().get("__run").map_err(|e| e.to_string())?;
             let r: rquickjs::Result<String> = match click { Some((x, y)) => f.call((env.as_str(), x, y)), None => f.call((env.as_str(),)) };
-            r.catch(&c).map_err(|e| plain(e, self.d.code.lines().count()))
+            r.catch(&c).map_err(|e| plain(e, &self.d.code))
         });
         let late = e.stop.get().is_some_and(|t| Instant::now() > t);
         match r.and_then(|s| serde_json::from_str::<Value>(&s).map_err(|e| e.to_string())) {
@@ -186,25 +228,36 @@ impl Widget {
     pub fn draw(&self, c: &mut Canvas, w: &World) {
         let (ww, hh, dark) = (self.d.w, self.d.h, w.dark);
         let (a, b) = if dark { ([44.0, 44.0, 47.0, 1.0], [28.0, 28.0, 30.0, 1.0]) } else { ([255.0, 255.0, 255.0, 1.0], [247.0, 247.0, 250.0, 1.0]) };
-        c.rect(0.0, 0.0, ww, hh, 24.0, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh));
-        if !self.last["back"].is_null() { c.rect(0.0, 0.0, ww, hh, 24.0, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)) }
-        if self.d.code.is_empty() { for b in &self.d.blocks { block(c, b, w) } } else if let Some(l) = self.last["cmds"].as_array() { for m in l { command(c, m, ww, hh, dark) } }
+        if let Some(g) = &self.glass {
+            c.image(&g.pic, 0.0, 0.0, ww, hh, 24.0, false, 1.0);
+            c.rect(0.0, 0.0, ww, hh, 24.0, &Brush::across(vec![alpha(g.ends[0], g.a * 0.85), alpha(g.ends[1], g.a)], 90.0, 0.0, 0.0, ww, hh));
+        } else { c.rect(0.0, 0.0, ww, hh, 24.0, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh)) }
+        // a colored card keeps some of its color when it's made of glass
+        if !self.last["back"].is_null() {
+            if self.glass.is_some() { let mut t = Canvas::new(ww, hh, c.s); t.rect(0.0, 0.0, ww, hh, 24.0, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)); c.px.draw_pixmap((c.ox * c.s) as i32, (c.oy * c.s) as i32, t.px.as_ref(), &tiny_skia::PixmapPaint { opacity: 0.55, ..Default::default() }, tiny_skia::Transform::identity(), None) }
+            else { c.rect(0.0, 0.0, ww, hh, 24.0, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)) }
+        }
+        if self.d.code.is_empty() { for b in &self.d.blocks { block(c, b, w) } } else if let Some(l) = self.last["cmds"].as_array() { for m in l { if m[0] == "P" { if let Some(p) = self.pics.get(m[1].as_str().unwrap_or("")) { c.image(p, f(&m[2]), f(&m[3]), f(&m[4]), f(&m[5]), f(&m[6]), false, 1.0) } } else { command(c, m, ww, hh, dark) } } }
         if let Some(e) = &self.error {
             c.rect(0.0, 0.0, ww, hh, 24.0, &a.into());
             c.text("This widget has a mistake", 18.0, 16.0, ww - 36.0, 20.0, Put::new(14.0, Face::TextBold), &sys("orange", dark).into());
             c.text(e, 18.0, 38.0, ww - 36.0, hh - 50.0, Put::new(12.5, Face::Text).wrap(), &sys("text", dark).into());
         }
         c.clip(0.0, 0.0, ww, hh, 24.0);
+        if self.glass.as_ref().is_some_and(|g| g.liquid) { return }
         c.frame(0.5, 0.5, ww - 1.0, hh - 1.0, 23.5, &(if dark { [255.0, 255.0, 255.0, 0.14] } else { [0.0, 0.0, 0.0, 0.07] }).into(), 1.0);
     }
 }
 /// "Your message (line 12)": the line in the widget's own code.
-fn plain(e: CaughtError, lines: usize) -> String {
+fn plain(e: CaughtError, code: &str) -> String {
+    let lines = code.lines().count();
     if e.to_string().contains("interrupted") { return "This widget takes too long.".into() }
     let CaughtError::Exception(x) = e else { return e.to_string() };
     let m = x.message().unwrap_or("Something went wrong".into());
     // the code starts on line 3 of the function it's put in
     let line = x.stack().and_then(|s| s.lines().filter_map(|l| { let i = l.find("<input>:")?; l[i + 8..].split(|c: char| !c.is_ascii_digit()).next()?.parse::<usize>().ok() }).map(|n| n.saturating_sub(3)).find(|n| *n >= 1 && *n <= lines));
+    // for a word it doesn't know, the engine sometimes names the start of the function: look for the word from there
+    let line = match m.strip_suffix(" is not defined") { Some(w) if !w.is_empty() => { let from = line.unwrap_or(1); code.lines().enumerate().skip(from - 1).find(|l| l.1.split(|c: char| !c.is_alphanumeric() && c != '_' && c != '$').any(|x| x == w)).map(|l| l.0 + 1).or(line) } _ => line };
     match line { Some(n) => format!("{m} (line {n})"), None => m }
 }
 fn zone(city: &str, ms: i64) -> Option<f64> {
@@ -243,6 +296,9 @@ fn brush(v: &Value, x: f32, y: f32, w: f32, h: f32, def: &str, dark: bool) -> Br
     Brush::Solid(color(v, def, dark))
 }
 fn f(v: &Value) -> f32 { v.as_f64().unwrap_or(0.0) as f32 }
+
+/// A color the way blocks write it: "auto", "sub", "accent" or "#RRGGBB".
+pub fn color_of(s: &str, dark: bool) -> Rgba { color(&Value::String(match s { "auto" | "" => "text", "sub" => "secondary", s => s }.into()), "text", dark) }
 
 // ---------- drawing what the code asked for ----------
 fn command(c: &mut Canvas, m: &Value, ww: f32, hh: f32, dark: bool) {

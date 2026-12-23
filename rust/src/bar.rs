@@ -20,7 +20,7 @@ pub fn draw(c: &mut Canvas, s: &Style, w: f32, h: f32, glass: Option<&Pixmap>, d
     c.line((0.0, h - 0.5), (w, h - 0.5), &alpha(ink, 0.1).into(), 1.0, false);
     let isle = d["island"].as_str().unwrap_or("notch"); let iw = if isle == "off" { 0.0 } else { 196.0 * z };
     let face = |b: bool| if b { Face::TextBold } else { Face::Text };
-    let mut put = |c: &mut Canvas, l: &mut Vec<Spot>, r: [f32; 4], cmd: &str, tip: &str| { if over == Some(l.len()) { c.rect(r[0], 3.0, r[2], h - 6.0, 6.0 * z, &alpha(ink, 0.13).into()) } l.push(Spot { r, cmd: cmd.into(), tip: tip.into() }) };
+    let put = |c: &mut Canvas, l: &mut Vec<Spot>, r: [f32; 4], cmd: &str, tip: &str| { if over == Some(l.len()) { c.rect(r[0], 3.0, r[2], h - 6.0, 6.0 * z, &alpha(ink, 0.13).into()) } l.push(Spot { r, cmd: cmd.into(), tip: tip.into() }) };
     // left: all apps, the app in front, its window
     let mut x = 8.0; put(c, &mut l, [x, 0.0, 28.0 * z, h], "gd:apps", "Applications");
     for (dx, dy) in [(0.0, 0.0), (7.0, 0.0), (0.0, 7.0), (7.0, 7.0)] { c.rect(x + (7.5 + dx) * z, mid + (-6.5 + dy) * z, 5.6 * z, 5.6 * z, 1.7 * z, &ink.into()) }
@@ -31,7 +31,7 @@ pub fn draw(c: &mut Canvas, s: &Style, w: f32, h: f32, glass: Option<&Pixmap>, d
     // right, from the edge inwards
     let mut x = w - 10.0;
     let date = d["date"].as_str().unwrap_or(""); let tw = text_width(date, 13.0 * z, Face::Text) + 14.0; x -= tw; put(c, &mut l, [x, 0.0, tw, h], "gd:widgets", "Your widgets"); c.text(date, x, 0.0, tw, h, Put::new(13.0 * z, face(false)).center().middle(), &ink.into());
-    let mut sign = |c: &mut Canvas, l: &mut Vec<Spot>, x: &mut f32, g: &str, cmd: &str, tip: &str| { *x -= 28.0 * z; let i = l.len(); if over == Some(i) { c.rect(*x, 3.0, 28.0 * z, h - 6.0, 6.0 * z, &alpha(ink, 0.13).into()) } l.push(Spot { r: [*x, 0.0, 28.0 * z, h], cmd: cmd.into(), tip: tip.into() }); let mut t = Canvas::new(28.0, 28.0, c.s * z); glyph(&mut t, g, 14.0, 14.0, ink); c.px.draw_pixmap(((*x + c.ox) * c.s) as i32, ((mid - 14.0 * z + c.oy) * c.s) as i32, t.px.as_ref(), &Default::default(), Default::default(), None) };
+    let sign = |c: &mut Canvas, l: &mut Vec<Spot>, x: &mut f32, g: &str, cmd: &str, tip: &str| { *x -= 28.0 * z; let i = l.len(); if over == Some(i) { c.rect(*x, 3.0, 28.0 * z, h - 6.0, 6.0 * z, &alpha(ink, 0.13).into()) } l.push(Spot { r: [*x, 0.0, 28.0 * z, h], cmd: cmd.into(), tip: tip.into() }); let mut t = Canvas::new(28.0, 28.0, c.s * z); glyph(&mut t, g, 14.0, 14.0, ink); c.px.draw_pixmap(((*x + c.ox) * c.s) as i32, ((mid - 14.0 * z + c.oy) * c.s) as i32, t.px.as_ref(), &Default::default(), Default::default(), None) };
     if has("control") { sign(c, &mut l, &mut x, "control", "gd:control", "Control Center") } if has("search") { sign(c, &mut l, &mut x, "find", "gd:search", "Search") }
     if has("volume") && !d["vol"].is_null() { sign(c, &mut l, &mut x, if d["mute"].as_bool() == Some(true) || d["vol"].as_f64() == Some(0.0) { "mute" } else { "sound" }, "volume:", &format!("Sound {:.0} %. Scroll to change it", d["vol"].as_f64().unwrap_or(0.0) * 100.0)) }
     if has("wifi") { let air = d["air"].as_bool() == Some(true); sign(c, &mut l, &mut x, if air { "wifi" } else if d["online"].as_bool() == Some(true) { "cable" } else { "wifi-off" }, "url:ms-availablenetworks:", d["ssid"].as_str().unwrap_or("Network")) }
@@ -51,7 +51,7 @@ pub fn draw(c: &mut Canvas, s: &Style, w: f32, h: f32, glass: Option<&Pixmap>, d
         let parts: Vec<&str> = d["isleshows"].as_str().unwrap_or("cpu,ram").split(',').map(str::trim).filter(|p| !p.is_empty()).take(3).collect(); let pw = iw / parts.len().max(1) as f32;
         for (n, p) in parts.iter().enumerate() {
             let px = ix + pw * n as f32; let white: Brush = [255.0, 255.0, 255.0, 0.92].into();
-            let mut ring = |c: &mut Canvas, v: f64, k: &str| { let t = format!("{:.0}%", v * 100.0); let tw = text_width(&t, 12.0 * z, Face::Text); let q = px + (pw - tw - 19.0 * z) / 2.0; c.ring(q + 6.5 * z, mid, 6.5 * z, v as f32, 2.4 * z, &hex(k).unwrap().into(), [255.0, 255.0, 255.0, 0.2]); c.text(&t, q + 19.0 * z, 0.0, tw + 4.0, h, Put::new(12.0 * z, Face::Text).middle(), &white) };
+            let ring = |c: &mut Canvas, v: f64, k: &str| { let t = format!("{:.0}%", v * 100.0); let tw = text_width(&t, 12.0 * z, Face::Text); let q = px + (pw - tw - 19.0 * z) / 2.0; c.ring(q + 6.5 * z, mid, 6.5 * z, v as f32, 2.4 * z, &hex(k).unwrap().into(), [255.0, 255.0, 255.0, 0.2]); c.text(&t, q + 19.0 * z, 0.0, tw + 4.0, h, Put::new(12.0 * z, Face::Text).middle(), &white) };
             match *p { "cpu" => ring(c, d["system"]["cpu"].as_f64().unwrap_or(0.0), "#FF9F0A"), "ram" => ring(c, d["system"]["memory"].as_f64().unwrap_or(0.0), "#64D2FF"),
                 "net" => { let v = |k: &str| { let v = d["net"][k].as_f64().unwrap_or(0.0); if v > 1048576.0 { format!("{:.1}M", v / 1048576.0) } else { format!("{:.0}K", v / 1024.0) } }; c.text(&format!("↓{} ↑{}", v("down"), v("up")), px, 0.0, pw, h, Put::new(11.0 * z, Face::Text).center().middle(), &white) }
                 "music" => c.text(d["music"]["title"].as_str().unwrap_or("No music"), px + 8.0, 0.0, pw - 16.0, h, Put::new(11.5 * z, Face::Text).center().middle(), &white), _ => {} }

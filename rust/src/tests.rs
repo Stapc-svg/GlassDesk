@@ -157,3 +157,48 @@ fn sliders_stop_at_their_ends() {
 fn accent_colors() {
     for (v, first) in [("7C9CFF", 124.0), ("#EC4899", 236.0), ("", 124.0), ("nonsense", 124.0)] { let mut c = Cfg::open(&folder("accent"), None); c.set("Accent", v); assert_eq!(crate::ui::accent(&c)[0], first, "{v}") }
 }
+
+#[test]
+fn online_calendars() {
+    let d = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+    let ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261224\r\nSUMMARY:Holiday\\, at\r\n  last\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20261201T170000\r\nRRULE:FREQ=WEEKLY;BYDAY=TU,TH;COUNT=9\r\nEXDATE:20261229T170000\r\nSUMMARY:Lesson\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20200110T090000\r\nRRULE:FREQ=YEARLY\r\nSUMMARY:Birthday\r\nEND:VEVENT\r\nEND:VCALENDAR";
+    let l = info::events(ics, d("2026-12-20")).unwrap(); let t: Vec<String> = l.iter().map(|e| format!("{} {}", e.at.format("%m-%d %H:%M"), e.title)).collect();
+    assert_eq!(t, ["12-22 17:00 Lesson", "12-24 00:00 Holiday, at last", "12-24 17:00 Lesson", "01-10 09:00 Birthday"]);
+    assert!(info::events("<html>", d("2026-12-20")).is_none()); assert!(info::events("BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20260101T000000\nRRULE:FREQ=DAILY;INTERVAL=0\nEND:VEVENT", d("2026-12-20")).unwrap().len() <= 400);
+}
+#[test]
+fn sums() {
+    use crate::views::{calculate, fit, number};
+    for (q, a) in [("12*(3+4)", "84"), ("15% of 80", "12"), ("2^10", "1024"), ("0.1+0.2", "0.3"), ("sqrt(81)/3", "3"), ("-4+10", "6"), ("7/2", "3.5"), ("1,000*3", "3000")] { assert_eq!(calculate(q).map(number).as_deref(), Some(a), "{q}") }
+    for q in ["hello", "2026", "1/0", "((((", "", "a+b", &"(".repeat(5000)] { assert_eq!(calculate(q), None, "{q}") }
+    assert!(fit("Visual Studio Code", "vis") > fit("My visit.txt", "vis")); assert!(fit("Visual Studio Code", "vsc") > 0); assert!(fit("Visual Studio Code", "studio co") > 0); assert_eq!(fit("Word", "xyz"), 0);
+}
+#[test]
+fn dock_lines() {
+    use crate::dock::Item;
+    for l in ["start||Start", "app|C:\\A B\\x.exe|My app", "app|x.lnk|A%7Cb|C:\\i.png|sep", "group|Tools|a.lnk*A*b.lnk*B|sep", "folder|C:\\D|D", "trash||Recycle Bin", "widget|clock|Clock"] { assert_eq!(Item::parse(l).unwrap().save(), l) }
+    for l in ["", "x", "nothing|a|b", "group|Empty|"] { assert!(Item::parse(l).is_none(), "{l}") }
+}
+
+#[test]
+fn mistakes_name_their_line() {
+    use crate::code::{Design, NoNet, Widget, World};
+    for (code, line) in [("function draw() {\n  const a = 1\n  nope()\n}", 3), ("widget({ name: \"x\" })\nfunction draw() {\n  const t = nowx()\n}", 3), ("function draw() {\n  text(\"a\", 1, 1)\n  let x = null\n\n  x.y = 2\n}", 5), ("function draw() {\n  icon(\"nothing\", 1, 1, 2)\n}", 2)] {
+        let mut w = Widget::new(Design { code: code.into(), w: 100.0, h: 100.0, ..Default::default() }, std::rc::Rc::new(NoNet)); w.run(&World::sample(true), None); let e = w.error.clone().unwrap_or_default(); assert!(e.ends_with(&format!("(line {line})")), "{code}: {e}");
+    }
+    let d = Design::inspect("widget({ name: \"A\", size: [200, 90], refresh: 5, sites: [\"https://api.example.com/\"], uses: [\"music\"], category: \"Fun\" })\nfunction draw() {}").unwrap(); assert_eq!((d.name.as_str(), d.w, d.h, d.refresh, d.sites.len(), d.uses.len(), d.category.as_str()), ("A", 200.0, 90.0, 5.0, 1, 1, "Fun"));
+    assert!(Design::inspect("widget({ size: \"huge\" })\nfunction draw() {}").is_err()); assert!(Design::inspect("while (true) {}\nfunction draw() {}").is_err());
+}
+#[test]
+fn widgets_are_written_and_shared() {
+    use crate::code::Design;
+    for s in crate::maker::STARTS { let d = crate::maker::start(s.0); let f = d.write(); let e = Design::parse(&f).unwrap(); assert_eq!(e.write(), f, "{}", s.0); let (g, t) = Design::from_share_code(&d.share_code()).unwrap(); assert_eq!(t, f); assert_eq!(g.blocks.len(), d.blocks.len()) }
+    let l = crate::market::read(&crate::market::packed("index.json").unwrap(), false).unwrap(); assert!(l.len() > 10);
+    for mut i in l { let t = crate::market::packed(&format!("{}.glasswidget", i.id)).unwrap(); i.take(&t); assert!(i.problem.is_none(), "{}: {:?}", i.id, i.problem) }
+}
+#[test]
+fn typing_code() {
+    let mut e = crate::edit::Edit::new("a {\n}"); e.key(35, false, false); e.key(13, false, false); for c in "b(1)".chars() { e.letter(c); } assert_eq!(e.text(), "a {\n  b(1)\n}");
+    e.key(90, true, false); assert_ne!(e.text(), "a {\n  b(1)\n}"); e.key(65, true, false); assert_eq!(e.key(88, true, false).1.unwrap().lines().count(), e.picked().len().max(1) + 2); assert_eq!(e.text(), ""); e.key(90, true, false); assert!(e.text().starts_with("a {"));
+    e.set("x\ny"); e.key(65, true, false); e.key(191, true, false); assert_eq!(e.text(), "// x\n// y"); e.key(191, true, false); assert_eq!(e.text(), "x\ny"); for k in [8, 46, 37, 39, 38, 40, 33, 34, 35, 36, 9, 13] { for _ in 0..4 { e.key(k, k % 2 == 0, k % 3 == 0); } }
+}

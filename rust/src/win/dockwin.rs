@@ -208,7 +208,7 @@ impl App {
         let s = self.dock.as_ref().unwrap().s;
         if let Body::Fence(f) = &mut body { f.w = 372.0; f.rolled = false; f.h = f.natural(); f.clamp() }
         let left = matches!(body, Body::Fence(_)); let name = match &body { Body::Fence(f) => f.caption.clone(), Body::Widget(q) => q.d.name.clone() };
-        let mut w = Win { hwnd: HWND::default(), id: "pop".into(), body, x: 0, y: 0, s, next: Instant::now(), hand: false };
+        let mut w = Win { hwnd: HWND::default(), id: "pop".into(), body, x: 0, y: 0, s, next: Instant::now(), hand: false, roll: false };
         let (ww, wh) = w.size(); (w.x, w.y) = Self::beside(a, (ww * s) as i32, (wh * s) as i32, self.dock.as_ref().unwrap().screen);
         unsafe {
             w.hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, w!("GlassDeskPanel"), PCWSTR(os::w(&name).as_ptr()), WS_POPUP, w.x, w.y, 10, 10, None, None, Some(os::GetModuleHandle()), None).unwrap_or_default();

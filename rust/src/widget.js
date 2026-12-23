@@ -94,10 +94,23 @@ const api = {
   })
 }
 globalThis.__start = (code, json, more) => {
-  env = JSON.parse(json); if (more) { api.app = (k, v) => more(k, v === undefined ? "" : String(v)); api.cfg = () => env.cfg }
+  env = JSON.parse(json); if (more) { api.app = (k, v) => more(k, v === undefined ? "" : String(v)); api.cfg = () => env.cfg; api.picture = (k, x, y, w, h, o) => add("P", String(k), x, y, w, h, on(opt(o), "radius", 0, 0, 500)) }
   const names = Object.keys(api), dims = [env.width, env.height, env.dark]
   draw = new Function(...names, "width", "height", "dark", "return (function () {\n" + code + "\n;return typeof draw === 'function' ? draw : null }).call({})")(...names.map(n => api[n]), ...dims)
   if (!draw) fail("The widget needs a draw() function.")
+}
+// reads the widget({ … }) at the top of a code, without drawing
+const CATS = ["Time", "Productivity", "System", "Weather", "Finance", "News", "Health", "Fun", "Other"]
+globalThis.__meta = code => {
+  let o = {}; const keep = ["gradient", "alpha", "now", "format", "clock24", "timeIn", "textWidth"], list = {}; for (const k of Object.keys(api)) list[k] = keep.includes(k) ? api[k] : () => null
+  list.widget = v => { o = opt(v) }; list.store = { get: (k, d) => d, set() { }, remove() { } }; list.system = () => ({ cpu: 0, memory: 0, disk: 0, battery: null })
+  const names = Object.keys(list); new Function(...names, "width", "height", "dark", "return (function () {\n" + code + "\n}).call({})")(...names.map(n => list[n]), 360, 170, true)
+  const m = { w: 360, h: 170, sites: [], uses: [] }, z = o.size, str = (k, n) => typeof o[k] === "string" ? o[k].replace(/[\r\n]/g, " ").slice(0, n) : null
+  if (Array.isArray(z) && z.length === 2) { m.w = clamp(Number(z[0]), 100, 800); m.h = clamp(Number(z[1]), 60, 800) } else if (z === "small") m.w = m.h = 170; else if (z === "large") m.w = m.h = 360; else if (!none(z) && z !== "medium") fail('size is "small", "medium", "large" or [width, height].')
+  m.refresh = on(o, "refresh", 60, 1, 86400); m.name = str("name", 60); m.about = str("about", 300); m.author = str("author", 40); m.category = str("category", 20); if (m.category && !CATS.includes(m.category)) fail("category is one of: " + CATS.join(", ") + ".")
+  for (let q of Array.isArray(o.sites) ? o.sites : []) { q = String(q).trim().toLowerCase().replace(/^https:\/\//, "").replace(/\/+$/, ""); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(q)) fail('sites needs plain names, like "api.example.com".'); if (m.sites.length >= 5) fail("A widget can use up to 5 sites."); if (!m.sites.includes(q)) m.sites.push(q) }
+  for (const q of Array.isArray(o.uses) ? o.uses : []) { if (q !== "music" && q !== "weather") fail('uses can have "music" and "weather".'); if (!m.uses.includes(q)) m.uses.push(q) }
+  return JSON.stringify(m)
 }
 // draws once; with x and y, someone clicked there first
 globalThis.__run = (json, x, y) => {

@@ -7,7 +7,7 @@ pub fn builtin() -> Vec<(String, String, Design)> {
     include_str!("widgets.js").split("//# ").skip(1).map(|p| {
         let (head, code) = p.split_once('\n').unwrap();
         let h: Vec<&str> = head.trim().split('|').collect();
-        (h[0].into(), h[1].into(), Design { name: h[1].into(), author: "GlassDesk".into(), w: h[2].parse().unwrap(), h: h[3].parse().unwrap(), refresh: h[4].parse().unwrap(), uses: if h[5].is_empty() { vec![] } else { vec![h[5].into()] }, code: code.into(), ..Default::default() })
+        (h[0].into(), h[1].into(), Design { name: h[1].into(), author: "GlassDesk".into(), w: h[2].parse().unwrap(), h: h[3].parse().unwrap(), refresh: h[4].parse().unwrap(), uses: if h[5].is_empty() { vec![] } else { vec![h[5].into()] }, code: code.into(), sites: h.get(6).filter(|s| !s.is_empty()).map(|s| vec![s.to_string()]).unwrap_or_default(), ..Default::default() })
     }).collect()
 }
 pub fn describe(code: i64) -> &'static str {
@@ -31,7 +31,7 @@ pub fn forecast(v: &Value, city: &str, f: bool) -> Option<Value> {
 pub fn sample() -> Value {
     let wave = |a: f64| (0..32).map(|i| 1.0e6 * (2.4 + a * (i as f64 * 0.5).sin() + (i as f64 * 0.23).cos())).collect::<Vec<_>>();
     let days: Vec<Value> = [("Thu", 2, 15, 24), ("Fri", 0, 14, 26), ("Sat", 61, 13, 19), ("Sun", 3, 11, 18), ("Mon", 1, 12, 22)].iter().map(|d| json!({ "name": d.0, "code": d.1, "low": d.2, "high": d.3 })).collect();
-    json!({ "seconds": true, "todo": "[ ] Science project slides\n[ ] Return library books\n[x] Pay phone bill\n[ ] Back up photos", "notes": "Weekend trip\n- Pack the tent and the small lamp\n- Ask Noa about the car\n- Buy snacks", "countdown": { "title": "Summer trip", "date": "2026-11-29" }, "city": "Lisbon", "focusMin": 25, "breakMin": 5,
+    json!({ "github": "octocat", "clips": ["Pick up the cake at 5", "https://example.com/recipe", "#7C9CFF"], "sys": { "wifi": true, "bt": false, "dark": true, "mute": false, "vol": 0.55, "bright": 0.7 }, "gpu": { "name": "Graphics card", "load": 0.62, "used": 5u64 << 30, "total": 8u64 << 30, "temp": 58.0 }, "events": [{ "day": "2026-10-22", "time": "16:30", "title": "Piano lesson" }], "seconds": true, "todo": "[ ] Science project slides\n[ ] Return library books\n[x] Pay phone bill\n[ ] Back up photos", "notes": "Weekend trip\n- Pack the tent and the small lamp\n- Ask Noa about the car\n- Buy snacks", "countdown": { "title": "Summer trip", "date": "2026-11-29" }, "city": "Lisbon", "focusMin": 25, "breakMin": 5,
         "drives": [{ "name": "C:", "total": 476u64 << 30, "free": 212u64 << 30 }, { "name": "D:", "total": 1863u64 << 30, "free": 640u64 << 30 }], "net": { "down": 5033164.0, "up": 628736.0, "hd": wave(1.4), "hu": wave(0.3).iter().map(|v| v / 8.0).collect::<Vec<_>>() },
         "forecast": { "city": "Lisbon", "temp": 21.3, "code": 2, "day": true, "text": "Partly cloudy", "high": 24, "low": 15, "f": false, "hours": (10..15).map(|h| json!({ "h": h, "temp": 9 + h, "code": if h < 12 { 1 } else { 2 }, "day": true })).collect::<Vec<_>>(),
             "days": days } })
@@ -44,4 +44,43 @@ pub fn picture(d: &Design, ours: bool, dark: bool, s: f32) -> tiny_skia::Pixmap 
     let mut x = Widget::new(d.clone(), std::rc::Rc::new(NoNet));
     x.ours = ours; x.run(&w, None);
     let mut c = Canvas::new(d.w, d.h, k); x.draw(&mut c, &w); c.px
+}
+
+// ---------- online calendars ----------
+#[derive(Clone, Debug, PartialEq)]
+pub struct Event { pub at: chrono::NaiveDateTime, pub all_day: bool, pub title: String }
+/// Reads a calendar (.ics) from Google, Outlook or iCloud: what happens from today on, for a year. Repeating events are worked out.
+pub fn events(ics: &str, today: chrono::NaiveDate) -> Option<Vec<Event>> {
+    use chrono::{Datelike, Duration, Months, NaiveDate, NaiveDateTime, TimeZone};
+    if !ics.to_uppercase().contains("BEGIN:VCALENDAR") { return None }
+    let text = ics.replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
+    let time = |k: &str, v: &str| -> Option<(NaiveDateTime, bool)> {
+        let v = v.trim(); if v.len() == 8 { return Some((NaiveDate::parse_from_str(v, "%Y%m%d").ok()?.and_hms_opt(0, 0, 0)?, true)) }
+        let t = NaiveDateTime::parse_from_str(v.trim_end_matches('Z'), "%Y%m%dT%H%M%S").ok()?;
+        if v.ends_with('Z') { return Some((chrono::Utc.from_utc_datetime(&t).with_timezone(&chrono::Local).naive_local(), false)) }
+        if let Some(z) = k.split("TZID=").nth(1).map(|z| z.split(';').next().unwrap_or("").trim_matches('"')).and_then(|z| z.parse::<chrono_tz::Tz>().ok()) { if let Some(l) = z.from_local_datetime(&t).earliest() { return Some((l.with_timezone(&chrono::Local).naive_local(), false)) } }
+        Some((t, false))
+    };
+    let end = today + Duration::days(370); let mut out: Vec<Event> = vec![];
+    for b in text.split("BEGIN:VEVENT").skip(1) {
+        let (mut start, mut title, mut rule, mut skip) = (None, String::new(), String::new(), vec![]);
+        for l in b.split("END:VEVENT").next().unwrap_or("").split("BEGIN:VALARM").next().unwrap_or("").lines() {
+            let Some((k, v)) = l.split_once(':') else { continue };
+            match k.split(';').next().unwrap_or("") { "DTSTART" => start = time(k, v), "SUMMARY" => title = v.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ").replace("\\\\", "\\").trim().to_string(), "RRULE" => rule = v.to_string(), "EXDATE" => skip.extend(v.split(',').filter_map(|x| time(k, x)).map(|x| x.0)), _ => {} }
+        }
+        let Some((at, all_day)) = start else { continue };
+        let mut push = |t: NaiveDateTime| if t.date() >= today && t.date() <= end && !skip.contains(&t) { out.push(Event { at: t, all_day, title: title.clone() }) };
+        if rule.is_empty() { push(at); continue }
+        let get = |k: &str| rule.split(';').find_map(|p| p.split_once('=').filter(|x| x.0 == k).map(|x| x.1.to_string()));
+        let every = get("INTERVAL").and_then(|v| v.parse::<u32>().ok()).unwrap_or(1).max(1); let most = get("COUNT").and_then(|v| v.parse::<u32>().ok()).unwrap_or(u32::MAX);
+        let last = get("UNTIL").and_then(|v| time("", &v)).map_or(end, |t| t.0.date().min(end)); let days: Vec<u32> = get("BYDAY").map(|v| v.split(',').filter_map(|d| ["MO", "TU", "WE", "TH", "FR", "SA", "SU"].iter().position(|x| d.ends_with(x)).map(|n| n as u32)).collect()).unwrap_or_default();
+        let (mut n, mut step) = (0u32, 0u32);
+        // at most 20 years of days, whatever the file says
+        while step < 7400 && n < most {
+            let t = match get("FREQ").as_deref() { Some("DAILY") => at + Duration::days((step * every) as i64), Some("WEEKLY") => { let t = at + Duration::days(step as i64); let monday = |d: NaiveDate| d - Duration::days(d.weekday().num_days_from_monday() as i64); let week = (monday(t.date()) - monday(at.date())).num_days() / 7; step += 1; if t.date() > last { break } let on = if days.is_empty() { t.weekday() == at.weekday() } else { days.contains(&t.weekday().num_days_from_monday()) }; if week as u32 % every != 0 || !on { continue } n += 1; push(t); continue }
+                Some("MONTHLY") => match at.checked_add_months(Months::new(step * every)) { Some(t) => t, None => break }, Some("YEARLY") => match at.checked_add_months(Months::new(step * every * 12)) { Some(t) => t, None => break }, _ => { push(at); break } };
+            if t.date() > last { break } n += 1; step += 1; push(t)
+        }
+    }
+    out.sort_by(|a, b| a.at.cmp(&b.at)); out.truncate(400); Some(out)
 }

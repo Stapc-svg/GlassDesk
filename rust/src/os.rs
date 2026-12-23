@@ -198,13 +198,21 @@ pub fn drives() -> Vec<Value> {
 
 // ---------- music ----------
 pub static MUSIC_ON: AtomicBool = AtomicBool::new(false);
+pub static COVER: Mutex<Option<Pixmap>> = Mutex::new(None);
+pub static COVER_NEW: AtomicBool = AtomicBool::new(false);
 pub static MUSIC: Mutex<(Value, Vec<String>)> = Mutex::new((Value::Null, vec![]));
 /// Listens to whatever plays music (Spotify, a browser …) on a thread of its own, only while a widget needs it.
+fn cover(s: &windows::Media::Control::GlobalSystemMediaTransportControlsSession) -> Option<Pixmap> {
+    use windows::Storage::Streams::DataReader;
+    let t = s.TryGetMediaPropertiesAsync().ok()?.get().ok()?.Thumbnail().ok()?.OpenReadAsync().ok()?.get().ok()?; let n = t.Size().ok()?.min(8 << 20) as u32; if n == 0 { return None }
+    let r = DataReader::CreateDataReader(&t.GetInputStreamAt(0).ok()?).ok()?; let n = r.LoadAsync(n).ok()?.get().ok()?; let mut b = vec![0u8; n as usize]; r.ReadBytes(&mut b).ok()?;
+    let p = crate::gfx::decode(&b)?; let k = (320.0 / p.width() as f32).min(1.0); Some(crate::gfx::shrink(&p, 0, 0, p.width(), p.height(), (p.width() as f32 * k) as u32, (p.height() as f32 * k) as u32))
+}
 pub fn music_thread() {
     std::thread::spawn(|| {
         use windows::Media::Control::*;
         unsafe { let _ = CoInitializeEx(None, COINIT_MULTITHREADED); }
-        let mut m: Option<GlobalSystemMediaTransportControlsSessionManager> = None;
+        let mut m: Option<GlobalSystemMediaTransportControlsSessionManager> = None; let (mut song, mut tries) = (String::new(), 0);
         loop {
             std::thread::sleep(std::time::Duration::from_millis(500));
             if !MUSIC_ON.load(Ordering::Relaxed) { continue }
@@ -213,6 +221,10 @@ pub fn music_thread() {
             let todo = std::mem::take(&mut MUSIC.lock().unwrap().1);
             for t in todo { let _ = if t == "nextSong" { s.TrySkipNextAsync() } else { s.TryTogglePlayPauseAsync() }.and_then(|o| o.get()); }
             let v = (|| -> Result<Value> { let p = s.TryGetMediaPropertiesAsync()?.get()?; let on = s.GetPlaybackInfo()?.PlaybackStatus()? == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing; Ok(json!({ "title": p.Title()?.to_string(), "artist": p.Artist()?.to_string(), "playing": on })) })().unwrap_or(Value::Null);
+            // the cover often comes a moment after the title
+            let now = format!("{}|{}", v["title"], v["artist"]);
+            if now != song { song = now; tries = 6; if COVER.lock().unwrap().take().is_some() || !v.is_null() { COVER_NEW.store(true, Ordering::Relaxed) } }
+            if tries > 0 && !v.is_null() { tries -= 1; if let Some(p) = cover(&s) { *COVER.lock().unwrap() = Some(p); COVER_NEW.store(true, Ordering::Relaxed); tries = 0 } }
             MUSIC.lock().unwrap().0 = if v["title"].as_str().is_none_or(str::is_empty) { Value::Null } else { v };
         }
     });
