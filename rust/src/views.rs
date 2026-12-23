@@ -19,6 +19,8 @@ pub trait View {
     /// Icons it wants to show.
     fn wants(&self) -> Vec<String> { vec![] }
     fn learn(&mut self, _i: &Rc<Index>) {}
+    /// Something in it is still moving.
+    fn moving(&self) -> bool { false }
 }
 #[derive(Clone, Debug, Default)]
 pub struct Entry { pub name: String, pub sub: String, pub icon: String, pub cmd: String, pub kind: u8 }
@@ -273,4 +275,37 @@ pub fn sample() -> Rc<Index> {
     let mut all: Vec<Entry> = ["7-Zip", "Audacity", "Blender", "Calculator", "Discord", "Epic Games Launcher", "Excel", "Firefox", "GIMP", "Krita", "Minecraft Launcher", "Notepad", "Obsidian", "Paint", "Spotify", "Steam", "Terminal", "Visual Studio Code", "WhatsApp", "Word", "Zoom"].iter().map(|n| Entry { name: n.to_string(), sub: "App".into(), icon: format!("a:{n}"), cmd: format!("app:{n}"), kind: APP }).collect();
     all.push(Entry { name: "Sound".into(), sub: "Windows setting".into(), icon: "glyph:speaker/#FF375F".into(), cmd: "url:ms-settings:sound".into(), kind: ACTION }); all.push(Entry { name: "School plan.docx".into(), sub: "Documents".into(), icon: "a:x".into(), cmd: "file:x".into(), kind: FILE });
     Rc::new(Index { all, used: HashMap::new() })
+}
+
+// ---------- a folder in the dock fans out ----------
+/// The newest files of a folder, or the files of a panel, rise above the dock in a curve. Click one to open it.
+pub struct Fan { /** name and path */ pub list: Vec<(String, String)>, more: Option<(String, String)>, hover: Option<usize>, at: std::time::Instant, still: bool, side: i8 }
+const STEP: f32 = 58.0;
+impl Fan {
+    /// `most`: how many fit on the screen. `side`: 0 above the dock, 1 or -1 beside it.
+    pub fn new(mut list: Vec<(String, String)>, folder: Option<String>, most: usize, side: i8, still: bool) -> Fan { let n = list.len(); list.truncate(most.max(1)); let left = n - list.len(); let more = folder.map(|f| (if left > 0 { format!("{left} more in File Explorer") } else { "Open in File Explorer".into() }, f)); Fan { list, more, hover: None, at: std::time::Instant::now(), still, side } }
+    fn rows(&self) -> usize { self.list.len() + usize::from(self.more.is_some()) }
+    fn t(&self, i: usize) -> f32 { if self.still { return 1.0 } let t = ((self.at.elapsed().as_secs_f32() - i as f32 * 0.016) / 0.26).clamp(0.0, 1.0); 1.0 - (1.0 - t).powi(3) }
+    /// The middle of icon i: the row at the bottom is the first one.
+    fn place(&self, i: usize) -> (f32, f32) {
+        let (w, h) = self.size(); let k = i as f32; let e = self.t(i); if self.side != 0 { let x = if self.side > 0 { 40.0 } else { w - 40.0 }; return (x, h - 34.0 - k * STEP * e) }
+        (w - 44.0 - 150.0 * 0.0 + (k * k * 0.95).min(64.0) * e - 68.0, h - 30.0 - k * STEP * e)
+    }
+    fn at(&self, x: f32, y: f32) -> Option<usize> { (0..self.rows()).find(|i| { let (_, b) = self.place(*i); (y - b).abs() < STEP / 2.0 && x > 0.0 }) }
+}
+impl View for Fan {
+    fn size(&self) -> (f32, f32) { (420.0, self.rows() as f32 * STEP + 14.0) }
+    fn moving(&self) -> bool { self.t(self.rows()) < 1.0 }
+    fn wants(&self) -> Vec<String> { self.list.iter().map(|l| l.1.clone()).collect() }
+    fn draw(&mut self, c: &mut Canvas, e: &Env) {
+        let dark = e.st.dark; let label = |c: &mut Canvas, s: &str, right: f32, y: f32, hot: bool, a: f32, left: bool| { let s = crate::lang::t(s); let w = (text_width(s, 13.5, Face::TextBold) + 26.0).min(290.0); let x = if left { right } else { right - w }; let r = [x, y - 15.0, w, 30.0]; if let Some(g) = (e.glass)(r) { c.image(&g, r[0], r[1], r[2], r[3], 15.0, false, a) } let b: Rgba = if hot { crate::ui::deep(e.st.accent).0 } else if dark { [24.0, 27.0, 40.0, 0.72] } else { [255.0, 255.0, 255.0, 0.82] }; c.rect(r[0], r[1], r[2], r[3], 15.0, &alpha(b, a).into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 14.5, &[255.0, 255.0, 255.0, a * 0.2].into(), 1.0); c.text(&format!("\u{200E}{s}"), r[0] + 13.0, r[1], w - 24.0, 30.0, Put::new(13.5, Face::TextBold).middle(), &alpha(if hot { crate::ui::deep(e.st.accent).1 } else { e.st.ink() }, a).into()) };
+        for i in (0..self.rows()).rev() {
+            let (x, y) = self.place(i); let a = self.t(i); if a <= 0.02 { continue } let hot = self.hover == Some(i); let left = self.side > 0; let z = if hot { 48.0 } else { 44.0 };
+            if let Some((name, path)) = self.list.get(i) { let edge = if left { x + 32.0 } else { x - 32.0 }; label(c, name, edge, y, hot, a, left); if let Some(p) = (e.icon)(path) { c.image(&p, x - z / 2.0, y - z / 2.0, z, z, 0.0, true, a) } else { c.rect(x - 15.0, y - 19.0, 30.0, 38.0, 5.0, &alpha(e.st.accent, a * 0.8).into()) } }
+            else if let Some((t, _)) = &self.more { let t = t.clone(); let (r, l) = if left { (x + 32.0, true) } else { (x - 32.0, false) }; label(c, &t, r, y, hot, a, l); c.circle(x, y, 17.0, &alpha(if dark { [40.0, 44.0, 60.0, 1.0] } else { WHITE }, a * 0.9).into()); c.icon("folder", x - 9.0, y - 9.0, 18.0, &alpha(e.st.ink(), a).into()); }
+        }
+    }
+    fn over(&mut self, x: f32, y: f32, _: bool) -> Answer { let n = self.at(x, y); let d = n != self.hover; self.hover = n; (d, None) }
+    fn click(&mut self, x: f32, y: f32, right: bool) -> Answer { let Some(n) = self.at(x, y) else { return (false, Some("close".into())) }; let p = self.list.get(n).map(|l| l.1.clone()).or(self.more.as_ref().map(|m| m.1.clone())).unwrap_or_default(); (false, Some(if right && n < self.list.len() { format!("menu:file:{p}") } else { format!("file:{p}") })) }
+    fn key(&mut self, k: Key) -> Answer { let n = self.rows(); match k { Key::Esc => (false, Some("close".into())), Key::Up => { self.hover = Some(self.hover.map_or(0, |h| (h + 1).min(n - 1))); (true, None) } Key::Down => { self.hover = Some(self.hover.map_or(0, |h| h.saturating_sub(1))); (true, None) } Key::Enter => match self.hover { Some(h) => { let (_, y) = self.place(h); self.click(1.0, y, false) } None => (false, None) }, _ => (false, None) } }
 }

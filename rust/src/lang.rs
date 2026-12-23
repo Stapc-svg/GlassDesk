@@ -9,11 +9,12 @@ pub const ALL: [&str; 8] = ["zh", "es", "ru", "de", "fr", "pt", "ja", "he"];
 pub fn choose(c: &Cfg) {
     let want = c.get("Language").unwrap_or("auto").trim().to_string(); let want = if want == "auto" { system() } else { want }; let l = ALL.iter().find(|l| want.starts_with(**l));
     let p = l.map_or(std::ptr::null_mut(), |l| { thread_local! { static HAVE: std::cell::RefCell<HashMap<&'static str, usize>> = Default::default(); } HAVE.with(|h| *h.borrow_mut().entry(l).or_insert_with(|| Box::into_raw(Box::new(read(l))) as usize)) as *mut Words });
-    NOW.store(p, Ordering::Release);
+    NOW.store(p, Ordering::Release); learn(l.copied());
 }
 fn read(l: &str) -> Words {
     use std::io::Read; let mut t = String::new(); let _ = flate2::read::DeflateDecoder::new(&include_bytes!(concat!(env!("OUT_DIR"), "/lang.bin"))[..]).read_to_string(&mut t);
-    let part = t.split('\u{1}').find_map(|p| p.strip_prefix(l).and_then(|p| p.strip_prefix('\n'))).unwrap_or("").replace("\\n", "\n\u{3}"); let part: &'static str = Box::leak(part.into_boxed_str());
+    let part = t.split('\u{1}').find_map(|p| p.strip_prefix(l).and_then(|p| p.strip_prefix('\n'))).unwrap_or("").replace("\\n", "\n\u{3}"); let part = if l == "he" { part.replace('\t', "\t\u{200F}") } else { part }; // Hebrew sentences that start with an English word still run from right to left
+    let part: &'static str = Box::leak(part.into_boxed_str());
     // a new line inside a word was marked, so it isn't the end of the entry
     let mut m = Words::new(); let mut from = 0; let b = part.as_bytes(); let mut i = 0;
     while i <= b.len() { if i == b.len() || b[i] == b'\n' && b.get(i + 1) != Some(&3) { if let Some((k, v)) = part[from..i].split_once('\t') { if !v.is_empty() && !k.contains('\u{3}') && !v.contains('\u{3}') { m.insert(k, v); } } from = i + 1 } i += 1 } m
@@ -22,4 +23,22 @@ fn read(l: &str) -> Words {
 #[cfg(not(windows))] fn system() -> String { String::new() }
 /// The same words in the language you chose.
 #[cfg(not(windows))] pub static MISSING: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
-pub fn t(s: &str) -> &str { #[cfg(not(windows))] { let p = NOW.load(Ordering::Acquire); if !p.is_null() && !unsafe { &*p }.contains_key(s) { MISSING.lock().unwrap().insert(s.into()); } } let p = NOW.load(Ordering::Acquire); if p.is_null() { s } else { unsafe { &*p }.get(s).copied().unwrap_or(s) } }
+thread_local! { static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+/// Your own words are never translated, even when they look like ours.
+pub fn quiet(on: bool) { QUIET.with(|q| q.set(on)) }
+pub fn t(s: &str) -> &str { if QUIET.with(|q| q.get()) { return s } #[cfg(not(windows))] { let p = NOW.load(Ordering::Acquire); if !p.is_null() && !unsafe { &*p }.contains_key(s) { MISSING.lock().unwrap().insert(s.into()); } } let p = NOW.load(Ordering::Acquire); if p.is_null() { s } else { unsafe { &*p }.get(s).copied().unwrap_or(s) } }
+/// The same, with something in the place of {0}: f("{0} files", 12).
+pub fn f(s: &str, x: impl std::fmt::Display) -> String { t(s).replace("{0}", &x.to_string()) }
+/// The names of the days (Sunday first), the months, and both short, in the language you chose. Windows knows them.
+pub struct Names { pub days: Vec<String>, pub months: Vec<String>, pub short_days: Vec<String>, pub short_months: Vec<String> }
+static NAMES: std::sync::Mutex<Option<std::sync::Arc<Names>>> = std::sync::Mutex::new(None);
+pub fn names() -> Option<std::sync::Arc<Names>> { NAMES.lock().unwrap().clone() }
+#[cfg(windows)] fn learn(l: Option<&str>) {
+    use windows::Win32::Globalization::*; let n = l.map(|l| {
+        let code: Vec<u16> = match l { "he" => "he-IL", "es" => "es-ES", "fr" => "fr-FR", "de" => "de-DE", "pt" => "pt-BR", "ru" => "ru-RU", "zh" => "zh-CN", "ja" => "ja-JP", o => o }.encode_utf16().chain([0]).collect();
+        let get = |k: u32| { let mut b = [0u16; 90]; let n = unsafe { GetLocaleInfoEx(windows::core::PCWSTR(code.as_ptr()), k, Some(&mut b)) }; String::from_utf16_lossy(&b[..(n.max(1) - 1) as usize]) };
+        // Windows starts the week on Monday
+        let week = |k: u32| (0..7).map(|i| get(k + (i + 6) % 7)).collect(); let year = |k: u32| (0..12).map(|i| get(k + i)).collect(); std::sync::Arc::new(Names { days: week(LOCALE_SDAYNAME1), months: year(LOCALE_SMONTHNAME1), short_days: week(LOCALE_SABBREVDAYNAME1), short_months: year(LOCALE_SABBREVMONTHNAME1) })
+    }).filter(|n| n.days.iter().chain(&n.months).all(|x| !x.is_empty())); *NAMES.lock().unwrap() = n
+}
+#[cfg(not(windows))] fn learn(_: Option<&str>) {}

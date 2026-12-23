@@ -23,7 +23,7 @@ pub fn forecast(v: &Value, city: &str, f: bool) -> Option<Value> {
     let now = c["time"].as_str()?;
     let start = h["time"].as_array()?.iter().position(|t| t.as_str().is_some_and(|t| t > now)).unwrap_or(0);
     let hours: Vec<Value> = (start..start + 5).filter_map(|i| Some(json!({ "h": h["time"][i].as_str()?.get(11..13)?.parse::<i64>().ok()?, "temp": h["temperature_2m"][i], "code": h["weather_code"][i], "day": h["is_day"][i] == 1 }))).collect();
-    let days: Vec<Value> = (0..5).filter_map(|i| Some(json!({ "name": chrono::NaiveDate::parse_from_str(d["time"][i].as_str()?, "%Y-%m-%d").ok()?.format("%a").to_string(), "code": d["weather_code"][i], "low": d["temperature_2m_min"][i].as_f64()?, "high": d["temperature_2m_max"][i].as_f64()? }))).collect();
+    let days: Vec<Value> = (0..5).filter_map(|i| Some(json!({ "name": day_name(d["time"][i].as_str()?)?, "code": d["weather_code"][i], "low": d["temperature_2m_min"][i].as_f64()?, "high": d["temperature_2m_max"][i].as_f64()? }))).collect();
     let today = days.first()?.clone();
     Some(json!({ "city": city, "temp": c["temperature_2m"].as_f64()?, "code": code, "day": c["is_day"] != 0, "text": describe(code), "high": today["high"], "low": today["low"], "f": f, "hours": hours, "days": days }))
 }
@@ -84,3 +84,5 @@ pub fn events(ics: &str, today: chrono::NaiveDate) -> Option<Vec<Event>> {
     }
     out.sort_by(|a, b| a.at.cmp(&b.at)); out.truncate(400); Some(out)
 }
+
+fn day_name(d: &str) -> Option<String> { let t = chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").ok()?; Some(crate::lang::names().map_or_else(|| t.format("%a").to_string(), |n| n.short_days[chrono::Datelike::weekday(&t).num_days_from_sunday() as usize].clone())) }

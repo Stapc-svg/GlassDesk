@@ -476,6 +476,16 @@ pub fn pick(owner: HWND, filter: &str) -> Option<String> {
     let mut o = OPENFILENAMEW { lStructSize: size_of::<OPENFILENAMEW>() as u32, hwndOwner: owner, lpstrFilter: pc(&filter), lpstrFile: PWSTR(b.as_mut_ptr()), nMaxFile: 1024, Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_EXPLORER | OFN_NODEREFERENCELINKS, ..Default::default() };
     unsafe { GetOpenFileNameW(&mut o) }.as_bool().then(|| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(0)]))
 }
+/// A small picture of one app's window, never of the screen. It asks the window itself to draw, so it runs beside the app.
+pub fn window_picture(h: HWND, most: u32) -> Option<Pixmap> {
+    use windows::Win32::{Storage::Xps::*, UI::WindowsAndMessaging::*};
+    unsafe {
+        if IsIconic(h).as_bool() || !IsWindow(Some(h)).as_bool() || IsHungAppWindow(h).as_bool() { return None } let mut r = RECT::default(); GetWindowRect(h, &mut r).ok()?; let (iw, ih) = (r.right - r.left, r.bottom - r.top); if iw < 40 || ih < 40 || iw > 8000 || ih > 8000 { return None }
+        let (b, bits) = dib(iw, ih); if bits.is_null() { return None } let dc = CreateCompatibleDC(None); let old = SelectObject(dc, b.into()); let ok = PrintWindow(h, dc, PRINT_WINDOW_FLAGS(2)).as_bool(); SelectObject(dc, old); let _ = DeleteDC(dc);
+        let p = ok.then(|| { let d = std::slice::from_raw_parts(bits, (iw * ih * 4) as usize); let mut p = Pixmap::new(iw as u32, ih as u32)?; let mut any = false; for (o, s) in p.data_mut().chunks_exact_mut(4).zip(d.chunks_exact(4)) { any |= s[0] | s[1] | s[2] != 0; o.copy_from_slice(&[s[2], s[1], s[0], 255]) } any.then_some(p) }).flatten(); let _ = DeleteObject(b.into());
+        let p = p?; let edge = if IsZoomed(h).as_bool() { 8 } else { 7 }; let (x, w, y) = (edge.min(p.width() / 4), p.width() - 2 * edge.min(p.width() / 4), 0); let ph = p.height() - edge.min(p.height() / 4); let k = (most as f32 / w as f32).min(1.0); Some(gfx::shrink(&p, x, y, w, ph, ((w as f32 * k) as u32).max(1), ((ph as f32 * k) as u32).max(1)))
+    }
+}
 /// Asks where to save a file.
 pub fn save_as(owner: HWND, filter: &str, name: &str, ext: &str) -> Option<String> {
     use windows::Win32::UI::Controls::Dialogs::*;
@@ -511,6 +521,8 @@ pub fn tell(class: &str, m: u32) { unsafe { if let Ok(h) = FindWindowW(pc(&w(cla
 fn startup_file() -> Option<PathBuf> { Some(folder(&FOLDERID_Startup)?.join("GlassDesk Rust.lnk")) }
 pub fn startup_on() -> bool { startup_file().is_some_and(|f| f.exists()) }
 pub fn startup_set(on: bool) -> bool {
+    // the regular GlassDesk may start with Windows too, and only one of them can run
+    if on { if let Some(o) = folder(&FOLDERID_Startup).map(|f| f.join("GlassDesk.lnk")).filter(|o| o.exists()) { if sure(HWND::default(), "Start with Windows", "The regular GlassDesk starts with Windows too, and only one of the two can run.\n\nShould GlassDesk Rust start instead?") { let _ = std::fs::remove_file(o); } else { return true } } }
     let Some(f) = startup_file() else { return false };
     if !on { return std::fs::remove_file(f).is_ok() }
     let Ok(exe) = std::env::current_exe() else { return false };

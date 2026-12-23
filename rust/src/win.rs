@@ -69,7 +69,7 @@ struct App {
     cfg: Cfg, home: PathBuf, main: HWND, wins: Vec<Win>, press: Press, look: Look, dark: bool, hidden: bool,
     icons: Icons, asked: HashSet<String>, icon_tx: mpsc::Sender<(String, i32)>, icon_rx: Arc<Mutex<Vec<(String, Option<Pixmap>)>>>,
     wall: Pixmap, wall_key: (String, Option<SystemTime>), net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant,
-    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, old: Option<PathBuf>, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, sharp: Option<Pixmap>, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>,
+    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, old: Option<PathBuf>, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, sharp: Option<Pixmap>, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>,
 }
 thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
 /// Everything goes through here. When Windows calls us in the middle of something, there's nothing to do (None).
@@ -78,7 +78,10 @@ fn app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> { APP.with(|a| a.try_borro
 /// Things to do after the app is let go again, because they open windows of their own.
 enum Later { Nothing, Stack(String, String), Turn(String, usize), Open(String), Drag(HWND, Vec<String>), Menu(String, Option<usize>), Acts(Vec<(String, String)>) }
 
-pub fn run(home: PathBuf, old: Option<PathBuf>) {
+/// Gives Windows its desktop icons and its taskbar back, whatever happened.
+pub fn restore(home: &std::path::Path) { os::desktop_icons(true); dockwin::give_back(home) }
+pub fn run(home: PathBuf, old: Option<PathBuf>, hello: bool) {
+    let hello = hello && !home.join("settings.ini").exists();
     unsafe {
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = OleInitialize(None);
@@ -99,6 +102,7 @@ pub fn run(home: PathBuf, old: Option<PathBuf>) {
         SetTimer(Some(main), 2, 100, None); let _ = windows::Win32::System::DataExchange::AddClipboardFormatListener(main);
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
+        if hello { app(|a| a.todo.push("gd:welcome".into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
         // tests can ask for something to open right away
         if std::env::var_os("GLASSDESK_HOME").is_some_and(|h| !h.is_empty()) { if let Ok(d) = std::env::var("GLASSDESK_DO") { app(|a| a.todo.extend(d.split(';').filter(|x| !x.is_empty()).map(str::to_string))); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); } }
         let mut m = MSG::default();
@@ -123,7 +127,7 @@ impl App {
         });
         let desktops = [&FOLDERID_Desktop, &FOLDERID_PublicDesktop].iter().filter_map(|f| os::folder(f)).filter(|p| p.is_dir()).collect();
         let mut a = App { look: Look::from(&cfg, dark), cfg, home, main, wins: vec![], press: Press::None, dark, hidden: false, icons: HashMap::new(), asked: HashSet::new(), icon_tx: tx, icon_rx: out, wall: Pixmap::new(1, 1).unwrap(), wall_key: Default::default(),
-            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), desktops, stamp: vec![], designs: vec![], ticks: 0, old, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, sharp: None, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
+            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), desktops, stamp: vec![], designs: vec![], ticks: 0, old, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, sharp: None, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
         a.used = fs::read_to_string(a.home.join("used.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         a.stats.tick(true);
         a.read_designs();
@@ -858,6 +862,7 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             WM_TRAY => match lp.0 as u32 { WM_RBUTTONUP | WM_CONTEXTMENU => tray_menu(), WM_LBUTTONUP => { app(|a| { let n = !a.hidden; a.hide(n) }); } 0x405 => { let (u, c) = app(|a| (a.update.take(), std::mem::take(&mut a.clean_asked))).unwrap_or_default(); if let Some(u) = u { more::offer(h, u) } else if c { sheets::cleanup() } } _ => {} },
             WM_DO if wp.0 == 9 => { app(|a| a.feed()); }
             WM_DO if wp.0 == 10 => more::found(), WM_DO if wp.0 == 11 => os::message(h, "Updates", "The update couldn't be downloaded. Try again later."), WM_DO if wp.0 == 12 => PostQuitMessage(0), WM_DO if wp.0 == 13 => { app(|a| a.remind()); }
+            WM_DO if wp.0 == 14 => { os::message(h, "GlassDesk Rust", "The regular GlassDesk was opened, and only one of the two can run. GlassDesk Rust closes now."); PostQuitMessage(0) }
             WM_DO => { for c in app(|a| std::mem::take(&mut a.todo)).unwrap_or_default() { over::command(&c) } }
             WM_INDEX => { app(|a| a.index_mix()); }
             WM_SYS => { app(|a| { a.over_draw(); a.bar_draw(); if let Some(i) = a.by("quick") { a.paint(i) } }); }

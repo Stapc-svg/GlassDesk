@@ -141,7 +141,8 @@ impl Widget {
     pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true, pics: Default::default(), glass: None } }
 
     fn env(&self, w: &World) -> String {
-        json!({ "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "now": w.now, "uses": self.d.uses, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.ours { &w.cfg } else { &Value::Null } }).to_string()
+        let names = crate::lang::names().filter(|_| !w.sample).map(|n| json!([n.days, n.months, n.short_days, n.short_months]));
+        json!({ "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "now": w.now, "uses": self.d.uses, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.ours { &w.cfg } else { &Value::Null } }).to_string()
     }
     fn start(&mut self, env: &str) -> Result<Engine, String> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;
@@ -226,7 +227,7 @@ impl Widget {
 
     /// Draws the card and everything on it, at the canvas's own place.
     pub fn draw(&self, c: &mut Canvas, w: &World) {
-        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark);
+        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark); ON_GLASS.with(|g| g.set(self.glass.is_some())); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
         let (a, b) = if dark { ([44.0, 44.0, 47.0, 1.0], [28.0, 28.0, 30.0, 1.0]) } else { ([255.0, 255.0, 255.0, 1.0], [247.0, 247.0, 250.0, 1.0]) };
         if let Some(g) = &self.glass {
             c.image(&g.pic, 0.0, 0.0, ww, hh, 24.0, false, 1.0);
@@ -244,7 +245,7 @@ impl Widget {
             c.text(e, 18.0, 38.0, ww - 36.0, hh - 50.0, Put::new(12.5, Face::Text).wrap(), &sys("text", dark).into());
         }
         c.clip(0.0, 0.0, ww, hh, 24.0);
-        if self.glass.as_ref().is_some_and(|g| g.liquid) { return }
+        ON_GLASS.with(|g| g.set(false)); crate::lang::quiet(false); if self.glass.as_ref().is_some_and(|g| g.liquid) { return }
         c.frame(0.5, 0.5, ww - 1.0, hh - 1.0, 23.5, &(if dark { [255.0, 255.0, 255.0, 0.14] } else { [0.0, 0.0, 0.0, 0.07] }).into(), 1.0);
     }
 }
@@ -272,8 +273,13 @@ fn zone(city: &str, ms: i64) -> Option<f64> {
 }
 
 // ---------- colors ----------
-/// Apple-like system colors, for dark and for light.
+thread_local! { static ON_GLASS: Cell<bool> = const { Cell::new(false) }; }
+/// Apple-like system colors, for dark and for light. On glass, gray words are see-through white (or black) and colors are a bit brighter, so they can be read on any wallpaper.
 pub fn sys(n: &str, dark: bool) -> Rgba {
+    let c = plain_sys(n, dark); if !ON_GLASS.with(|g| g.get()) { return c }
+    match n { "secondary" | "gray" | "grey" => if dark { [255.0, 255.0, 255.0, 0.74] } else { [0.0, 0.0, 0.0, 0.62] }, "track" => if dark { [255.0, 255.0, 255.0, 0.22] } else { [0.0, 0.0, 0.0, 0.14] }, "red" | "orange" | "yellow" | "green" | "mint" | "teal" | "cyan" | "blue" | "accent" | "indigo" | "purple" | "pink" | "brown" => { let k = if dark { 0.3 } else { 0.0 }; [c[0] + (255.0 - c[0]) * k, c[1] + (255.0 - c[1]) * k, c[2] + (255.0 - c[2]) * k, c[3]].map(|v| if dark || v <= 1.0 { v } else { v * 0.86 }) } _ => c }
+}
+fn plain_sys(n: &str, dark: bool) -> Rgba {
     let (d, l) = match n {
         "red" => ("#ff453a", "#ff3b30"), "orange" => ("#ff9f0a", "#ff9500"), "yellow" => ("#ffd60a", "#ffcc00"), "green" => ("#30d158", "#34c759"), "mint" => ("#66d4cf", "#00c7be"), "teal" => ("#40c8e0", "#30b0c7"),
         "cyan" => ("#64d2ff", "#32ade6"), "blue" | "accent" => ("#0a84ff", "#007aff"), "indigo" => ("#5e5ce6", "#5856d6"), "purple" => ("#bf5af2", "#af52de"), "pink" => ("#ff375f", "#ff2d55"), "brown" => ("#ac8e68", "#a2845e"),

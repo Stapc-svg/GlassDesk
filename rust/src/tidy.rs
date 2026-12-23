@@ -30,7 +30,7 @@ pub fn scan(p: &Places, on: &dyn Fn(&str) -> bool) -> Vec<Entry> {
 }
 #[cfg(windows)] fn hidden(m: &std::fs::Metadata) -> bool { use std::os::windows::fs::MetadataExt; m.file_attributes() & 6 != 0 }
 #[cfg(not(windows))] fn hidden(_: &std::fs::Metadata) -> bool { false }
-fn age(d: f64) -> String { if d >= 60.0 { format!("{:.0} months old", (d / 30.0).floor()) } else if d >= 14.0 { format!("{:.0} weeks old", (d / 7.0).floor()) } else { format!("{d:.0} days old") } }
+fn age(d: f64) -> String { if d >= 60.0 { crate::lang::f("{0} months old", (d / 30.0) as u32) } else if d >= 14.0 { crate::lang::f("{0} weeks old", (d / 7.0) as u32) } else { crate::lang::f("{0} days old", d as u32) } }
 fn bytes(n: u64) -> String { let n = n as f64; if n >= 1073741824.0 { format!("{:.1} GB", n / 1073741824.0) } else if n >= 1048576.0 { format!("{:.0} MB", n / 1048576.0) } else { format!("{:.0} KB", (n / 1024.0).max(1.0)) } }
 /// Moves the files. Gives back where each one was and is now, for Undo.
 pub fn go(p: &Places, l: &[Entry], bin: &mut dyn FnMut(&[String]) -> bool) -> (usize, Vec<(String, String)>) {
@@ -65,7 +65,7 @@ impl Sheet for Tidy {
         let groups = self.groups(); part(c, r, |c| {
             for (id, name, note) in &groups {
                 let l: Vec<(usize, &Entry)> = self.list.iter().enumerate().filter(|q| q.1.to == *id).collect(); if l.is_empty() { continue }
-                let all = l.iter().all(|q| q.1.on); k.spot([x - 6.0, y - 4.0, 34.0, 30.0], &format!("all:{id}")); k.tick(c, x, y + 2.0, all); k.say(c, name, 15.0, Face::TextBold, k.ink, x + 28.0, y, iw - 100.0); let n = if l.len() == 1 { "1 file".to_string() } else { format!("{} files", l.len()) }; c.text(&n, x, y, iw, 21.0, Put::new(12.5, Face::Text).right().middle(), &k.sub.into()); y += 22.0; if !note.is_empty() { k.say(c, note, 12.0, Face::Text, k.sub, x + 28.0, y, iw - 40.0); y += 20.0 } y += 6.0;
+                let all = l.iter().all(|q| q.1.on); k.spot([x - 6.0, y - 4.0, 34.0, 30.0], &format!("all:{id}")); k.tick(c, x, y + 2.0, all); k.say(c, name, 15.0, Face::TextBold, k.ink, x + 28.0, y, iw - 100.0); let n = if l.len() == 1 { crate::lang::t("1 file").to_string() } else { crate::lang::f("{0} files", l.len()) }; c.text(&n, x, y, iw, 21.0, Put::new(12.5, Face::Text).right().middle(), &k.sub.into()); y += 22.0; if !note.is_empty() { k.say(c, note, 12.0, Face::Text, k.sub, x + 28.0, y, iw - 40.0); y += 20.0 } y += 6.0;
                 c.rect(x, y, iw, l.len() as f32 * 38.0, 12.0, &k.side.into());
                 for (j, (i, q)) in l.iter().enumerate() {
                     if y > top - 40.0 && y < h { if j > 0 { c.rect(x + 44.0, y, iw - 56.0, 1.0, 0.0, &k.line.into()) } if k.spot([x, y, iw, 38.0], &format!("tick:{i}")) { c.rect(x + 3.0, y + 3.0, iw - 6.0, 32.0, 9.0, &k.fill.into()) } k.tick(c, x + 13.0, y + 10.0, q.on); if let Some(p) = (e.icon)(&q.path) { c.image(&p, x + 44.0, y + 8.0, 22.0, 22.0, 0.0, true, 1.0) } else { c.rect(x + 47.0, y + 9.0, 16.0, 20.0, 3.0, &alpha(k.tone(), 0.6).into()) }
@@ -74,11 +74,11 @@ impl Sheet for Tidy {
                 }
                 y += 22.0
             }
-            if self.list.is_empty() { let t = if self.busy { "Looking…" } else if !self.state.is_empty() { self.state.as_str() } else if clean { "Nothing to tidy. Your desktop, Downloads and screenshots look tidy already." } else { "There are no files on your desktop." }; c.text(t, x, top + 80.0, iw, 40.0, Put::new(15.0, Face::TextBold).center().wrap(), &k.sub.into()); y += 200.0 }
+            if self.list.is_empty() { let t = if self.busy { "Looking…" } else if !self.state.is_empty() { self.state.as_str() } else if clean { "Nothing to tidy. Your desktop, Downloads and screenshots look tidy already." } else { "There are no files on your desktop." }; c.text(crate::lang::t(t), x, top + 80.0, iw, 40.0, Put::new(15.0, Face::TextBold).center().wrap(), &k.sub.into()); y += 200.0 }
         });
         k.within(None); self.tall = y + self.scroll - top; k.bar(c, r, self.tall, self.scroll); c.rect(0.0, h - foot, w, 1.0, 0.0, &k.line.into());
         let n = self.list.iter().filter(|e| e.on).count(); let size: u64 = self.list.iter().filter(|e| e.on).map(|e| e.size).sum(); let by = h - 48.0; let mut r = x + iw;
-        if clean { r = k.pill(c, &if n == 1 { "Tidy 1 file".to_string() } else { format!("Tidy {n} files") }, r, by, Pill::Main, if n > 0 { "tidy" } else { "" }) - 8.0; if self.undo { r = k.pill(c, "Undo the last time", r, by, Pill::Plain, "undo") - 8.0 } } else { r = k.pill(c, "Organize", r, by, Pill::Main, "organize") - 8.0 } r = k.pill(c, "Close", r, by, Pill::Plain, "close");
+        if clean { r = k.pill(c, &if n == 0 { "Tidy".to_string() } else if n == 1 { crate::lang::t("Tidy 1 file").to_string() } else { crate::lang::f("Tidy {0} files", n) }, r, by, Pill::Main, if n > 0 { "tidy" } else { "" }) - 8.0; if self.undo { r = k.pill(c, "Undo the last time", r, by, Pill::Plain, "undo") - 8.0 } } else { r = k.pill(c, "Organize", r, by, Pill::Main, "organize") - 8.0 } r = k.pill(c, "Close", r, by, Pill::Plain, "close");
         let t = if !self.state.is_empty() && !self.list.is_empty() { self.state.clone() } else if clean && n > 0 { format!("{} together", bytes(size)) } else { String::new() }; k.say(c, &t, 12.5, Face::Text, k.sub, x, by + 7.0, r - x - 10.0); self.k = k
     }
 }

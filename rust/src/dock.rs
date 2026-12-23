@@ -282,8 +282,9 @@ pub fn widget_tile(i: &Item, s: &Style, d: &Value, px: u32, flat: bool) -> Pixma
     let mut c = Canvas::new(w, 48.0, px as f32 / 48.0); widget(&mut c, i, [0.0, 0.0, w, 48.0], s, d); c.px
 }
 /// A minimized window: a small card with its app's icon.
-pub fn small_tile(icon: Option<&Pixmap>, title: &str, s: &Style, px: u32) -> Pixmap {
+pub fn small_tile(icon: Option<&Pixmap>, title: &str, s: &Style, px: u32, shot: Option<&Pixmap>) -> Pixmap {
     let mut c = Canvas::new(100.0, 100.0, px as f32 / 100.0);
+    if let Some(p) = shot { let (w, h) = (p.width() as f32, p.height() as f32); let k = (92.0 / w).min(76.0 / h); let (w, h) = (w * k, h * k); let (x, y) = ((100.0 - w) / 2.0, (92.0 - h) / 2.0 + 2.0); c.image(p, x, y, w, h, 6.0, false, 1.0); c.frame(x + 0.5, y + 0.5, w - 1.0, h - 1.0, 5.5, &[255.0, 255.0, 255.0, 0.3].into(), 1.0); if let Some(i) = icon { c.image(i, 58.0, 54.0, 40.0, 40.0, 0.0, true, 1.0) } return c.px }
     let (a, b, t) = if s.dark { ([72.0, 77.0, 96.0, 1.0], [46.0, 50.0, 64.0, 1.0], [255.0, 255.0, 255.0, 0.35]) } else { ([255.0, 255.0, 255.0, 1.0], [233.0, 236.0, 244.0, 1.0], [40.0, 46.0, 66.0, 0.35]) };
     c.rect(4.0, 14.0, 92.0, 70.0, 9.0, &Brush::across(vec![a, b], 90.0, 4.0, 14.0, 92.0, 70.0));
     for (k, h) in ["#ff5f57", "#febc2e", "#28c840"].iter().enumerate() { c.circle(14.0 + 9.0 * k as f32, 23.0, 3.0, &hex(h).unwrap().into()) }
@@ -354,3 +355,13 @@ pub fn sample() -> Vec<Item> {
 }
 /// What the widgets show.
 pub fn data(w: &code::World, net: &Value) -> Value { serde_json::json!({ "system": w.system, "weather": w.weather, "music": w.music, "net": net }) }
+
+/// "Google Chrome.lnk" and "google-chrome.png" are the same name.
+pub fn squash(s: &str) -> String { s.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect() }
+/// Which picture of an icon pack fits: the app's own name first, then its file's and its program's.
+pub fn from_pack<'a>(i: &Item, pack: &'a HashMap<String, String>) -> Option<&'a String> {
+    let base = |p: &str| p.rsplit(['\\', '/']).next().map(|b| squash(b.rsplit_once('.').map_or(b, |x| x.0))).unwrap_or_default(); let mut want = vec![squash(&i.name), base(&i.path)]; let exe = base(&i.exe); if !exe.ends_with("proxy") { want.push(exe) }
+    match i.kind { Kind::Trash => want = vec!["trashempty".into(), "trash".into(), "recyclebin".into(), "bin".into()], Kind::Start => want.extend(["start".into(), "launchpad".into(), "apps".into()]), Kind::Folder => want.push("folder".into()), _ => {} }
+    const SAME: [(&str, &str); 14] = [("explorer", "finder,files,fileexplorer"), ("fileexplorer", "finder,files,explorer"), ("msedge", "edge,microsoftedge"), ("chrome", "googlechrome"), ("code", "visualstudiocode,vscode"), ("winword", "word"), ("powerpnt", "powerpoint"), ("windowsterminal", "terminal"), ("systemsettings", "settings,systempreferences"), ("notepad", "notes,textedit"), ("calc", "calculator"), ("photos", "photo"), ("mspaint", "paint"), ("discord", "discordapp")];
+    let more: Vec<String> = want.iter().flat_map(|w| SAME.iter().filter(move |s| s.0 == w).flat_map(|s| s.1.split(',').map(str::to_string))).collect(); want.extend(more); want.iter().filter(|w| w.len() > 1).find_map(|w| pack.get(w))
+}

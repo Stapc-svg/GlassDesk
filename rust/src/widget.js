@@ -25,8 +25,8 @@ function date(d, f) {
     if (a !== undefined || b !== undefined || c !== undefined) return a ?? b ?? c
     const h = d.getHours(), y = d.getFullYear()
     switch (m) {
-      case "%": return ""; case "d": return d.getDate(); case "dd": return two(d.getDate()); case "ddd": return D[d.getDay()].slice(0, 3); case "dddd": return D[d.getDay()]
-      case "M": return d.getMonth() + 1; case "MM": return two(d.getMonth() + 1); case "MMM": return M[d.getMonth()].slice(0, 3); case "MMMM": return M[d.getMonth()]
+      case "%": return ""; case "d": return d.getDate(); case "dd": return two(d.getDate()); case "ddd": return env.names ? env.names[2][d.getDay()] : D[d.getDay()].slice(0, 3); case "dddd": return (env.names ? env.names[0] : D)[d.getDay()]
+      case "M": return d.getMonth() + 1; case "MM": return two(d.getMonth() + 1); case "MMM": return env.names ? env.names[3][d.getMonth()] : M[d.getMonth()].slice(0, 3); case "MMMM": return (env.names ? env.names[1] : M)[d.getMonth()]
       case "h": return h % 12 || 12; case "hh": return two(h % 12 || 12); case "H": return h; case "HH": return two(h); case "m": return d.getMinutes(); case "mm": return two(d.getMinutes())
       case "s": return d.getSeconds(); case "ss": return two(d.getSeconds()); case "t": return h < 12 ? "A" : "P"; case "tt": return h < 12 ? "AM" : "PM"
     }

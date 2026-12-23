@@ -32,20 +32,21 @@ fn main() {
     }
 }
 #[cfg(not(windows))]
-fn start() { println!("GlassDesk 4 runs on Windows for now. For tests: --draw and --desk.") }
+fn start() { println!("GlassDesk Rust runs on Windows for now. For tests: --draw and --desk.") }
 #[cfg(windows)]
 fn start() {
     let test = std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty()).map(std::path::PathBuf::from);
     let user = std::env::var("USERNAME").unwrap_or_default();
-    let quiet = std::env::args().any(|a| a == "--startup");
-    if test.is_none() && os::there(&format!("GlassDesk_SingleInstance_{user}")) { if quiet { return } os::message(Default::default(), "GlassDesk Rust", "Your normal GlassDesk is open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again."); return }
+    let quiet = std::env::args().any(|a| a == "--startup"); let has = |w: &str| std::env::args().any(|a| a == w); let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
+    // the installer closes the app before it changes it, and puts the taskbar and the desktop icons back when it goes
+    if has("--exit") || has("--restore") { os::tell("GlassDeskRust", windows::Win32::UI::WindowsAndMessaging::WM_CLOSE); for _ in 0..60 { if !os::there("GlassDesk_Rust") { break } std::thread::sleep(std::time::Duration::from_millis(100)) } if has("--restore") { let _ = os::startup_set(false); win::restore(&data.join("GlassDesk Rust")) } return }
+    if test.is_none() && os::there(&format!("GlassDesk_SingleInstance_{user}")) { if quiet { return } os::message(Default::default(), "GlassDesk Rust", "The regular GlassDesk is open, and only one of the two can run. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again."); return }
     // started a second time: the first one opens its settings
     if !os::alone("GlassDesk_Rust") { if !quiet { os::tell("GlassDeskRust", win::WM_SETTINGS) } return }
-    let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
     let home = test.clone().unwrap_or(data.join("GlassDesk Rust"));
     // the first test versions had another name
     if test.is_none() && !home.exists() { let _ = std::fs::rename(data.join("GlassDesk 4"), &home); }
-    win::run(home, if test.is_some() { None } else { Some(data.join("GlassDesk")) });
+    win::run(home, if test.is_some() { None } else { Some(data.join("GlassDesk")) }, !quiet && test.is_none());
 }
 /// glassdesk --view search|apps|control WALLPAPER OUT.png [WORDS] [light]: the windows that open over everything, for tests.
 fn view(a: &[String], dark: bool) {
@@ -56,7 +57,7 @@ fn view(a: &[String], dark: bool) {
         for (n, l) in ["auto", "light", "clear", "black"].iter().enumerate() { let mut k = k.clone(); k.set("MenuBarLook", l); let mut d = bar::sample(); if n == 2 { d["island"] = "pill".into() } c.oy = 42.0 * n as f32; let g = gfx::shrink(&soft, 0, c.oy as u32, 1600, 28, 1600, 28); bar::draw(&mut c, &bar::style(&k, dark), 1600.0, 28.0, Some(&g), &d, &|_| None, None); }
         return c.save(&a[3]);
     }
-    let mut v: Box<dyn View> = match a[1].as_str() { "search" => Box::new(views::Search::new(views::sample(), a.get(4).map(String::as_str).unwrap_or(""))), "apps" => Box::new(views::Apps::new(views::sample(), 960.0, 640.0)), _ => Box::new(views::Control::default()) };
+    let mut v: Box<dyn View> = match a[1].as_str() { "fan" => Box::new(views::Fan::new((0..8).map(|i| (["Holiday.jpg", "Budget 2026.xlsx", "clip.mp4", "Report final version.docx", "notes.txt", "SteamSetup.exe", "song.mp3", "page.pdf"][i].to_string(), format!("f{i}"))).collect(), Some("x".into()), 7, 0, true)), "search" => Box::new(views::Search::new(views::sample(), a.get(4).map(String::as_str).unwrap_or(""))), "apps" => Box::new(views::Apps::new(views::sample(), 960.0, 640.0)), _ => Box::new(views::Control::default()) };
     let (w, h) = v.size(); let mut c = gfx::Canvas::new(w, h, 1.0); c.image(&wall, 0.0, 0.0, w, h, 0.0, false, 1.0); let mut soft = c.px.clone(); gfx::blur(&mut soft, 16);
     let d = serde_json::json!({ "wifi": true, "ssid": "Home", "bt": true, "dark": dark, "awake": false, "vol": 0.55, "bright": 0.7, "music": { "title": "Weekend Drive", "artist": "GlassDesk Radio", "playing": true } });
     let t = std::time::Instant::now();
@@ -85,7 +86,7 @@ fn settings(a: &[String], dark: bool) {
     let f = ui::sample(|d, _| Some(Rc::new(info::picture(d, true, dark, s))));
     let mut u = ui::Ui::new(n(1, 0.0) as usize);
     if let Some(q) = a.get(6).filter(|q| *q != "light") { u.find = q.clone(); u.typing = true }
-    let k = cfg::Cfg::open(&std::env::temp_dir().join("gd-settings-picture"), None);
+    let k = cfg::Cfg::open(&std::env::temp_dir().join("gd-settings-picture"), None); lang::choose(&k);
     let t = std::time::Instant::now(); u.draw(&mut c, w, h, &f, &k, dark); println!("{:.1} ms", t.elapsed().as_secs_f32() * 1000.0);
     c.save(&a[2]);
 }

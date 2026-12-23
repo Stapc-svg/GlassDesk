@@ -121,7 +121,7 @@ impl App {
     pub(super) fn wants_sharp(&self) -> bool { self.look.glass != Glass::Frosted && self.cfg.on("ShowFences", false) || self.designs.iter().any(|d| self.widget_on(&d.0) && self.style_of(&d.0).is_some_and(|g| g != Glass::Frosted)) }
     pub(super) fn dress(&mut self, i: usize) {
         let g = self.style_of(&self.wins[i].id).filter(|_| self.wins[i].id != "pop"); let (r, s) = (self.wins[i].rect(), self.wins[i].s);
-        let new = g.map(|g| { let liquid = matches!(g, Glass::Liquid | Glass::LiquidSoft); Glassy { pic: self.pane(r, g, 24.0, s), ends: self.look.ends, a: if g == Glass::Liquid { 0.3 } else if liquid { 0.34 } else { (self.look.tint + if self.dark { 0.12 } else { 0.3 }).min(0.9) }, liquid } });
+        let new = g.map(|g| { let liquid = matches!(g, Glass::Liquid | Glass::LiquidSoft); let pic = self.pane(r, g, 24.0, s); let a = if g == Glass::Liquid { 0.3 } else if liquid { 0.34 } else { (self.look.tint + if self.dark { 0.12 } else { 0.3 }).min(0.9) }; let a = gfx::readable(&pic, self.dark, a); Glassy { pic, ends: self.look.ends, a, liquid } });
         if let Body::Widget(w) = &mut self.wins[i].body { w.glass = new }
     }
 
@@ -208,4 +208,10 @@ pub(super) fn act(main: HWND, k: &str, v: &str) {
         },
         _ => {}
     }
+}
+
+/// Every picture in an icon pack, the ones nearer the top first.
+pub(super) fn pack_files(dir: &std::path::Path, deep: u32) -> Vec<PathBuf> {
+    let Ok(d) = fs::read_dir(dir) else { return vec![] }; let (mut l, mut more) = (vec![], vec![]);
+    for f in d.flatten().take(4000) { let p = f.path(); if p.is_dir() { more.push(p) } else if p.extension().is_some_and(|e| ["png", "ico", "jpg", "jpeg", "webp"].contains(&e.to_string_lossy().to_lowercase().as_str())) { l.push(p) } } l.sort(); if deep > 0 { for m in more { l.extend(pack_files(&m, deep - 1)); if l.len() > 6000 { break } } } l
 }

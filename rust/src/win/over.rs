@@ -5,6 +5,7 @@ use crate::{dock::{self, Item, Style}, shell::{self, Thumb}, sys, ui::Key, views
 pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant }
 pub(super) static FOUND: Mutex<Option<Vec<Entry>>> = Mutex::new(None);
 const ICON: i32 = 72;
+impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } }
 
 /// Opens one of them, or closes it when it's already open.
 pub(super) fn open(kind: &'static str, text: &str) {
@@ -30,6 +31,17 @@ pub(super) fn open(kind: &'static str, text: &str) {
     }
 }
 pub(super) fn launchpad() { open("apps", "") }
+/// Opens a view with its middle bottom (or its side) at a place on the screen: the fan of a folder in the dock.
+pub(super) fn open_at(view: Box<dyn View>, place: impl FnOnce(i32, i32, f32) -> (i32, i32)) {
+    let old = app(|a| { let o = a.over.take(); a.pop_close(); o }).flatten(); if let Some(o) = old { unsafe { let _ = DestroyWindow(o.hwnd); } if o.kind == "fan" { return } }
+    unsafe {
+        let me = os::GetModuleHandle(); RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: w!("GlassDeskOver"), hIcon: os::app_icon(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
+        let (cx, cy) = shell::cursor(); let s = os::scale_at(cx, cy); let (w, h) = view.size(); let (pw, ph) = ((w * s) as i32, (h * s) as i32); let (x, y) = place(pw, ph, s);
+        let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), w!("Files"), WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
+        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, strip: None, held: false, st, born: Instant::now() }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
+        let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw));
+    }
+}
 
 impl App {
     pub(super) fn over_draw(&mut self) {
@@ -158,6 +170,7 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             WM_MOUSEWHEEL => { let d = (wp.0 >> 16) as i16 as f32; ask(&mut |o, _, _| (o.view.wheel(-d / 120.0 * 72.0), None)) }
             WM_CHAR => if let Some(c) = char::from_u32(wp.0 as u32) { ask(&mut |o, _, _| (o.view.letter(c), None)) },
             WM_KEYDOWN => { let k = match wp.0 { 9 => Key::Tab(GetKeyState(16) < 0), 13 => Key::Enter, 27 => Key::Esc, 33 => Key::PageUp, 34 => Key::PageDown, 37 => Key::Left, 38 => Key::Up, 39 => Key::Right, 40 => Key::Down, 86 if GetKeyState(17) < 0 => { let t = os::clipboard(); ask(&mut |o, _, _| { for c in t.chars().take(200) { o.view.letter(c); } (true, None) }); return LRESULT(0) } _ => return LRESULT(0) }; ask(&mut |o, _, _| o.view.key(k)) }
+            WM_TIMER => { if app(|a| { a.over_draw(); a.over.as_ref().is_none_or(|o| !o.view.moving()) }) != Some(false) { let _ = KillTimer(Some(h), 1); } }
             // clicking anywhere else closes it
             WM_ACTIVATE if wp.0 & 0xffff == 0 => { if app(|a| a.over.as_ref().is_some_and(|o| o.hwnd == h && o.born.elapsed().as_millis() > 250)) == Some(true) && !menu_open() { let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
             WM_CLOSE => { app(|a| if a.over.as_ref().is_some_and(|o| o.hwnd == h) { a.over_close() }); }

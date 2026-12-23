@@ -117,8 +117,10 @@ impl Fonts {
     }
 }
 /// How many lines a text needs in a box this wide.
-pub fn text_lines(s: &str, size: f32, face: Face, w: f32) -> usize { FONTS.with(|f| f.borrow_mut().lay(s, size, face, Some(w.max(20.0))).layout_runs().count()) }
-pub fn text_width(s: &str, size: f32, face: Face) -> f32 { FONTS.with(|f| f.borrow_mut().width(s, size, face)) }
+pub fn text_lines(s: &str, size: f32, face: Face, w: f32) -> usize { let s = say(s, face); FONTS.with(|f| f.borrow_mut().lay(s, size, face, Some(w.max(20.0))).layout_runs().count()) }
+/// Every word on the screen goes through here, so it shows in your language. Code stays as it is.
+fn say(s: &str, face: Face) -> &str { if face == Face::Mono { s } else { crate::lang::t(s) } }
+pub fn text_width(s: &str, size: f32, face: Face) -> f32 { let s = say(s, face); FONTS.with(|f| f.borrow_mut().width(s, size, face)) }
 
 /// How a piece of text is placed in its box.
 #[derive(Clone, Copy)]
@@ -177,6 +179,7 @@ impl Canvas {
         if v > 0.003 { self.arc(x, y, r - line / 2.0, 0.0, 360.0 * v.min(1.0), line, c) }
     }
     pub fn text(&mut self, s: &str, x: f32, y: f32, w: f32, h: f32, p: Put, b: &Brush) {
+        let s = say(s, p.face);
         if s.is_empty() || w <= 0.0 { return }
         let (sc, ox, oy) = (self.s, self.ox, self.oy);
         FONTS.with(|f| {
@@ -468,6 +471,11 @@ pub fn decode_turned(bytes: &[u8]) -> Option<Pixmap> {
 pub fn small_picture(bytes: &[u8], most: u32) -> Option<Vec<u8>> {
     let i = image::load_from_memory(bytes).ok()?; let i = if i.width().max(i.height()) > most { i.resize(most, most, image::imageops::FilterType::Triangle) } else { i }; let mut o = std::io::Cursor::new(vec![]);
     if i.color().has_alpha() && i.to_rgba8().pixels().any(|p| p[3] < 250) { i.write_to(&mut o, image::ImageFormat::Png).ok()? } else { image::codecs::jpeg::JpegEncoder::new_with_quality(&mut o, 88).encode_image(&i.to_rgb8()).ok()? } Some(o.into_inner())
+}
+/// How strong the tint over a piece of glass has to be so the letters on it can be read: more on a bright wallpaper in dark mode, and the other way round.
+pub fn readable(p: &Pixmap, dark: bool, a: f32) -> f32 {
+    let (mut t, mut n) = (0f32, 0f32); for q in p.data().chunks_exact(4).step_by(89) { t += (q[0] as f32 * 0.3 + q[1] as f32 * 0.59 + q[2] as f32 * 0.11) / 255.0; n += 1.0 } let l = t / n.max(1.0);
+    if dark { a.max(((l - 0.24) / l.max(0.01)).clamp(0.0, 0.72)) } else { a.max(((0.74 - l) / (1.0 - l).max(0.01)).clamp(0.0, 0.8)) }
 }
 /// The strongest color of a picture, not too dark and not too pale: a color that fits it.
 pub fn strongest(p: &Pixmap) -> Option<Rgba> {

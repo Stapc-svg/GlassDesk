@@ -7,7 +7,14 @@ pub(super) static POP: AtomicIsize = AtomicIsize::new(0); // the panel that's op
 pub(super) struct Shown {
     pub hwnd: HWND, pub d: Dock, st: Style, s: f32, x: i32, y: i32, pub screen: RECT, tiles: HashMap<String, Rc<Pixmap>>, raw: HashMap<String, Option<Rc<Pixmap>>>, asked: HashSet<String>, said: String, strip: Option<Pixmap>,
     going: bool, visible: bool, press: Option<(usize, (i32, i32), bool)>, still: Instant, out: Instant, ticks: u64, busy: u32, pub covered: bool, mode: String,
-    peek: Option<Peek>, pop: Option<String>,
+    peek: Option<Peek>, pop: Option<String>, /** pictures of an icon pack by name */ pack: HashMap<String, String>, /** the icon you hold over another one, and since when */ merge: Option<(usize, Instant)>, front: (isize, Instant),
+}
+/// Small pictures of windows, taken while they were open: what a minimized one shows in the dock. They stay in memory.
+static SHOTS: Mutex<Vec<(isize, Option<Pixmap>)>> = Mutex::new(vec![]);
+static SHOOTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn shoot(h: isize) {
+    if SHOOTING.swap(true, Ordering::Relaxed) { return }
+    std::thread::spawn(move || { let p = os::window_picture(shell::hw(h), 256); { let mut l = SHOTS.lock().unwrap(); l.retain(|s| s.0 != h); if p.is_some() { l.push((h, p)) } let n = l.len(); if n > 24 { l.drain(..n - 24); } } SHOOTING.store(false, Ordering::Relaxed) });
 }
 struct Peek { hwnd: HWND, key: String, cards: Vec<(Thumb, isize, String)>, over: Option<(usize, bool)>, s: f32 }
 fn note(home: &std::path::Path) -> PathBuf { home.join("taskbar.txt") }
@@ -44,7 +51,7 @@ impl App {
                 let t: IDropTarget = DockDrop { ok: Default::default() }.into(); let _ = RegisterDragDrop(h, &t);
                 let _ = RegisterHotKey(Some(self.main), 4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x58);
                 let (screen, _) = os::screen_at(0, 0); let now = Instant::now();
-                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None });
+                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None, pack: HashMap::new(), merge: None, front: (0, now) });
             }
             if self.cfg.all("dock.").is_empty() { self.save_dock() }
         }
@@ -52,6 +59,8 @@ impl App {
         k.st = Style::from(&self.cfg, self.dark); k.d.style(&self.cfg); k.tiles.clear(); k.said.clear();
         k.mode = self.cfg.get("DockTaskbar").unwrap_or("hide").trim().to_string(); shell::taskbar(&k.mode, &note(&self.home));
         for i in &mut k.d.items { resolve(i) }
+        let (which, own) = (self.cfg.text("DockIconPack"), self.cfg.text("DockIconFolder")); let dir = if which == "none" { String::new() } else if !which.is_empty() { self.home.join("icons").join(&which).to_string_lossy().into_owned() } else { own }; k.pack.clear();
+        if !dir.is_empty() { for p in extra::pack_files(std::path::Path::new(&dir), 3) { if let Some(n) = p.file_stem() { k.pack.entry(dock::squash(&n.to_string_lossy())).or_insert_with(|| p.to_string_lossy().into_owned()); } } }
         self.dock_windows(); self.dock_place(); self.dock_wake();
     }
     /// Finds its place on the screen. A dock that would be too long gets smaller icons.
@@ -82,11 +91,11 @@ impl App {
             let key = i.key();
             if i.kind == dock::Kind::Widget { if new || !k.tiles.contains_key(&key) { k.tiles.insert(key, Rc::new(dock::widget_tile(i, &k.st, &data, px, k.d.flat()))); } continue }
             if k.tiles.contains_key(&key) { continue }
-            let needs: Vec<String> = match i.kind { dock::Kind::Start => vec![], dock::Kind::Group => i.members.iter().map(|m| m.path.clone()).collect(), dock::Kind::Panel => vec![], dock::Kind::Trash => vec![fence::RECYCLE.into()], _ if !i.picture.is_empty() => vec![i.picture.clone()], _ => vec![i.path.clone()] };
+            let needs: Vec<String> = match i.kind { dock::Kind::Start => vec![], dock::Kind::Group => i.members.iter().map(|m| m.path.clone()).collect(), dock::Kind::Panel => vec![], dock::Kind::Trash if i.picture.is_empty() => vec![dock::from_pack(i, &k.pack).cloned().unwrap_or(fence::RECYCLE.into())], dock::Kind::App | dock::Kind::Running if i.picture.is_empty() && dock::from_pack(i, &k.pack).is_some() => vec![dock::from_pack(i, &k.pack).unwrap().clone()], _ if !i.picture.is_empty() => vec![i.picture.clone()], _ => vec![i.path.clone()] };
             for n in &needs { if !k.raw.contains_key(n) { want.push(n.clone()) } }
             let got: Vec<Option<Rc<Pixmap>>> = needs.iter().map(|n| k.raw.get(n).cloned().flatten()).collect();
             let ready = needs.iter().all(|n| k.raw.contains_key(n));
-            let t = match i.kind { dock::Kind::App | dock::Kind::Running => dock::tile(got.first().and_then(|g| g.as_deref()), &i.name, &k.st, px), dock::Kind::Minimized => dock::small_tile(got.first().and_then(|g| g.as_deref()), &i.name, &k.st, px), _ => dock::special(i, &k.st, px, &got) };
+            let t = match i.kind { dock::Kind::App | dock::Kind::Running => dock::tile(got.first().and_then(|g| g.as_deref()), &i.name, &k.st, px), dock::Kind::Minimized => { let l = SHOTS.lock().unwrap(); dock::small_tile(got.first().and_then(|g| g.as_deref()), &i.name, &k.st, px, l.iter().find(|s| Some(&s.0) == i.windows.first()).and_then(|s| s.1.as_ref())) }, _ => dock::special(i, &k.st, px, &got) };
             if ready { k.tiles.insert(key, Rc::new(t)); }
         }
         for n in want { if k.asked.insert(n.clone()) { let _ = self.icon_tx.send((format!("dock:{n}"), ask.max(48))); } }
@@ -167,6 +176,7 @@ impl App {
         }
         let hide = k.covered && k.out.elapsed().as_millis() > 450;
         let mut wake = hide != k.d.hide; k.d.hide = hide;
+        if self.over.as_ref().is_some_and(|o| o.fan()) && k.d.hover.is_some() { k.d.hover = None; k.d.mouse = None; wake = true }
         if !on && k.d.mouse.is_some() && k.press.is_none() { k.d.mouse = None; k.d.hover = None; wake = true }
         // the windows of the app under the mouse
         let hovered = k.d.hover.filter(|_| on && k.press.is_none()).and_then(|i| k.d.items.get(i)).filter(|i| matches!(i.kind, dock::Kind::App | dock::Kind::Running) && !i.windows.is_empty()).map(|i| (i.key(), i.windows.clone()));
@@ -179,6 +189,10 @@ impl App {
         if let Some((key, l)) = show { self.peek_open(&key, &l) }
         if away { self.pop_close() }
         if list { self.dock_windows() }
+        // a new picture of the window in front, when you go to it and now and then while you use it
+        if list && self.cfg.on("DockMinimized", true) { let f = shell::front(); if let Some(k) = &mut self.dock { if k.front.0 != f { k.front = (f, Instant::now() - Duration::from_secs(9)) } else if !k.d.lite && k.front.1.elapsed().as_secs() >= 10 && k.d.items.iter().any(|i| i.windows.contains(&f)) { k.front.1 = Instant::now(); shoot(f) } } }
+        // an icon held over another one: they become a group
+        if let Some(k) = &mut self.dock { if let Some((n, t)) = k.merge { if t.elapsed().as_millis() > 480 && k.d.drop != Some(n) { k.d.drop = Some(n); wake = true } } }
         if data { self.dock_tiles(); wake |= self.dock.as_ref().is_some_and(|k| k.visible) }
         if wake { self.dock_wake() }
     }
@@ -268,6 +282,22 @@ impl App {
         i.shown = 0.02; let n = n.min(k.d.items.len()); k.d.items.insert(n, i); k.d.hover = None;
         self.save_dock(); self.dock_windows(); self.dock_place(); self.dock_wake()
     }
+    /// Puts one app into a group with another.
+    fn dock_group(&mut self, from: usize, to: usize) {
+        let Some(k) = &mut self.dock else { return }; if from >= k.d.items.len() || to >= k.d.items.len() { return }
+        let clean = |i: &Item| { let mut q = Item::new(dock::Kind::App, &i.path, &i.name); q.exe = i.exe.clone(); q }; let it = clean(&k.d.items[from]); let at = &mut k.d.items[to];
+        if at.kind == dock::Kind::Group { if !at.members.iter().any(|m| m.path == it.path) { at.members.push(it) } } else { let mut g = Item::new(dock::Kind::Group, "", "Group"); g.members = vec![clean(at), it]; g.line = at.line; *at = g }
+        k.d.items.remove(from); k.d.hover = None; self.save_dock(); self.dock_windows(); self.dock_place(); self.dock_wake()
+    }
+    /// The files of a folder or a panel, for the fan: newest first.
+    fn fan(&mut self, n: usize) -> Option<(Box<dyn crate::views::View>, (i32, i32, Edge), RECT)> {
+        if self.cfg.get("DockStackView").unwrap_or("fan").trim() == "grid" { return None } let i = self.dock.as_ref()?.d.items.get(n)?.clone();
+        let (mut l, folder) = match i.kind { dock::Kind::Folder => (fence::list(std::path::Path::new(&i.path)), Some(i.path.clone())), dock::Kind::Panel => (fence::organize(&self.cfg, &self.desktops, true).into_iter().find(|g| g.id == i.path)?.items, None), _ => return None };
+        if i.kind == dock::Kind::Folder { l.sort_by(|a, b| b.modified.cmp(&a.modified)) } if l.is_empty() && folder.is_none() { return None }
+        // a full panel is easier to use as a panel
+        let a = self.anchor(n)?; let k = self.dock.as_ref()?; let sc = k.screen; let room = match a.2 { Edge::Bottom => a.1 - sc.top - (60.0 * k.s) as i32, _ => sc.bottom - sc.top - (80.0 * k.s) as i32 }; let most = ((room as f32 / k.s - 14.0) / 58.0) as usize; let most = most.clamp(2, 11); if folder.is_none() && l.len() > most { return None }
+        let side = match a.2 { Edge::Bottom => 0, Edge::Left => 1, Edge::Right => -1 }; let l = l.into_iter().map(|q| (q.name.clone(), q.path.clone())).collect(); Some((Box::new(crate::views::Fan::new(l, folder, most - 1, side, !os::animations())), a, sc))
+    }
     fn dock_remove(&mut self, n: usize) {
         let Some(k) = &mut self.dock else { return }; if n >= k.d.items.len() { return }
         let i = k.d.items.remove(n); k.d.hover = None; k.d.press = None;
@@ -329,6 +359,7 @@ fn click(n: usize, new: bool) {
         dock::Kind::App | dock::Kind::Running => { app(|a| a.peek_close()); if i.windows.is_empty() || new { run() } else if !i.front { shell::activate(i.windows[0]) } else if i.windows.len() == 1 { shell::minimize(i.windows[0]) } else { shell::activate(*i.windows.last().unwrap()) } }
         dock::Kind::Minimized => shell::activate(i.windows.first().copied().unwrap_or(0)),
         dock::Kind::Trash => os::open("shell:RecycleBinFolder"),
+        dock::Kind::Folder | dock::Kind::Panel if app(|a| { a.peek_close(); a.fan(n) }).flatten().map(|(v, at, sc)| over::open_at(v, |w, h, s| match at.2 { Edge::Bottom => ((at.0 - w + (112.0 * s) as i32).clamp(sc.left, (sc.right - w).max(sc.left)), at.1 - h + (6.0 * s) as i32), Edge::Left => (at.0, (at.1 - h / 2).clamp(sc.top + 8, (sc.bottom - h - 8).max(sc.top + 8))), Edge::Right => (at.0 - w, (at.1 - h / 2).clamp(sc.top + 8, (sc.bottom - h - 8).max(sc.top + 8))) })).is_some() => {}
         _ => { app(|a| if let Some(b) = a.body_of(&i) { a.pop_open(n, b) }); }
     }
     app(|a| a.dock_windows());
@@ -360,6 +391,8 @@ fn menu(n: Option<usize>) {
     let mut s = os::Menu::new(); s.add("App…", "addapp", false).add("Folder…", "addfolder", false).line(); for w in dock::WIDGETS { s.add(w.1, &format!("addwidget:{}", w.0), false); }
     m.sub("Add to the dock", s);
     let mut s = os::Menu::new(); for e in &envs { s.add(e, &format!("env:{e}"), *e == env); } s.line().add("New dock…", "newenv", false); if envs.len() > 1 { s.add("Delete this dock…", "delenv", false); } m.sub("Docks", s);
+    { let l = app(|a| a.packs()).unwrap_or_default(); let mut s = os::Menu::new(); for (id, name, on) in &l { s.add(name, &format!("pack:{id}"), *on); } s.line().add("Choose a folder of pictures…", "packfolder", false).add("Open the icons folder", "packopen", false); m.sub("Icon pack", s); }
+    m.add("Dock color…", "tintdock", false); if app(|a| !a.cfg.text("DockColor").is_empty()).unwrap_or(false) { m.add("Normal color", "notint", false); }
     m.add("Lock the dock", "lock", locked).add("Dock settings…", "settings", false).add("Turn the dock off", "off", false);
     let Some(c) = m.show(main) else { return }; let (c, v) = c.split_once(':').map_or((c.clone(), String::new()), |x| (x.0.into(), x.1.to_string()));
     let with = |f: &dyn Fn(&mut Item)| { app(|a| { if let Some(k) = &mut a.dock { if let Some(i) = k.d.items.get_mut(n) { f(i); k.tiles.clear() } } a.save_dock(); a.dock_place(); a.dock_wake() }); };
@@ -378,6 +411,8 @@ fn menu(n: Option<usize>) {
         "addfolder" => if let Some(p) = os::pick_folder(main) { let name = p.rsplit('\\').next().unwrap_or(&p).to_string(); app(|a| a.dock_add(Item::new(dock::Kind::Folder, &p, &name), None)); },
         "addwidget" => { let name = dock::WIDGETS.iter().find(|w| w.0 == v).map_or("", |w| w.1); app(|a| a.dock_add(Item::new(dock::Kind::Widget, &v, name), None)); }
         "env" => { app(|a| a.dock_switch(&v)); }
+        "pack" => { app(|a| { a.cfg.set_text("DockIconPack", &v); a.dock_apply() }); } "packfolder" => pack_folder(main), "packopen" => if let Some(d) = app(|a| a.home.join("icons")) { let _ = fs::create_dir_all(&d); os::open(&d.to_string_lossy()) },
+        "tintdock" => if let Some(q) = os::pick_color(main, app(|a| gfx::hex(&a.cfg.text("DockColor"))).flatten().unwrap_or([40.0, 60.0, 120.0, 1.0])) { app(|a| { a.cfg.set("DockColor", &format!("#{q}")); a.dock_apply() }); }, "notint" => { app(|a| { a.cfg.remove("DockColor"); a.dock_apply() }); }
         "newenv" => if let Some(t) = os::ask("New dock", "Name, like Work or Games", "", false).filter(|t| !t.trim().is_empty()) { app(|a| a.dock_switch(t.trim())); },
         "delenv" => if os::sure(main, "Delete dock", &format!("Delete the dock “{env}”?")) { app(|a| { let to = envs.iter().find(|e| **e != env).cloned().unwrap_or("Main".into()); a.dock_switch(&to); let l: Vec<String> = a.cfg.all("dockenv.").into_iter().map(|x| x.0).filter(|k| k.split_once('.').is_some_and(|x| code::unescape(x.1) == env)).collect(); for k in l { a.cfg.remove(&format!("dockenv.{k}")) } }); },
         "lock" => { app(|a| { a.cfg.set_on("DockLocked", !locked); a.touch() }); } "settings" => settings::open(Some(settings::DOCK)), "off" => { app(|a| { a.cfg.set_on("DockOn", false); a.changed("DockOn") }); }
@@ -397,6 +432,9 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 let n = k.d.at(x, y); if n != k.d.hover { k.still = Instant::now(); k.d.hover = n } k.d.mouse = Some((x, y)); k.out = Instant::now();
                 let mut save = false;
                 if let Some((i, from, moved)) = k.press { if !locked && (moved || (mx - from.0).abs() + (my - from.1).abs() > 8) && i < k.d.items.len() && k.d.items[i].kind != dock::Kind::Minimized {
+                    // over the middle of another app: wait a moment, and they become a group
+                    let apps = |q: &Item| matches!(q.kind, dock::Kind::App | dock::Kind::Running | dock::Kind::Group); let on = k.d.at(x, y).filter(|n| *n != i && k.d.items[*n].kind != dock::Kind::Minimized && apps(&k.d.items[*n]) && matches!(k.d.items[i].kind, dock::Kind::App | dock::Kind::Running)).filter(|n| { let r = k.d.places().1[*n]; if k.d.flat() { (x - r[0] - r[2] / 2.0).abs() < r[2] * 0.26 } else { (y - r[1] - r[3] / 2.0).abs() < r[3] * 0.26 } });
+                    if let Some(n) = on { if k.merge.map(|m| m.0) != Some(n) { k.merge = Some((n, Instant::now())); k.d.drop = None } k.press = Some((i, from, true)); k.d.press = Some(i); a.dock_wake(); return } k.merge = None; k.d.drop = None;
                     let to = k.d.slot(x, y); let to = if to > i { to - 1 } else { to }.min(k.d.items.len() - 1);
                     if to != i && k.d.solid(x, y) { let t = k.d.items.remove(i); k.d.items.insert(to, t); save = true }
                     k.press = Some((if save { to } else { i }, from, true)); k.d.press = k.press.map(|p| p.0);
@@ -406,7 +444,7 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             WM_LBUTTONDOWN => { SetCapture(h); app(|a| { let Some((x, y)) = at(a) else { return }; if let Some(k) = &mut a.dock { k.press = k.d.at(x, y).map(|n| (n, shell::cursor(), false)); k.d.press = k.press.map(|p| p.0); } a.dock_wake() }); }
             WM_LBUTTONUP => {
                 let _ = ReleaseCapture();
-                let go = app(|a| { let (x, y) = at(a)?; let k = a.dock.as_mut()?; let p = k.press.take()?; k.d.press = None; let far = match k.d.edge { Edge::Bottom => y < k.d.places().0[1] - 60.0, Edge::Left => x > k.d.thick() + 90.0, Edge::Right => x < k.d.places().0[0] - 90.0 }; let same = k.d.at(x, y) == Some(p.0);
+                let go = app(|a| { let (x, y) = at(a)?; let k = a.dock.as_mut()?; let p = k.press.take()?; k.d.press = None; let into = k.merge.take().and(k.d.drop.take()).filter(|n| p.2 && *n != p.0); if let Some(n) = into { a.dock_group(p.0, n); return None } let k = a.dock.as_mut()?; let far = match k.d.edge { Edge::Bottom => y < k.d.places().0[1] - 60.0, Edge::Left => x > k.d.thick() + 90.0, Edge::Right => x < k.d.places().0[0] - 90.0 }; let same = k.d.at(x, y) == Some(p.0);
                     if p.2 { if k.d.items.get(p.0).is_some_and(|i| i.kind == dock::Kind::Running) && !far { k.d.items[p.0].kind = dock::Kind::App } if far { a.dock_remove(p.0) } else { a.save_dock(); a.dock_wake() } None } else { a.dock_wake(); same.then_some(p.0) } }).flatten();
                 if let Some(n) = go { click(n, GetKeyState(16) < 0) }
             }
@@ -460,5 +498,16 @@ impl IDropTarget_Impl for DockDrop_Impl {
         }
         app(|a| { if let Some(k) = &mut a.dock { k.d.mouse = None } a.dock_wake() });
         Ok(())
+    }
+}
+
+/// Asks for a folder with pictures named like your apps: chrome.png, spotify.png …
+pub(super) fn pack_folder(h: HWND) { if let Some(p) = os::pick_folder(h) { let n = extra::pack_files(std::path::Path::new(&p), 3).len(); if n == 0 { return os::message(h, "Icon pack", "There are no pictures in this folder. An icon pack has PNG pictures named like your apps: chrome.png, spotify.png…") } app(|a| { a.cfg.set_text("DockIconFolder", &p); a.cfg.set("DockIconPack", ""); a.dock_apply(); a.touch() }); } }
+impl App {
+    /// The icon packs you can choose: (id, name, on).
+    pub(super) fn packs(&self) -> Vec<(String, String, bool)> {
+        let now = self.cfg.text("DockIconPack"); let own = self.cfg.text("DockIconFolder"); let mut l = vec![("none".to_string(), "Windows' own icons".to_string(), now == "none" || now.is_empty() && own.is_empty())];
+        if !own.is_empty() { l.push((String::new(), own.rsplit('\\').next().unwrap_or(&own).to_string(), now.is_empty())) }
+        if let Ok(d) = fs::read_dir(self.home.join("icons")) { for f in d.flatten().filter(|f| f.path().is_dir()) { let n = f.file_name().to_string_lossy().into_owned(); let on = now == n; l.push((n.clone(), n, on)) } } l
     }
 }

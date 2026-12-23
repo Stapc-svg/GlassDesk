@@ -54,6 +54,7 @@ impl App {
     /// Every second. Most of it only does something now and then.
     pub(super) fn chores(&mut self) {
         let t = self.ticks;
+        if t % 4 == 0 && !self.closing && std::env::var_os("GLASSDESK_HOME").is_none_or(|h| h.is_empty()) && os::there(&format!("GlassDesk_SingleInstance_{}", std::env::var("USERNAME").unwrap_or_default())) { self.closing = true; unsafe { let _ = PostMessageW(Some(self.main), WM_DO, WPARAM(14), LPARAM(0)); } }
         if t % 3 == 0 { let g = self.cfg.on("GameBanner", true) && shell::game_in_front(); if g && !self.game { self.balloon("Have fun!", "GlassDesk stops until you're done playing.") } self.game = g }
         if self.cfg.on("WallpaperOn", false) && Instant::now() >= self.wall_next { self.next_wallpaper() }
         if t % 5 == 0 { self.day_and_night() }

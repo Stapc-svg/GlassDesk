@@ -16,6 +16,8 @@ Add-Type @"
 using System; using System.Runtime.InteropServices; using System.Text; using System.Collections.Generic;
 public static class U {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, int d, IntPtr e);
   [DllImport("user32.dll")] static extern bool EnumWindows(P p, IntPtr l); delegate bool P(IntPtr h, IntPtr l);
@@ -115,17 +117,39 @@ if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warnin
 Stop-Process -Id $p.Id
 
 # the other windows, and liquid glass
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 $keep = Get-Content home\settings.ini
 $new = "ShowFences=1","Theme=Dark","Clock24=1","MarketTerms=2","GlassStyle=liquid","Look=ocean","Accent=4FC3F7","Opacity=40","Radius=18","WidgetLook=mac","ShowNotes=1","ShowQuick=1","ShowGame=1","ShowClip=1","ShowMusic=1","ShowGitHub=1","GitHubUser=Stapc-svg","ShowPhotos=1","PhotoFolder=$($env:WINDIR.Replace('\','\\'))\\Web\\Wallpaper\\Windows","ShowWeather=1","WeatherCity=Haifa","group.0=quick,clip","col.music=1","CalendarIcs=https://www.gov.uk/bank-holidays/england-and-wales.ics","NotesText=Weekend trip\n- Pack the tent"
-foreach ($t in @("q-liquid", "", 22), @("r-market", "gd:market", 14), @("s-code", "gd:code", 8), @("t-studio", "gd:studio clock", 8), @("u-organize", "gd:organize", 8), @("v-cleanup", "gd:cleanup", 8), @("w-welcome", "gd:welcome", 8), @("x-appearance", "gd:settings 1", 8), @("y-hebrew", "gd:settings 2", 8)) {
-  Remove-Item home\error.log -ErrorAction SilentlyContinue; $l = $new; if ($t[0] -eq "y-hebrew") { $l += "Language=he" }
+foreach ($t in @("q-liquid", "", 22), @("r-market", "gd:market", 14), @("s-code", "gd:code", 8), @("t-studio", "gd:studio clock", 8), @("u-organize", "gd:organize", 8), @("v-cleanup", "gd:cleanup", 8), @("w-welcome", "gd:welcome", 8), @("x-appearance", "gd:settings 1", 8), @("y-hebrew", "gd:settings 2", 8), @("y2-dock", "", 12)) {
+  Remove-Item home\error.log -ErrorAction SilentlyContinue; $l = $new; if ($t[0] -eq "y-hebrew") { $l += "Language=he" }; if ($t[0] -eq "y2-dock") { $l += "DockOn=1", "DockShow=always", "DockLook=dark" }
   Set-Content home\settings.ini ($l -join "`r`n"); $env:GLASSDESK_DO = $t[1]; $p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep $t[2]
   if ($p.HasExited) { Write-Host "::warning::It closed by itself while showing $($t[0])." } else { Shot $t[0] }
   if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log after $($t[0])." }
+  if ($t[0] -eq "y2-dock") {
+    # a minimized window keeps its picture, and a folder fans out
+    $np = Get-Process notepad | Select-Object -First 1; [U]::ShowWindow($np.MainWindowHandle, 9) | Out-Null; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; Start-Sleep 4; [U]::ShowWindow($np.MainWindowHandle, 6) | Out-Null; Start-Sleep 3
+    $dk = Place "GlassDesk Dock"; Shot "y3-minimized"
+    foreach ($q in 1..14) { [U]::Click([int]($dk[0] + ($dk[2] - $dk[0]) * (0.5 + $q * 0.03)), $dk[3] - 38); if ([U]::Windows($p.Id) | Where-Object { $_.StartsWith("Files|") }) { break } }
+    Start-Sleep 1; Shot "y4-fan"
+  }
   if ($t[0] -eq "q-liquid") { $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $p.Refresh(); "with liquid glass and 14 widgets: private memory {0:n1} MB   processor in 20 quiet seconds: {1:n2} s" -f ($p.PrivateMemorySize64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu) | Tee-Object -Append out\numbers.txt }
   if (-not $p.HasExited) { Stop-Process -Id $p.Id }; Start-Sleep 1
 }
 $env:GLASSDESK_DO = ""; Set-Content home\settings.ini $keep
+
+# the installer: install, is it running, close it, uninstall
+try {
+  $wix = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin\candle.exe" | Select-Object -First 1; $bin = $wix.DirectoryName; $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+  & "$bin\candle.exe" -nologo -arch x64 "-dVersion=$ver" "-dExe=$((Resolve-Path target\release\glassdesk.exe).Path)" "-dIcon=$((Resolve-Path assets\GlassDesk.ico).Path)" -o out\gd.wixobj installer\GlassDeskRust.wxs
+  & "$bin\light.exe" -nologo -sval -o out\GlassDesk-Rust-$ver-x64.msi out\gd.wixobj
+  Remove-Item Env:GLASSDESK_HOME; $rust = "$env:LOCALAPPDATA\Programs\GlassDesk Rust\GlassDeskRust.exe"
+  $m = Start-Process msiexec -ArgumentList "/i", "`"$((Resolve-Path out).Path)\GlassDesk-Rust-$ver-x64.msi`"", "/qn", "/l*v", "out\install.log" -Wait -PassThru; Start-Sleep 10
+  "installer: code $($m.ExitCode), app there: $(Test-Path $rust), running: $([bool](Get-Process GlassDeskRust -ErrorAction SilentlyContinue)), in the Start menu: $(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\GlassDesk Rust.lnk"), settings: $(Test-Path "$env:APPDATA\GlassDesk Rust\settings.ini")" | Tee-Object -Append out\numbers.txt
+  Shot "z-installed"
+  $m = Start-Process msiexec -ArgumentList "/x", "`"$((Resolve-Path out).Path)\GlassDesk-Rust-$ver-x64.msi`"", "/qn" -Wait -PassThru; Start-Sleep 3
+  "uninstaller: code $($m.ExitCode), app still there: $(Test-Path $rust), still running: $([bool](Get-Process GlassDeskRust -ErrorAction SilentlyContinue))" | Tee-Object -Append out\numbers.txt
+} catch { Write-Host "::warning::The installer didn't work: $_" }
+Get-Process GlassDeskRust -ErrorAction SilentlyContinue | Stop-Process; $env:GLASSDESK_HOME = (Resolve-Path home).Path
 
 # the same desktop and settings in the version people download today, to compare
 try {

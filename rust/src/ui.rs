@@ -35,7 +35,7 @@ fn todo(what: &str) -> Act { Act::Do(what.into()) }
 pub fn options(k: &str) -> &'static [(&'static str, &'static str)] {
     match k {
         "DockEdge" => &[("bottom", "Bottom"), ("left", "Left"), ("right", "Right")], "DockShow" => &[("smart", "Until a window needs the space"), ("always", "Always"), ("auto", "Only when the mouse is there")],
-        "DockTaskbar" => &[("hide", "Hidden"), ("autohide", "Hides by itself"), ("keep", "Stays")], "DockEffect" => &[("magnify", "Magnify"), ("grow", "Grow a little"), ("none", "None")],
+        "DockStackView" => &[("fan", "Fan out"), ("grid", "Open as a panel")], "DockTaskbar" => &[("hide", "Hidden"), ("autohide", "Hides by itself"), ("keep", "Stays")], "DockEffect" => &[("magnify", "Magnify"), ("grow", "Grow a little"), ("none", "None")],
         "DockLook" => &[("auto", "Same as GlassDesk"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("midnight", "Midnight"), ("aurora", "Aurora")],
         "DockIconStyle" => &[("default", "Normal"), ("dark", "Dark"), ("clear", "Clear"), ("tinted", "One color"), ("glass", "Colored glass"), ("mono", "White"), ("vivid", "Vivid"), ("pastel", "Pastel")],
         "MenuBarLook" => &[("auto", "Like the dock"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("black", "Black")], "MenuBarIsland" => &[("notch", "Notch"), ("pill", "Pill"), ("off", "Nothing")], "MenuBarBattery" => &[("percent", "Picture and number"), ("icon", "Picture"), ("text", "Number")],
@@ -62,28 +62,28 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
     let pick = |k: &str| { let v = chosen(c, k); Ctl::Choice(options(k).iter().find(|o| o.0 == v).map_or("", |o| o.1).into(), todo(&format!("choose:{k}"))) };
     let list = |k: &str, def: &str, v: &str| Ctl::Toggle(c.get(k).unwrap_or(def).split(',').any(|x| x.trim() == v), todo(&format!("list:{k}:{v}")));
     let main = |t: &'static str, a: &str| Ctl::Button(t, todo(a), true);
-    let keys = |k: &str, says: &str| if f.taken.iter().any(|t| t == k) { format!("{k} doesn't work now, because another app uses it") } else { says.to_string() };
+    let keys = |k: &str, says: &str| if f.taken.iter().any(|t| t == k) { say("{0} doesn't work now, because another app uses it", k) } else { says.to_string() };
     let widgets = |mine: bool| f.widgets.iter().filter(|w| w.mine == mine).map(|w| {
         let mut l = vec![Ctl::Toggle(w.on, todo(&format!("widget:{}", w.id)))];
         if mine { l.insert(0, Ctl::Button("More…", todo(&format!("mymenu:{}", w.id)), false)) }
         match w.id.as_str() { "weather" => l.insert(0, button("City…", "city")), "countdown" => l.insert(0, button("Set date…", "countdown")), "notes" => l.insert(0, button("Write…", "notes")), "todo" => l.insert(0, button("Edit…", "todo")), "photos" => l.insert(0, button("Folder…", "photofolder")), "github" => l.insert(0, button("Username…", "ghuser")), "calendar" => l.insert(0, button("Online calendars…", "calendars")), _ => {} }
-        let sub = match w.id.as_str() { "weather" if !f.place.is_empty() => format!("{} · {}", f.place, w.about), "countdown" if !f.countdown.is_empty() => f.countdown.clone(), _ => w.about.clone() };
+        let sub = match w.id.as_str() { "weather" if !f.place.is_empty() => format!("{} · {}", f.place, t(&w.about)), "countdown" if !f.countdown.is_empty() => f.countdown.clone(), _ => t(&w.about).to_string() };
         Row { title: w.name.clone(), sub, ctls: l, pic: w.pic.clone() }
     }).collect::<Vec<_>>();
     let mut own = widgets(true);
     own.insert(0, row("Marketplace", "More widgets, all free. See what a widget can do before you add it", vec![main("Open marketplace", "market")]));
     own.push(row("Make your own", "Put blocks on a card, or write it with code", vec![button("Widget Studio…", "studio"), button("Code editor…", "code")]));
     own.push(row("Add a widget", "A .glasswidget file, or a share code you copied", vec![button("Add file…", "addfile"), button("Paste code", "paste")]));
-    let files = |n: usize| if n == 1 { "1 file".to_string() } else { format!("{n} files") };
+    use crate::lang::{f as say, t}; let files = |n: usize| if n == 1 { t("1 file").to_string() } else { say("{0} files", n) };
     let mut panels: Vec<Row> = f.panels.iter().map(|p| {
         let mut l = vec![Ctl::Button("Rename…", todo(&format!("rename:{}", p.id)), false)];
         let sub = if p.id.starts_with("cat.") { l.push(Ctl::Toggle(p.on, Act::Flip(p.id.clone(), true))); if p.on { files(p.files) } else { "Off: these files go to Other files".into() } }
-            else if p.id.starts_with("folder.") { l.push(Ctl::Button("Remove", todo(&format!("unfolder:{}", p.id)), false)); format!("A folder · {}", files(p.files)) }
-            else { l.push(Ctl::Button("Delete…", todo(&format!("delpanel:{}", p.id)), false)); format!("Your own panel · {}", files(p.files)) };
+            else if p.id.starts_with("folder.") { l.push(Ctl::Button("Remove", todo(&format!("unfolder:{}", p.id)), false)); format!("{} · {}", t("A folder"), files(p.files)) }
+            else { l.push(Ctl::Button("Delete…", todo(&format!("delpanel:{}", p.id)), false)); format!("{} · {}", t("Your own panel"), files(p.files)) };
         row(&p.name, &sub, l)
     }).collect();
     panels.push(row("Add a panel", "An empty panel to drag files into, or a folder that stays where it is", vec![main("New panel…", "newpanel"), button("Add folder…", "addfolder")]));
-    let mut rules: Vec<Row> = f.rules.iter().enumerate().map(|(i, r)| row(&r.0, &format!("Goes to {}", r.1), vec![Ctl::Button("Remove", todo(&format!("delrule:{i}")), false)])).collect();
+    let mut rules: Vec<Row> = f.rules.iter().enumerate().map(|(i, r)| row(&r.0, &say("Goes to {0}", &r.1), vec![Ctl::Button("Remove", todo(&format!("delrule:{i}")), false)])).collect();
     rules.push(row("Add a rule", "For example: *.pdf goes to School, or Screenshot* goes to Images", vec![button("Add rule…", "addrule")]));
     vec![
         Page { name: "General", icon: "gear", tile: ["#9A9DA8", "#6E7280"], about: "How GlassDesk starts and behaves.", parts: vec![
@@ -136,8 +136,9 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Icon size", "", vec![slide("DockIcon", 32.0, 96.0, 4.0, 48.0, " px")]), row("Under the mouse", "What icons do when you point at them", vec![pick("DockEffect")]), row("How big they get", "", vec![slide("DockMag", 100.0, 250.0, 10.0, 150.0, " %")]),
                 row("Bright edge", "", vec![flip("DockBorder", true)]), row("Shine", "", vec![flip("DockShine", true)])]),
             ("Icons", vec![
-                row("Icon colors", "", vec![pick("DockIconStyle")]), row("The one color", "When you chose one color for all icons", vec![button("Choose…", "tint")]), row("Every icon on the same tile", "", vec![flip("DockTiles", true)]),
+                row("Icon colors", "", vec![pick("DockIconStyle")]), row("The one color", "When you chose one color for all icons", vec![button("Choose…", "tint")]), row("Every icon on the same tile", "", vec![flip("DockTiles", true)]), row("Icon pack", "A folder with pictures named like your apps: chrome.png, spotify.png…", vec![button("Choose…", "packs")]),
                 row("Names", "The name of an icon when you point at it", vec![flip("DockLabels", true)]), row("Dots", "Under apps that are open", vec![flip("DockDots", true)])]),
+            ("Folders and panels", vec![row("When you click one", "Folders show their newest files", vec![pick("DockStackView")])]),
             ("Open windows", vec![
                 row("Show open apps", "Also the ones you didn't put in the dock", vec![flip("DockRunning", true)]), row("Show minimized windows", "They wait next to the Recycle Bin", vec![flip("DockMinimized", true)]), row("Previews", "Small live pictures of an app's windows when you point at it", vec![flip("DockPreviews", true)])]),
             ("Other", vec![
@@ -148,7 +149,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("What it shows", crate::bar::SHOWS.iter().map(|s| row(s.1, if s.0 == "tray" { "The apps next to the Windows clock, like Discord or Steam" } else { "" }, vec![list("MenuBarShows", "app,title,tray,battery,wifi,volume,search,control,date", s.0)])).collect()),
             ("In the middle", vec![row("Shape", "Click it for Task Manager", vec![pick("MenuBarIsland")]), row("Processor", "", vec![list("MenuBarIslandShows", "cpu,ram", "cpu")]), row("Memory", "", vec![list("MenuBarIslandShows", "cpu,ram", "ram")]), row("Network speed", "", vec![list("MenuBarIslandShows", "cpu,ram", "net")]), row("Music", "", vec![list("MenuBarIslandShows", "cpu,ram", "music")])]) ] },
         Page { name: "Search and apps", icon: "find", tile: ["#C26BFF", "#8E3BE0"], about: "Find apps, files and settings, do sums, and see all your windows.", parts: vec![
-            ("Search", vec![row("Search", &if f.spot.is_empty() { "Finds apps, files, settings, and what you copied. It also does sums".to_string() } else { format!("Press {}. It finds apps, files, settings and what you copied, and does sums", f.spot) }, vec![flip("SpotlightOn", true)]), row("Also with Ctrl + Alt + F", "", vec![flip("SearchHotkey", true)]), row("Try it", "", vec![button("Open", "gd:search")])]),
+            ("Search", vec![row("Search", &if f.spot.is_empty() { "Finds apps, files, settings, and what you copied. It also does sums".to_string() } else { say("Press {0}. It finds apps, files, settings and what you copied, and does sums", &f.spot) }, vec![flip("SpotlightOn", true)]), row("Also with Ctrl + Alt + F", "", vec![flip("SearchHotkey", true)]), row("Try it", "", vec![button("Open", "gd:search")])]),
             ("Applications", vec![row("All your apps on one page", &keys("Ctrl + Alt + L", "Press Ctrl + Alt + L"), vec![button("Open", "gd:apps")]), row("The Start button in the dock opens it", "Off: it opens the Windows Start menu", vec![flip("LaunchpadOn", true)])]),
             ("Windows", vec![row("Mission Control", &keys("Ctrl + Alt + ↑", "Every open window side by side. Press Ctrl + Alt + ↑"), vec![button("Open", "gd:mission")]), row("Win + ` goes to the app's next window", "", vec![flip("CycleKey", true)]), row("Control Center", "Wi-Fi, Bluetooth, dark mode, brightness, sound and music", vec![button("Open", "gd:control")])]) ] },
         Page { name: "Screen", icon: "screen", tile: ["#37C8D6", "#1390A8"], about: "Your wallpaper, and the corners of your screen.", parts: vec![
@@ -163,7 +164,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Pause for games and films", "Nothing is updated while something fills the screen", vec![flip("PauseFullscreen", true)]), row("A word when a game starts", "So you know GlassDesk stopped", vec![flip("GameBanner", true)])]) ] },
         Page { name: "About", icon: "about", tile: ["#9A9DA8", "#6E7280"], about: "GlassDesk Rust: the same GlassDesk, written again to be lighter.", parts: vec![
             ("GlassDesk", vec![
-                row(concat!("Version ", env!("CARGO_PKG_VERSION")), "GlassDesk Rust. The regular GlassDesk is its own app, with its own updates", vec![button("GitHub", "github")]),
+                row(&say("Version {0}", env!("CARGO_PKG_VERSION")), "GlassDesk Rust. The regular GlassDesk is its own app, with its own updates", vec![button("GitHub", "github")]),
                 row("Settings folder", "Your settings, and the widgets you added", vec![button("Open folder", "folder")])]
                 .into_iter().chain(f.old.then(|| row("Settings from GlassDesk 3", "Copies them again, and replaces the ones you have here", vec![button("Copy again…", "import")]))).collect()),
             ("Good to know", vec![
@@ -339,7 +340,7 @@ impl Ui {
         thread_local! { static LOGO: Option<Pixmap> = decode(include_bytes!("../assets/logo.png")); }
         LOGO.with(|g| if let Some(g) = g { c.image(g, 18.0, 64.0, 40.0, 40.0, 0.0, true, 1.0) });
         c.text("GlassDesk", 68.0, 66.0, SIDE - 80.0, 20.0, Put::new(15.0, Face::TextBold), &ink.into());
-        c.text("Rust version, test", 68.0, 85.0, SIDE - 80.0, 18.0, Put::new(12.0, Face::Text), &sub.into());
+        c.text(concat!("Rust ", env!("CARGO_PKG_VERSION")), 68.0, 85.0, SIDE - 80.0, 18.0, Put::new(12.0, Face::Text), &sub.into());
         for (i, p) in all.iter().enumerate() {
             let (y, on) = (names[i], i == self.page && q.is_empty());
             if on { c.rect(12.0, y, SIDE - 24.0, 32.0, 10.0, &fill.0.into()) } else if self.hover == Some(first + i) { c.rect(12.0, y, SIDE - 24.0, 32.0, 10.0, &alpha(ink, 0.07).into()) }

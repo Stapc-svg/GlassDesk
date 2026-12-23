@@ -203,6 +203,7 @@ impl Fence {
         if let Some(g) = glass { c.image(g, 0.0, 0.0, w, h, r, false, 1.0) }
         let liquid = matches!(l.glass, Glass::Liquid | Glass::LiquidSoft);
         let a = if l.solid { 0.985 } else if glass.is_none() { 0.86 } else if liquid { l.tint * 0.55 + if l.dark { 0.04 } else { 0.12 } } else { l.tint + if l.dark { 0.1 } else { 0.3 } };
+        let a = glass.map_or(a, |g| if l.solid { a } else { readable(g, l.dark, a) });
         c.rect(0.0, 0.0, w, h, r, &Brush::across(vec![alpha(l.ends[0], a * 0.85), alpha(l.ends[1], a)], 90.0, 0.0, 0.0, w, h));
         // a soft light in two corners, in the theme's own colors
         if let Some(g) = l.glow { let k = if l.dark { 0.17 } else { 0.12 }; c.rect(0.0, 0.0, w, h, r, &Brush::across(vec![alpha(l.accent, k), alpha(l.accent, 0.0), alpha(g, 0.0), alpha(g, k)], 45.0, 0.0, 0.0, w, h)) }

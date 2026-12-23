@@ -9,8 +9,9 @@ pub fn format(d: &DateTime<Local>, f: &str) -> String {
         if k == '\'' || k == '"' { let e = c[i + 1..].iter().position(|q| *q == k).map_or(c.len(), |p| i + 1 + p); o.extend(&c[i + 1..e]); i = e + 1; continue }
         if k == '\\' && i + 1 < c.len() { o.push(c[i + 1]); i += 2; continue }
         let n = c[i..].iter().take_while(|q| **q == k).count();
-        let h = d.hour();
+        let h = d.hour(); let w = crate::lang::names(); let day = d.weekday().num_days_from_sunday() as usize; let mon = d.month0() as usize;
         let s = match (k, n) {
+            ('d', 3) if w.is_some() => w.unwrap().short_days[day].clone(), ('d', 4..) if w.is_some() => w.unwrap().days[day].clone(), ('M', 3) if w.is_some() => w.unwrap().short_months[mon].clone(), ('M', 4..) if w.is_some() => w.unwrap().months[mon].clone(),
             ('d', 1) => d.day().to_string(), ('d', 2) => d.format("%d").to_string(), ('d', 3) => d.format("%a").to_string(), ('d', _) => d.format("%A").to_string(),
             ('M', 1) => d.month().to_string(), ('M', 2) => d.format("%m").to_string(), ('M', 3) => d.format("%b").to_string(), ('M', _) => d.format("%B").to_string(),
             ('y', 1 | 2) => d.format("%y").to_string(), ('y', _) => d.format("%Y").to_string(),
