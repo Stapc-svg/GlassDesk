@@ -26,13 +26,16 @@ public static class U {
   public static void Move(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(40); }
   public static void Down() { mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
   public static void Up() { mouse_event(4, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
+  [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+  public static void Keys(params byte[] k) { foreach (var x in k) { keybd_event(x, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(30); } for (int i = k.Length - 1; i >= 0; i--) { keybd_event(k[i], 0, 2, IntPtr.Zero); System.Threading.Thread.Sleep(30); } }
+  public static void Click(int x, int y) { Move(x, y); System.Threading.Thread.Sleep(200); Down(); Up(); System.Threading.Thread.Sleep(700); }
   public static void Right() { mouse_event(8, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(16, 0, 0, 0, IntPtr.Zero); }
   public static List<string> Windows(int pid) { var l = new List<string>(); EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { var b = new StringBuilder(200); GetWindowText(h, b, 200); R r; GetWindowRect(h, out r); l.Add(b + "|" + r.l + "|" + r.t + "|" + r.r + "|" + r.b); } return true; }, IntPtr.Zero); return l; }
 }
 "@
 [U]::SetProcessDPIAware() | Out-Null
-function Shot($name) {
-  $b = [Windows.Forms.SystemInformation]::VirtualScreen
+function Shot($name, $r = $null) {
+  $b = if ($r) { New-Object Drawing.Rectangle $r[0], $r[1], ($r[2] - $r[0]), ($r[3] - $r[1]) } else { [Windows.Forms.SystemInformation]::VirtualScreen }
   $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i)
   $g.CopyFromScreen($b.X, $b.Y, 0, 0, $i.Size); $i.Save((Join-Path (Resolve-Path out).Path "$name.png"))
   # a small copy in the log, for people who can't download the pictures
@@ -72,6 +75,29 @@ Stop-Process -Name explorer -Force; Start-Sleep 4; if (-not (Get-Process explore
 Start-Sleep 12; Shot "5-explorer-restarted"
 $k = [U]::Windows($p.Id).Count; "windows before Explorer restarted: $n, after: $k" | Tee-Object -Append out\numbers.txt
 if ($k -lt $n) { Write-Host "::warning::Panels are missing after Explorer restarted." }
+# the settings window: starting GlassDesk a second time opens it
+$startup = Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk 4.lnk"
+Start-Process target\release\glassdesk.exe; Start-Sleep 4
+$w = Place "GlassDesk settings"; $x = $w[0] + 8; $y = $w[1] + 31   # where the inside of the window starts
+Shot "a-general" $w
+[U]::Click($x + 847, $y + 157); Start-Sleep 1; "starts with Windows after the first click: $(Test-Path $startup)" | Tee-Object -Append out\numbers.txt
+[U]::Click($x + 847, $y + 157); Start-Sleep 1; "and after the second: $(Test-Path $startup)" | Tee-Object -Append out\numbers.txt
+[U]::Click($x + 118, $y + 175); Shot "b-appearance" $w
+[U]::Click($x + 118, $y + 225); Start-Sleep 1; Shot "c-widgets" $w
+[U]::Click($x + 118, $y + 261); Shot "d-panels" $w
+[U]::Click($x + 118, $y + 311); Start-Sleep 6; Shot "e-energy" $w
+[U]::Keys(17, 70); [Windows.Forms.SendKeys]::SendWait("drag files into"); Start-Sleep 1
+[U]::Click($x + 694, $y + 139); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait("School"); Start-Sleep 1; Shot "f-new-panel"
+[Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2
+[U]::Click($x + 118, $y + 175); [U]::Click($x + 570, $y + 180); Start-Sleep 2; Shot "g-light"
+[U]::Keys(17, 18, 32); Start-Sleep 2; Shot "h-peek"
+[U]::Keys(27); Start-Sleep 2; Shot "i-peek-off"
+[U]::Keys(17, 18, 71); Start-Sleep 2; $k = [U]::Windows($p.Id).Count; [U]::Keys(17, 18, 71); Start-Sleep 2; "windows while hidden: $k, and shown again: $([U]::Windows($p.Id).Count)" | Tee-Object -Append out\numbers.txt
+Start-Sleep 6; $t = Get-Content home\settings.ini; $t
+if (-not ($t -match "^title\.cust\..*=School")) { Write-Host "::warning::The new panel is missing." }
+if (-not ($t -match "^Theme=Light")) { Write-Host "::warning::The theme didn't change." }
+if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
+if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log." }
 Stop-Process -Id $p.Id
 
 # the same desktop and settings in the version people download today, to compare
@@ -82,6 +108,7 @@ try {
   $exe = "$env:LOCALAPPDATA\Programs\GlassDesk\GlassDesk.exe"
   Get-Process GlassDesk -ErrorAction SilentlyContinue | Stop-Process; Start-Sleep 1
   New-Item -ItemType Directory -Force "$env:APPDATA\GlassDesk" | Out-Null
+  (Get-Content home\settings.ini) -replace "^Theme=.*", "Theme=Dark" | Set-Content home\settings.ini
   Copy-Item home\settings.ini "$env:APPDATA\GlassDesk\settings.ini"; Add-Content "$env:APPDATA\GlassDesk\settings.ini" ("AutoUpdate=0", "DockOn=0", "DockAsked=1", "ShowDay=0", "ShowCountdown=0", "ShowQuote=0", "ShowMusic=0", "ShowGitHub=0", "ShowQuick=0")
   $o = Start-Process $exe -PassThru -ArgumentList "--startup"
   Start-Sleep 12; [U]::Move(1170, 711); [U]::Down(); [U]::Up()   # its welcome window: "Get started"

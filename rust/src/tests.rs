@@ -109,3 +109,51 @@ fn speed() {
         println!("{id:10} refresh {:6} s   code {:5.2} ms   drawing {:5.2} ms", w.d.refresh, a.as_secs_f64() * 20.0, b.as_secs_f64() * 20.0);
     }
 }
+
+// ---------- the settings window ----------
+fn window(page: usize, find: &str, w: f32, h: f32) -> (crate::ui::Ui, Cfg) {
+    let c = Cfg::open(&folder(&format!("ui{page}{find}{w}")), None);
+    let mut u = crate::ui::Ui::new(page); u.find = find.into();
+    u.draw(&mut gfx::Canvas::new(w, h, 1.0), w, h, &crate::ui::sample(|_, _| None), &c, true);
+    (u, c)
+}
+#[test]
+fn every_page_of_the_settings() {
+    for page in 0..6 { for (w, h) in [(740.0, 440.0), (1600.0, 1000.0)] { for dark in [true, false] {
+        let (mut u, c) = window(page, "", w, h);
+        let mut p = gfx::Canvas::new(w, h, 1.0); u.draw(&mut p, w, h, &crate::ui::sample(|_, _| None), &c, dark);
+        assert!(p.px.pixels().iter().all(|q| q.alpha() == 255), "a hole in page {page}");
+    } } }
+    let (mut u, _) = window(0, "", 900.0, 600.0);
+    for l in "qqqq".chars() { assert!(u.letter(l)) }
+    assert_eq!(u.find, "qqqq"); assert_eq!(u.key(crate::ui::Key::Esc), (true, None)); assert_eq!(u.find, "");
+}
+#[test]
+fn settings_without_a_mouse() {
+    use crate::ui::{Act, Key};
+    // the search finds one row; Tab goes to its switch, and the space bar presses it
+    let (mut u, _) = window(0, "single click", 900.0, 600.0);
+    u.key(Key::Tab(true));
+    assert_eq!(u.key(Key::Space), (true, Some(Act::Flip("SingleClickOpen".into(), false))));
+    // arrows move a slider by one step
+    let (mut u, _) = window(0, "round corners", 900.0, 600.0);
+    u.key(Key::Tab(true));
+    assert_eq!(u.key(Key::Right).1, Some(Act::Set("Radius".into(), "18".into())));
+    assert_eq!(u.key(Key::Left).1, Some(Act::Set("Radius".into(), "14".into())));
+    // Tab reaches everything and comes back
+    let (mut u, c) = window(3, "", 900.0, 600.0);
+    for _ in 0..200 { u.key(Key::Tab(false)); u.draw(&mut gfx::Canvas::new(900.0, 600.0, 1.0), 900.0, 600.0, &crate::ui::sample(|_, _| None), &c, true); }
+}
+#[test]
+fn sliders_stop_at_their_ends() {
+    use crate::ui::Act;
+    let (mut u, _) = window(0, "glass tint", 900.0, 600.0);
+    let y = (100..200).find(|y| matches!(u.press(700.0, *y as f32), Some(Act::Set(..)))).expect("the slider") as f32;
+    let v = |a: Option<Act>| if let Some(Act::Set(k, v)) = a { assert_eq!(k, "Opacity"); v.parse::<i32>().unwrap() } else { panic!("nothing") };
+    assert_eq!(v(u.over(-500.0, y).1), 5); assert_eq!(v(u.over(5000.0, y).1), 95);
+    for x in 600..900 { assert_eq!(v(u.over(x as f32, y).1) % 5, 0) }
+}
+#[test]
+fn accent_colors() {
+    for (v, first) in [("7C9CFF", 124.0), ("#EC4899", 236.0), ("", 124.0), ("nonsense", 124.0)] { let mut c = Cfg::open(&folder("accent"), None); c.set("Accent", v); assert_eq!(crate::ui::accent(&c)[0], first, "{v}") }
+}

@@ -36,3 +36,12 @@ pub fn sample() -> Value {
         "forecast": { "city": "Lisbon", "temp": 21.3, "code": 2, "day": true, "text": "Partly cloudy", "high": 24, "low": 15, "f": false, "hours": (10..15).map(|h| json!({ "h": h, "temp": 9 + h, "code": if h < 12 { 1 } else { 2 }, "day": true })).collect::<Vec<_>>(),
             "days": days } })
 }
+/// A small picture of a widget, with made-up data, for the settings.
+pub fn picture(d: &Design, ours: bool, dark: bool, s: f32) -> tiny_skia::Pixmap {
+    use crate::{code::*, gfx::Canvas};
+    let w = World { cfg: sample(), ..World::sample(dark) };
+    let k = (96.0 / d.w).min(56.0 / d.h) * s;
+    let mut x = Widget::new(d.clone(), std::rc::Rc::new(NoNet));
+    x.ours = ours; x.run(&w, None);
+    let mut c = Canvas::new(d.w, d.h, k); x.draw(&mut c, &w); c.px
+}

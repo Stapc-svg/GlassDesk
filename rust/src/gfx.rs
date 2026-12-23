@@ -115,6 +115,8 @@ impl Fonts {
         c[..a].iter().collect::<String>().trim_end().to_string() + "…"
     }
 }
+/// How many lines a text needs in a box this wide.
+pub fn text_lines(s: &str, size: f32, face: Face, w: f32) -> usize { FONTS.with(|f| f.borrow_mut().lay(s, size, face, Some(w.max(20.0))).layout_runs().count()) }
 pub fn text_width(s: &str, size: f32, face: Face) -> f32 { FONTS.with(|f| f.borrow_mut().width(s, size, face)) }
 
 /// How a piece of text is placed in its box.

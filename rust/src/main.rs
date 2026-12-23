@@ -1,10 +1,11 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod cfg; mod code; mod fence; mod gfx; mod info; mod when;
+mod cfg; mod code; mod fence; mod gfx; mod info; mod ui; mod when;
 #[cfg(test)] mod tests;
 #[cfg(windows)] mod os;
 #[cfg(windows)] mod win;
 use std::rc::Rc;
 /// glassdesk --draw FILE.glasswidget OUT.png [light]: one widget with made-up data, for tests.
+/// glassdesk --settings PAGE OUT.png [WIDTH HEIGHT SCALE [SEARCH]] [light]: a page of the settings, for tests.
 /// glassdesk --desk FOLDER WALLPAPER OUT.png [light]: the panels for a folder and all built-in widgets, for tests.
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -19,6 +20,7 @@ fn main() {
             c.save(&a[2]);
         }
         Some("--desk") => desk(&a, &w),
+        Some("--settings") => settings(&a, dark),
         _ => start(),
     }
 }
@@ -28,11 +30,24 @@ fn start() { println!("GlassDesk 4 runs on Windows for now. For tests: --draw an
 fn start() {
     let test = std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty()).map(std::path::PathBuf::from);
     let user = std::env::var("USERNAME").unwrap_or_default();
-    if test.is_none() && os::there(&format!("GlassDesk_SingleInstance_{user}")) { os::message(Default::default(), "GlassDesk 4 (test version)", "Your normal GlassDesk is open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again."); return }
-    if !os::alone("GlassDesk_Rust") { return }
+    let quiet = std::env::args().any(|a| a == "--startup");
+    if test.is_none() && os::there(&format!("GlassDesk_SingleInstance_{user}")) { if quiet { return } os::message(Default::default(), "GlassDesk 4 (test version)", "Your normal GlassDesk is open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again."); return }
+    // started a second time: the first one opens its settings
+    if !os::alone("GlassDesk_Rust") { if !quiet { os::tell("GlassDeskRust", win::WM_SETTINGS) } return }
     let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
     let home = test.clone().unwrap_or(data.join("GlassDesk 4"));
     win::run(home, if test.is_some() { None } else { Some(data.join("GlassDesk")) });
+}
+fn settings(a: &[String], dark: bool) {
+    let n = |i: usize, d: f32| a.get(i).and_then(|v| v.parse().ok()).unwrap_or(d);
+    let (w, h, s) = (n(3, 900.0), n(4, 660.0), n(5, 1.0));
+    let mut c = gfx::Canvas::new(w, h, s);
+    let f = ui::sample(|d, _| Some(Rc::new(info::picture(d, true, dark, s))));
+    let mut u = ui::Ui::new(n(1, 0.0) as usize);
+    if let Some(q) = a.get(6).filter(|q| *q != "light") { u.find = q.clone(); u.typing = true }
+    let k = cfg::Cfg::open(&std::env::temp_dir().join("gd-settings-picture"), None);
+    let t = std::time::Instant::now(); u.draw(&mut c, w, h, &f, &k, dark); println!("{:.1} ms", t.elapsed().as_secs_f32() * 1000.0);
+    c.save(&a[2]);
 }
 fn desk(a: &[String], w: &code::World) {
     let (wall, folder) = (gfx::decode(&std::fs::read(&a[2]).unwrap()).unwrap(), std::path::PathBuf::from(&a[1]));

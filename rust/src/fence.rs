@@ -58,10 +58,12 @@ pub struct Group { pub id: String, pub caption: String, pub kind: Kind, pub item
 pub enum Kind { Category, Custom, Folder(String) }
 
 pub fn pins(c: &Cfg) -> Vec<(String, String)> { c.all("pin.").iter().filter_map(|(_, v)| v.split_once('|').map(|(f, p)| (unescape(p), f.to_string()))).collect() }
+/// (pattern, panel) of every rule.
+pub fn rules(c: &Cfg) -> Vec<(String, String)> { c.all("rule.").iter().filter_map(|(_, v)| v.split_once('|').map(|(f, p)| (unescape(p), f.to_string()))).collect() }
 /// Sorts everything on the desktop into panels: first what you put somewhere yourself, then your rules, then by type.
 pub fn organize(c: &Cfg, desktops: &[PathBuf], recycle: bool) -> Vec<Group> {
     let pins: HashMap<String, String> = pins(c).into_iter().map(|(p, f)| (p.to_lowercase(), f)).collect();
-    let rules: Vec<(String, String)> = c.all("rule.").iter().filter_map(|(_, v)| v.split_once('|').map(|(f, p)| (unescape(p), f.to_string()))).collect();
+    let rules = rules(c);
     let custom: Vec<String> = c.all("custom.").into_iter().map(|(_, v)| v.trim().to_string()).filter(|v| !v.is_empty()).collect();
     let title = |id: &str, def: &str| { let t = c.text(&format!("title.{id}")); if t.is_empty() { def.to_string() } else { t } };
     let mut g: Vec<Group> = CATEGORIES.iter().filter(|k| c.on(&format!("cat.{}", k.0), true)).map(|k| Group { id: format!("cat.{}", k.0), caption: title(&format!("cat.{}", k.0), k.1), kind: Kind::Category, items: vec![] }).collect();
@@ -112,7 +114,7 @@ fn natural(a: &str, b: &str) -> Ordering {
 #[derive(Clone)]
 pub struct Look { pub dark: bool, pub accent: Rgba, pub radius: f32, pub tint: f32 }
 impl Look {
-    pub fn from(c: &Cfg, dark: bool) -> Look { Look { dark, accent: hex(c.get("Accent").unwrap_or("").trim()).unwrap_or([124.0, 156.0, 255.0, 1.0]), radius: c.num("Radius", 16.0).clamp(0.0, 28.0) as f32, tint: c.num("Opacity", 30.0).clamp(5.0, 95.0) as f32 / 100.0 } }
+    pub fn from(c: &Cfg, dark: bool) -> Look { Look { dark, accent: crate::ui::accent(c), radius: c.num("Radius", 16.0).clamp(0.0, 28.0) as f32, tint: c.num("Opacity", 30.0).clamp(5.0, 95.0) as f32 / 100.0 } }
     pub fn text(&self) -> Rgba { if self.dark { [244.0, 246.0, 252.0, 0.94] } else { [18.0, 20.0, 28.0, 0.94] } }
     pub fn sub(&self) -> Rgba { if self.dark { [220.0, 226.0, 240.0, 0.62] } else { [40.0, 46.0, 60.0, 0.68] } }
 }

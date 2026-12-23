@@ -269,6 +269,8 @@ impl Menu {
         let _ = unsafe { AppendMenuW(self.h, MF_STRING | if tick { MF_CHECKED } else { MF_UNCHECKED }, n, pc(&w(&text.replace('&', "&&")))) };
         self.ids.push((n, what.into())); self
     }
+    /// A line that only explains.
+    pub fn note(&mut self, text: &str) -> &mut Menu { let _ = unsafe { AppendMenuW(self.h, MF_STRING | MF_GRAYED, 0, pc(&w(text))) }; self }
     pub fn line(&mut self) -> &mut Menu { let _ = unsafe { AppendMenuW(self.h, MF_SEPARATOR, 0, None) }; self }
     pub fn sub(&mut self, text: &str, m: Menu) -> &mut Menu { let _ = unsafe { AppendMenuW(self.h, MF_POPUP, m.h.0 as usize, pc(&w(text))) }; self.ids.extend(m.ids); self }
     pub fn show(&self, owner: HWND) -> Option<String> { let n = self.track(owner); self.ids.iter().find(|i| i.0 == n).map(|i| i.1.clone()) }
@@ -298,54 +300,120 @@ pub fn file_menu(owner: HWND, path: &str, mut own: Menu) -> Option<String> {
 }
 
 // ---------- a small window that asks for a text ----------
-struct Ask { edit: HWND, out: Option<String>, done: bool, many: bool }
+/// The app sets this, so the window has the same look.
+pub static DARK: AtomicBool = AtomicBool::new(true);
+pub static ACCENT: Mutex<gfx::Rgba> = Mutex::new([124.0, 156.0, 255.0, 1.0]);
+/// `at`: where the keyboard is: 0 = the text, 1 = OK, 2 = Cancel. `over`: the button under the mouse.
+struct Ask { edit: HWND, label: String, out: Option<String>, done: bool, many: bool, at: u8, over: u8, down: u8, back: HBRUSH }
 thread_local! { static ASK: std::cell::RefCell<Option<Ask>> = const { std::cell::RefCell::new(None) }; }
+const ASK_W: f32 = 440.0;
+fn ask_high(many: bool) -> f32 { if many { 372.0 } else { 156.0 } }
+fn ask_button(n: u8, many: bool) -> [f32; 4] { [ASK_W - 20.0 - if n == 1 { 204.0 } else { 98.0 }, ask_high(many) - 52.0, 98.0, 32.0] }
+fn ask_end(ok: bool) {
+    let Some(e) = ASK.with(|a| a.borrow().as_ref().map(|a| a.edit)) else { return };
+    let t = unsafe { let mut b = vec![0u16; GetWindowTextLengthW(e) as usize + 1]; let n = GetWindowTextW(e, &mut b) as usize; String::from_utf16_lossy(&b[..n]) };
+    ASK.with(|a| if let Some(a) = a.borrow_mut().as_mut() { if ok { a.out = Some(t) } a.done = true })
+}
+fn ask_colors() -> (gfx::Rgba, gfx::Rgba, gfx::Rgba) { let h = |s| gfx::hex(s).unwrap(); if DARK.load(Ordering::Relaxed) { (h("#141829"), h("#22273B"), h("#F0F2FA")) } else { (h("#F7F8FC"), h("#FFFFFF"), h("#14161E")) } }
+fn rgb(c: gfx::Rgba) -> COLORREF { COLORREF(c[0] as u32 | (c[1] as u32) << 8 | (c[2] as u32) << 16) }
 extern "system" fn ask_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
+        let hit = || { let s = GetDpiForWindow(h) as f32 / 96.0; let (x, y) = ((lp.0 & 0xffff) as i16 as f32 / s, (lp.0 >> 16 & 0xffff) as i16 as f32 / s); ASK.with(|a| { let a = a.borrow(); let many = a.as_ref().is_some_and(|a| a.many); [1u8, 2].into_iter().find(|n| { let r = ask_button(*n, many); x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3] }).unwrap_or(0) }) };
+        let set = |f: &dyn Fn(&mut Ask)| { ASK.with(|a| if let Some(a) = a.borrow_mut().as_mut() { f(a) }); let _ = InvalidateRect(Some(h), None, false); };
         match m {
-            WM_COMMAND if wp.0 & 0xffff == 1 || wp.0 & 0xffff == 2 => {
-                let ok = wp.0 & 0xffff == 1; let e = ASK.with(|a| a.borrow().as_ref().map(|a| a.edit));
-                if let Some(e) = e { let mut b = vec![0u16; GetWindowTextLengthW(e) as usize + 1]; let n = GetWindowTextW(e, &mut b) as usize; ASK.with(|a| if let Some(a) = a.borrow_mut().as_mut() { if ok { a.out = Some(String::from_utf16_lossy(&b[..n])) } a.done = true }) }
-                LRESULT(0)
+            WM_PAINT => {
+                let mut p = PAINTSTRUCT::default(); let dc = BeginPaint(h, &mut p);
+                ASK.with(|a| if let Some(a) = a.borrow().as_ref() { show(dc, &ask_picture(h, a)) });
+                let _ = EndPaint(h, &p); LRESULT(0)
             }
-            WM_CLOSE => { ASK.with(|a| if let Some(a) = a.borrow_mut().as_mut() { a.done = true }); LRESULT(0) }
+            WM_ERASEBKGND => LRESULT(1),
+            WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC => { let (_, box_, ink) = ask_colors(); let dc = HDC(wp.0 as *mut c_void); SetTextColor(dc, rgb(ink)); SetBkColor(dc, rgb(box_)); LRESULT(ASK.with(|a| a.borrow().as_ref().map_or(0, |a| a.back.0 as isize))) }
+            WM_MOUSEMOVE => { let n = hit(); if ASK.with(|a| a.borrow().as_ref().is_some_and(|a| a.over != n)) { set(&|a| a.over = n) } LRESULT(0) }
+            WM_LBUTTONDOWN => { let n = hit(); set(&|a| a.down = n); LRESULT(0) }
+            WM_LBUTTONUP => { let n = hit(); let d = ASK.with(|a| a.borrow().as_ref().map_or(0, |a| a.down)); set(&|a| a.down = 0); if n > 0 && n == d { ask_end(n == 1) } LRESULT(0) }
+            WM_CLOSE => { ask_end(false); LRESULT(0) }
             _ => DefWindowProcW(h, m, wp, lp),
         }
     }
+}
+fn ask_picture(h: HWND, a: &Ask) -> Pixmap {
+    use gfx::*;
+    let s = unsafe { GetDpiForWindow(h) } as f32 / 96.0;
+    let (back, field, ink) = ask_colors(); let ac = *ACCENT.lock().unwrap(); let (fill, on) = crate::ui::deep(ac);
+    let hh = ask_high(a.many);
+    let mut c = Canvas::new(ASK_W, hh, s);
+    c.rect(0.0, 0.0, ASK_W, hh, 0.0, &back.into());
+    c.text(&a.label, 20.0, 18.0, ASK_W - 40.0, 20.0, Put::new(13.5, Face::Text), &ink.into());
+    let eh = hh - 46.0 - 68.0;
+    c.rect(20.0, 46.0, ASK_W - 40.0, eh, 9.0, &field.into());
+    c.frame(20.75, 46.75, ASK_W - 41.5, eh - 1.5, 8.5, &if a.at == 0 { ac } else { alpha(ink, 0.2) }.into(), 1.5);
+    for (n, t) in [(1u8, if a.many { "Save" } else { "OK" }), (2, "Cancel")] {
+        let r = ask_button(n, a.many); let main = n == 1; let k = if main { on } else { ink };
+        c.rect(r[0], r[1], r[2], r[3], 16.0, &if main { fill } else { alpha(ink, 0.1) }.into());
+        if a.over == n { c.rect(r[0], r[1], r[2], r[3], 16.0, &alpha(k, if a.down == n { 0.16 } else { 0.08 }).into()) }
+        if a.at == n { c.frame(r[0] - 2.5, r[1] - 2.5, r[2] + 5.0, r[3] + 5.0, 18.0, &ink.into(), 2.0) }
+        c.text(t, r[0], r[1], r[2], r[3], Put::new(13.0, Face::Text).center().middle(), &k.into());
+    }
+    c.px
+}
+/// Puts a picture into a normal window.
+pub fn show(dc: HDC, p: &Pixmap) {
+    let (iw, ih) = (p.width() as i32, p.height() as i32);
+    let mut b = vec![0u8; p.data().len()]; copy(p, b.as_mut_ptr());
+    let i = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: iw, biHeight: -ih, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
+    unsafe { SetDIBitsToDevice(dc, 0, 0, iw as u32, ih as u32, 0, 0, 0, ih as u32, b.as_ptr() as *const _, &i, DIB_RGB_COLORS); }
+}
+/// The title bar gets the color of the window.
+pub fn title_bar(h: HWND) {
+    use windows::Win32::Graphics::Dwm::*;
+    let dark = DARK.load(Ordering::Relaxed); let (d, c) = (BOOL::from(dark), rgb(ask_colors().0).0);
+    unsafe { let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &d as *const _ as *const c_void, 4); let _ = DwmSetWindowAttribute(h, DWMWA_CAPTION_COLOR, &c as *const _ as *const c_void, 4); }
 }
 /// Asks for one line, or for a longer text with `many`. None: the person pressed Cancel.
 pub fn ask(title: &str, label: &str, text: &str, many: bool) -> Option<String> {
     unsafe {
         if ASK.with(|a| a.borrow().is_some()) { return None }
         let me = GetModuleHandle();
-        let c = WNDCLASSW { lpfnWndProc: Some(ask_proc), hInstance: me, lpszClassName: w!("GlassDeskAsk"), hbrBackground: HBRUSH((COLOR_BTNFACE.0 + 1) as *mut c_void), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), hIcon: app_icon(), ..Default::default() };
+        let c = WNDCLASSW { lpfnWndProc: Some(ask_proc), hInstance: me, lpszClassName: w!("GlassDeskAsk"), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), hIcon: app_icon(), ..Default::default() };
         RegisterClassW(&c);
         let mut p = POINT::default(); let _ = GetCursorPos(&mut p);
-        let (s, (_, wa)) = (scale_at(p.x, p.y), screen_at(p.x, p.y)); let z = |v: i32| (v as f32 * s) as i32;
-        let (cw, ch) = (z(440), z(if many { 340 } else { 150 }));
-        let (x, y) = ((wa.left + wa.right - cw) / 2, (wa.top + wa.bottom - ch) / 2);
-        let h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_DLGMODALFRAME, w!("GlassDeskAsk"), pc(&w(title)), WS_POPUP | WS_CAPTION | WS_SYSMENU, x, y, cw, ch, None, None, Some(me), None).ok()?;
-        let mut r = RECT::default(); let _ = GetClientRect(h, &mut r);
-        let font = { let mut f = LOGFONTW { lfHeight: -z(14), lfQuality: CLEARTYPE_QUALITY, ..Default::default() }; for (d, c) in f.lfFaceName.iter_mut().zip("Segoe UI".encode_utf16()) { *d = c } CreateFontIndirectW(&f) };
-        let put = |class: PCWSTR, t: &str, st: u32, x: i32, y: i32, cw: i32, ch: i32, id: isize, ex: WINDOW_EX_STYLE| { let c = CreateWindowExW(ex, class, pc(&w(t)), WS_CHILD | WS_VISIBLE | WINDOW_STYLE(st), x, y, cw, ch, Some(h), Some(HMENU(id as *mut c_void)), Some(me), None).unwrap_or_default(); SendMessageW(c, WM_SETFONT, Some(WPARAM(font.0 as usize)), Some(LPARAM(1))); c };
-        let (m, bw, bh) = (z(16), z(92), z(32));
-        put(w!("STATIC"), label, 0, m, z(12), r.right - 2 * m, z(20), 0, Default::default());
-        let eh = if many { r.bottom - z(36) - bh - 2 * m } else { z(28) };
-        let e = put(w!("EDIT"), &text.replace('\r', "").replace('\n', "\r\n"), WS_TABSTOP.0 | if many { (ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN) as u32 | WS_VSCROLL.0 } else { ES_AUTOHSCROLL as u32 }, m, z(36), r.right - 2 * m, eh, 100, WS_EX_CLIENTEDGE);
-        put(w!("BUTTON"), if many { "Save" } else { "OK" }, WS_TABSTOP.0 | BS_DEFPUSHBUTTON as u32, r.right - m - 2 * bw - z(8), r.bottom - m - bh, bw, bh, 1, Default::default());
-        put(w!("BUTTON"), "Cancel", WS_TABSTOP.0, r.right - m - bw, r.bottom - m - bh, bw, bh, 2, Default::default());
-        ASK.with(|a| *a.borrow_mut() = Some(Ask { edit: e, out: None, done: false, many }));
+        let (s, (_, wa)) = (scale_at(p.x, p.y), screen_at(p.x, p.y)); let z = |v: f32| (v * s).round() as i32;
+        let (st, ex) = (WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN, WS_EX_TOPMOST | WS_EX_DLGMODALFRAME);
+        let mut r = RECT { left: 0, top: 0, right: z(ASK_W), bottom: z(ask_high(many)) }; let _ = AdjustWindowRectExForDpi(&mut r, st, false, ex, (s * 96.0) as u32);
+        let (cw, ch) = (r.right - r.left, r.bottom - r.top);
+        // the window that was in front waits, like with every question in Windows
+        let front = Some(GetForegroundWindow()).filter(|h| { let mut id = 0; GetWindowThreadProcessId(*h, Some(&mut id)); id == GetCurrentProcessId() });
+        let h = CreateWindowExW(ex, w!("GlassDeskAsk"), pc(&w(title)), st, (wa.left + wa.right - cw) / 2, (wa.top + wa.bottom - ch) / 2, cw, ch, front, None, Some(me), None).ok()?;
+        let font = { let mut f = LOGFONTW { lfHeight: -z(14.0), lfQuality: CLEARTYPE_QUALITY, ..Default::default() }; for (d, c) in f.lfFaceName.iter_mut().zip("Segoe UI".encode_utf16()) { *d = c } CreateFontIndirectW(&f) };
+        let (lh, eh) = (z(20.0), ask_high(many) - 46.0 - 68.0);
+        let (y, hh) = if many { (z(54.0), z(eh - 16.0)) } else { (z(46.0 + eh / 2.0) - lh / 2, lh) };
+        let e = CreateWindowExW(Default::default(), w!("EDIT"), pc(&w(&text.replace('\r', "").replace('\n', "\r\n"))), WS_CHILD | WS_VISIBLE | WINDOW_STYLE(if many { ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN } else { ES_AUTOHSCROLL } as u32), z(32.0), y, z(ASK_W - 64.0), hh, Some(h), None, Some(me), None).unwrap_or_default();
+        SendMessageW(e, WM_SETFONT, Some(WPARAM(font.0 as usize)), Some(LPARAM(1)));
+        let back = CreateSolidBrush(rgb(ask_colors().1));
+        ASK.with(|a| *a.borrow_mut() = Some(Ask { edit: e, label: label.into(), out: None, done: false, many, at: 0, over: 0, down: 0, back }));
+        title_bar(h);
+        if let Some(f) = front { let _ = EnableWindow(f, false); }
         let _ = ShowWindow(h, SW_SHOW); let _ = SetForegroundWindow(h); let _ = SetFocus(Some(e));
-        if !many { SendMessageW(e, 0xB1, Some(WPARAM(0)), Some(LPARAM(-1))); }
+        SendMessageW(e, 0xB1, Some(WPARAM(if many { text.encode_utf16().count() + text.matches('\n').count() } else { 0 })), Some(LPARAM(-1)));
         let mut msg = MSG::default();
         while !ASK.with(|a| a.borrow().as_ref().is_none_or(|a| a.done)) {
             if !GetMessageW(&mut msg, None, 0, 0).as_bool() { PostQuitMessage(0); break }
-            if msg.message == WM_KEYDOWN && msg.wParam.0 == 27 { ASK.with(|a| if let Some(a) = a.borrow_mut().as_mut() { a.done = true }); continue }
-            if msg.message == WM_KEYDOWN && msg.wParam.0 == 13 && (GetKeyState(17) < 0 || !ASK.with(|a| a.borrow().as_ref().is_some_and(|a| a.many))) { SendMessageW(h, WM_COMMAND, Some(WPARAM(1)), None); continue }
-            if !IsDialogMessageW(h, &msg).as_bool() { let _ = TranslateMessage(&msg); DispatchMessageW(&msg); }
+            if msg.message == WM_KEYDOWN && (msg.hwnd == h || msg.hwnd == e) {
+                let at = ASK.with(|a| a.borrow().as_ref().map_or(0, |a| a.at));
+                match msg.wParam.0 {
+                    27 => { ask_end(false); continue }
+                    // Enter: OK. In a long text it's a new line, and Ctrl + Enter is OK
+                    13 if at > 0 || !many || GetKeyState(17) < 0 => { ask_end(at != 2); continue }
+                    32 if at > 0 => { ask_end(at == 1); continue }
+                    9 => { let n = (at + if GetKeyState(16) < 0 { 2 } else { 1 }) % 3; ASK.with(|a| if let Some(a) = a.borrow_mut().as_mut() { a.at = n }); let _ = SetFocus(Some(if n == 0 { e } else { h })); let _ = InvalidateRect(Some(h), None, false); continue }
+                    _ => {}
+                }
+            }
+            let _ = TranslateMessage(&msg); DispatchMessageW(&msg);
         }
+        if let Some(f) = front { let _ = EnableWindow(f, true); let _ = SetForegroundWindow(f); }
         let out = ASK.with(|a| a.borrow_mut().take()).and_then(|a| a.out);
-        let _ = DestroyWindow(h); let _ = DeleteObject(font.into());
+        let _ = DestroyWindow(h); let _ = DeleteObject(font.into()); let _ = DeleteObject(back.into());
         out.map(|t| t.replace('\r', ""))
     }
 }
@@ -395,3 +463,52 @@ pub fn pick_file(owner: HWND) -> Option<String> {
 /// Only one GlassDesk at a time. The C# version has its own name for this.
 pub fn alone(name: &str) -> bool { unsafe { let m = CreateMutexW(None, false, pc(&w(name))); let there = GetLastError() == ERROR_ALREADY_EXISTS; if let Ok(m) = m { if there { let _ = CloseHandle(m); } } !there } }
 pub fn there(name: &str) -> bool { unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, pc(&w(name))).map(|m| { let _ = CloseHandle(m); }).is_ok() } }
+
+/// Sends a small message to the GlassDesk that's already open.
+pub fn tell(class: &str, m: u32) { unsafe { if let Ok(h) = FindWindowW(pc(&w(class)), None) { let _ = AllowSetForegroundWindow(ASFW_ANY); let _ = PostMessageW(Some(h), m, WPARAM(0), LPARAM(0)); } } }
+
+// ---------- for the settings ----------
+/// "Start with Windows" is a normal shortcut in the Startup folder, like most apps have. No registry.
+fn startup_file() -> Option<PathBuf> { Some(folder(&FOLDERID_Startup)?.join("GlassDesk 4.lnk")) }
+pub fn startup_on() -> bool { startup_file().is_some_and(|f| f.exists()) }
+pub fn startup_set(on: bool) -> bool {
+    let Some(f) = startup_file() else { return false };
+    if !on { return std::fs::remove_file(f).is_ok() }
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let make = || -> Result<()> { unsafe {
+        let l: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+        l.SetPath(pc(&w(&exe.to_string_lossy())))?; l.SetArguments(w!("--startup"))?; l.SetDescription(w!("Start GlassDesk when you sign in"))?;
+        if let Some(d) = exe.parent() { l.SetWorkingDirectory(pc(&w(&d.to_string_lossy())))?; }
+        l.cast::<IPersistFile>()?.Save(pc(&w(&f.to_string_lossy())), true)
+    } };
+    make().is_ok() && f.exists()
+}
+/// The memory only GlassDesk uses, in MB.
+pub fn own_memory() -> f64 {
+    use windows::Win32::System::ProcessStatus::*;
+    unsafe { let mut m = PROCESS_MEMORY_COUNTERS_EX { cb: size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32, ..zeroed() }; let _ = K32GetProcessMemoryInfo(GetCurrentProcess(), &mut m as *mut _ as *mut PROCESS_MEMORY_COUNTERS, m.cb); m.PrivateUsage as f64 / 1048576.0 }
+}
+/// The seconds of processor time GlassDesk has used, as a part of all processors.
+pub fn own_cpu() -> f64 {
+    let t = |f: FILETIME| ((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64) as f64 / 1e7;
+    unsafe { let (mut a, mut b, mut k, mut u) = (zeroed(), zeroed(), zeroed(), zeroed()); let _ = GetProcessTimes(GetCurrentProcess(), &mut a, &mut b, &mut k, &mut u); (t(k) + t(u)) / std::thread::available_parallelism().map_or(1.0, |n| n.get() as f64) }
+}
+/// Off when someone turned animations off in Windows.
+pub fn animations() -> bool { let mut b = BOOL(1); unsafe { let _ = SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some(&mut b as *mut _ as *mut c_void), Default::default()); } b.as_bool() }
+pub fn pick_folder(owner: HWND) -> Option<String> {
+    unsafe {
+        let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        d.SetOptions(d.GetOptions().ok()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
+        d.Show(Some(owner)).ok()?;
+        let p = d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+        let s = p.to_string().ok(); CoTaskMemFree(Some(p.0 as *const c_void)); s
+    }
+}
+/// A color as "7C9CFF".
+pub fn pick_color(owner: HWND, now: gfx::Rgba) -> Option<String> {
+    use windows::Win32::UI::Controls::Dialogs::*;
+    let mut own = [COLORREF(0x00FFFFFF); 16];
+    let c = COLORREF(now[0] as u32 | (now[1] as u32) << 8 | (now[2] as u32) << 16); own[0] = c;
+    let mut o = CHOOSECOLORW { lStructSize: size_of::<CHOOSECOLORW>() as u32, hwndOwner: owner, rgbResult: c, lpCustColors: own.as_mut_ptr(), Flags: CC_RGBINIT | CC_FULLOPEN, ..Default::default() };
+    unsafe { ChooseColorW(&mut o) }.as_bool().then(|| { let c = o.rgbResult.0; format!("{:02X}{:02X}{:02X}", c & 255, c >> 8 & 255, c >> 16 & 255) })
+}
