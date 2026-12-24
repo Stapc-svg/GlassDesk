@@ -25,15 +25,16 @@ impl App {
     pub(super) fn settle(&mut self) {
         let hit = |a: &RECT, b: &RECT, by: i32| a.left < b.right - by && a.right > b.left + by && a.top < b.bottom - by && a.bottom > b.top + by;
         let mut l: Vec<(i32, i32, String)> = self.wins.iter().filter(|w| w.id != "pop" && matches!(w.body, Body::Widget(_))).map(|w| (w.y, w.x, w.id.clone())).collect(); l.sort();
-        let mut done: Vec<String> = vec![];
+        let was: HashMap<String, [i32; 4]> = l.iter().filter_map(|w| self.cfg.rect(&w.2).map(|r| (w.2.clone(), r))).collect(); let (mut done, mut moved): (Vec<String>, Vec<String>) = (vec![], vec![]);
         for (_, _, id) in l {
-            let Some(i) = self.by(&id) else { continue }; let (me, s) = (self.wins[i].rect(), self.wins[i].s); // a window has an empty edge of 16 around its panel, so neighbors always lie on each other a little
-            let (near, on) = ((14.0 * s) as i32, (22.0 * s) as i32); let top = |id: &String| done.contains(id);
-            if !self.wins.iter().any(|o| top(&o.id) && hit(&me, &o.rect(), on)) { done.push(id); continue }
+            let Some(i) = self.by(&id) else { continue }; let (me, s) = (self.wins[i].rect(), self.wins[i].s); let gap = (14.0 * s) as i32;
+            // only when the upper one grew over it, or was moved just now. What someone put on something else on purpose stays there
+            let grew = |o: &Win| done.contains(&o.id) && hit(&me, &o.rect(), 2) && (moved.contains(&o.id) || was.get(&o.id).is_some_and(|r| me.top >= r[1] + r[3] - gap));
+            if !self.wins.iter().any(grew) { done.push(id); continue }
             let (_, wa) = os::screen_at((me.left + me.right) / 2, (me.top + me.bottom) / 2); let mut r = me;
-            for _ in 0..30 { match self.wins.iter().filter(|o| top(&o.id) || matches!(o.body, Body::Fence(_))).map(|o| o.rect()).filter(|o| hit(&r, o, near + 1)).map(|o| o.bottom).max() { Some(b) => { let h = r.bottom - r.top; r.top = b - near; r.bottom = r.top + h } None => break } }
+            for _ in 0..30 { match self.wins.iter().filter(|o| done.contains(&o.id) || matches!(o.body, Body::Fence(_))).map(|o| o.rect()).filter(|o| hit(&r, o, 0)).map(|o| o.bottom).max() { Some(b) => { let h = r.bottom - r.top; r.top = b + gap; r.bottom = r.top + h } None => break } }
             let (x, y) = if r.bottom <= wa.bottom { (r.left, r.top) } else { let w = self.wins.remove(i); let p = self.free(&w, false); self.wins.insert(i, w); p };
-            let w = &mut self.wins[i]; (w.x, w.y) = (x, y); self.cfg.set_rect(&id, [x, y, me.right - me.left, me.bottom - me.top]); self.draw(i); done.push(id)
+            let w = &mut self.wins[i]; (w.x, w.y) = (x, y); self.cfg.set_rect(&id, [x, y, me.right - me.left, me.bottom - me.top]); self.draw(i); done.push(id.clone()); moved.push(id)
         }
     }
     /// For the first window: how many panels and widgets there are now, and how many of your own widgets couldn't be opened.

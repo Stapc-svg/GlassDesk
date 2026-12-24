@@ -330,7 +330,7 @@ The updater only downloads installers from `github.com` over HTTPS, and only run
 <details>
 <summary><b>Requirements</b></summary>
 
-- Windows 10 or Windows 11 (.NET Framework 4.5 or newer, already in Windows), or Linux with Python 3 and GTK 3, or Android 8.0 or newer
+- Windows 10 or Windows 11, 64-bit (nothing else to install), or Linux with Python 3 and GTK 3, or Android 8.0 or newer
 
 </details>
 
@@ -339,48 +339,26 @@ The updater only downloads installers from `github.com` over HTTPS, and only run
 
 The `.exe` and `.msi` are not stored in the repository. Build them yourself, or download them from Releases.
 
-#### On Windows (no installs needed)
+#### On Windows
+
+You need [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
 
 ```bat
-build.bat
+cd rust
+cargo build --release
 ```
 
-This uses the C# compiler that ships with Windows (`csc.exe` from .NET Framework 4.x) and writes `build\GlassDesk.exe`.
-
-#### Windows app, built on Linux (exe + MSI)
-
-```sh
-sudo apt install mono-devel wixl
-./build.sh        # build/GlassDesk.exe
-./build.sh msi    # also build/GlassDesk-Setup.msi
-```
-
-`build.sh` compiles against the real .NET Framework 4.5 reference assemblies, so the app only uses APIs that exist on Windows.
+This writes `rust\target\release\glassdesk.exe`. How to make it and the installer on Linux is in [rust/README.md](rust/README.md).
 
 #### Project layout
 
 ```
-src/
-  Program.cs       entry point, single instance, crash logging
-  App.cs           tray icon, timers, layout, fence management
-  Fences.cs        the organizer: fences, sorting, drag & drop
-  Widgets.cs       clock, system monitor, calendar, notes
-  Widgets2.cs      weather, to-do list, photo frame, countdown, quote
-  Widgets3.cs      GitHub stats, network meter, focus timer
-  Search.cs        quick search (Ctrl + Alt + F) and the "add rule" dialog
-  Updater.cs       GitHub Releases updater, small web and JSON helpers
-  Extras.cs        wallpaper changer, backup & restore, themes
-  Backdrop.cs      the glass blur: a blurred copy of your wallpaper drawn behind panels
-  GlassWindow.cs   base class for glass panels (layered windows)
-  SettingsForm.cs  the settings window
-  Controls.cs      toggle, slider and other small UI controls
-  Settings.cs      settings file and theme colors
-  Native.cs        Windows API calls (blur, icons, file operations, memory)
-assets/            app icon and runtime config
-installer/         GlassDesk.wxs, the MSI definition (WiX format, built with wixl)
-docs/screenshots/  images used in this README
+rust/              GlassDesk for Windows, since 3.7 (what each file does: rust/README.md)
+rust/installer/    the MSI definition (WiX format, built with wixl)
+src/               the old C# version, up to 3.6.1. No new features go here
 linux/             GlassDesk for Linux (Python + GTK) and its packaging (build-linux.sh)
 android/           GlassDesk for Android: home-screen widgets and their settings app (Java, build.sh)
+docs/screenshots/  images used in this README
 ```
 
 Android: see [android/README.md](android/README.md).
@@ -403,7 +381,7 @@ No. Fences only <i>show</i> your desktop icons in groups; files stay exactly whe
 
 <details><summary><b>Will it slow down my PC or my games?</b></summary>
 
-It's one ~1 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. Liquid glass is the one heavier option, and GlassDesk tells you before you turn it on. See <a href="#-how-light-is-it">How light is it?</a>
+It's one ~5 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. Liquid glass is the one heavier option, and GlassDesk tells you before you turn it on. See <a href="#-how-light-is-it">How light is it?</a>
 </details>
 
 <details><summary><b>My antivirus or SmartScreen warns about it. Is it safe?</b></summary>
