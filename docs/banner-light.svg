@@ -14,6 +14,8 @@
 <linearGradient id="i4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9500"/><stop offset="1" stop-color="#FFCC00"/></linearGradient>
 <linearGradient id="i5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C9CFF"/><stop offset="1" stop-color="#5E5CE6"/></linearGradient>
 <linearGradient id="i6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64D2FF"/><stop offset="1" stop-color="#30B0C7"/></linearGradient>
+<linearGradient id="rust" x1="0" x2="1"><stop offset="0" stop-color="#C2410C"/><stop offset="1" stop-color="#9A3412"/></linearGradient>
+<clipPath id="sign"><rect x="224" y="66" width="180" height="38" rx="19"/></clipPath>
 <clipPath id="r"><rect width="1200" height="380" rx="28"/></clipPath>
 <clipPath id="scr"><rect x="660" y="46" width="490" height="290" rx="18"/></clipPath>
 </defs>
@@ -22,8 +24,13 @@
 <circle cx="960" cy="60" r="360" fill="url(#b1)"><animate attributeName="cx" values="960;880;960" dur="12s" repeatCount="indefinite"/></circle>
 <circle cx="170" cy="340" r="320" fill="url(#b2)"><animate attributeName="cy" values="340;280;340" dur="10s" repeatCount="indefinite"/></circle>
 <circle cx="640" cy="430" r="260" fill="url(#b3)"><animate attributeName="cx" values="640;720;640" dur="14s" repeatCount="indefinite"/></circle>
-<rect x="72" y="74" width="132" height="30" rx="15" fill="url(#acc)"/>
-<text x="138" y="94" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">NEW · 3.3</text>
+<rect x="72" y="66" width="140" height="38" rx="19" fill="url(#acc)"/>
+<text x="142" y="91" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">NEW · 3.7</text>
+<rect x="224" y="66" width="180" height="38" rx="19" fill="url(#rust)"/>
+<rect x="224.75" y="66.75" width="178.5" height="36.5" rx="18.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
+<path d="M251 73 L240 88 h8 l-3 10 L257 82 h-8 z" fill="#FFFFFF"/>
+<text x="267" y="91" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" letter-spacing="0.3">Made in Rust</text>
+<g clip-path="url(#sign)"><rect x="180" y="56" width="26" height="60" fill="#FFFFFF" opacity="0.35" transform="skewX(-20)"><animate attributeName="x" values="200;470;470" keyTimes="0;0.25;1" dur="5s" repeatCount="indefinite"/></rect></g>
 <text x="70" y="184" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="86" font-weight="800" letter-spacing="-2" fill="#141833">GlassDesk</text>
 <text x="72" y="232" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="31" font-weight="600" fill="url(#acc)">Make Windows feel like a Mac.</text>
 <text x="73" y="274" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" fill="#4A5272">Liquid glass dock · Top bar · Launchpad · Spotlight · Control Center</text>
