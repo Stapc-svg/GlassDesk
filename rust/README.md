@@ -46,3 +46,4 @@ The program is `target\release\glassdesk.exe`. On Linux, `win.sh` builds the Win
 | `cfg.rs`, `themes.rs`, `lang.rs`, `ui.rs` | Settings, themes, languages and the settings window |
 | `os.rs`, `shell.rs`, `sys.rs`, `win.rs`, `win/` | Everything that talks to Windows |
 | `tests.rs`, `check.ps1` | Tests, also with widgets that try to misbehave, and a check on a real Windows PC at GitHub |
+
