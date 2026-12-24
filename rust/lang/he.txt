@@ -436,3 +436,12 @@ Push the mouse into a corner of the screen. Choose what happens in Settings › 
 Search: finds apps, files, settings and what you copied. It also does sums.	חיפוש: מוצא אפליקציות, קבצים, הגדרות ומה שהעתקת. הוא גם מחשב.
 Turn the wheel	גלגלת העכבר
 Widgets, with blocks or with code. Settings › Widgets.	ווידג׳טים, עם בלוקים או עם קוד. הגדרות › ווידג׳טים.
+Choose a city	בחירת עיר
+Choose your city to see the weather here.	בוחרים עיר כדי לראות כאן את מזג האוויר.
+Stack	ערימה
+Click to write a note.	לוחצים כדי לכתוב פתק.
+Click To-do to add your first one.	לוחצים על המטלות כדי להוסיף את הראשונה.
+Nothing is playing	לא מתנגן כלום
+Click to count down to a birthday, a trip or the holidays	לוחצים כדי לספור עד ליום הולדת, טיול או חג
+The break is over	ההפסקה נגמרה
+Time for a break	זמן להפסקה

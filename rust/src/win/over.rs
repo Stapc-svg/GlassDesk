@@ -2,17 +2,18 @@
 use super::*;
 use crate::{dock::{self, Item, Style}, shell::{self, Thumb}, sys, ui::Key, views::{self, Entry, Env, Index, View}};
 
-pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant, /** the glass with your windows in it */ pub live: Option<Pixmap> }
+pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant, /** the glass with your windows in it */ pub live: Option<Pixmap>, /** goes up when the glass changes */ stamp: u64 }
 pub(super) static FOUND: Mutex<Option<Vec<Entry>>> = Mutex::new(None);
 const ICON: i32 = 72;
-impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn area(&self) -> RECT { let (w, h) = self.view.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
+impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn fresh(&mut self) { self.stamp += 1 } pub(super) fn apps(&self) -> bool { self.kind == "apps" } pub(super) fn area(&self) -> RECT { let (w, h) = self.view.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
 /// What closed last, and when: the key that opened it closes it too.
 static CLOSED: Mutex<Option<(&'static str, Instant)>> = Mutex::new(None);
+pub(super) fn closed_now(k: &'static str) { *CLOSED.lock().unwrap() = Some((k, Instant::now())) }
 pub(super) fn just_closed(k: &str) -> bool { CLOSED.lock().unwrap().is_some_and(|c| c.0 == k && c.1.elapsed().as_millis() < 500) }
 
 /// Opens one of them, or closes it when it's already open.
 pub(super) fn open(kind: &'static str, text: &str) {
-    let old = app(|a| { let o = a.over.take(); a.pop_close(); o }).flatten();
+    views::forget(); let old = app(|a| { let o = a.over.take(); a.pop_close(); o }).flatten();
     if let Some(o) = old { unsafe { let _ = DestroyWindow(o.hwnd); } if o.kind == kind { return } }
     unsafe {
         let me = os::GetModuleHandle();
@@ -29,19 +30,19 @@ pub(super) fn open(kind: &'static str, text: &str) {
         let (x, y) = match kind { "widgets" => (sc.right - pw, sc.top + top), "control" => (sc.right - pw, if top > 0 { sc.top + top } else { sc.bottom - ph - (96.0 * s) as i32 }), "apps" => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sc.bottom - sc.top - ph) as f32 * 0.42) as i32), _ => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sh * 0.17) * s) as i32) };
         let name = match kind { "search" => w!("GlassDesk search"), "apps" => w!("Applications"), "widgets" => w!("Your widgets"), _ => w!("Control Center") };
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), name, WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { let mut o = Shown { hwnd: hw, kind, view, s, x, y, strip: None, held: false, st, born: Instant::now(), live: None }; let r = o.area(); if live::can(&a.cfg) && !live::sign(r).is_empty() { o.live = a.live_now(live::OVER, r) } a.over = Some(o); if kind == "widgets" { if a.forecast.is_null() { a.weather_next = Instant::now() } a.side_feed() } else { a.over_draw() } });
+        app(|a| { let mut o = Shown { hwnd: hw, kind, view, s, x, y, strip: None, held: false, st, born: Instant::now(), live: None, stamp: 1 }; let r = o.area(); if live::can(&a.cfg) && !live::sign(r).is_empty() { o.live = a.live_now(live::OVER, r) } a.over = Some(o); if kind == "widgets" { if a.forecast.is_null() { a.weather_next = Instant::now() } a.side_feed() } else { a.over_draw() } });
         let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw)); app(|a| a.over_draw()); if kind == "widgets" { SetTimer(Some(hw), 1, 12, None); }
     }
 }
 pub(super) fn launchpad() { open("apps", "") }
 /// Opens a view with its middle bottom (or its side) at a place on the screen: the fan of a folder in the dock.
 pub(super) fn open_at(view: Box<dyn View>, place: impl FnOnce(i32, i32, f32) -> (i32, i32)) {
-    let old = app(|a| { let o = a.over.take(); a.pop_close(); o }).flatten(); if let Some(o) = old { unsafe { let _ = DestroyWindow(o.hwnd); } if o.kind == "fan" { return } }
+    views::forget(); let old = app(|a| { let o = a.over.take(); a.pop_close(); o }).flatten(); if let Some(o) = old { unsafe { let _ = DestroyWindow(o.hwnd); } if o.kind == "fan" { return } }
     unsafe {
         let me = os::GetModuleHandle(); RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: w!("GlassDeskOver"), hIcon: os::app_icon(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
         let (cx, cy) = shell::cursor(); let s = os::scale_at(cx, cy); let (w, h) = view.size(); let (pw, ph) = ((w * s) as i32, (h * s) as i32); let (x, y) = place(pw, ph, s);
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), w!("Files"), WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, strip: None, held: false, st, born: Instant::now(), live: None }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
+        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, strip: None, held: false, st, born: Instant::now(), live: None, stamp: 1 }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
         let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw));
     }
 }
@@ -54,18 +55,17 @@ impl App {
         let (w, h) = o.view.size(); let mut c = Canvas::new(w, h, o.s);
         if o.strip.is_none() { o.strip = Some(self.glass(RECT { left: o.x, top: o.y, right: o.x + c.px.width() as i32, bottom: o.y + c.px.height() as i32 })) }
         let (t, s) = (o.live.as_ref().or(o.strip.as_ref()).unwrap(), o.s); let st = o.st.clone();
-        let glass = |r: [f32; 4], _: f32| { let p = |v: f32| (v * s).max(0.0) as u32; let g = gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1));
+        let cut = |r: [f32; 4]| { let p = |v: f32| (v * s).max(0.0) as u32; let g = gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1));
             // on something bright (or dark, in light mode) the glass gets a stronger tint, so every word can be read
             let a = gfx::readable(&g, st.dark, 0.0); if a < 0.02 { return Some(g) } let (w, h) = (g.width() as f32, g.height() as f32); let mut c = Canvas { px: g, s: 1.0, ox: 0.0, oy: 0.0 }; c.rect(0.0, 0.0, w, h, 0.0, &if st.dark { [18.0, 20.0, 30.0, a] } else { [250.0, 251.0, 255.0, a] }.into()); Some(c.px) };
-        let pics = &self.pics; o.view.draw(&mut c, &Env { st: &o.st, icon: &|i| pics.get(i).cloned().flatten(), data: &d, glass: &glass });
+        let glass = |r: [f32; 4], _: f32| cut(r);
+        let pics = &self.pics; o.view.draw(&mut c, &Env { st: &o.st, icon: &|i| pics.get(i).cloned().flatten(), data: &d, glass: &glass, stamp: o.stamp });
         present(o.hwnd, &c.px, o.x, o.y); self.over = Some(o)
     }
-    pub(super) fn over_icon(&mut self, p: String, i: Option<Pixmap>) { self.pics.insert(p, i.map(Rc::new)); self.over_draw() }
-    /// It doesn't close in the next moment, whatever comes to the front.
-    pub(super) fn over_stay(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now() + Duration::from_millis(300) } }
+    pub(super) fn over_icon(&mut self, p: String, i: Option<Pixmap>) { self.pics.insert(p, i.map(Rc::new)); if let Some(o) = &self.over { unsafe { SetTimer(Some(o.hwnd), 1, 30, None); } } }
     /// Makes sure what opened has the keyboard, also when something else came to the front meanwhile.
-    pub(super) fn over_front(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now(); shell::activate(o.hwnd.0 as isize) } }
-    pub(super) fn over_close(&mut self) { self.side.clear(); if let Some(o) = self.over.take() { *CLOSED.lock().unwrap() = Some((o.kind, Instant::now())); unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }
+    pub(super) fn over_front(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now(); if shell::front() != o.hwnd.0 as isize { shell::steal(o.hwnd) } if shell::front() != o.hwnd.0 as isize { shell::activate(o.hwnd.0 as isize) } } }
+    pub(super) fn over_close(&mut self) { self.side.clear(); views::forget(); if let Some(o) = self.over.take() { *CLOSED.lock().unwrap() = Some((o.kind, Instant::now())); unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }
     /// Looks for apps and files again when the last time was a while ago. It happens beside the app, so nothing waits.
     pub(super) fn index_fresh(&mut self) {
         if self.index_at.is_some_and(|t| t.elapsed().as_secs() < 90) { return self.index_mix() }

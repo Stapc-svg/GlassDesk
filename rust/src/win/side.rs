@@ -87,19 +87,22 @@ extern "system" fn came(_: HWINEVENTHOOK, _: u32, h: HWND, _: i32, _: i32, _: u3
     // on newer Windows the search box in the Start menu comes to the front, which is another program
     let e = shell::exe_of(h).to_lowercase(); if !["\\startmenuexperiencehost.exe", "\\searchhost.exe", "\\searchapp.exe", "\\shellexperiencehost.exe"].iter().any(|n| e.ends_with(n)) { return }
     let Some(Some(main)) = app(|a| (a.cfg.on("DockOn", false) && a.cfg.on("WinKeyLaunchpad", true) && a.cfg.on("LaunchpadOn", true)).then_some(a.main)) else { return };
-    TRIES.with(|t| t.set(12)); OURS.with(|o| o.set(false)); start_check(main); unsafe { SetTimer(Some(main), 3, 30, None); }
+    TRIES.with(|t| t.set(14)); OURS.with(|o| o.set(false)); unsafe { SetTimer(Some(main), 3, 30, None); }
 }
 thread_local! { static TRIES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
-/// Is it really the Start menu, and not the search? It needs a moment to open.
+/// Is it really the Start menu, and not the search? It needs a moment to open. It's closed first, and Applications comes in its place.
 pub(super) fn start_check(main: HWND) {
     let left = TRIES.with(|t| { let n = t.get(); t.set(n.saturating_sub(1)); n }); if left == 0 { unsafe { let _ = KillTimer(Some(main), 3); } return }
-    let open = shell::start_open();
-    // Applications is there: the Start menu goes, and the keyboard comes to ours
-    if OURS.with(|o| o.get()) { if !open { TRIES.with(|t| t.set(0)); app(|a| a.over_front()); } else if left % 5 == 3 { *LET.lock().unwrap() = Some(Instant::now()); app(|a| a.over_stay()); shell::start_close() } return }
+    let open = shell::start_open(); let stop = || TRIES.with(|t| t.set(0));
+    if OURS.with(|o| o.get()) {
+        if open { if left == 8 { shell::start_close() } return } stop();
+        // pressed again: both are gone, like with the Start menu
+        if over::just_closed("apps") { return }
+        over::open("apps", ""); app(|a| a.over_front()); return
+    }
     if !open { return }
-    // pressed again: it closes, like the Start menu
-    if over::just_closed("apps") { TRIES.with(|t| t.set(0)); *LET.lock().unwrap() = Some(Instant::now()); shell::start_close(); return }
-    over::open("apps", ""); app(|a| a.over_front()); OURS.with(|o| o.set(true)); TRIES.with(|t| t.set(20)); unsafe { SetTimer(Some(main), 3, 40, None); }
+    *LET.lock().unwrap() = Some(Instant::now()); if app(|a| a.over.as_ref().is_some_and(|o| o.apps())) == Some(true) { app(|a| a.over_close()); }
+    if over::just_closed("apps") { over::closed_now("apps") } OURS.with(|o| o.set(true)); TRIES.with(|t| t.set(20)); shell::start_close(); unsafe { SetTimer(Some(main), 3, 40, None); }
 }
 thread_local! { static OURS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 pub(super) fn listen() { if HOOK.with(|h| h.replace(true)) { return } unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(came), 0, 0, WINEVENT_OUTOFCONTEXT); } }

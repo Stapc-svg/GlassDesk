@@ -49,6 +49,18 @@ function Shot($name, $r = $null) {
 }
 function Place($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$id|") } | Select-Object -First 1; if (-not $w) { throw "The window '$id' is missing." }; $q = $w.Split("|"); return @([int]$q[1], [int]$q[2], [int]$q[3], [int]$q[4]) }
 
+# only the Windows key, in a few ways
+if ((git log -1 --format=%s) -like "*start test*") {
+  Start-Process notepad; Start-Sleep 3
+  foreach ($way in "A", "B") {
+    Set-Content home\settings.ini "DockOn=1`r`nDockShow=always`r`nTheme=Dark"
+    $p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep 9; $np = Get-Process notepad | Select-Object -First 1; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; Start-Sleep 1
+    [U]::Keys(0x5B); Start-Sleep 3; [Windows.Forms.SendKeys]::SendWait("cal"); Start-Sleep 1; Shot "start-$way"
+    [U]::Keys(0x5B); Start-Sleep 2; Shot "start-$way-again"; [U]::Keys(0x5B); Start-Sleep 2; Shot "start-$way-third"; [Windows.Forms.SendKeys]::SendWait("{ESC}"); Stop-Process -Id $p.Id; Start-Sleep 2
+  }
+  exit 0
+}
+
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 Shot "0-before"
 $p = Start-Process target\release\glassdesk.exe -PassThru

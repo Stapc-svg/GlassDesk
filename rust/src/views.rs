@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::{collections::HashMap, rc::Rc};
 use tiny_skia::Pixmap;
 
-pub struct Env<'a> { pub st: &'a Style, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub data: &'a Value, pub glass: &'a dyn Fn([f32; 4], f32) -> Option<Pixmap> }
+pub struct Env<'a> { pub st: &'a Style, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub data: &'a Value, pub glass: &'a dyn Fn([f32; 4], f32) -> Option<Pixmap>, /** changes with the glass; 0: draw everything every time */ pub stamp: u64 }
 pub type Answer = (bool, Option<String>); // (draw again, command)
 pub trait View {
     fn size(&self) -> (f32, f32);
@@ -67,7 +67,17 @@ pub fn number(v: f64) -> String { let r = (v * 1e10).round() / 1e10; if r.abs() 
 fn encode(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
 
 fn inside(r: &[f32; 4], x: f32, y: f32) -> bool { x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3] }
-fn glass(c: &mut Canvas, e: &Env, r: [f32; 4], round: f32) { let mut s = e.st.clone(); s.radius = round; c.shadow(r[0], r[1], r[2], r[3], round, 14.0, 0.3); let g = (e.glass)(r, round); dock::panel(c, &s, r, g.as_ref()) }
+fn glass(c: &mut Canvas, e: &Env, r: [f32; 4], round: f32) {
+    let mut s = e.st.clone(); s.radius = round;
+    let make = |c: &mut Canvas| { c.shadow(r[0], r[1], r[2], r[3], round, 14.0, 0.3); let g = (e.glass)(r, round); dock::panel(c, &s, r, g.as_ref()) };
+    if e.stamp == 0 { return make(c) }
+    // a finished piece of glass is kept while the window is open: drawing it again takes longer than everything on it
+    let key = format!("{r:?}{round}{}{}", c.s, e.stamp); let (x, y) = (((r[0] - 24.0) * c.s).floor() as i32, ((r[1] - 24.0) * c.s).floor() as i32);
+    let p = KEPT.with(|k| k.borrow().iter().find(|k| k.0 == key).map(|k| k.1.clone())).unwrap_or_else(|| { let mut t = Canvas::new(r[2] + 50.0, r[3] + 52.0, c.s); t.ox = -x as f32 / c.s; t.oy = -y as f32 / c.s; make(&mut t); let p = Rc::new(t.px); KEPT.with(|k| { let mut k = k.borrow_mut(); if k.len() > 14 { k.remove(0); } k.push((key, p.clone())) }); p });
+    c.px.draw_pixmap(x + (c.ox * c.s).round() as i32, y + (c.oy * c.s).round() as i32, (*p).as_ref(), &Default::default(), Default::default(), None)
+}
+thread_local! { static KEPT: std::cell::RefCell<Vec<(String, Rc<Pixmap>)>> = const { std::cell::RefCell::new(vec![]) }; }
+pub fn forget() { KEPT.with(|k| k.borrow_mut().clear()) }
 /// An app's icon, or one of our own ("glyph:gear").
 fn picture(c: &mut Canvas, e: &Env, icon: &str, name: &str, x: f32, y: f32, d: f32) {
     if let Some(g) = icon.strip_prefix("glyph:") { let mut k = g.split('/'); let g = k.next().unwrap_or("gear"); let col = hex(k.next().unwrap_or("#6b7080")).unwrap_or(e.st.accent); c.rect(x, y, d, d, d * 0.23, &Brush::across(vec![col, [col[0] * 0.78, col[1] * 0.78, col[2] * 0.78, 1.0]], 90.0, x, y, d, d)); c.icon(g, x + d * 0.22, y + d * 0.22, d * 0.56, &WHITE.into()); return }
