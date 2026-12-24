@@ -53,12 +53,16 @@ impl App {
         let mut d = sys::now(); d["awake"] = json!(self.awake); d["music"] = self.music.clone();
         let (w, h) = o.view.size(); let mut c = Canvas::new(w, h, o.s);
         if o.strip.is_none() { o.strip = Some(self.glass(RECT { left: o.x, top: o.y, right: o.x + c.px.width() as i32, bottom: o.y + c.px.height() as i32 })) }
-        let (t, s) = (o.live.as_ref().or(o.strip.as_ref()).unwrap(), o.s);
-        let glass = |r: [f32; 4], _: f32| { let p = |v: f32| (v * s).max(0.0) as u32; Some(gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1))) };
+        let (t, s) = (o.live.as_ref().or(o.strip.as_ref()).unwrap(), o.s); let st = o.st.clone();
+        let glass = |r: [f32; 4], _: f32| { let p = |v: f32| (v * s).max(0.0) as u32; let g = gfx::shrink(t, p(r[0]).min(t.width() - 1), p(r[1]).min(t.height() - 1), p(r[2]), p(r[3]), p(r[2]).max(1), p(r[3]).max(1));
+            // on something bright (or dark, in light mode) the glass gets a stronger tint, so every word can be read
+            let a = gfx::readable(&g, st.dark, 0.0); if a < 0.02 { return Some(g) } let (w, h) = (g.width() as f32, g.height() as f32); let mut c = Canvas { px: g, s: 1.0, ox: 0.0, oy: 0.0 }; c.rect(0.0, 0.0, w, h, 0.0, &if st.dark { [18.0, 20.0, 30.0, a] } else { [250.0, 251.0, 255.0, a] }.into()); Some(c.px) };
         let pics = &self.pics; o.view.draw(&mut c, &Env { st: &o.st, icon: &|i| pics.get(i).cloned().flatten(), data: &d, glass: &glass });
         present(o.hwnd, &c.px, o.x, o.y); self.over = Some(o)
     }
     pub(super) fn over_icon(&mut self, p: String, i: Option<Pixmap>) { self.pics.insert(p, i.map(Rc::new)); self.over_draw() }
+    /// It doesn't close in the next moment, whatever comes to the front.
+    pub(super) fn over_stay(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now() + Duration::from_millis(300) } }
     /// Makes sure what opened has the keyboard, also when something else came to the front meanwhile.
     pub(super) fn over_front(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now(); shell::activate(o.hwnd.0 as isize) } }
     pub(super) fn over_close(&mut self) { self.side.clear(); if let Some(o) = self.over.take() { *CLOSED.lock().unwrap() = Some((o.kind, Instant::now())); unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }

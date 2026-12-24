@@ -24,7 +24,7 @@ Both can be installed, but only one can run at a time. The first start of GlassD
 
 ## What is different from the regular one
 
-- Behind the dock, the search and the other windows that open, Windows blurs what is there. The regular one can also bend it at the edge ("liquid glass"). Here that is done with your wallpaper only
+- When windows are behind the dock or behind something that opens, the glass is made from small, blurred pictures of those windows, and changes about once a second. The regular one shows them live and bends them at the edge. In the "Liquid glass" look you see right through the dock
 - Words that only this version has are in English and Hebrew. The other languages use the regular GlassDesk's words and show English for the rest
 - There is no Linux version yet
 

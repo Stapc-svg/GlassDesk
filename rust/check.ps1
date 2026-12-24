@@ -138,7 +138,7 @@ foreach ($t in @("q-liquid", "", 22), @("r-market", "gd:market", 14), @("s-code"
   if ($t[0] -in "y5-live", "y8-liquid") {
     # only the dock over a window, then the Windows key
     [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2; Shot "$($t[0])-dock"
-    if ($t[0] -eq "y5-live") { [System.Windows.Forms.SendKeys]::SendWait("^{ESC}"); Start-Sleep 3; Shot "y7-winkey"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; [U]::Click(960, 8); Start-Sleep 2; Shot "y9-tasks"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1 }
+    if ($t[0] -eq "y5-live") { [System.Windows.Forms.SendKeys]::SendWait("^{ESC}"); Start-Sleep 3; Shot "y7-winkey"; [System.Windows.Forms.SendKeys]::SendWait("calc"); Start-Sleep 2; Shot "y7b-typed"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; [U]::Click(960, 8); Start-Sleep 2; Shot "y9-tasks"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1 }
   }
   if ($t[0] -eq "q-liquid") { $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $p.Refresh(); "with liquid glass and 14 widgets: private memory {0:n1} MB   processor in 20 quiet seconds: {1:n2} s" -f ($p.PrivateMemorySize64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu) | Tee-Object -Append out\numbers.txt }
   if (-not $p.HasExited) { Stop-Process -Id $p.Id }; Start-Sleep 1
