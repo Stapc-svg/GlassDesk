@@ -5,9 +5,10 @@ use crate::{dock::{self, Item, Style}, shell::{self, Thumb}, sys, ui::Key, views
 pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant, /** the glass with your windows in it */ pub live: Option<Pixmap> }
 pub(super) static FOUND: Mutex<Option<Vec<Entry>>> = Mutex::new(None);
 const ICON: i32 = 72;
-impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn hwnd(&self) -> HWND { self.hwnd } pub(super) fn area(&self) -> RECT { let (w, h) = self.view.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
+impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn apps(&self) -> bool { self.kind == "apps" } pub(super) fn area(&self) -> RECT { let (w, h) = self.view.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
 /// What closed last, and when: the key that opened it closes it too.
 static CLOSED: Mutex<Option<(&'static str, Instant)>> = Mutex::new(None);
+pub(super) fn closed_now(k: &'static str) { *CLOSED.lock().unwrap() = Some((k, Instant::now())) }
 pub(super) fn just_closed(k: &str) -> bool { CLOSED.lock().unwrap().is_some_and(|c| c.0 == k && c.1.elapsed().as_millis() < 500) }
 
 /// Opens one of them, or closes it when it's already open.
@@ -61,10 +62,8 @@ impl App {
         present(o.hwnd, &c.px, o.x, o.y); self.over = Some(o)
     }
     pub(super) fn over_icon(&mut self, p: String, i: Option<Pixmap>) { self.pics.insert(p, i.map(Rc::new)); self.over_draw() }
-    /// It doesn't close in the next moment, whatever comes to the front.
-    pub(super) fn over_stay(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now() + Duration::from_millis(300) } }
     /// Makes sure what opened has the keyboard, also when something else came to the front meanwhile.
-    pub(super) fn over_front(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now(); shell::activate(o.hwnd.0 as isize) } }
+    pub(super) fn over_front(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now(); if shell::front() != o.hwnd.0 as isize { shell::steal(o.hwnd) } if shell::front() != o.hwnd.0 as isize { shell::activate(o.hwnd.0 as isize) } } }
     pub(super) fn over_close(&mut self) { self.side.clear(); if let Some(o) = self.over.take() { *CLOSED.lock().unwrap() = Some((o.kind, Instant::now())); unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }
     /// Looks for apps and files again when the last time was a while ago. It happens beside the app, so nothing waits.
     pub(super) fn index_fresh(&mut self) {
