@@ -54,6 +54,54 @@ function Shot($name, $r = $null) {
 }
 function Place($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$id|") } | Select-Object -First 1; if (-not $w) { throw "The window '$id' is missing." }; $q = $w.Split("|"); return @([int]$q[1], [int]$q[2], [int]$q[3], [int]$q[4]) }
 
+# people who come from the C# version: 3.6.1 and 3.1 with a full desktop, updated the way their updater does it. Then someone from a test version, and going away again
+function Moving {
+  $note = { param($t) $t | Tee-Object -Append out\numbers.txt }; $wrong = { param($t) Write-Host "::warning::$t"; "WRONG: $t" | Tee-Object -Append out\numbers.txt }
+  $wix = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin\candle.exe" | Select-Object -First 1; $bin = $wix.DirectoryName; $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+  & "$bin\candle.exe" -nologo -arch x64 "-dVersion=$ver" "-dExe=$((Resolve-Path target\release\glassdesk.exe).Path)" "-dIcon=$((Resolve-Path assets\GlassDesk.ico).Path)" -o out\gd.wixobj installer\GlassDesk.wxs
+  & "$bin\light.exe" -nologo -sval -o "out\GlassDesk-Setup-$ver.msi" out\gd.wixobj; $new = "$((Resolve-Path out).Path)\GlassDesk-Setup-$ver.msi"
+  $keephome = $env:GLASSDESK_HOME; Remove-Item Env:GLASSDESK_HOME, Env:GLASSDESK_DO -ErrorAction SilentlyContinue
+  $data = "$env:APPDATA\GlassDesk"; $exe = "$env:LOCALAPPDATA\Programs\GlassDesk\GlassDesk.exe"; $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk.lnk"; $desk = [Environment]::GetFolderPath("Desktop")
+  $listed = { @(Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like "GlassDesk*" } | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" }) }
+  $e = { param($t) $t.Replace('\', '\\') }
+  foreach ($from in "v3.6.1", "v3.1") {
+    & $note "--- from $from"; Get-Process GlassDesk* -ErrorAction SilentlyContinue | Stop-Process -Force; Remove-Item -Recurse -Force $data, old -ErrorAction SilentlyContinue
+    gh release download $from -R Stapc-svg/GlassDesk --pattern "GlassDesk-Setup-*.msi" --dir old --clobber; $msi = (Get-ChildItem old\*.msi | Select-Object -First 1).FullName
+    Start-Process msiexec -ArgumentList "/i", "`"$msi`"", "/qn" -Wait; Start-Sleep 6; Get-Process GlassDesk -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    # a desktop someone made: own panels with files in them, a rule, a folder as a panel, a stack, colors, sizes, places, notes, and a widget with its memory
+    New-Item -ItemType Directory -Force "$data\widgets" | Out-Null; Copy-Item ..\marketplace\widgets\water.glasswidget "$data\widgets\wmine1.glasswidget"; Set-Content -NoNewline "$data\widgets\wmine1.data" '{"n":5}'
+    $f = Get-ChildItem $desk -File | Select-Object -First 1 -ExpandProperty Name
+    Set-Content -Encoding utf8 "$data\settings.ini" (("StartupV2=1","IconsV2=1","Look=classic","Theme=Dark","Accent=FF3D8BFF","GlassStyle=frosted","Opacity=40","Radius=16","UiScale=100","Clock24=1","AutoUpdate=0","TaskbarV32=1","MarketTerms=2","ShowFences=1","HideDesktopIcons=1","HideEmptyFences=0","ShowClock=1","ShowCalendar=1","ShowSystem=0","ShowTodo=1","TodoText=[ ] Buy milk\n[x] Call Dana","ShowNotes=1","NotesText=My notes\nsecond line","ShowCountdown=1","CountdownTitle=Trip","CountdownDate=2027-05-01","ShowWeather=0","ShowPhotos=0","ShowDay=0","ShowQuote=0","ShowMusic=0","ShowGitHub=0","ShowQuick=0","DockAsked=1","DockOn=0","MenuBarOn=0","mywidget.wmine1=1",
+      "cat.apps=1","cat.folders=1","cat.docs=1","cat.images=1","cat.media=1","cat.archives=0","cat.other=1","custom.0=cust.school","custom.1=cust.games","title.cust.school=School work","title.cust.games=Games","title.cat.docs=My papers","folder.0=$(& $e "$env:PUBLIC\Documents")","pin.0=cust.school|$(& $e $f)","rule.0=cust.games|*.lnk","sort.cat.docs=size","fcolor.cust.school=FF5FA2","col.cust.games=1","wsize.calendar=large","wstyle.clock=glass","zoom.notes=120","group.0=cat.docs,cat.images",
+      "pos.cust.school=60,80,372,220","pos.cust.games=60,330,372,40","pos.cat.docs=460,80,372,260","pos.clock=1450,60,330,150","pos.notes=1100,60,300,260","pos.todo=1100,400,300,260") -join "`r`n")
+    # the old one opens it, saves it its own way, and keeps running
+    $o = Start-Process $exe -PassThru -ArgumentList "--startup"; Start-Sleep 14; Shot "m1-before-$from"; Start-Process $exe -ArgumentList "--exit" -Wait; Start-Sleep 2; Get-Process GlassDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+    $before = Get-Content -Encoding utf8 "$data\settings.ini"; $o = Start-Process $exe -PassThru -ArgumentList "--startup"; Start-Sleep 25; $o.Refresh(); $mem = $o.PrivateMemorySize64 / 1MB
+    # what "Update now" does
+    $m = Start-Process msiexec -ArgumentList "/i", "`"$new`"", "/passive", "/norestart", "/l*v", "out\install-$from.log" -Wait -PassThru; Start-Sleep 14
+    $p = Get-Process GlassDesk -ErrorAction SilentlyContinue; & $note "code $($m.ExitCode), program $((Get-Item $exe).VersionInfo.FileVersion), running: $(@($p).Count), listed: $((& $listed) -join ', '), starts with Windows: $(Test-Path $lnk), config file left: $(Test-Path "$exe.config")"
+    if (@($p).Count -ne 1 -or (Get-Item $exe).VersionInfo.FileVersion -notlike "$ver*" -or @(& $listed).Count -ne 1) { & $wrong "The update from $from didn't end with one new GlassDesk." }; Shot "m2-popup-$from"
+    if ($p) { $w = [U]::Windows($p[0].Id); $w | Write-Host; if (-not ($w | Where-Object { $_ -like "GlassDesk is now made in Rust*" })) { & $wrong "No window about the move." }; foreach ($t in "School work", "Games", "Documents", "Clock", "Calendar", "To-do", "Notes") { if (-not ($w | Where-Object { $_ -like "$t|*" })) { & $note "not a window of its own: $t" } } }
+    # nothing that belongs to panels and widgets may be different
+    $after = @{}; Get-Content -Encoding utf8 "$data\settings.ini" | ForEach-Object { $k, $v = $_.Split("=", 2); $after[$k] = $v }; $lost = 0; $n = 0
+    foreach ($l in $before) { $k, $v = $l.Split("=", 2); if ($k -match "^(cat|custom|title|folder|pin|rule|sort|fcolor|ficon|fauto|col|wsize|zoom|group|pos|lay|dock|dockenv|dockfence|mywidget)\." -or $k -match "^(Show|Todo|Notes|Countdown|Weather|Photo|Calendar|GitHub|Focus|Break|Clock)") { $n++; if ($after[$k] -ne $v) { $lost++; & $note "  changed: $k  was '$v'  is '$($after[$k])'" } } }
+    & $note "$n settings of panels and widgets, $lost different"; $c = "$data\backups\before-3.7"
+    foreach ($q in "$data\widgets\wmine1.glasswidget", "$data\widgets\wmine1.data", "$c\settings.ini", "$c\widgets\wmine1.glasswidget") { if (-not (Test-Path $q)) { & $wrong "$q isn't there." } }; if (Compare-Object $before (Get-Content -Encoding utf8 "$c\settings.ini")) { & $note "the copy has what the old one saved last" }
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2; Shot "m3-after-$from"; Start-Sleep 15; $p = Get-Process GlassDesk; $p.Refresh(); & $note ("memory: {0:n1} MB before, {1:n1} MB now" -f $mem, ($p.PrivateMemorySize64 / 1MB))
+    # a second start: no window about the move any more
+    Start-Process $exe -ArgumentList "--exit" -Wait; Start-Sleep 1; if (Get-Process GlassDesk -ErrorAction SilentlyContinue) { & $wrong "It doesn't close when the installer asks." }; Start-Process $exe -ArgumentList "--startup"; Start-Sleep 6; if ([U]::Windows((Get-Process GlassDesk).Id) | Where-Object { $_ -like "GlassDesk is now made in Rust*" }) { & $wrong "The window about the move comes back." }
+    $m = Start-Process msiexec -ArgumentList "/x", "`"$new`"", "/qn" -Wait -PassThru; Start-Sleep 3; & $note "uninstalled: code $($m.ExitCode), program there: $(Test-Path $exe), running: $([bool](Get-Process GlassDesk -ErrorAction SilentlyContinue)), shortcut: $(Test-Path $lnk), settings kept: $(Test-Path "$data\settings.ini")"
+  }
+  # someone from a test version: its folder is newer, so its things count
+  & $note "--- from a test version"; $t = "$env:APPDATA\GlassDesk Rust"; New-Item -ItemType Directory -Force "$t\widgets" | Out-Null; $old = @($before); Set-Content -Encoding utf8 "$data\settings.ini" $old; Remove-Item -Recurse -Force "$data\backups" -ErrorAction SilentlyContinue; Start-Sleep 2
+  Set-Content -Encoding utf8 "$t\settings.ini" (($old -replace "^NotesText=.*", "NotesText=From the test version") + "mywidget.wmine2=1"); Copy-Item ..\marketplace\widgets\moon.glasswidget "$t\widgets\wmine2.glasswidget"; Copy-Item $env:WINDIR\System32\notepad.exe out\x.exe; Set-Content (Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk Rust.lnk") "x"
+  Start-Process msiexec -ArgumentList "/i", "`"$new`"", "/passive" -Wait; Start-Sleep 12; Shot "m4-from-test"
+  & $note "notes: $((Select-String -Path "$data\settings.ini" -Pattern '^NotesText=(.*)').Matches[0].Groups[1].Value), its widget: $(Test-Path "$data\widgets\wmine2.glasswidget"), the C# one's widget: $(Test-Path "$data\widgets\wmine1.glasswidget"), old shortcut: $(Test-Path (Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk Rust.lnk")), shortcut: $(Test-Path $lnk)"
+  if (Test-Path "$data\error.log") { Get-Content "$data\error.log"; & $wrong "There is an error log." }
+  Start-Process msiexec -ArgumentList "/x", "`"$new`"", "/qn" -Wait; Remove-Item out\x.exe; $env:GLASSDESK_HOME = $keephome
+}
+if ((git log -1 --format=%s) -like "*move test*") { Moving; exit 0 }
+
 # a day like the ones people have: settings from the other version, windows as large as the screen, widgets you can click, the dock, notifications
 function Daily {
   (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; Remove-Item home\error.log, home\frames.txt, home\notes.txt -ErrorAction SilentlyContinue
@@ -148,7 +196,7 @@ Start-Sleep 12; Shot "5-explorer-restarted"
 $k = [U]::Windows($p.Id).Count; "windows before Explorer restarted: $n, after: $k" | Tee-Object -Append out\numbers.txt
 if ($k -lt $n) { Write-Host "::warning::Panels are missing after Explorer restarted." }
 # the settings window: starting GlassDesk a second time opens it
-$startup = Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk Rust.lnk"
+$startup = Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk.lnk"
 Start-Process target\release\glassdesk.exe; Start-Sleep 4
 $w = Place "GlassDesk settings"; $x = $w[0] + 8; $y = $w[1] + 31   # where the inside of the window starts
 Shot "a-general" $w
@@ -226,35 +274,5 @@ foreach ($t in @("q-liquid", "", 22), @("q2-menu", "gd:menu", 10), @("r-market",
 Daily
 $env:GLASSDESK_DO = ""; Set-Content home\settings.ini $keep
 
-# the installer: install, is it running, close it, uninstall
-try {
-  $wix = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin\candle.exe" | Select-Object -First 1; $bin = $wix.DirectoryName; $ver = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-  & "$bin\candle.exe" -nologo -arch x64 "-dVersion=$ver" "-dExe=$((Resolve-Path target\release\glassdesk.exe).Path)" "-dIcon=$((Resolve-Path assets\GlassDesk.ico).Path)" -o out\gd.wixobj installer\GlassDeskRust.wxs
-  & "$bin\light.exe" -nologo -sval -o out\GlassDesk-Rust-$ver-x64.msi out\gd.wixobj
-  Remove-Item Env:GLASSDESK_HOME; $rust = "$env:LOCALAPPDATA\Programs\GlassDesk Rust\GlassDeskRust.exe"
-  $m = Start-Process msiexec -ArgumentList "/i", "`"$((Resolve-Path out).Path)\GlassDesk-Rust-$ver-x64.msi`"", "/qn", "/l*v", "out\install.log" -Wait -PassThru; Start-Sleep 10
-  "installer: code $($m.ExitCode), app there: $(Test-Path $rust), running: $([bool](Get-Process GlassDeskRust -ErrorAction SilentlyContinue)), in the Start menu: $(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\GlassDesk Rust.lnk"), settings: $(Test-Path "$env:APPDATA\GlassDesk Rust\settings.ini")" | Tee-Object -Append out\numbers.txt
-  Shot "z-installed"
-  $m = Start-Process msiexec -ArgumentList "/x", "`"$((Resolve-Path out).Path)\GlassDesk-Rust-$ver-x64.msi`"", "/qn" -Wait -PassThru; Start-Sleep 3
-  "uninstaller: code $($m.ExitCode), app still there: $(Test-Path $rust), still running: $([bool](Get-Process GlassDeskRust -ErrorAction SilentlyContinue))" | Tee-Object -Append out\numbers.txt
-} catch { Write-Host "::warning::The installer didn't work: $_" }
-Get-Process GlassDeskRust -ErrorAction SilentlyContinue | Stop-Process; $env:GLASSDESK_HOME = (Resolve-Path home).Path
-
-# the same desktop and settings in the version people download today, to compare
-try {
-  gh release download -R Stapc-svg/GlassDesk --pattern "GlassDesk-Setup-*.msi" --dir old --clobber
-  $msi = (Get-ChildItem old\*.msi | Select-Object -First 1).FullName
-  Start-Process msiexec -ArgumentList "/i", "`"$msi`"", "/qn" -Wait
-  $exe = "$env:LOCALAPPDATA\Programs\GlassDesk\GlassDesk.exe"
-  Get-Process GlassDesk -ErrorAction SilentlyContinue | Stop-Process; Start-Sleep 1
-  New-Item -ItemType Directory -Force "$env:APPDATA\GlassDesk" | Out-Null
-  (Get-Content home\settings.ini) -replace "^Theme=.*", "Theme=Dark" | Set-Content home\settings.ini
-  Copy-Item home\settings.ini "$env:APPDATA\GlassDesk\settings.ini"; Add-Content "$env:APPDATA\GlassDesk\settings.ini" ("AutoUpdate=0", "DockOn=0", "DockAsked=1", "ShowDay=0", "ShowCountdown=0", "ShowQuote=0", "ShowMusic=0", "ShowGitHub=0", "ShowQuick=0")
-  $o = Start-Process $exe -PassThru -ArgumentList "--startup"
-  Start-Sleep 12; [U]::Move(1170, 711); [U]::Down(); [U]::Up()   # its welcome window: "Get started"
-  Start-Sleep 25; $o.Refresh(); $cpu = $o.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $o.Refresh()
-  "today's version ($([IO.Path]::GetFileName($msi))): exe {0:n2} MB   private memory: {1:n1} MB   in RAM: {2:n1} MB   processor in 20 quiet seconds: {3:n2} s   first 37 seconds: {4:n2} s" -f ((Get-Item $exe).Length / 1MB), ($o.PrivateMemorySize64 / 1MB), ($o.WorkingSet64 / 1MB), ($o.TotalProcessorTime.TotalSeconds - $cpu), $cpu | Tee-Object -Append out\numbers.txt
-  Shot "6-todays-version"
-  Stop-Process -Id $o.Id
-} catch { Write-Host "::warning::Couldn't compare with today's version: $_" }
+Moving
 exit 0

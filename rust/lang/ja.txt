@@ -1,0 +1,15 @@
+# GlassDesk: words that aren't in ../assets/lang/ja.txt. English<TAB>translation. \n = new line.
+GlassDesk is now made in Rust	GlassDesk は Rust 製になりました
+The same app, written again from the start. This is version 3.7.	同じアプリを一から書き直しました。これはバージョン 3.7 です。
+{0} panels and {1} widgets are here, with your settings	パネル {0} 個とウィジェット {1} 個が、設定と一緒にここにあります
+{0} of your own widgets couldn't be opened. Their files are safe in the copy	自作ウィジェット {0} 個を開けませんでした。ファイルはコピーの中に安全に残っています
+Your things moved with you	あなたのものも一緒に移りました
+The old ones are safe too	古いものも安全です
+A copy of your settings and widgets from before is in the backups folder	以前の設定とウィジェットのコピーがバックアップフォルダーにあります
+Lighter	より軽く
+It uses less memory, and your desktop files stay where they are	使うメモリが減り、デスクトップのファイルは元の場所のままです
+Updates go on here	更新はここで続きます
+New features and fixes come to this version from now on	新機能と修正は、これからこのバージョンに届きます
+Open the copy	コピーを開く
+What do you want on your desktop?	デスクトップに何を置きますか？
+Almost everything moved with you	ほとんどのものが一緒に移りました

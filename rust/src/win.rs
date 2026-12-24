@@ -10,6 +10,8 @@ mod dockwin;
 mod extra;
 mod live;
 mod more;
+mod moving;
+pub use moving::move_in;
 mod notes;
 mod sheets;
 mod side;
@@ -79,7 +81,7 @@ struct App {
     cfg: Cfg, home: PathBuf, main: HWND, wins: Vec<Win>, press: Press, look: Look, dark: bool, hidden: bool,
     icons: Icons, asked: HashSet<String>, icon_tx: mpsc::Sender<(String, i32)>, icon_rx: Arc<Mutex<Vec<(String, Option<Pixmap>)>>>,
     wall: Wall, wall_key: (String, Option<SystemTime>), /** goes up with every new wallpaper */ wall_new: u32, backs: RefCell<Vec<(String, Instant, Back)>>, net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant, /** which way of writing the city it looks for now, and the place from before */ city_try: usize, city_old: Option<(String, String, String)>,
-    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, old: Option<PathBuf>, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, scenes: Vec<(String, String, Rc<Pixmap>)>, side: Vec<(String, Box<Widget>, Instant)>, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>,
+    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, scenes: Vec<(String, String, Rc<Pixmap>)>, side: Vec<(String, Box<Widget>, Instant)>, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>,
 }
 thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
 /// Everything goes through here. When Windows calls us in the middle of something, there's nothing to do (None).
@@ -90,7 +92,7 @@ enum Later { Nothing, Stack(String, String), Turn(String, usize), Open(String), 
 
 /// Gives Windows its desktop icons and its taskbar back, whatever happened.
 pub fn restore(home: &std::path::Path) { os::desktop_icons(true); dockwin::give_back(home) }
-pub fn run(home: PathBuf, old: Option<PathBuf>, hello: bool) {
+pub fn run(home: PathBuf, hello: bool, moved: bool) {
     let hello = hello && !home.join("settings.ini").exists();
     unsafe {
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -106,13 +108,13 @@ pub fn run(home: PathBuf, old: Option<PathBuf>, hello: bool) {
         let (log, back) = (home.join("error.log"), home.clone());
         std::panic::set_hook(Box::new(move |i| { let _ = fs::write(&log, format!("{i}")); os::desktop_icons(true); dockwin::give_back(&back); hook(i) }));
 
-        let _ = os::OWN.set(popup::show); let a = App::new(home, old, main);
+        let _ = os::OWN.set(popup::show); let a = App::new(home, main);
         APP.with(|x| *x.borrow_mut() = Some(a));
         app(|a| { a.monitors(); a.wallpaper(); a.colors(); a.dock_apply(); a.bar_apply(); a.sync(); a.tray(NIM_ADD); a.keys(); a.corners_apply(); ABOVE.store(!a.cfg.on("KeepBehindWindows", true), Ordering::Relaxed); }); side::listen();
         SetTimer(Some(main), 2, 100, None); let _ = windows::Win32::System::DataExchange::AddClipboardFormatListener(main);
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
-        if hello { app(|a| a.todo.push("gd:welcome".into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
+        if hello || moved { app(|a| a.todo.push(if moved { "gd:moved" } else { "gd:welcome" }.into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
         // tests can ask for something to open right away
         if std::env::var_os("GLASSDESK_HOME").is_some_and(|h| !h.is_empty()) { if let Ok(d) = std::env::var("GLASSDESK_DO") { app(|a| a.todo.extend(d.split(';').filter(|x| !x.is_empty()).map(str::to_string))); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); } }
         let mut m = MSG::default();
@@ -123,10 +125,8 @@ pub fn run(home: PathBuf, old: Option<PathBuf>, hello: bool) {
 }
 
 impl App {
-    fn new(home: PathBuf, old: Option<PathBuf>, main: HWND) -> App {
-        let mut cfg = Cfg::open(&home, old.as_deref());
-        // the widgets you made or added in the C# version come along
-        if cfg.dirty { if let Some(o) = &old { copy_widgets(o, &home) } }
+    fn new(home: PathBuf, main: HWND) -> App {
+        let mut cfg = Cfg::open(&home, None);
         glass::one_look(&mut cfg); crate::lang::choose(&cfg); let dark = Self::is_dark(&cfg);
         let (tx, rx) = mpsc::channel::<(String, i32)>();
         let out: Arc<Mutex<Vec<(String, Option<Pixmap>)>>> = Default::default();
@@ -137,10 +137,11 @@ impl App {
         });
         let desktops = [&FOLDERID_Desktop, &FOLDERID_PublicDesktop].iter().filter_map(|f| os::folder(f)).filter(|p| p.is_dir()).collect();
         let mut a = App { look: Look::from(&cfg, dark), cfg, home, main, wins: vec![], press: Press::None, dark, hidden: false, icons: HashMap::new(), asked: HashSet::new(), icon_tx: tx, icon_rx: out, wall: Wall::color([20.0, 24.0, 40.0, 1.0]), wall_key: Default::default(), wall_new: 0, backs: Default::default(),
-            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), city_try: 0, city_old: None, desktops, stamp: vec![], designs: vec![], ticks: 0, old, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
+            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), city_try: 0, city_old: None, desktops, stamp: vec![], designs: vec![], ticks: 0, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
         a.used = fs::read_to_string(a.home.join("used.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         // the C# version looked for "Kiryat" when it didn't find "Kiryat Yam", and kept the wrong place: it's looked up once more
         if a.cfg.get("CityCheck").is_none() { a.cfg.set("CityCheck", "1"); let (x, y) = (a.cfg.text("WeatherLat"), a.cfg.text("WeatherLon")); if !x.is_empty() && a.cfg.text("WeatherCity").trim().contains([' ', '-', ',']) { a.city_old = Some((x, y, a.cfg.text("WeatherPlace"))); a.cfg.remove("WeatherLat"); a.cfg.remove("WeatherLon") } }
+        a.mark_moved();
         a.stats.tick(true);
         a.read_designs();
         a
@@ -152,7 +153,7 @@ impl App {
 
     fn tray(&self, what: NOTIFY_ICON_MESSAGE) {
         let mut n = NOTIFYICONDATAW { cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.main, uID: 1, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: WM_TRAY, hIcon: os::app_icon(), ..Default::default() };
-        for (d, s) in n.szTip.iter_mut().zip("GlassDesk Rust".encode_utf16()) { *d = s }
+        for (d, s) in n.szTip.iter_mut().zip("GlassDesk".encode_utf16()) { *d = s }
         unsafe { let _ = Shell_NotifyIconW(what, &n); }
     }
     fn balloon(&self, title: &str, text: &str) {
@@ -793,10 +794,6 @@ fn rename_panel(id: &str) {
     let old = app(|a| a.wins.iter().find_map(|w| if let Body::Fence(f) = &w.body { (f.id == id).then(|| f.caption.clone()) } else { None }).unwrap_or_else(|| a.cfg.text(&format!("title.{id}")))).unwrap_or_default();
     if let Some(n) = os::ask("Rename", "Name of this panel. Leave it empty for the normal name", &old, false) { app(|a| { if n.trim().is_empty() { a.cfg.remove(&format!("title.{id}")) } else { a.cfg.set_text(&format!("title.{id}"), n.trim()) } a.sync() }); }
 }
-fn copy_widgets(from: &std::path::Path, to: &std::path::Path) {
-    let to = to.join("widgets"); let _ = fs::create_dir_all(&to);
-    if let Ok(d) = fs::read_dir(from.join("widgets")) { for f in d.flatten() { let _ = fs::copy(f.path(), to.join(f.file_name())); } }
-}
 /// The menu of the tray icon.
 fn tray_menu() {
     let Some((now, main, hidden, fences, theme, names, h24, stacks, sec)) = app(|a| (crate::themes::now(&a.cfg).id, a.owner(), a.hidden, a.cfg.on("ShowFences", false), a.cfg.get("Theme").unwrap_or("Auto").trim().to_string(), a.designs.iter().map(|d| (d.0.clone(), d.1.clone(), a.widget_on(&d.0))).collect::<Vec<_>>(), a.cfg.on("Clock24", true), a.cfg.on("Stacks", true), a.cfg.on("ShowSeconds", false))) else { return };
@@ -908,7 +905,6 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             WM_TRAY => match lp.0 as u32 { WM_RBUTTONUP | WM_CONTEXTMENU => tray_menu(), WM_LBUTTONUP => { app(|a| { let n = !a.hidden; a.hide(n) }); } 0x405 => { let (u, c) = app(|a| (a.update.take(), std::mem::take(&mut a.clean_asked))).unwrap_or_default(); if let Some(u) = u { more::offer(h, u) } else if c { sheets::cleanup() } } _ => {} },
             WM_DO if wp.0 == 9 => { app(|a| a.feed()); }
             WM_DO if wp.0 == 10 => more::found(), WM_DO if wp.0 == 11 => os::message(h, "Updates", "The update couldn't be downloaded. Try again later."), WM_DO if wp.0 == 12 => PostQuitMessage(0), WM_DO if wp.0 == 13 => { app(|a| a.remind()); }
-            WM_DO if wp.0 == 14 => { os::message(h, "GlassDesk Rust", "The regular GlassDesk was opened, and only one of the two can run. GlassDesk Rust closes now."); PostQuitMessage(0) }
             WM_DO if wp.0 == 15 => { app(|a| a.live_in()); popup::live_in(); }
             WM_DO => { for c in app(|a| std::mem::take(&mut a.todo)).unwrap_or_default() { over::command(&c) } }
             WM_INDEX => { app(|a| a.index_mix()); }

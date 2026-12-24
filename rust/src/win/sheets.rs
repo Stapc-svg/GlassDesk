@@ -71,7 +71,7 @@ pub(super) fn share(id: &str) {
     let Some(Some((d, who))) = app(|a| { let d = a.designs.iter().find(|d| d.0 == id)?.2.clone(); Some((d, a.cfg.text("GitHubUser"))) }) else { return }; share_design(d, &who)
 }
 fn share_design(d: Design, who: &str) { app(|a| { if let Some(i) = a.sheets.iter().position(|s| s.kind == "share") { let s = a.sheets.remove(i); unsafe { let _ = DestroyWindow(s.hwnd); } } }); open("share", || Box::new(Share::new(d, who))); }
-pub(super) fn news(page: u8) { let spot = app(|a| a.spot.to_string()).unwrap_or_default(); app(|a| { if let Some(i) = a.sheets.iter().position(|s| s.kind == "news") { let s = a.sheets.remove(i); unsafe { let _ = DestroyWindow(s.hwnd); } } }); open("news", || Box::new(News::new(page, &spot))); }
+pub(super) fn news(page: u8) { let spot = app(|a| a.spot.to_string()).unwrap_or_default(); app(|a| { if let Some(i) = a.sheets.iter().position(|s| s.kind == "news") { let s = a.sheets.remove(i); unsafe { let _ = DestroyWindow(s.hwnd); } } }); let count = app(|a| a.moved()).unwrap_or_default(); open("news", || { let mut n = News::new(page, &spot); n.count = count; Box::new(n) }); }
 pub(super) fn cleanup() {
     let undo = app(|a| a.home.join("cleanup-undo.txt").exists()).unwrap_or(false); let Some(h) = open("cleanup", || Box::new(Tidy::new(tidy::Kind::Cleanup, vec![], vec![], undo, true))) else { return }; let on = app(|a| a.clean_kinds()).unwrap_or_default(); let n = h.0 as isize;
     std::thread::spawn(move || { let l = more::old_files(&on); let v = json!(l.iter().map(|e| json!([e.path, e.name, e.to, e.note, e.size, e.on])).collect::<Vec<_>>()).to_string(); later_tell(n, "list".into(), v) });
@@ -115,7 +115,7 @@ fn perform(h: HWND, c: &str) {
             let mut pins: Vec<String> = a.cfg.all("pin.").into_iter().map(|x| x.1).filter(|v| !v.starts_with("cust.unsorted|")).collect(); pins.retain(|p| !off.iter().any(|o| p.split_once('|').is_some_and(|q| fence::same(&code::unescape(q.1), o)))); pins.extend(off.iter().map(|o| format!("{un}|{}", code::escape(o)))); a.cfg.set_list("pin.", &pins);
             let mut c: Vec<String> = a.cfg.all("custom.").into_iter().map(|x| x.1).filter(|x| x.trim() != un).collect(); if !off.is_empty() { c.push(un.into()); if a.cfg.text(&format!("title.{un}")).is_empty() { a.cfg.set_text(&format!("title.{un}"), "Unsorted") } } a.cfg.set_list("custom.", &c); a.cfg.set_on("ShowFences", true); a.changed("ShowFences") }); unsafe { let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0)); } }
         // the welcome
-        "keys" => news(1),
+        "keys" => news(1), "new37" => os::open("https://github.com/Stapc-svg/GlassDesk/blob/main/CHANGELOG.md"), "oldcopy" => moving::open_copy(),
         "turn" => { match v { "startup" => { let on = !os::startup_on(); os::startup_set(on); app(|a| { a.cfg.set_on("_startup", on) }); } "widgets" => { app(|a| { let on = !a.cfg.on("ShowClock", true); for w in ["clock", "calendar", "system", "weather", "todo"] { a.show_widget(w, on) } }); } k => { app(|a| { let on = !a.cfg.on(k, false); a.cfg.set_on(k, on); a.changed(k) }); } } unsafe { let _ = InvalidateRect(Some(h), None, false); } }
         _ => {}
     }

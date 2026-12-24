@@ -1,4 +1,4 @@
-# GlassDesk Rust: words that only this version has. English<TAB>translation. \n = new line.
+# GlassDesk: words that only this version has. English<TAB>translation. \n = new line.
 24-hour clock	שעון 24 שעות
 4 or more files of one type become a stack. Click it to open	4 קבצים או יותר מאותו סוג הופכים לערימה. לוחצים כדי לפתוח
 A .glasswidget file, or a share code you copied	קובץ ‎.glasswidget או קוד שיתוף שהעתקת
@@ -89,8 +89,6 @@ For light mode	למצב בהיר
 For switches, badges and highlights	למתגים, תגים והדגשות
 From the community	מהקהילה
 Glass and size	זכוכית וגודל
-GlassDesk Rust. The regular GlassDesk is its own app, with its own updates	GlassDesk Rust. ה-GlassDesk הרגיל הוא אפליקציה נפרדת, עם עדכונים משלו
-GlassDesk Rust: the same GlassDesk, written again to be lighter.	GlassDesk Rust: אותו GlassDesk, שנכתב מחדש כדי להיות קל יותר.
 GlassDesk only draws something when it changes.	GlassDesk מצייר משהו רק כשהוא משתנה.
 GlassDesk stops until you're done playing.	GlassDesk עוצר עד שמסיימים לשחק.
 Good to know	טוב לדעת
@@ -207,7 +205,6 @@ Puts all widgets back in columns on the right	מחזיר את כל הווידג'
 Quiet while you play	שקט בזמן משחק
 Redo	ביצוע מחדש
 Remind me	תזכורת
-Replace the settings here with a new copy of the ones from GlassDesk 3?\n\nYour GlassDesk 3 settings stay as they are.	להחליף את ההגדרות כאן בעותק חדש מ-GlassDesk 3?\n\nההגדרות של GlassDesk 3 נשארות כמו שהן.
 Replace your panels, rules, widgets and look with the ones in this file?\n\nWhat you have now is backed up first.	להחליף את הלוחות, הכללים, הווידג'טים והמראה באלה שבקובץ?\n\nמה שיש עכשיו מגובה קודם.
 Report this widget? Do this if it's harmful, hateful, stolen or broken.	לדווח על הווידג'ט? עושים את זה אם הוא מזיק, פוגעני, גנוב או מקולקל.
 Reset the dock	איפוס העגינה
@@ -226,7 +223,6 @@ See where every file goes, and leave some out	רואים לאן כל קובץ ה
 Sent	נשלח
 Set date…	בחירת תאריך…
 Settings folder	תיקיית ההגדרות
-Settings from GlassDesk 3	הגדרות מ-GlassDesk 3
 Share…	שיתוף…
 Show everything	הצגת הכול
 Show in folder	הצגה בתיקייה
@@ -344,8 +340,6 @@ Your username…	שם המשתמש שלך…
 Your wallpaper, and the corners of your screen.	הטפט והפינות של המסך.
 Your widgets	הווידג'טים שלך
 Your words	המילים שלך
-GlassDesk, made lighter. What do you want on your desktop?	GlassDesk, קל יותר. מה לשים על שולחן העבודה?
-Welcome to GlassDesk Rust	ברוכים הבאים ל-GlassDesk Rust
 1 file	קובץ אחד
 {0} files	{0} קבצים
 A folder	תיקייה
@@ -368,7 +362,6 @@ All drives	כל הכוננים
 Behind the time	מאחורי השעה
 Busy: processor	עמוס: מעבד
 Click the clock in the top bar, or push the mouse into a hot corner	לוחצים על השעון בסרגל העליון, או דוחפים את העכבר לפינה חמה
-Close GlassDesk Rust	סגירת GlassDesk Rust
 Computer	מחשב
 Every dock you made: Work, Games… Right-click the dock for another one	כל הדוקים שיצרת: עבודה, משחקים… לחיצה ימנית על הדוק כדי ליצור עוד אחד
 Glass everywhere	זכוכית בכל מקום
@@ -407,8 +400,6 @@ The file couldn't be saved here.	אי אפשר לשמור את הקובץ כאן
 This file isn't a GlassDesk dock.	הקובץ הזה הוא לא דוק של GlassDesk.
 There are no other folders with screenshots. Windows, Xbox Game Bar, NVIDIA, AMD and Steam were looked at.	אין תיקיות נוספות עם צילומי מסך. נבדקו Windows, Xbox Game Bar, NVIDIA, AMD ו-Steam.
 Close it	סגירה
-The regular GlassDesk starts with Windows too, and only one of the two can run.\n\nShould GlassDesk Rust start instead?	גם GlassDesk הרגיל נפתח עם Windows, ורק אחד מהשניים יכול לפעול.\n\nלפתוח את GlassDesk Rust במקומו?
-The regular GlassDesk was opened, and only one of the two can run. GlassDesk Rust closes now.	GlassDesk הרגיל נפתח, ורק אחד מהשניים יכול לפעול. GlassDesk Rust נסגר עכשיו.
 At an app in the dock for its windows. At a folder, panel or widget to open it.	על אפליקציה בדוק כדי לראות את החלונות שלה. על תיקייה, פאנל או ווידג׳ט כדי לפתוח.
 Drop a panel on a panel, or a widget on a widget. The dots under it show the others.	גוררים פאנל על פאנל, או ווידג׳ט על ווידג׳ט. הנקודות למטה מראות את האחרים.
 Everything has its own menu: files, panels, widgets, the dock and the top bar.	לכל דבר יש תפריט: קבצים, פאנלים, ווידג׳טים, הדוק והסרגל העליון.
@@ -542,3 +533,26 @@ Start button	כפתור התחל
 Recycle Bin	סל המיחזור
 Downloads	הורדות
 Panel…	לוח…
+A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.	סידור שולחן העבודה עם ווידג׳טים, עגינה וסרגל עליון. כתוב ב‑Rust, חינם ובקוד פתוח.
+Made in Rust. Every change is on GitHub	כתוב ב‑Rust. כל שינוי נמצא ב‑GitHub
+Close GlassDesk	סגירת GlassDesk
+From the older GlassDesk	מ‑GlassDesk הישן
+Your settings and widgets as they were before 3.7	ההגדרות והווידג׳טים כפי שהיו לפני 3.7
+Open copy	פתיחת העותק
+An older GlassDesk is still open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again.	GlassDesk ישן עדיין פתוח. סגרו אותו קודם: לחיצה ימנית על הסמל שלו ליד השעון ובחירה ביציאה. אחר כך פתחו את זה שוב.
+GlassDesk is now made in Rust	GlassDesk כתוב עכשיו ב‑Rust
+The same app, written again from the start. This is version 3.7.	אותה אפליקציה, שנכתבה מחדש מההתחלה. זו גרסה 3.7.
+{0} panels and {1} widgets are here, with your settings	{0} לוחות ו‑{1} ווידג׳טים נמצאים כאן, עם ההגדרות שלך
+{0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} מהווידג׳טים שיצרת לא נפתחו. הקבצים שלהם שמורים בעותק
+Your things moved with you	הדברים שלך עברו איתך
+The old ones are safe too	גם הישנים שמורים
+A copy of your settings and widgets from before is in the backups folder	עותק של ההגדרות והווידג׳טים מלפני כן נמצא בתיקיית הגיבויים
+Lighter	קל יותר
+It uses less memory, and your desktop files stay where they are	הוא משתמש בפחות זיכרון, והקבצים בשולחן העבודה נשארים במקומם
+Updates go on here	העדכונים ממשיכים כאן
+New features and fixes come to this version from now on	מעכשיו תכונות חדשות ותיקונים מגיעים לגרסה הזו
+What's new	מה חדש
+Open the copy	פתיחת העותק
+Done	סיום
+What do you want on your desktop?	מה לשים על שולחן העבודה?
+Almost everything moved with you	כמעט הכול עבר איתך

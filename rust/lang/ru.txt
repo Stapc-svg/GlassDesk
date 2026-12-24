@@ -1,0 +1,15 @@
+# GlassDesk: words that aren't in ../assets/lang/ru.txt. English<TAB>translation. \n = new line.
+GlassDesk is now made in Rust	GlassDesk теперь написан на Rust
+The same app, written again from the start. This is version 3.7.	То же приложение, написанное заново с нуля. Это версия 3.7.
+{0} panels and {1} widgets are here, with your settings	Панели: {0}, виджеты: {1}. Всё на месте, вместе с настройками
+{0} of your own widgets couldn't be opened. Their files are safe in the copy	Не удалось открыть ваши виджеты: {0}. Их файлы сохранены в копии
+Your things moved with you	Ваши вещи переехали с вами
+The old ones are safe too	Старые тоже в сохранности
+A copy of your settings and widgets from before is in the backups folder	Копия прежних настроек и виджетов лежит в папке резервных копий
+Lighter	Легче
+It uses less memory, and your desktop files stay where they are	Нужно меньше памяти, а файлы рабочего стола остаются на своих местах
+Updates go on here	Обновления продолжаются здесь
+New features and fixes come to this version from now on	Новые функции и исправления теперь выходят для этой версии
+Open the copy	Открыть копию
+What do you want on your desktop?	Что вы хотите видеть на рабочем столе?
+Almost everything moved with you	Почти всё переехало с вами

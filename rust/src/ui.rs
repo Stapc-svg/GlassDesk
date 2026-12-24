@@ -19,7 +19,7 @@ pub struct Page { pub name: &'static str, icon: &'static str, tile: [&'static st
 
 /// What the app knows and the window shows.
 #[derive(Default)]
-pub struct Facts { pub widgets: Vec<WidgetFact>, pub panels: Vec<PanelFact>, pub rules: Vec<(String, String)>, pub startup: bool, pub place: String, pub countdown: String, pub taken: Vec<String>, pub memory: f64, pub cpu: f64, pub old: bool, pub still: bool, pub spot: String, /** what's in the dock, in order */ pub dock: Vec<DockFact>, pub env: String }
+pub struct Facts { pub widgets: Vec<WidgetFact>, pub panels: Vec<PanelFact>, pub rules: Vec<(String, String)>, pub startup: bool, pub place: String, pub countdown: String, pub taken: Vec<String>, pub memory: f64, pub cpu: f64, pub still: bool, pub spot: String, /** what's in the dock, in order */ pub dock: Vec<DockFact>, pub env: String }
 pub struct DockFact { pub key: String, pub name: String, pub about: &'static str, pub icon: Option<Rc<Pixmap>> }
 pub struct WidgetFact { pub id: String, pub name: String, pub about: String, pub on: bool, pub mine: bool, pub pic: Option<Rc<Pixmap>> }
 pub struct PanelFact { pub id: String, pub name: String, pub files: usize, pub on: bool }
@@ -229,16 +229,15 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("Save power", vec![
                 row("Low power mode", "Live numbers change every 5 seconds instead of every 1 or 2", vec![flip("LowPower", false)]),
                 row("Pause for games and films", "Nothing is updated while something fills the screen", vec![flip("PauseFullscreen", true)]), row("A word when a game starts", "So you know GlassDesk stopped", vec![flip("GameBanner", true)])]) ] },
-        Page { name: "About", icon: "about", tile: ["#9A9DA8", "#6E7280"], about: "GlassDesk Rust: the same GlassDesk, written again to be lighter.", parts: vec![
+        Page { name: "About", icon: "about", tile: ["#9A9DA8", "#6E7280"], about: "A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.", parts: vec![
             ("GlassDesk", vec![
-                row(&say("Version {0}", env!("CARGO_PKG_VERSION")), "GlassDesk Rust. The regular GlassDesk is its own app, with its own updates", vec![button("GitHub", "github")]),
-                row("Settings folder", "Your settings, and the widgets you added", vec![button("Open folder", "folder")])]
-                .into_iter().chain(f.old.then(|| row("Settings from GlassDesk 3", "Copies them again, and replaces the ones you have here", vec![button("Copy again…", "import")]))).collect()),
+                row(&say("Version {0}", env!("CARGO_PKG_VERSION")), "Made in Rust. Every change is on GitHub", vec![button("GitHub", "github")]),
+                row("Settings folder", "Your settings, and the widgets you added", vec![button("Open folder", "folder")]), row("From the older GlassDesk", "Your settings and widgets as they were before 3.7", vec![button("Open copy", "oldcopy")])]),
             ("Good to know", vec![
                 row("Keys and tricks", "Every key and trick on one page", vec![button("Open", "keys")]),
                 row("Move a panel", "Drag its title. Drag an edge or a corner to resize it", vec![]), row("Roll a panel up", "Click the arrow in its title", vec![]),
                 row("Right-click", "Every file, panel and widget has its own menu", vec![]), row("The icon next to the clock", "Click it to hide or show everything. Right-click it for the menu", vec![])]),
-            ("Close", vec![row("Close GlassDesk Rust", "Your desktop icons and the taskbar come back", vec![button("Exit", "exit")])]) ] },
+            ("Close", vec![row("Close GlassDesk", "Your desktop icons and the taskbar come back", vec![button("Exit", "exit")])]) ] },
     ]
 }
 pub fn accent(c: &Cfg) -> Rgba { let a = c.get("Accent").unwrap_or("").trim().trim_start_matches('#').to_string(); hex(&format!("#{a}")).unwrap_or([124.0, 156.0, 255.0, 1.0]) }
@@ -407,7 +406,7 @@ impl Ui {
         thread_local! { static LOGO: Option<Pixmap> = decode(include_bytes!("../assets/logo.png")); }
         LOGO.with(|g| if let Some(g) = g { c.image(g, 18.0, 64.0, 40.0, 40.0, 0.0, true, 1.0) });
         c.text("GlassDesk", 68.0, 66.0, SIDE - 80.0, 20.0, Put::new(15.0, Face::TextBold), &ink.into());
-        c.text(concat!("Rust ", env!("CARGO_PKG_VERSION")), 68.0, 85.0, SIDE - 80.0, 18.0, Put::new(12.0, Face::Text), &sub.into());
+        c.text(&crate::lang::t("Version {0}").replace("{0}", env!("CARGO_PKG_VERSION")), 68.0, 85.0, SIDE - 80.0, 18.0, Put::new(12.0, Face::Text), &sub.into());
         for (i, p) in all.iter().enumerate() {
             let (y, on) = (names[i], i == self.page && q.is_empty());
             if on { let k = fill.0; c.rect(14.0, y, SIDE - 28.0, 32.0, 10.0, &Brush::across(vec![k, [k[0] * 0.88, k[1] * 0.88, k[2] * 0.9, 1.0]], 90.0, 14.0, y, SIDE - 28.0, 32.0)); c.frame(14.5, y + 0.5, SIDE - 29.0, 31.0, 9.5, &Brush::across(vec![[255.0, 255.0, 255.0, 0.36], [255.0, 255.0, 255.0, 0.04]], 90.0, 14.0, y, SIDE - 28.0, 32.0), 1.0) } else if self.hover == Some(first + i) { c.rect(14.0, y, SIDE - 28.0, 32.0, 10.0, &alpha(ink, 0.07).into()) }
@@ -590,6 +589,6 @@ pub fn sample(pics: impl Fn(&crate::code::Design, bool) -> Option<Rc<Pixmap>>) -
     Facts { env: "Main".into(), dock: [("Start", "Start button"), ("File Explorer", "App"), ("Documents", "Panel"), ("Clock", "Widget"), ("Recycle Bin", "")].iter().map(|d| DockFact { key: d.0.into(), name: d.0.into(), about: d.1, icon: None }).collect(),
         widgets: crate::info::builtin().into_iter().map(|(id, name, d)| WidgetFact { about: about(&id).into(), on: matches!(id.as_str(), "clock" | "calendar" | "system" | "weather" | "todo" | "notes"), mine: false, pic: pics(&d, true), id, name }).collect(),
         panels: [("cat.apps", "Apps & Shortcuts", 5, true), ("cat.folders", "Folders", 3, true), ("cat.docs", "Documents", 6, true), ("cat.archives", "Archives", 0, false), ("cust.1", "School", 4, true), ("folder.1", "Downloads", 38, true)].map(|p| PanelFact { id: p.0.into(), name: p.1.into(), files: p.2, on: p.3 }).into(),
-        rules: vec![("*.pdf".into(), "School".into())], startup: true, place: "Lisbon".into(), countdown: String::new(), taken: vec![], memory: 14.2, cpu: 0.12, old: true, still: true, spot: "Win + Space".into(),
+        rules: vec![("*.pdf".into(), "School".into())], startup: true, place: "Lisbon".into(), countdown: String::new(), taken: vec![], memory: 14.2, cpu: 0.12, still: true, spot: "Win + Space".into(),
     }
 }

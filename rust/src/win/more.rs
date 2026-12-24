@@ -6,16 +6,16 @@ use std::path::Path;
 pub(super) const REPO: &str = "Stapc-svg/GlassDesk";
 static FOUND: Mutex<Option<(Option<Update>, String, bool)>> = Mutex::new(None);
 static OLD: Mutex<usize> = Mutex::new(0);
-#[derive(Clone, Debug)] pub(super) struct Update { pub version: Vec<u32>, pub name: String, pub url: String, pub sum: String, pub notes: String, pub page: String }
+#[derive(Clone, Debug)] pub(super) struct Update { pub version: Vec<u32>, pub name: String, pub url: String, pub sum: String, pub notes: String, pub page: String, /** its title says it's important: it opens by itself */ pub urgent: bool }
 fn numbers(v: &str) -> Vec<u32> { let mut l: Vec<u32> = v.split(['.', '-']).map_while(|p| p.parse().ok()).collect(); l.resize(4, 0); l }
 fn me() -> Vec<u32> { numbers(env!("CARGO_PKG_VERSION")) }
-/// The newest installer of the Rust version among the releases. The regular GlassDesk's installers have another name, so the two never mix.
+/// The newest Windows installer among the releases. The newest release itself can be one for Linux or Android.
 pub(super) fn newest(v: &Value) -> Option<Update> {
     let mut best: Option<Update> = None;
-    for r in v.as_array()? { if r["draft"] == true { continue } for a in r["assets"].as_array().into_iter().flatten() {
-        let (n, u) = (a["name"].as_str().unwrap_or(""), a["browser_download_url"].as_str().unwrap_or("")); let Some(ver) = n.strip_prefix("GlassDesk-Rust-").and_then(|r| r.strip_suffix("-x64.msi")) else { continue }; let ver = numbers(ver);
+    for r in v.as_array()? { if r["draft"] == true || r["prerelease"] == true { continue } for a in r["assets"].as_array().into_iter().flatten() {
+        let (n, u) = (a["name"].as_str().unwrap_or(""), a["browser_download_url"].as_str().unwrap_or("")); let Some(ver) = n.strip_prefix("GlassDesk-Setup-").and_then(|r| r.strip_suffix(".msi")).filter(|v| v.split('.').all(|p| p.parse::<u32>().is_ok())) else { continue }; let ver = numbers(ver);
         let Some(sum) = a["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).filter(|d| d.len() == 64) else { continue };
-        if u.starts_with(&format!("https://github.com/{REPO}/releases/download/")) && best.as_ref().is_none_or(|b| ver > b.version) { best = Some(Update { version: ver, name: n.into(), url: u.into(), sum: sum.to_lowercase(), notes: r["body"].as_str().unwrap_or("").into(), page: r["html_url"].as_str().unwrap_or("").into() }) }
+        if u.starts_with(&format!("https://github.com/{REPO}/releases/download/")) && best.as_ref().is_none_or(|b| ver > b.version) { best = Some(Update { version: ver, name: n.into(), url: u.into(), sum: sum.to_lowercase(), notes: r["body"].as_str().unwrap_or("").into(), page: r["html_url"].as_str().unwrap_or("").into(), urgent: r["name"].as_str().is_some_and(|t| t.to_lowercase().contains("important update")) }) }
     } }
     best
 }
@@ -30,14 +30,14 @@ pub(super) fn check(asked: bool) {
 pub(super) fn found() {
     let Some((u, e, asked)) = FOUND.lock().unwrap().take() else { return }; let Some(main) = app(|a| a.owner()) else { return };
     match u {
-        Some(u) => { let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); if !asked { let skip = app(|a| a.cfg.get("SkipVersion") == Some(v.as_str())).unwrap_or(false); app(|a| { if !skip { a.balloon(&format!("GlassDesk Rust {v} is here"), "Click here to see what's new.") } a.update = Some(u) }); return } offer(main, u) }
+        Some(u) => { let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); if !asked && !u.urgent { let skip = app(|a| a.cfg.get("SkipVersion") == Some(v.as_str())).unwrap_or(false); app(|a| { if !skip { a.balloon(&format!("GlassDesk {v} is here"), "Click here to see what's new.") } a.update = Some(u) }); return } offer(main, u) }
         None if !asked => {} None if e.is_empty() => os::message(main, "Updates", "You have the newest version."), None => os::message(main, "Updates", &format!("GlassDesk couldn't look for updates.\n\n{e}")),
     }
 }
 pub(super) fn offer(main: HWND, u: Update) {
     let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); let notes: String = u.notes.replace(['#', '*', '`'], "").lines().filter(|l| !l.trim().is_empty()).take(12).collect::<Vec<_>>().join("\n").chars().take(700).collect();
-    if !os::sure(main, "Updates", &format!("GlassDesk Rust {v} is here. Update now?\n\n{notes}\n\nGlassDesk closes for a moment and comes back.")) { app(|a| a.cfg.set("SkipVersion", &v)); return }
-    app(|a| a.balloon("GlassDesk Rust", "The update is being downloaded…")); let n = main.0 as isize;
+    if !os::sure(main, "Updates", &format!("GlassDesk {v} is here. Update now?\n\n{notes}\n\nGlassDesk closes for a moment and comes back.")) { app(|a| a.cfg.set("SkipVersion", &v)); return }
+    app(|a| a.balloon("GlassDesk", "The update is being downloaded…")); let n = main.0 as isize;
     std::thread::spawn(move || {
         use sha2::Digest; let f = std::env::temp_dir().join(&u.name);
         let ok = os::get_bytes(&u.url, &|x| x.starts_with("https://github.com/") || x.split('/').nth(2).is_some_and(|h| h.ends_with(".githubusercontent.com")), 80 << 20).ok().filter(|b| sha2::Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect::<String>() == u.sum).is_some_and(|b| fs::write(&f, b).is_ok());
@@ -54,7 +54,6 @@ impl App {
     /// Every second. Most of it only does something now and then.
     pub(super) fn chores(&mut self) {
         let t = self.ticks;
-        if t % 4 == 0 && !self.closing && std::env::var_os("GLASSDESK_HOME").is_none_or(|h| h.is_empty()) && os::there(&format!("GlassDesk_SingleInstance_{}", std::env::var("USERNAME").unwrap_or_default())) { self.closing = true; unsafe { let _ = PostMessageW(Some(self.main), WM_DO, WPARAM(14), LPARAM(0)); } }
         if t % 3 == 0 { let g = self.cfg.on("GameBanner", true) && shell::game_in_front(); if g && !self.game { self.balloon("Have fun!", "GlassDesk stops until you're done playing.") } self.game = g }
         if self.cfg.on("WallpaperOn", false) && Instant::now() >= self.wall_next { self.next_wallpaper() }
         if t % 5 == 0 { self.day_and_night() }

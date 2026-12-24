@@ -1,0 +1,15 @@
+# GlassDesk: words that aren't in ../assets/lang/de.txt. English<TAB>translation. \n = new line.
+GlassDesk is now made in Rust	GlassDesk ist jetzt in Rust geschrieben
+The same app, written again from the start. This is version 3.7.	Dieselbe App, von Grund auf neu geschrieben. Das ist Version 3.7.
+{0} panels and {1} widgets are here, with your settings	{0} Felder und {1} Widgets sind hier, mit deinen Einstellungen
+{0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} deiner eigenen Widgets konnten nicht geöffnet werden. Ihre Dateien sind sicher in der Kopie
+Your things moved with you	Deine Sachen sind mit umgezogen
+The old ones are safe too	Die alten sind auch sicher
+A copy of your settings and widgets from before is in the backups folder	Eine Kopie deiner bisherigen Einstellungen und Widgets liegt im Backup-Ordner
+Lighter	Leichter
+It uses less memory, and your desktop files stay where they are	Es braucht weniger Speicher, und deine Desktop-Dateien bleiben, wo sie sind
+Updates go on here	Updates gibt es weiter hier
+New features and fixes come to this version from now on	Neue Funktionen und Korrekturen kommen ab jetzt in diese Version
+Open the copy	Kopie öffnen
+What do you want on your desktop?	Was möchtest du auf deinem Desktop?
+Almost everything moved with you	Fast alles ist mit umgezogen

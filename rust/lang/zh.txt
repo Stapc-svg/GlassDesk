@@ -1,0 +1,15 @@
+# GlassDesk: words that aren't in ../assets/lang/zh.txt. English<TAB>translation. \n = new line.
+GlassDesk is now made in Rust	GlassDesk 现在用 Rust 编写
+The same app, written again from the start. This is version 3.7.	同一个应用，从头重新编写。这是 3.7 版。
+{0} panels and {1} widgets are here, with your settings	{0} 个面板和 {1} 个小组件都在这里，设置也在
+{0} of your own widgets couldn't be opened. Their files are safe in the copy	你的 {0} 个自制小组件无法打开。它们的文件安全地保存在副本中
+Your things moved with you	你的内容已一起搬过来
+The old ones are safe too	旧的也很安全
+A copy of your settings and widgets from before is in the backups folder	之前的设置和小组件的副本在备份文件夹中
+Lighter	更轻巧
+It uses less memory, and your desktop files stay where they are	占用更少内存，桌面文件仍在原处
+Updates go on here	更新在这里继续
+New features and fixes come to this version from now on	从现在起，新功能和修复都会出现在这个版本
+Open the copy	打开副本
+What do you want on your desktop?	你想在桌面上放什么？
+Almost everything moved with you	几乎所有内容都已搬过来

@@ -558,21 +558,23 @@ pub fn file_title(exe: &str) -> Option<String> {
 pub fn alone(name: &str) -> bool { unsafe { let m = CreateMutexW(None, false, pc(&w(name))); let there = GetLastError() == ERROR_ALREADY_EXISTS; if let Ok(m) = m { if there { let _ = CloseHandle(m); } } !there } }
 pub fn there(name: &str) -> bool { unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, pc(&w(name))).map(|m| { let _ = CloseHandle(m); }).is_ok() } }
 
+/// The C# GlassDesk waits for this to close.
+pub fn signal(name: &str) { use windows::Win32::System::Threading::{OpenEventW, SetEvent, EVENT_MODIFY_STATE}; unsafe { if let Ok(e) = OpenEventW(EVENT_MODIFY_STATE, false, pc(&w(name))) { let _ = SetEvent(e); let _ = CloseHandle(e); } } }
 /// Sends a small message to the GlassDesk that's already open.
 pub fn tell(class: &str, m: u32) { unsafe { if let Ok(h) = FindWindowW(pc(&w(class)), None) { let _ = AllowSetForegroundWindow(ASFW_ANY); let _ = PostMessageW(Some(h), m, WPARAM(0), LPARAM(0)); } } }
 
 // ---------- for the settings ----------
 /// "Start with Windows" is a normal shortcut in the Startup folder, like most apps have. No registry.
-fn startup_file() -> Option<PathBuf> { Some(folder(&FOLDERID_Startup)?.join("GlassDesk Rust.lnk")) }
+fn startup_file() -> Option<PathBuf> { Some(folder(&FOLDERID_Startup)?.join("GlassDesk.lnk")) }
 pub fn startup_on() -> bool { startup_file().is_some_and(|f| f.exists()) }
 pub fn startup_set(on: bool) -> bool {
-    // the regular GlassDesk may start with Windows too, and only one of them can run
-    if on { if let Some(o) = folder(&FOLDERID_Startup).map(|f| f.join("GlassDesk.lnk")).filter(|o| o.exists()) { if sure(HWND::default(), "Start with Windows", "The regular GlassDesk starts with Windows too, and only one of the two can run.\n\nShould GlassDesk Rust start instead?") { let _ = std::fs::remove_file(o); } else { return true } } }
     let Some(f) = startup_file() else { return false };
     if !on { return std::fs::remove_file(f).is_ok() }
     let Ok(exe) = std::env::current_exe() else { return false };
     make_link(&f, &exe.to_string_lossy(), "--startup") && f.exists()
 }
+/// A test version that started with Windows had a shortcut of its own. Now there's one.
+pub fn old_startup() { if let Some(o) = folder(&FOLDERID_Startup).map(|f| f.join("GlassDesk Rust.lnk")).filter(|o| o.exists()) { if startup_set(true) { let _ = std::fs::remove_file(o); } } }
 /// The memory only GlassDesk uses, in MB.
 pub fn own_memory() -> f64 {
     use windows::Win32::System::ProcessStatus::*;
