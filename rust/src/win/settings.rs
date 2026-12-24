@@ -80,7 +80,7 @@ impl App {
             "Hotkey" | "PeekHotkey" => self.keys(),
             "WeatherF" => { self.forecast = Value::Null; self.weather_next = Instant::now(); self.ask_weather() }
             "FocusMinutes" | "BreakMinutes" => if let Some(i) = self.by("focus") { self.paint(i) },
-            "ShowFences" | "HideEmptyFences" | "Stacks" => self.sync(), k if k.starts_with("cat.") => self.sync(),
+            "ShowFences" => { if self.cfg.on(k, false) { self.cfg.set_on("HideDesktopIcons", true) } self.sync() } "HideEmptyFences" | "Stacks" => self.sync(), k if k.starts_with("cat.") => self.sync(),
             "MenuBarOn" => self.bar_apply(), "ScreenCorners" => self.corners_apply(), "SpotlightOn" | "SearchHotkey" | "CycleKey" => self.keys(), k if k.starts_with("MenuBar") => self.bar_apply(),
             "DockOn" => { self.dock_apply(); self.bar_apply(); self.sync(); self.reflow(); self.redraw() }
             k if k.starts_with("Dock") => if self.dock.is_some() { self.dock_apply() },
@@ -149,7 +149,7 @@ fn command(h: HWND, k: &str, id: &str) {
         "addfolder" => if let Some(p) = os::pick_folder(h) { app(|a| {
             let mut l: Vec<String> = a.cfg.all("folder.").into_iter().map(|x| x.1).collect();
             if !l.iter().any(|q| fence::same(&code::unescape(q), &p)) { l.push(code::escape(&p)); a.cfg.set_list("folder.", &l) }
-            a.cfg.set_on("ShowFences", true); a.sync()
+            a.turn_panels(true); a.sync()
         }); },
         "rename" => rename_panel(id), "delpanel" => { if os::sure(h, "Delete panel", "Delete this panel? The files in it stay on your desktop.") { app(|a| a.drop_panel(id)); } } "unfolder" => { app(|a| a.drop_panel(id)); }
         "addrule" => {
@@ -164,7 +164,7 @@ fn command(h: HWND, k: &str, id: &str) {
         "resetpanels" => { app(|a| a.tidy(true)); } "resetwidgets" => { app(|a| a.tidy(false)); }
         "resetsizes" => { app(|a| { for (id, _) in a.cfg.all("zoom.") { a.cfg.remove(&format!("zoom.{id}")) } a.rescale(); for (id, _) in a.cfg.all("wsize.") { a.cfg.remove(&format!("wsize.{id}")); a.again(&id) } }); }
         "myphotos" => my_photos(h), "docksave" => dockwin::save_docks(h), "dockopen" => dockwin::open_docks(h), "rescan" => { app(|a| { a.icons.clear(); a.asked.clear(); a.sync() }); } "exit" => unsafe { PostQuitMessage(0) },
-        "captures" => { let n = app(|a| { let mut l: Vec<String> = a.cfg.all("folder.").into_iter().map(|x| x.1).collect(); let mut n = 0; for p in side::captures() { let p = p.to_string_lossy().into_owned(); if !l.iter().any(|q| fence::same(&code::unescape(q), &p)) { l.push(code::escape(&p)); n += 1 } } if n > 0 { a.cfg.set_list("folder.", &l); a.cfg.set_on("ShowFences", true); a.sync() } n }).unwrap_or(0); if n == 0 { os::message(h, "Screenshots of games", "There are no other folders with screenshots. Windows, Xbox Game Bar, NVIDIA, AMD and Steam were looked at.") } }
+        "captures" => { let n = app(|a| { let mut l: Vec<String> = a.cfg.all("folder.").into_iter().map(|x| x.1).collect(); let mut n = 0; for p in side::captures() { let p = p.to_string_lossy().into_owned(); if !l.iter().any(|q| fence::same(&code::unescape(q), &p)) { l.push(code::escape(&p)); n += 1 } } if n > 0 { a.cfg.set_list("folder.", &l); a.turn_panels(true); a.sync() } n }).unwrap_or(0); if n == 0 { os::message(h, "Screenshots of games", "There are no other folders with screenshots. Windows, Xbox Game Bar, NVIDIA, AMD and Steam were looked at.") } }
         "import" => if os::sure(h, "Settings from GlassDesk 3", "Replace the settings here with a new copy of the ones from GlassDesk 3?\n\nYour GlassDesk 3 settings stay as they are.") { app(|a| a.import()); os::title_bar(h) },
         _ => {}
     }

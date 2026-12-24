@@ -177,6 +177,8 @@ fn sums() {
 fn dock_lines() {
     use crate::dock::Item;
     for l in ["start||Start", "app|C:\\A B\\x.exe|My app", "app|x.lnk|A%7Cb|C:\\i.png|sep", "group|Tools|a.lnk*A*b.lnk*B|sep", "folder|C:\\D|D", "trash||Recycle Bin", "widget|clock|Clock"] { assert_eq!(Item::parse(l).unwrap().save(), l) }
+    // as the regular GlassDesk writes it, and as test versions did
+    for (l, p) in [("app|C:\\\\WINDOWS\\\\explorer.exe|File Explorer", "C:\\WINDOWS\\explorer.exe"), ("app|C:\\WINDOWS\\new.exe|New", "C:\\WINDOWS\\new.exe"), ("folder|\\\\\\\\server\\\\files|F", "\\\\server\\files"), ("folder|\\\\server\\files|F", "\\\\server\\files")] { let i = Item::read(l).unwrap(); assert_eq!(i.path, p); assert_eq!(Item::read(&i.write()).unwrap().path, p) }
     for l in ["", "x", "nothing|a|b", "group|Empty|"] { assert!(Item::parse(l).is_none(), "{l}") }
 }
 

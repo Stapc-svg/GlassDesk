@@ -30,8 +30,8 @@ pub(super) fn open(kind: &'static str, text: &str) {
         let (x, y) = match kind { "widgets" => (sc.right - pw, sc.top + top), "control" => (sc.right - pw, if top > 0 { sc.top + top } else { sc.bottom - ph - (96.0 * s) as i32 }), "apps" => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sc.bottom - sc.top - ph) as f32 * 0.42) as i32), _ => (sc.left + (sc.right - sc.left - pw) / 2, sc.top + ((sh * 0.17) * s) as i32) };
         let name = match kind { "search" => w!("GlassDesk search"), "apps" => w!("Applications"), "widgets" => w!("Your widgets"), _ => w!("Control Center") };
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), name, WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { let mut o = Shown { hwnd: hw, kind, view, s, x, y, held: false, st, born: Instant::now(), live: None, stamp: 1 }; let r = o.area(); if live::can(&a.cfg) && !live::sign(r).is_empty() { o.live = a.live_now(live::OVER, r) } a.over = Some(o); if kind == "widgets" { if a.forecast.is_null() { a.weather_next = Instant::now() } a.side_feed() } else { a.over_draw() } });
-        let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw)); app(|a| a.over_draw()); if kind == "widgets" { SetTimer(Some(hw), 1, 12, None); }
+        app(|a| { let mut o = Shown { hwnd: hw, kind, view, s, x, y, held: false, st, born: Instant::now(), live: None, stamp: 1 }; let r = o.area(); if live::can(&a.cfg) && !live::sign(r).is_empty() { o.live = a.live_now(live::OVER, r) } a.over = Some(o); if kind == "widgets" { if a.cfg.on("PanelNotes", true) { notes::OPEN.store(true, Ordering::Relaxed); notes::ask(a.main, notes::Ask::Look) } if a.forecast.is_null() { a.weather_next = Instant::now() } a.side_feed() } else { a.over_draw() } });
+        let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw)); app(|a| a.over_draw()); if kind == "widgets" { frames::start(hw) }
     }
 }
 pub(super) fn launchpad() { open("apps", "") }
@@ -42,7 +42,7 @@ pub(super) fn open_at(view: Box<dyn View>, place: impl FnOnce(i32, i32, f32) -> 
         let me = os::GetModuleHandle(); RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: w!("GlassDeskOver"), hIcon: os::app_icon(), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
         let (cx, cy) = shell::cursor(); let s = os::scale_at(cx, cy); let (w, h) = view.size(); let (pw, ph) = ((w * s) as i32, (h * s) as i32); let (x, y) = place(pw, ph, s);
         let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("GlassDeskOver"), w!("Files"), WS_POPUP, x, y, pw, ph, None, None, Some(me), None) else { return };
-        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, held: false, st, born: Instant::now(), live: None, stamp: 1 }); a.over_draw() }); SetTimer(Some(hw), 1, 12, None);
+        app(|a| { let st = Style::from(&a.cfg, a.dark); a.over = Some(Shown { hwnd: hw, kind: "fan", view, s, x, y, held: false, st, born: Instant::now(), live: None, stamp: 1 }); a.over_draw() }); frames::start(hw);
         let _ = SetWindowPos(hw, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW); let _ = SetForegroundWindow(hw); let _ = SetFocus(Some(hw));
     }
 }
@@ -51,7 +51,7 @@ impl App {
     pub(super) fn over_draw(&mut self) {
         let Some(mut o) = self.over.take() else { return };
         for w in o.view.wants() { let k = format!("over:{w}"); if !self.pics.contains_key(&w) && self.asked.insert(k.clone()) { let _ = self.icon_tx.send((k, ICON)); } }
-        let mut d = sys::now(); d["awake"] = json!(self.awake); d["music"] = self.music.clone();
+        let mut d = sys::now(); d["awake"] = json!(self.awake); d["music"] = self.music.clone(); if o.side() { d["notes"] = if self.cfg.on("PanelNotes", true) { notes::NOW.lock().unwrap().clone() } else { json!({ "state": "hidden" }) } }
         let (w, h) = o.view.size(); let mut c = Canvas::new(w, h, o.s);
         let s = o.s; let (live, l) = (o.live.as_ref(), &o.st.base); let (x, y, all) = (o.x, o.y, (c.px.width() as f32, c.px.height() as f32));
         let glass = |r: [f32; 4], round: f32| { let q = r.map(|v| (v * s).round()); if l.solid { return None } Some(if let Some(t) = live { glass::over(t, all, q, l, round * s, s) } else { let (x, y) = (x + q[0] as i32, y + q[1] as i32); let (m, q) = Self::on_screen(RECT { left: x, top: y, right: x + q[2] as i32, bottom: y + q[3] as i32 }); self.wall.back(m, q, l, round * s, s, false) }) };
@@ -61,7 +61,7 @@ impl App {
     pub(super) fn over_icon(&mut self, p: String, i: Option<Pixmap>) { self.pics.insert(p, i.map(Rc::new)); if let Some(o) = &self.over { unsafe { SetTimer(Some(o.hwnd), 1, 30, None); } } }
     /// Makes sure what opened has the keyboard, also when something else came to the front meanwhile.
     pub(super) fn over_front(&mut self) { if let Some(o) = &mut self.over { o.born = Instant::now(); if shell::front() != o.hwnd.0 as isize { shell::steal(o.hwnd) } if shell::front() != o.hwnd.0 as isize { shell::activate(o.hwnd.0 as isize) } } }
-    pub(super) fn over_close(&mut self) { self.side.clear(); views::forget(); if let Some(o) = self.over.take() { *CLOSED.lock().unwrap() = Some((o.kind, Instant::now())); unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }
+    pub(super) fn over_close(&mut self) { self.side.clear(); notes::OPEN.store(false, Ordering::Relaxed); views::forget(); if let Some(o) = self.over.take() { *CLOSED.lock().unwrap() = Some((o.kind, Instant::now())); unsafe { let _ = DestroyWindow(o.hwnd); } } if self.pics.len() > 400 { self.pics.clear(); self.asked.retain(|a| !a.starts_with("over:")) } }
     /// Looks for apps and files again when the last time was a while ago. It happens beside the app, so nothing waits.
     pub(super) fn index_fresh(&mut self) {
         if self.index_at.is_some_and(|t| t.elapsed().as_secs() < 90) { return self.index_mix() }
@@ -150,6 +150,7 @@ pub(super) fn command(c: &str) {
         "awake" => { app(|a| { a.awake = !a.awake; sys::awake(a.awake); a.over_draw() }); }
         "quiet" => { close(); os::open("ms-settings:quiethours") } "shot" => { close(); os::open("ms-screenclip:") } "lock" => { close(); sys::lock() }
         "volume" => os::open("ms-settings:sound"), "tasks" => side::tasks(main), "sideedit" => side::edit(main),
+        "note" => { let (k, id) = v.split_once(' ').unwrap_or((v, "")); let id = id.parse().unwrap_or(0); match k { "x" => notes::ask(main, notes::Ask::Drop(id)), "clear" => notes::ask(main, notes::Ask::Clear), "allow" => { close(); os::open("ms-settings:privacy-notifications") } _ => { close(); notes::open(main, id) } } }
         "side" => { let mut p = v.splitn(3, ','); let (x, y, id) = (p.next().and_then(|n| n.parse().ok()).unwrap_or(0.0), p.next().and_then(|n| n.parse().ok()).unwrap_or(0.0), p.next().unwrap_or("")); let l = app(|a| a.side_click(id, x, y)).unwrap_or_default(); if l.iter().any(|a| !matches!(a.0.as_str(), "playPause" | "nextSong" | "todo" | "sys" | "copy" | "bell")) { close() } for (k, v) in l { act(&k, &v) } app(|a| a.side_feed()); }
         "tray" => { let e = v.to_lowercase(); match shell::windows().into_iter().find(|w| w.exe.to_lowercase() == e) { Some(w) => shell::activate(w.h), None => { shell::start(v, &[]); } } }
         "music" => os::MUSIC.lock().unwrap().1.push(v.into()),
@@ -176,6 +177,7 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             WM_MOUSEWHEEL => { let d = (wp.0 >> 16) as i16 as f32; ask(&mut |o, _, _| (o.view.wheel(-d / 120.0 * 72.0), None)) }
             WM_CHAR => if let Some(c) = char::from_u32(wp.0 as u32) { ask(&mut |o, _, _| (o.view.letter(c), None)) },
             WM_KEYDOWN => { let k = match wp.0 { 9 => Key::Tab(GetKeyState(16) < 0), 13 => Key::Enter, 27 => Key::Esc, 33 => Key::PageUp, 34 => Key::PageDown, 37 => Key::Left, 38 => Key::Up, 39 => Key::Right, 40 => Key::Down, 86 if GetKeyState(17) < 0 => { let t = os::clipboard(); ask(&mut |o, _, _| { for c in t.chars().take(200) { o.view.letter(c); } (true, None) }); return LRESULT(0) } _ => return LRESULT(0) }; ask(&mut |o, _, _| o.view.key(k)) }
+            frames::WM_FRAME => { if app(|a| { a.over_draw(); a.over.as_ref().is_none_or(|o| !o.view.moving()) }) == Some(true) { frames::stop(h) } else { frames::done(h) } }
             WM_TIMER => { if app(|a| { a.over_draw(); a.over.as_ref().is_none_or(|o| !o.view.moving()) }) != Some(false) { let _ = KillTimer(Some(h), 1); } }
             // clicking anywhere else closes it
             WM_ACTIVATE if wp.0 & 0xffff == 0 => { if app(|a| a.over.as_ref().is_some_and(|o| o.hwnd == h && o.born.elapsed().as_millis() > 250)) == Some(true) && !menu_open() { let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0)); } }

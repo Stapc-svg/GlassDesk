@@ -27,11 +27,13 @@ impl App {
     }
     /// Pictures of all of them, for the panel.
     pub(super) fn side_feed(&mut self) {
-        if !self.side_open() { self.side.clear(); return } self.side_fill(); let now = Instant::now(); let w = self.world(); let mut out = vec![]; let s = self.over.as_ref().map_or(1.0, |o| o.scale());
+        if !self.side_open() { self.side.clear(); return } self.side_fill(); let now = Instant::now(); let mut w = self.world(); w.cfg["same"] = true.into(); let look = self.look.clone(); let mut out = vec![]; let s = self.over.as_ref().map_or(1.0, |o| o.scale());
         for id in self.side_list() {
+            // on the panel's own glass a widget is a light card, whatever it is on the desktop. A clock on a photo and the photos keep their picture
+            let card = |x: &mut Widget| x.glass.replace(crate::code::Glassy { back: None, look: look.clone(), same: true, on: true });
             let draw = |x: &Widget| { let z = fit(x.d.w); let mut c = Canvas::new(x.d.w, x.d.h, z * s); x.draw(&mut c, &w); (id.clone(), Rc::new(c.px), x.d.w * z, x.d.h * z) };
-            if let Some(q) = self.wins.iter().find(|q| q.id == id && !q.roll) { if let Body::Widget(x) = &q.body { out.push(draw(x)); continue } }
-            if let Some(q) = self.side.iter_mut().find(|q| q.0 == id) { if now >= q.2 { q.1.run(&w, None); q.2 = now + Duration::from_secs_f32(q.1.d.refresh.max(1.0)) } out.push(draw(&q.1)) }
+            let photo = self.scene_of(&id).is_some(); if let Some(q) = self.wins.iter_mut().find(|q| q.id == id && !q.roll) { if let Body::Widget(x) = &mut q.body { if photo { out.push(draw(x)) } else { let old = card(x); out.push(draw(x)); x.glass = old } continue } }
+            if let Some(q) = self.side.iter_mut().find(|q| q.0 == id) { if now >= q.2 { q.1.run(&w, None); q.2 = now + Duration::from_secs_f32(q.1.d.refresh.max(1.0)) } card(&mut q.1); out.push(draw(&q.1)) }
         }
         if let Some(o) = &mut self.over { o.pictures(out) } self.over_draw()
     }

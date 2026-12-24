@@ -50,6 +50,8 @@ fn icon_list() -> Option<HWND> {
     }
 }
 /// Hides Windows' own desktop icons while the panels show them. Not a setting: they're back when GlassDesk closes.
+/// Explorer shows them again when it starts anew, and some programs do too.
+pub fn desktop_icons_seen() -> bool { icon_list().is_some_and(|l| unsafe { IsWindowVisible(l) }.as_bool()) }
 pub fn desktop_icons(show: bool) { if let Some(l) = icon_list() { unsafe { let _ = ShowWindow(l, if show { SW_SHOWNA } else { SW_HIDE }); } } }
 
 pub fn open(what: &str) { unsafe { ShellExecuteW(None, w!("open"), pc(&w(what)), None, None, SW_SHOWNORMAL); } }

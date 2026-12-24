@@ -7,7 +7,7 @@ The second version of GlassDesk, written again in Rust. It does what the regular
 | Written in | C# (folder [`src`](../src)) | Rust (this folder) |
 | Version | 3.6 | 0.9 (test version) |
 | Settings | `%AppData%\GlassDesk` | `%AppData%\GlassDesk Rust` |
-| Installer | `GlassDesk-Setup-3.6.1.msi` | `GlassDesk-Rust-0.9.1-x64.msi` |
+| Installer | `GlassDesk-Setup-3.6.1.msi` | `GlassDesk-Rust-0.9.2-x64.msi` |
 | Works on | Windows, Linux, Android widgets | Windows 10 and 11, 64-bit |
 
 Both can be installed, but only one can run at a time. The first start of GlassDesk Rust copies your settings and your own widgets from the regular one, and never writes to them. Each one only updates itself.

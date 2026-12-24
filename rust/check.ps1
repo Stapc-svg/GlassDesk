@@ -26,6 +26,10 @@ public static class U {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder b, int n);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r); public struct R { public int l, t, r, b; }
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  static IntPtr Icons() { IntPtr v = FindWindowEx(FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null), IntPtr.Zero, "SHELLDLL_DefView", null), w = IntPtr.Zero; while (v == IntPtr.Zero && (w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero) v = FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null); return FindWindowEx(v, IntPtr.Zero, "SysListView32", null); }
+  public static bool IconsShown() { return IsWindowVisible(Icons()); }
+  public static void ShowIcons() { ShowWindow(Icons(), 5); }
   public static void Move(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(40); }
   public static void Down() { mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
   public static void Up() { mouse_event(4, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
@@ -48,6 +52,47 @@ function Shot($name, $r = $null) {
   $g.Dispose(); $i.Dispose()
 }
 function Place($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$id|") } | Select-Object -First 1; if (-not $w) { throw "The window '$id' is missing." }; $q = $w.Split("|"); return @([int]$q[1], [int]$q[2], [int]$q[3], [int]$q[4]) }
+
+# a day like the ones people have: settings from the other version, windows as large as the screen, widgets you can click, the dock, notifications
+function Daily {
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; Remove-Item home\error.log, home\frames.txt -ErrorAction SilentlyContinue
+  $note = { param($t) $t | Tee-Object -Append out\numbers.txt }; $wrong = { param($t) Write-Host "::warning::$t"; "WRONG: $t" | Tee-Object -Append out\numbers.txt }
+  # an icon pack that only the other version has
+  New-Item -ItemType Directory -Force GlassDesk\icons\Test | Out-Null; $i = New-Object Drawing.Bitmap 256, 256; $g = [Drawing.Graphics]::FromImage($i); $g.Clear([Drawing.Color]::Transparent); $g.FillEllipse([Drawing.Brushes]::OrangeRed, 8, 8, 240, 240); $i.Save((Join-Path (Resolve-Path GlassDesk\icons\Test).Path "Notepad.png")); $g.Dispose(); $i.Dispose()
+  $win = $env:WINDIR.Replace('\', '\\'); $me = $env:USERPROFILE.Replace('\', '\\')
+  $store = Get-ChildItem "$env:ProgramFiles\WindowsApps" -Directory -ErrorAction SilentlyContinue | Select-Object -First 40 -ExpandProperty Name; & $note "store apps here: $($store -join ', ')"
+  Set-Content home\settings.ini (("ShowFences=1","HideDesktopIcons=0","Theme=Dark","Clock24=1","MarketTerms=2","MenuBarOn=1","MenuBarHeight=24","DockOn=1","DockShow=smart","DockReserve=1","DockTaskbar=hide","DockIcon=40","DockMag=150","DockAppSize=70","DockStartSize=65","DockWidgetSize=70","DockIconPack=Test","DockLiteBusy=1","DockLiteCpu=1","DockLiteRam=1","DockStackView=fan","ShowQuick=1","ShowTodo=1","ShowGitHub=1","GitHubUser=Stapc-svg","WidgetPanelShows=clock,calendar,todo,github",
+    "dock.0=start||Start","dock.1=app|$win\\explorer.exe|File Explorer","dock.2=app|$win\\System32\\notepad.exe|Notepad","dock.3=app|$win\\System32\\charmap.exe|Characters","dock.4=fence|cat.docs|Documents","dock.5=fence|cat.apps|Apps","dock.6=folder|$me\\Pictures|Pictures","dock.7=folder|$win\\Web\\Wallpaper\\Windows|Wallpapers","dock.8=widget|clock|Clock","dock.9=trash||Recycle Bin") -join "`r`n")
+  $env:GLASSDESK_DO = ""; $script:p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep 14; Shot "da-desktop"
+  if ([U]::IconsShown()) { & $wrong "Windows' own icons are still there." }; [U]::ShowIcons(); Start-Sleep 5; if ([U]::IconsShown()) { & $wrong "Windows' own icons came back and stayed." }
+  # the dock: the mouse over it, away again, an icon taken to another place
+  $dk = Place "GlassDesk Dock"; $mid = [int](($dk[0] + $dk[2]) / 2); foreach ($x in -200..200) { if ($x % 5 -eq 0) { [U]::Move($mid + $x, $dk[3] - 36) } }; Shot "db-dock" @(($dk[0] - 40), ($dk[1] - 40), ($dk[2] + 40), $dk[3]); [U]::Move(960, 400); Start-Sleep 1
+  $dk = Place "GlassDesk Dock"; Shot "dc-dock-quiet" @(($dk[0] - 40), ($dk[1] - 40), ($dk[2] + 40), $dk[3])
+  # a widget you can click: moving it doesn't click it, and a click still works
+  $w = Place "To-do"; $x = $w[0] + 60; $y = $w[1] + 88; [U]::Move($x, $y); Start-Sleep -Milliseconds 300; [U]::Down(); foreach ($k in 1..20) { [U]::Move($x - $k * 12, $y + $k * 4) }; [U]::Up(); Start-Sleep 1
+  $v = Place "To-do"; & $note "to-do moved from $($w -join ',') to $($v -join ',')"; if ([Math]::Abs($v[0] - $w[0]) -lt 100) { & $wrong "A widget with things to click can't be moved." }
+  if (Select-String -Path home\settings.ini -Pattern "^TodoText=\[x\]" -Quiet) { & $wrong "Moving a widget clicked it." }; [U]::Click($v[0] + 60, $v[1] + 88); Start-Sleep 6; if (-not (Select-String -Path home\settings.ini -Pattern "^TodoText=\[x\]" -Quiet)) { & $wrong "A click in a widget does nothing." }
+  # windows as large as the screen, and going from one to the other
+  Start-Process explorer.exe $env:PUBLIC; $np = Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1; if (-not $np) { $np = Start-Process notepad -PassThru }; Start-Sleep 4; $np.Refresh()
+  [U]::ShowWindow($np.MainWindowHandle, 3) | Out-Null; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; Start-Sleep 4; Shot "dd-maximized"
+  $away = 0; $all = 0; foreach ($k in 1..6) {
+    [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; foreach ($q in 1..12) { $all++; if (-not ([U]::Windows($p.Id) | Where-Object { $_.StartsWith("GlassDesk top bar|") })) { $away++ }; Start-Sleep -Milliseconds 90 }
+    [U]::Click(700, 1000); [System.Windows.Forms.SendKeys]::SendWait("%{ESC}"); foreach ($q in 1..8) { $all++; if (-not ([U]::Windows($p.Id) | Where-Object { $_.StartsWith("GlassDesk top bar|") })) { $away++ }; Start-Sleep -Milliseconds 90 }
+  }
+  & $note "the top bar was away in $away of $all looks"; if ($away) { & $wrong "The top bar went away while changing windows." }; Shot "de-other-window"
+  # a real full screen: there it has to go
+  $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; if (Test-Path $edge) { $e = Start-Process $edge "--start-fullscreen --no-first-run --user-data-dir=$env:TEMP\e about:blank" -PassThru; Start-Sleep 12; $on = [bool]([U]::Windows($p.Id) | Where-Object { $_ -like "GlassDesk top bar|*" }); & $note "the top bar over a browser in full screen: $on"; Shot "df-fullscreen"; Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $edge } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 3 }
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
+  # a folder fans out, with real pictures
+  $dk = Place "GlassDesk Dock"; foreach ($q in 0..16) { [U]::Click([int]($dk[0] + ($dk[2] - $dk[0]) * (0.35 + $q * 0.03)), $dk[3] - 34); if ([U]::Windows($p.Id) | Where-Object { $_.StartsWith("Files|") }) { break } }; Start-Sleep 3; Shot "dg-fan"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1
+  # two notifications, the panel at the right, and clearing them
+  $toast = '[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]; foreach ($t in @("Lunch on Friday?", "Are you free around one? The new place near the office finally opened."), @("Backup finished", "Everything is safe.")) { $x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml("<toast><visual><binding template=''ToastGeneric''><text>$($t[0])</text><text>$($t[1])</text></binding></visual></toast>"); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe").Show((New-Object Windows.UI.Notifications.ToastNotification $x)); Start-Sleep 1 }'
+  try { powershell.exe -NoProfile -Command $toast 2>&1 | Out-String | Write-Host } catch { Write-Host $_ }; Start-Sleep 3; [U]::Click(1850, 10); Start-Sleep 4; Shot "dh-notifications"
+  $s = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("Your widgets|") }; & $note "the panel: $s"; if ($s) { $q = $s.Split("|"); $z = ([int]$q[3] - [int]$q[1]) / 404.0; [U]::Click([int]([int]$q[1] + 329 * $z), [int]([int]$q[2] + 107 * $z)); Start-Sleep 3; Shot "di-cleared" }
+  [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; if (Test-Path home\frames.txt) { & $note "how the dock moved:"; Get-Content home\frames.txt | Select-Object -Last 30 | Tee-Object -Append out\numbers.txt }
+  if ($p.HasExited) { & $wrong "It closed by itself with code $($p.ExitCode)." } else { Stop-Process -Id $p.Id }; if (Test-Path home\error.log) { Get-Content home\error.log; & $wrong "There is an error log." }; Start-Sleep 2
+}
+if ((git log -1 --format=%s) -like "*daily test*") { Daily; exit 0 }
 
 # only the Windows key, in a few ways
 if ((git log -1 --format=%s) -like "*start test*") {
@@ -166,6 +211,7 @@ foreach ($t in @("q-liquid", "", 22), @("q2-menu", "gd:menu", 10), @("r-market",
   if ($t[0] -eq "q-liquid") { $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $p.Refresh(); "with liquid glass and 14 widgets: private memory {0:n1} MB   processor in 20 quiet seconds: {1:n2} s" -f ($p.PrivateMemorySize64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu) | Tee-Object -Append out\numbers.txt }
   if (-not $p.HasExited) { Stop-Process -Id $p.Id }; Start-Sleep 1
 }
+Daily
 $env:GLASSDESK_DO = ""; Set-Content home\settings.ini $keep
 
 # the installer: install, is it running, close it, uninstall

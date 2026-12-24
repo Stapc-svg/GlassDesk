@@ -264,10 +264,59 @@ impl View for Control {
     fn key(&mut self, k: Key) -> Answer { if k == Key::Esc { (false, Some("close:".into())) } else { (false, None) } }
 }
 /// The widget panel at the right: the day, your widgets, and a button to choose them.
-pub struct Side { h: f32, list: Vec<(String, Rc<Pixmap>, f32, f32)>, scroll: f32, hover: bool, born: std::time::Instant }
+pub struct Side { h: f32, list: Vec<(String, Rc<Pixmap>, f32, f32)>, scroll: f32, hover: bool, born: std::time::Instant, notes: Vec<Note>, /** "on", "off" (Windows doesn't allow it), "none" (it can't), "hidden" or not known yet */ state: String, all: bool, spot: String }
+/// One notification.
+#[derive(Clone, PartialEq)]
+struct Note { id: u32, app: String, aumid: String, title: String, text: String, when: i64 }
+impl Note {
+    fn lines(&self) -> usize { if self.text.is_empty() { 0 } else if text_width(&self.text, 12.5, Face::Text) > 262.0 { 2 } else { 1 } }
+    fn tall(&self) -> f32 { 48.0 + if self.title.is_empty() { 0.0 } else { 3.0 } + self.lines() as f32 * 16.5 }
+    fn ago(&self) -> String { let s = (chrono::Utc::now().timestamp() - self.when).max(0); if s < 60 { crate::lang::t("Now").into() } else if s < 3600 { crate::lang::f("{0} min", s / 60) } else if s < 86400 { crate::lang::f("{0} h", s / 3600) } else { crate::lang::f("{0} d", s / 86400) } }
+}
+/// Text that starts in Hebrew or Arabic belongs at the right.
+fn from_right(s: &str) -> bool { s.chars().find(|c| c.is_alphabetic()).is_some_and(|c| ('\u{590}'..='\u{8ff}').contains(&c)) }
+const FIRST_NOTES: usize = 4;
 impl Side {
-    pub fn new(h: f32) -> Side { Side { h, list: vec![], scroll: 0.0, hover: false, born: std::time::Instant::now() } }
-    fn tall(&self) -> f32 { self.list.iter().map(|l| l.3 + 14.0).sum() }
+    pub fn new(h: f32) -> Side { Side { h, list: vec![], scroll: 0.0, hover: false, born: std::time::Instant::now(), notes: vec![], state: "hidden".into(), all: false, spot: String::new() } }
+    fn tall(&self) -> f32 { self.notes_tall() + self.list.iter().map(|l| l.3 + 14.0).sum::<f32>() }
+    fn seen(&self) -> usize { if self.all || self.notes.len() <= FIRST_NOTES + 1 { self.notes.len() } else { FIRST_NOTES } }
+    fn notes_tall(&self) -> f32 { match self.state.as_str() { "hidden" => 0.0, "on" if !self.notes.is_empty() => 34.0 + self.notes[..self.seen()].iter().map(|n| n.tall() + 8.0).sum::<f32>() + if self.seen() < self.notes.len() || self.all && self.notes.len() > FIRST_NOTES + 1 { 38.0 } else { 6.0 }, "off" => 118.0, _ => 74.0 } }
+    /// Everything about notifications that can be clicked, from the top of the list: (where, what it does).
+    fn note_spots(&self) -> Vec<([f32; 4], String)> {
+        let mut l = vec![]; match self.state.as_str() { "off" => l.push(([14.0, 72.0, 190.0, 28.0], "allow".into())), "on" if !self.notes.is_empty() => {
+            l.push(([256.0, 0.0, 86.0, 26.0], "clear".into())); let mut y = 34.0;
+            for n in &self.notes[..self.seen()] { let h = n.tall(); l.push(([310.0, y + 5.0, 26.0, 26.0], format!("x {}", n.id))); l.push(([2.0, y, 340.0, h], format!("open {}", n.id))); y += h + 8.0 }
+            if self.notes.len() > FIRST_NOTES + 1 { l.push(([102.0, y, 140.0, 26.0], "all".into())) }
+        } _ => {} } l
+    }
+    fn note_at(&self, x: f32, y: f32) -> Option<String> { if y < 94.0 || y > 94.0 + self.room() { return None } let (x, y) = (x - 30.0, y - 94.0 + self.scroll); self.note_spots().into_iter().find(|s| inside(&s.0, x, y)).map(|s| s.1) }
+    fn draw_notes(&self, c: &mut Canvas, e: &Env) {
+        let (ink, sub) = (e.st.ink(), alpha(e.st.ink(), 0.64)); let card = if e.st.dark { [255.0, 255.0, 255.0, 0.09] } else { [255.0, 255.0, 255.0, 0.42] }; let hot = |k: &str| self.spot == k;
+        c.text("Notifications", 6.0, 0.0, 220.0, 24.0, Put::new(14.0, Face::TextBold).middle(), &ink.into());
+        let pill = |c: &mut Canvas, r: [f32; 4], s: &str, on: bool| { c.rect(r[0], r[1], r[2], r[3], r[3] / 2.0, &alpha(ink, if on { 0.2 } else { 0.1 }).into()); c.text(s, r[0], r[1], r[2], r[3], Put::new(12.0, Face::TextBold).center().middle(), &ink.into()) };
+        if self.state != "on" || self.notes.is_empty() {
+            c.rect(2.0, 30.0, 340.0, if self.state == "off" { 78.0 } else { 34.0 }, 14.0, &card.into());
+            let s = match self.state.as_str() { "on" => "No new notifications", "off" => "Windows doesn't let GlassDesk read them yet", "none" => "This Windows can't share its notifications", _ => "Loading…" };
+            c.text(s, 16.0, 30.0, 312.0, 34.0, Put::new(12.5, Face::Text).middle(), &sub.into()); if self.state == "off" { pill(c, [14.0, 72.0, 190.0, 28.0], "Open Windows Settings", hot("allow")) } return
+        }
+        pill(c, [256.0, 0.0, 86.0, 26.0], "Clear all", hot("clear")); let mut y = 34.0;
+        for n in &self.notes[..self.seen()] {
+            let h = n.tall(); let (o, x) = (hot(&format!("open {}", n.id)), hot(&format!("x {}", n.id)));
+            if c.oy + y + h > -4.0 && c.oy + y < self.room() + 4.0 {
+                c.rect(2.0, y, 340.0, h, 14.0, &card.into()); if o || x { c.rect(2.0, y, 340.0, h, 14.0, &alpha(ink, 0.06).into()) } c.frame(2.5, y + 0.5, 339.0, h - 1.0, 13.5, &[255.0, 255.0, 255.0, if e.st.dark { 0.12 } else { 0.5 }].into(), 1.0);
+                match (e.icon)(&format!("shell:AppsFolder\\{}", n.aumid)) { Some(p) => c.image(&p, 14.0, y + 12.0, 30.0, 30.0, 0.0, true, 1.0), None => { c.rect(14.0, y + 12.0, 30.0, 30.0, 8.0, &e.st.accent.into()); c.icon("bell", 21.0, y + 19.0, 16.0, &[255.0f32, 255.0, 255.0, 1.0].into()); } }
+                let put = |s: &str, p: Put| if from_right(s) { p.right() } else { p };
+                let ago = n.ago(); crate::lang::quiet(true); let head = if n.title.is_empty() { "" } else { &n.app };
+                c.text(if head.is_empty() { &n.app } else { &n.title }, 56.0, y + 9.0, 206.0, 18.0, put(&n.title, Put::new(13.0, Face::TextBold)), &ink.into());
+                if !head.is_empty() { c.text(head, 56.0, y + 26.5, 266.0, 15.0, put(head, Put::new(11.5, Face::Text)), &sub.into()) }
+                if n.lines() > 0 { c.text(&n.text, 56.0, y + 43.5, 266.0, n.lines() as f32 * 17.0 + 1.0, put(&n.text, Put::new(12.5, Face::Text).wrap()), &alpha(ink, 0.88).into()) }
+                if o || x { if x { c.circle(323.0, y + 18.0, 10.0, &alpha(ink, 0.18).into()) } c.icon("x", 317.0, y + 12.0, 12.0, &ink.into()); } else { c.text(&ago, 262.0, y + 9.0, 68.0, 18.0, Put::new(11.0, Face::Text).right(), &sub.into()) }
+                crate::lang::quiet(false);
+            }
+            y += h + 8.0
+        }
+        if self.notes.len() > FIRST_NOTES + 1 { let s = if self.all { crate::lang::t("Show fewer").to_string() } else { crate::lang::f("Show all {0}", self.notes.len()) }; pill(c, [102.0, y, 140.0, 26.0], &s, hot("all")) }
+    }
     fn room(&self) -> f32 { self.h - 32.0 - 78.0 - 62.0 }
     fn slide(&self) -> f32 { let t = (self.born.elapsed().as_secs_f32() / 0.22).min(1.0); (1.0 - t).powi(3) * 70.0 }
 }
@@ -276,20 +325,24 @@ impl View for Side {
     fn moving(&self) -> bool { self.born.elapsed().as_millis() < 260 }
     fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.list = l; self.scroll = self.scroll.clamp(0.0, (self.tall() - self.room()).max(0.0)) }
     fn draw(&mut self, c: &mut Canvas, e: &Env) {
+        let n = &e.data["notes"]; self.state = n["state"].as_str().unwrap_or("wait").into(); let t = |v: &Value| v.as_str().unwrap_or("").to_string();
+        self.notes = n["list"].as_array().map(|l| l.iter().map(|n| Note { id: n["id"].as_u64().unwrap_or(0) as u32, app: t(&n["app"]), aumid: t(&n["aumid"]), title: t(&n["title"]), text: t(&n["text"]), when: n["when"].as_i64().unwrap_or(0) }).collect()).unwrap_or_default(); self.scroll = self.scroll.clamp(0.0, (self.tall() - self.room()).max(0.0));
         let ox = c.ox; c.ox += self.slide(); let (ink, sub) = (e.st.ink(), alpha(e.st.ink(), 0.64)); glass(c, e, [16.0, 16.0, 372.0, self.h - 32.0], 26.0);
         let now = chrono::Local::now(); c.text(&crate::when::format(&now, "dddd"), 34.0, 30.0, 330.0, 30.0, Put::new(22.0, Face::DisplayBold), &ink.into()); c.text(&crate::when::format(&now, "d MMMM"), 34.0, 60.0, 330.0, 20.0, Put::new(13.5, Face::Text), &sub.into());
         // the list goes on a sheet of its own, so nothing sticks out while you scroll
-        let mut t = Canvas::new(344.0, self.room(), c.s); let mut y = -self.scroll;
+        let mut t = Canvas::new(344.0, self.room(), c.s); let mut y = -self.scroll; if self.state != "hidden" { t.oy = y; self.draw_notes(&mut t, e); t.oy = 0.0; y += self.notes_tall() }
         for (_, p, w, h) in &self.list { if y + h > -4.0 && y < self.room() + 4.0 { t.px.draw_pixmap(((2.0 + (340.0 - w) / 2.0) * c.s) as i32, (y * c.s) as i32, (**p).as_ref(), &Default::default(), Default::default(), None) } y += h + 14.0 }
         c.px.draw_pixmap(((30.0 + c.ox) * c.s) as i32, ((94.0 + c.oy) * c.s) as i32, t.px.as_ref(), &Default::default(), Default::default(), None);
-        if self.list.is_empty() { c.text("No widgets yet", 16.0, 94.0, 372.0, 80.0, Put::new(14.0, Face::Text).center().middle(), &sub.into()) }
+        if self.list.is_empty() { c.text("No widgets yet", 16.0, 94.0 + self.notes_tall(), 372.0, 80.0, Put::new(14.0, Face::Text).center().middle(), &sub.into()) }
         if self.tall() > self.room() { let k = self.room() / self.tall(); c.rect(379.0, 94.0 + self.scroll * k, 4.0, self.room() * k, 2.0, &alpha(ink, 0.3).into()) }
         let y = self.h - 66.0; c.rect(132.0, y, 140.0, 34.0, 17.0, &alpha(ink, if self.hover { 0.2 } else { 0.12 }).into()); c.text("Edit widgets", 132.0, y, 140.0, 34.0, Put::new(13.0, Face::TextBold).center().middle(), &ink.into()); c.ox = ox;
     }
-    fn over(&mut self, x: f32, y: f32, _: bool) -> Answer { let h = inside(&[132.0, self.h - 66.0, 140.0, 34.0], x, y); let new = h != self.hover; self.hover = h; (new, None) }
+    fn wants(&self) -> Vec<String> { self.notes.iter().take(self.seen()).filter(|n| !n.aumid.is_empty()).map(|n| format!("shell:AppsFolder\\{}", n.aumid)).collect() }
+    fn over(&mut self, x: f32, y: f32, _: bool) -> Answer { let h = inside(&[132.0, self.h - 66.0, 140.0, 34.0], x, y); let s = self.note_at(x, y).unwrap_or_default(); let new = h != self.hover || s != self.spot; self.hover = h; self.spot = s; (new, None) }
     fn click(&mut self, x: f32, y: f32, right: bool) -> Answer {
         if inside(&[132.0, self.h - 66.0, 140.0, 34.0], x, y) || right { return (false, Some("sideedit:".into())) }
-        let mut at = 94.0 - self.scroll; if y > 94.0 && y < 94.0 + self.room() { for (id, _, w, h) in &self.list { let l = 32.0 + (340.0 - w) / 2.0; if inside(&[l, at, *w, *h], x, y) { return (false, Some(format!("side:{:.0},{:.0},{id}", x - l, y - at))) } at += h + 14.0 } }
+        if let Some(s) = self.note_at(x, y) { if s == "all" { self.all = !self.all; self.scroll = self.scroll.min((self.tall() - self.room()).max(0.0)); return (true, None) } return (false, Some(format!("note:{s}"))) }
+        let mut at = 94.0 - self.scroll + self.notes_tall(); if y > 94.0 && y < 94.0 + self.room() { for (id, _, w, h) in &self.list { let l = 32.0 + (340.0 - w) / 2.0; if inside(&[l, at, *w, *h], x, y) { return (false, Some(format!("side:{:.0},{:.0},{id}", x - l, y - at))) } at += h + 14.0 } }
         if inside(&[16.0, 16.0, 372.0, self.h - 32.0], x, y) { (false, None) } else { (false, Some("close:".into())) }
     }
     fn wheel(&mut self, by: f32) -> bool { let old = self.scroll; self.scroll = (self.scroll + by).clamp(0.0, (self.tall() - self.room()).max(0.0)); old != self.scroll }
@@ -345,7 +398,7 @@ impl View for Fan {
         let dark = e.st.dark; let label = |c: &mut Canvas, s: &str, right: f32, y: f32, hot: bool, a: f32, left: bool| { let s = crate::lang::t(s); let w = (text_width(s, 13.5, Face::TextBold) + 26.0).min(290.0); let x = if left { right } else { right - w }; let r = [x, y - 15.0, w, 30.0]; if let Some(g) = (e.glass)(r, 15.0) { c.image(&g.pic, r[0], r[1], r[2], r[3], 15.0, false, a) } let b: Rgba = if hot { crate::ui::deep(e.st.accent).0 } else if dark { [24.0, 27.0, 40.0, 0.5] } else { [255.0, 255.0, 255.0, 0.82] }; c.rect(r[0], r[1], r[2], r[3], 15.0, &alpha(b, a).into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 14.5, &[255.0, 255.0, 255.0, a * 0.2].into(), 1.0); c.text(&format!("\u{200E}{s}"), r[0] + 13.0, r[1], w - 24.0, 30.0, Put::new(13.5, Face::TextBold).middle(), &alpha(if hot { crate::ui::deep(e.st.accent).1 } else { e.st.ink() }, a).into()) };
         for i in (0..self.rows()).rev() {
             let (x, y) = self.place(i); let a = self.t(i); if a <= 0.02 { continue } let hot = self.hover == Some(i); let left = self.side > 0; let z = if hot { 48.0 } else { 44.0 };
-            if let Some((name, path)) = self.list.get(i) { let edge = if left { x + 32.0 } else { x - 32.0 }; label(c, name, edge, y, hot, a, left); if let Some(p) = (e.icon)(path) { c.image(&p, x - z / 2.0, y - z / 2.0, z, z, 0.0, true, a) } else { c.rect(x - 15.0, y - 19.0, 30.0, 38.0, 5.0, &alpha(e.st.accent, a * 0.8).into()) } }
+            if let Some((name, path)) = self.list.get(i) { let edge = if left { x + 32.0 } else { x - 32.0 }; label(c, name, edge, y, hot, a, left); if let Some(p) = (e.icon)(path) { c.image(&p, x - z / 2.0, y - z / 2.0, z, z, 0.0, true, a) } else if a > 0.5 { crate::fence::picture(c, &crate::fence::Item::new(path, !name.contains('.')), x - 19.0, y - 19.0, 38.0, &Default::default()) } }
             else if let Some((t, _)) = &self.more { let t = t.clone(); let (r, l) = if left { (x + 32.0, true) } else { (x - 32.0, false) }; label(c, &t, r, y, hot, a, l); c.circle(x, y, 17.0, &alpha(if dark { [40.0, 44.0, 60.0, 1.0] } else { WHITE }, a * 0.9).into()); c.icon("folder", x - 9.0, y - 9.0, 18.0, &alpha(e.st.ink(), a).into()); }
         }
     }

@@ -10,8 +10,10 @@ mod dockwin;
 mod extra;
 mod live;
 mod more;
+mod notes;
 mod sheets;
 mod side;
+mod frames;
 mod over;
 mod popup;
 mod settings;
@@ -42,7 +44,7 @@ impl Win {
 fn xy(lp: LPARAM) -> (i32, i32) { ((lp.0 & 0xffff) as i16 as i32, (lp.0 >> 16 & 0xffff) as i16 as i32) }
 
 /// What the mouse button is doing right now.
-enum Press { None, Move { id: String, dx: i32, dy: i32, from: (i32, i32), moved: bool }, Size { id: String, right: bool, bottom: bool }, Tile { id: String, i: usize, from: (i32, i32) }, Tap { id: String, x: f32, y: f32 } }
+enum Press { None, Move { id: String, dx: i32, dy: i32, from: (i32, i32), moved: bool }, Size { id: String, right: bool, bottom: bool }, Tile { id: String, i: usize, from: (i32, i32) }, Tap { id: String, x: f32, y: f32, from: (i32, i32) } }
 
 // ---------- data from the internet for widgets ----------
 struct Entry { data: Option<String>, error: Option<String>, at: Option<Instant>, busy: bool }
@@ -65,7 +67,8 @@ impl Net for Sites {
         let mut all = self.net.all.borrow_mut();
         if all.len() > 300 { all.retain(|_, e| e.busy || e.at.is_some_and(|t| t.elapsed().as_secs() < 3600)) }
         let e = all.entry(url.into()).or_insert(Entry { data: None, error: None, at: None, busy: false });
-        let wait = if e.error.is_some() { 60.0 } else { seconds.max(30.0) };
+        // "too often" isn't answered by asking again every minute
+        let wait = match &e.error { Some(x) if x.contains("403") || x.contains("429") => 900.0, Some(_) => 60.0, None => seconds.max(30.0) };
         if !e.busy && e.at.is_none_or(|t| t.elapsed().as_secs_f32() >= wait) { e.busy = true; self.net.fetch(url, self.sites.clone(), false) }
         e.data.clone()
     }
@@ -203,7 +206,7 @@ impl App {
             let Some(w) = self.fresh(&id) else { continue };
             self.make(id, Body::Widget(Box::new(w)));
         }
-        os::desktop_icons(!(fences && !self.hidden && self.cfg.on("HideDesktopIcons", true)));
+        os::desktop_icons(!self.icons_away()); self.dock_inside();
         self.wants();
         for i in 0..self.wins.len() { self.paint(i) }
         self.touch();
@@ -385,7 +388,8 @@ impl App {
         self.desktops.iter().cloned().chain(more).map(|d| fs::metadata(d).and_then(|m| m.modified()).ok()).collect()
     }
     fn tick(&mut self) {
-        self.ticks += 1;
+        self.ticks += 1; if !self.side_open() { notes::OPEN.store(false, Ordering::Relaxed) }
+        if self.ticks % 2 == 0 && self.icons_away() && os::desktop_icons_seen() { os::desktop_icons(false) }
         let now = self.watch();
         if now != self.stamp && self.cfg.on("ShowFences", false) { self.sync() } else { self.stamp = now }
         if self.ticks % 5 == 0 { self.wallpaper(); self.drives = if self.ticks % 30 == 0 { os::drives() } else { std::mem::take(&mut self.drives) }; self.save(false) }
@@ -455,7 +459,7 @@ impl App {
         if let Some((l, _)) = self.stack_of(&id) { let (sw, sh) = w.size(); if y > sh { let k = ((x - (sw / 2.0 - l.len() as f32 * 6.0)) / 12.0).floor().clamp(0.0, l.len() as f32 - 1.0) as usize; self.press = Press::None; let _ = unsafe { ReleaseCapture() }; self.flip = Some((id, k)); return } }
         if w.roll { self.press = go; return }
         self.press = match &w.body {
-            Body::Widget(q) => if !locked && x > q.d.w - 16.0 && y > q.d.h - 16.0 { Press::Size { id, right: true, bottom: true } } else if q.hit(x, y) { Press::Tap { id, x, y } } else if locked { Press::None } else { go },
+            Body::Widget(q) => if !locked && x > q.d.w - 16.0 && y > q.d.h - 16.0 { Press::Size { id, right: true, bottom: true } } else if q.hit(x, y) { Press::Tap { id, x, y, from: (p.x, p.y) } } else if locked { Press::None } else { go },
             Body::Fence(f) => {
                 let (right, bottom) = (x > f.w - 7.0, y > f.height() - 7.0);
                 if !f.rolled && !locked && (right || bottom || x > f.w - 18.0 && y > f.height() - 18.0) { let corner = !right && !bottom; Press::Size { id, right: right || corner, bottom: bottom || corner } }
@@ -476,6 +480,14 @@ impl App {
                 let w = &self.wins[i]; let pad = (PAD * w.s).round() as i32;
                 unsafe { let _ = SetWindowPos(w.hwnd, None, w.x - pad, w.y - pad, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER); }
                 self.draw(i) // the glass shows what's behind it now
+            }
+            // something to click on: moving the mouse moves the widget, or the knob of a slider
+            Press::Tap { id, x, y, from } if far(*from) => {
+                let (id, x, y, from) = (id.clone(), *x, *y, *from); let Some(i) = self.by(&id) else { return Later::Nothing }; let (a, _) = self.wins[i].at(lp);
+                let to = if let Body::Widget(q) = &self.wins[i].body { q.slides(x, y).map(|r| (a.clamp(r.0, r.1), q.tap_at(x, y))) } else { None };
+                if let Some((a, old)) = to { if matches!(&self.wins[i].body, Body::Widget(q) if q.tap_at(a, y) != old) { self.press = Press::Tap { id: id.clone(), x: a, y, from }; return self.tapped(&id, a, y) } return Later::Nothing }
+                if id == "pop" || self.cfg.on("LockPositions", false) { return Later::Nothing }
+                let w = &self.wins[i]; self.press = Press::Move { dx: from.0 - w.x, dy: from.1 - w.y, id, from, moved: true }; return self.moving(h, lp)
             }
             Press::Size { id, right, bottom } => {
                 let (r, b) = (*right, *bottom); let id = id.clone();
@@ -535,19 +547,16 @@ impl App {
                 let one = self.cfg.on("SingleClickOpen", false);
                 if let Some(k) = self.by(&id) { if let Body::Fence(f) = &mut self.wins[k].body { if let Some(Tile::Stack { ext, .. }) = f.tiles.get(t) { let e = ext.clone(); if !f.open.remove(&e) { f.open.insert(e); } f.tile(); self.wants(); self.draw(k) } else if one { if let Some(it) = f.at(t) { return Later::Open(it.path.clone()) } } } }
             }
-            Press::Tap { id, x, y } => if let Some(i) = self.by(&id) {
-                let (a, b) = self.wins[i].at(lp);
-                if (a - x).abs() + (b - y).abs() < 24.0 && self.find(h) == Some(i) {
-                    let w = self.world();
-                    let mut acts = vec![];
-                    if let Body::Widget(q) = &mut self.wins[i].body { q.run(&w, Some((x, y))); acts = std::mem::take(&mut *q.acts.borrow_mut()); if !q.ours { acts.retain(|k| matches!(k.0.as_str(), "open" | "playPause" | "nextSong" | "go")); for a in acts.iter_mut().filter(|a| a.0 == "go") { a.1 = format!("{id}|{}", a.1) } } }
-                    self.after(i); self.draw(i);
-                    if !acts.is_empty() { return Later::Acts(acts) }
-                }
-            },
+            Press::Tap { id, x, y, .. } => if let Some(i) = self.by(&id) { let (a, b) = self.wins[i].at(lp); let slider = matches!(&self.wins[i].body, Body::Widget(q) if q.slides(x, y).is_some()); if !slider && (a - x).abs() + (b - y).abs() < 24.0 && self.find(h) == Some(i) || slider { return self.tapped(&id, x, y) } }
             Press::None => {}
         }
         Later::Nothing
+    }
+    /// A click on something in a widget.
+    fn tapped(&mut self, id: &str, x: f32, y: f32) -> Later {
+        let Some(i) = self.by(id) else { return Later::Nothing }; let w = self.world(); let mut acts = vec![];
+        if let Body::Widget(q) = &mut self.wins[i].body { q.run(&w, Some((x, y))); acts = std::mem::take(&mut *q.acts.borrow_mut()); if !q.ours { acts.retain(|k| matches!(k.0.as_str(), "open" | "playPause" | "nextSong" | "go")); for a in acts.iter_mut().filter(|a| a.0 == "go") { a.1 = format!("{id}|{}", a.1) } } }
+        self.after(i); self.draw(i); if acts.is_empty() { Later::Nothing } else { Later::Acts(acts) }
     }
     fn double(&mut self, h: HWND, lp: LPARAM) -> Later {
         let Some(i) = self.find(h) else { return Later::Nothing };
@@ -565,11 +574,14 @@ impl App {
         let s = self.scale_of(&self.wins[i]);
         if (s - self.wins[i].s).abs() > 0.01 { self.wins[i].s = s; self.draw(i) }
     }
+    /// Turns the panels on or off. They take the place of the normal icons.
+    pub(crate) fn turn_panels(&mut self, on: bool) { if on && !self.cfg.on("ShowFences", false) { self.cfg.set_on("HideDesktopIcons", true) } self.cfg.set_on("ShowFences", on) }
+    fn icons_away(&self) -> bool { self.cfg.on("ShowFences", false) && !self.hidden && self.cfg.on("HideDesktopIcons", true) }
     fn hide(&mut self, hide: bool) {
         self.peek(false);
         self.hidden = hide;
         for w in &self.wins { unsafe { let _ = ShowWindow(w.hwnd, if hide { SW_HIDE } else { SW_SHOWNOACTIVATE }); } }
-        if self.cfg.on("ShowFences", false) { os::desktop_icons(hide) }
+        if self.cfg.on("ShowFences", false) { os::desktop_icons(!self.icons_away()) }
         if !hide { for i in 0..self.wins.len() { self.paint(i) } }
     }
     fn restyle(&mut self) { self.pop_close(); self.dark = Self::is_dark(&self.cfg); self.look = Look::from(&self.cfg, self.dark); self.colors(); for i in 0..self.wins.len() { self.paint(i) } if self.dock.is_some() { self.dock_apply() } self.bar_apply(); self.sheets_draw(); self.touch() }
@@ -743,7 +755,7 @@ fn new_panel() -> Option<String> {
     app(|a| {
         let id = format!("cust.{}", fence::hash(&format!("{n}{:?}", SystemTime::now())));
         let mut l: Vec<String> = a.cfg.all("custom.").into_iter().map(|x| x.1).collect(); l.push(id.clone());
-        a.cfg.set_list("custom.", &l); a.cfg.set_text(&format!("title.{id}"), n.trim()); a.cfg.set_on("ShowFences", true); a.sync(); id
+        a.cfg.set_list("custom.", &l); a.cfg.set_text(&format!("title.{id}"), n.trim()); a.turn_panels(true); a.sync(); id
     })
 }
 /// Asks, then adds a widget someone made.
@@ -792,7 +804,7 @@ fn tray_menu() {
     let Some(k) = m.show(main) else { return };
     match k.split_once(':').unwrap_or((&k, "")) {
         ("hide", _) => { app(|a| a.hide(!hidden)); }
-        ("fences", _) => { app(|a| { a.cfg.set_on("ShowFences", !fences); a.sync() }); }
+        ("fences", _) => { app(|a| { a.turn_panels(!fences); a.sync() }); }
         ("stacks", _) => { app(|a| { a.cfg.set_on("Stacks", !stacks); a.sync() }); }
         ("new", _) => { new_panel(); }
         ("w", id) => { app(|a| { let on = a.widget_on(id); a.show_widget(id, !on) }); }
@@ -878,6 +890,7 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             WM_TIMER if wp.0 == 3 => side::start_check(h),
             WM_TIMER => { app(|a| if wp.0 == 2 { a.dock_tick(); a.bar_tick() } else { a.tick() }); }
             WM_NET => { app(|a| a.answers()); }
+            notes::WM_NOTES => { app(|a| if a.side_open() { a.over_draw() }); }
             WM_ICONS => { app(|a| { let (own, l): (Vec<_>, Vec<_>) = std::mem::take(&mut *a.icon_rx.lock().unwrap()).into_iter().partition(|x| x.0.starts_with("dock:") || x.0.starts_with("over:")); for (p, i) in own { if p.starts_with("dock:") { a.dock_icon(p[5..].to_string(), i) } else { a.over_icon(p[5..].to_string(), i) } } let got: HashSet<String> = l.iter().map(|x| x.0.clone()).collect(); for (p, i) in l { a.icons.insert(p, i.map(Rc::new)); } for i in 0..a.wins.len() { if matches!(&a.wins[i].body, Body::Fence(f) if f.items.iter().any(|q| got.contains(&q.path))) { a.draw(i) } } }); }
             WM_TRAY => match lp.0 as u32 { WM_RBUTTONUP | WM_CONTEXTMENU => tray_menu(), WM_LBUTTONUP => { app(|a| { let n = !a.hidden; a.hide(n) }); } 0x405 => { let (u, c) = app(|a| (a.update.take(), std::mem::take(&mut a.clean_asked))).unwrap_or_default(); if let Some(u) = u { more::offer(h, u) } else if c { sheets::cleanup() } } _ => {} },
             WM_DO if wp.0 == 9 => { app(|a| a.feed()); }

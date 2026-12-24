@@ -120,7 +120,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Use °F", "Off: °C", vec![flip("WeatherF", false)])]),
             ("Computer", vec![row("All drives", "Off: only the drive with Windows", vec![flip("AllDrives", true)])]),
             ("Focus timer", vec![row("Work for", "", vec![slide("FocusMinutes", 5.0, 90.0, 5.0, 25.0, " min")]), row("Then a break of", "", vec![slide("BreakMinutes", 1.0, 30.0, 1.0, 5.0, " min")])]),
-            ("Widget panel", vec![row("Your widgets at the right", "Click the clock in the top bar, or push the mouse into a hot corner", vec![button("Open", "gd:widgets")])]),
+            ("Widget panel", vec![row("Your widgets at the right", "Click the clock in the top bar, or push the mouse into a hot corner", vec![button("Open", "gd:widgets")]), row("Notifications in it", "What your apps told you, with a button to clear them. They stay on this computer", vec![flip("PanelNotes", true)])]),
             ("Layout", vec![row("Widget positions", "Puts all widgets back in columns on the right", vec![button("Tidy up", "resetwidgets")]), row("Widget sizes", "Drag the bottom right corner of a widget, or right-click it. This makes them all normal again", vec![button("Reset", "resetsizes")])]) ] },
         Page { name: "Desktop panels", icon: "folder", tile: ["#FFB340", "#FF8A00"], about: "Your desktop files, sorted into glass panels. Files stay where they are.", parts: vec![
             ("Panels", vec![

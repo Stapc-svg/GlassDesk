@@ -38,6 +38,40 @@ impl Wall {
         Back { pic: Rc::new(lens(mid, (rim, q), w, h, radius, s, if soft { 0.12 } else { 0.16 }, l, bar)), done: true }
     }
 }
+/// Glass for something long that changes its length all the time, like the dock: the middle part is made once, as long as it can ever get, and only the round ends are new every time.
+pub struct Strip { pub key: String, mid: (Pixmap, [f32; 4]), rim: (Pixmap, [f32; 4]), frost: f32, tint: Tint, pic: Pixmap }
+impl Strip {
+    /// From the wallpaper. `r`: the strip on the screen `m`, in pixels. None: this kind of glass doesn't bend anything.
+    pub fn wall(w: &Wall, m: (f32, f32), r: [f32; 4], l: &Look, s: f32, key: String) -> Option<Strip> {
+        let (sharp, rim) = w.sharp.as_ref().filter(|_| l.liquid())?; let soft = l.glass == Glass::LiquidSoft; let mid = if soft { &w.soft } else { sharp };
+        Strip::new(piece(mid, Wall::part(mid, m, r)), piece(rim, Wall::part(rim, m, r)), if soft { 0.12 } else { 0.16 }, r, l, s, key)
+    }
+    /// From a soft picture of your windows, as big as `area`.
+    pub fn over(p: &Pixmap, area: (f32, f32), r: [f32; 4], l: &Look, s: f32, key: String) -> Option<Strip> {
+        if !l.liquid() { return None } let (kx, ky) = (p.width() as f32 / area.0, p.height() as f32 / area.1); let a = [r[0] * kx, r[1] * ky, r[2] * kx, r[3] * ky]; let q = piece(p, a); Strip::new((q.0.clone(), q.1), q, 0.0, r, l, s, key)
+    }
+    fn new(mid: (Pixmap, [f32; 4]), rim: (Pixmap, [f32; 4]), frost: f32, r: [f32; 4], l: &Look, s: f32, key: String) -> Option<Strip> {
+        let (w, h) = (r[2].max(1.0), r[3].max(1.0)); let t = tint(l, (&rim.0, rim.1), w, h, s);
+        let pic = part((&mid.0, mid.1), (&rim.0, rim.1), (w, h), [-4000.0, 0.0, w + 8000.0, h], (0, w as usize), 0.0, s, frost, l, &t); Some(Strip { key, mid, rim, frost, tint: t, pic })
+    }
+    /// The glass from pixel `x` on, `w` pixels long.
+    pub fn cut(&self, x: i32, w: u32, radius: f32, s: f32, l: &Look) -> Back {
+        let (all, h) = (self.pic.width() as i32, self.pic.height()); let mut o = Pixmap::new(w.max(1), h).expect("picture size"); let w = w as i32;
+        for y in 0..h as i32 { let (a, b) = (x.max(0), (x + w).min(all)); if b > a { let n = (b - a) as usize * 4; let (i, k) = (((y * all + a) * 4) as usize, ((y * w + a - x) * 4) as usize); o.data_mut()[k..k + n].copy_from_slice(&self.pic.data()[i..i + n]) } }
+        let end = ((radius.max(14.0 * s) * 1.5) as i32 + (10.0 * s) as i32).min(w / 2); let area = (all as f32, h as f32);
+        for (a, b) in [(x, x + end), (x + w - end, x + w)] {
+            if b <= a { continue } let c = part((&self.mid.0, self.mid.1), (&self.rim.0, self.rim.1), area, [x as f32, 0.0, w as f32, h as f32], (a.max(0) as usize, b.clamp(a.max(0) + 1, all.max(a.max(0) + 1)) as usize), radius, s, self.frost, l, &self.tint);
+            let (cw, at) = (c.width() as i32, a.max(0) - x); for y in 0..h as i32 { let n = (cw.min(w - at)).max(0) as usize * 4; let (i, k) = ((y * cw * 4) as usize, ((y * w + at) * 4) as usize); o.data_mut()[k..k + n].copy_from_slice(&c.data()[i..i + n]) }
+        }
+        Back { pic: Rc::new(o), done: true }
+    }
+}
+/// A copy of a part of a picture with some room around it, and where the part is in there.
+fn piece(p: &Pixmap, a: [f32; 4]) -> (Pixmap, [f32; 4]) {
+    let (pw, ph) = (p.width() as i32, p.height() as i32); let room = 40.0f32.max(a[3]); let (x0, y0) = (((a[0] - room) as i32).clamp(0, pw - 1), ((a[1] - room) as i32).clamp(0, ph - 1)); let (x1, y1) = (((a[0] + a[2] + room) as i32).clamp(x0 + 1, pw), ((a[1] + a[3] + room) as i32).clamp(y0 + 1, ph));
+    let (w, h) = ((x1 - x0) as usize, (y1 - y0) as usize); let mut o = Pixmap::new(w as u32, h as u32).expect("picture size"); for y in 0..h { let i = ((y0 as usize + y) * pw as usize + x0 as usize) * 4; o.data_mut()[y * w * 4..(y + 1) * w * 4].copy_from_slice(&p.data()[i..i + w * 4]) }
+    (o, [a[0] - x0 as f32, a[1] - y0 as f32, a[2], a[3]])
+}
 /// Glass made from a small, soft picture of what's behind it (your windows), as big as the box `area`; `r` is where the glass is in there.
 pub fn over(p: &Pixmap, area: (f32, f32), r: [f32; 4], l: &Look, radius: f32, s: f32) -> Back {
     let (kx, ky) = (p.width() as f32 / area.0, p.height() as f32 / area.1); let a = [r[0] * kx, r[1] * ky, r[2] * kx, r[3] * ky]; let (w, h) = (r[2].max(1.0) as u32, r[3].max(1.0) as u32);
@@ -81,27 +115,34 @@ type Part<'a> = (&'a Pixmap, [f32; 4]);
 /// `mid` and `rim`: the picture behind it, and a softer one for the rim, each with the part that lies behind the glass. `bar`: only the bottom edge is round.
 #[allow(clippy::too_many_arguments)]
 fn lens(mid: Part, rim: Part, tw: u32, th: u32, radius: f32, s: f32, frost: f32, l: &Look, bar: bool) -> Pixmap {
-    let mut out = Pixmap::new(tw, th).expect("picture size"); let (w, h) = (tw as f32, th as f32);
     // a bar goes on over the edges of the screen, so nothing bends there
-    let (x0, y0, w2, h2) = if bar { (-400.0, -400.0, w + 800.0, h + 400.0) } else { (0.0, 0.0, w, h) }; let (hw, hh) = (w2 / 2.0, h2 / 2.0);
-    let deep = (14.0 * s).max((44.0 * s).min(w.min(h) * 0.24)).min(w.min(h) * 0.45);
+    let (w, h) = (tw as f32, th as f32); let shape = if bar { [-4000.0, -400.0, w + 8000.0, h + 400.0] } else { [0.0, 0.0, w, h] }; part(mid, rim, (w, h), shape, (0, tw as usize), radius, s, frost, l, &tint(l, rim, w, h, s))
+}
+/// The columns `cols` of it. `area`: how big the whole thing is; `shape`: the glass in there.
+#[allow(clippy::too_many_arguments)]
+fn part(mid: Part, rim: Part, area: (f32, f32), shape: [f32; 4], cols: (usize, usize), radius: f32, s: f32, frost: f32, l: &Look, color: &Tint) -> Pixmap {
+    let (w, h) = area; let (tw, th) = ((cols.1 - cols.0) as u32, h as u32); let mut out = Pixmap::new(tw, th).expect("picture size"); let from_x = cols.0 as f32;
+    let [x0, y0, w2, h2] = shape; let (hw, hh) = (w2 / 2.0, h2 / 2.0); let low = w.min(h).min(w2.min(h2));
+    // something long and flat bends only up and down, so every part of it looks the same
+    let long = w2 > h2 * 5.0;
+    let deep = (14.0 * s).max((44.0 * s).min(low * 0.24)).min(low * 0.45);
     // the rim is measured on a rounder shape than the panel, so the bending flows around the corners
     let r = radius.max(deep * 1.1).min(hw.min(hh));
     // 1. how far, and which way, the light bends. That changes slowly from place to place, so every few pixels are enough
-    let q = (3.0 * s).clamp(2.0, 8.0); let (gw, gh) = ((w / q).ceil() as usize + 2, (h / q).ceil() as usize + 2);
+    let q = (3.0 * s).clamp(2.0, 8.0); let (gw, gh) = ((tw as f32 / q).ceil() as usize + 2, (h / q).ceil() as usize + 2);
     let (mut dx, mut dy, mut edge) = (vec![0f32; gw * gh], vec![0f32; gw * gh], vec![0f32; gw * gh]);
     for j in 0..gh { for i in 0..gw {
-        let (px, py) = ((i as f32 * q).min(w) - x0 - hw, (j as f32 * q).min(h) - y0 - hh);
+        let (px, py) = (from_x + (i as f32 * q).min(tw as f32) - x0 - hw, (j as f32 * q).min(h) - y0 - hh);
         let (qx, qy) = (px.abs() - (hw - r), py.abs() - (hh - r)); let far = qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - r;
         let (nx, ny) = if qx > 0.0 && qy > 0.0 { let k = qx.hypot(qy); (qx / k, qy / k) } else if qx > qy { (1.0, 0.0) } else { (0.0, 1.0) };
         let e = 1.0 - (-far / deep).clamp(0.0, 1.0); let m = (e / (1.0 - e * e).max(0.0004).sqrt() * deep * 0.46).min(deep * 1.5);
         // it leans toward the corners a little, so straight lines curve the way they do through a drop of water
-        let (rx, ry) = (px.abs() / hw, py.abs() / hh); let k = rx.hypot(ry).max(0.0001); let (vx, vy) = (nx * 0.62 + rx / k * 0.38, ny * 0.62 + ry / k * 0.38); let k = vx.hypot(vy).max(0.0001); let (vx, vy) = if bar { (0.0, ny) } else { (vx / k, vy / k) };
+        let (rx, ry) = (px.abs() / hw, py.abs() / hh); let k = rx.hypot(ry).max(0.0001); let (vx, vy) = (nx * 0.62 + rx / k * 0.38, ny * 0.62 + ry / k * 0.38); let k = vx.hypot(vy).max(0.0001); let (vx, vy) = if long { (nx, ny) } else { (vx / k, vy / k) };
         let n = j * gw + i; dx[n] = vx * m * px.signum(); dy[n] = vy * m * py.signum(); edge[n] = e;
     } }
     let k = ((deep * 0.2 / q).round() as usize).max(1); smooth(&mut dx, gw, gh, k); smooth(&mut dy, gw, gh, k); smooth(&mut edge, gw, gh, k);
     // 2. look through it
-    let color = tint(l, rim, w, h, s); let (e0, e1) = (l.ends[0], l.ends[1]); let lift = if l.dark { 2.0 } else { 7.0 };
+    let (e0, e1) = (l.ends[0], l.ends[1]); let lift = if l.dark { 2.0 } else { 7.0 };
     #[derive(Clone, Copy)] struct Src<'a> { d: &'a [u8], w: usize, mx: f32, my: f32, kx: f32, ky: f32, x: f32, y: f32 }
     fn make<'a>(p: Part<'a>, w: f32, h: f32) -> Src<'a> { Src { d: p.0.data(), w: p.0.width() as usize, mx: (p.0.width() as f32 - 1.001).max(0.0), my: (p.0.height() as f32 - 1.001).max(0.0), kx: p.1[2] / w, ky: p.1[3] / h, x: p.1[0] - 0.5, y: p.1[1] - 0.5 } }
     impl Src<'_> {
@@ -110,14 +151,14 @@ fn lens(mid: Part, rim: Part, tw: u32, th: u32, radius: f32, s: f32, frost: f32,
         #[inline(always)] fn all(&self, x: f32, y: f32) -> [f32; 3] { let (i, r, d, fx, fy) = self.at(x, y); [self.mix(i, r, d, fx, fy), self.mix(i + 1, r, d, fx, fy), self.mix(i + 2, r, d, fx, fy)] }
         #[inline(always)] fn one(&self, x: f32, y: f32, c: usize) -> f32 { let (i, r, d, fx, fy) = self.at(x, y); self.mix(i + c, r, d, fx, fy) }
     }
-    let (m, n) = (make(mid, w, h), make(rim, w, h)); let (cx, cy) = (w / 2.0, h / 2.0); let zoom = if bar { 1.0 } else { 0.97 };
+    let (m, n) = (make(mid, w, h), make(rim, w, h)); let (cx, cy) = (x0 + hw, if long { h / 2.0 } else { y0 + hh }); let zoom = if long { 1.0 } else { 0.97 };
     let rows = |from: usize, o: &mut [u8]| for (j, line) in o.chunks_exact_mut(tw as usize * 4).enumerate() {
         let y = (from + j) as f32 + 0.5; let g = y / q; let (g0, gy) = (g as usize, g.fract()); let (u, v) = (g0 * gw, (g0 + 1).min(gh - 1) * gw);
         let down = |f: &[f32], i: usize| f[u + i] + (f[v + i] - f[u + i]) * gy; let t = y / h; let tone = [e0[0] + (e1[0] - e0[0]) * t, e0[1] + (e1[1] - e0[1]) * t, e0[2] + (e1[2] - e0[2]) * t]; let here = color.line(t); let (kx, end) = ((color.nx - 1) as f32 / w, color.nx - 2);
         let (mut cell, mut now) = (usize::MAX, [0f32; 6]);
         for (i, o) in line.chunks_exact_mut(4).enumerate() {
-            let x = i as f32 + 0.5; let g = x / q; let (g0, gx) = (g as usize, g.fract()); if g0 != cell { cell = g0; let b = (g0 + 1).min(gw - 1); now = [down(&dx, g0), down(&dx, b), down(&dy, g0), down(&dy, b), down(&edge, g0), down(&edge, b)] }
-            let (bx, by, e) = (now[0] + (now[1] - now[0]) * gx, now[2] + (now[3] - now[2]) * gx, now[4] + (now[5] - now[4]) * gx); let (px, py) = (cx + (x - cx) * zoom, cy + (y - cy) * zoom); let g = x * kx; let i = (g as usize).min(end); let a = here[i] + (here[i + 1] - here[i]) * (g - i as f32); let rich = 1.16 + 0.45 * a;
+            let x = i as f32 + 0.5; let g = x / q; let x = x + from_x; let (g0, gx) = (g as usize, g.fract()); if g0 != cell { cell = g0; let b = (g0 + 1).min(gw - 1); now = [down(&dx, g0), down(&dx, b), down(&dy, g0), down(&dy, b), down(&edge, g0), down(&edge, b)] }
+            let (bx, by, e) = (now[0] + (now[1] - now[0]) * gx, now[2] + (now[3] - now[2]) * gx, now[4] + (now[5] - now[4]) * gx); let (px, py) = (cx + (x - cx) * zoom, cy + (y - cy) * zoom); let g = x * kx; let i = (g.max(0.0) as usize).min(end); let a = here[i] + (here[i + 1] - here[i]) * (g - i as f32); let rich = 1.16 + 0.45 * a;
             let f = (frost + (1.0 - frost) * e * e * 1.1).min(1.0);
             let mut c = if e < 0.02 { let (b, r) = (m.all(px, py), n.all(px, py)); [b[0] + (r[0] - b[0]) * f, b[1] + (r[1] - b[1]) * f, b[2] + (r[2] - b[2]) * f] } else {
                 let mut c = [0f32; 3]; for (k, v) in c.iter_mut().enumerate() { let z = [0.92, 1.0, 1.09][k]; let (x, y) = (px + bx * z, py + by * z); let r = n.one(x, y, k); *v = if f > 0.99 { r } else { let b = m.one(x, y, k); b + (r - b) * f } } c };
@@ -195,6 +236,8 @@ pub fn everywhere(c: &mut Cfg, which: &str) {
 }
 /// The first start of 0.9.1: everything gets the same glass, and it's liquid glass unless you chose another look for everything. Your theme and your color stay.
 pub fn one_look(c: &mut Cfg) -> bool {
+    // the panels take the place of the normal icons. The C# version starts without them, and its "no" came along when they were turned on another way
+    if c.get("PanelsHideIcons").is_none() { c.set("PanelsHideIcons", "1"); if c.on("ShowFences", false) { c.set_on("HideDesktopIcons", true) } }
     if c.get("OneLook").is_some() { return false } c.set("OneLook", "1");
     let own = c.get("GlassLook").unwrap_or("").trim().to_string(); if own.is_empty() || own == "liquid" { c.set("GlassLook", "liquid"); everywhere(c, "liquid"); if crate::themes::now(c).solid() { c.set("Look", "classic") } } else { everywhere(c, &own) }
     true

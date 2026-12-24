@@ -3,7 +3,7 @@ use super::*;
 use crate::{bar::{self, Spot}, dock::Style, shell, sys};
 use windows::Win32::System::{ProcessStatus::K32EnumProcesses, Registry::*, Threading::*};
 
-pub(super) struct Shown { hwnd: HWND, st: Style, s: f32, w: i32, h: i32, sc: RECT, spots: Vec<Spot>, over: Option<usize>, strip: Option<Back>, visible: bool, said: String }
+pub(super) struct Shown { hwnd: HWND, st: Style, s: f32, w: i32, h: i32, sc: RECT, spots: Vec<Spot>, over: Option<usize>, strip: Option<Back>, visible: bool, said: String, /** how often in a row something filled the screen */ full: u32 }
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct Tray { exe: String, name: String }
 
@@ -15,7 +15,7 @@ impl App {
         if self.bar.is_none() { unsafe {
             let me = os::GetModuleHandle(); RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(proc), hInstance: me, lpszClassName: w!("GlassDeskBar"), hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), ..Default::default() });
             let Ok(hw) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, w!("GlassDeskBar"), w!("GlassDesk top bar"), WS_POPUP, sc.left, sc.top, 10, 10, None, None, Some(me), None) else { return };
-            self.bar = Some(Shown { hwnd: hw, st: bar::style(&self.cfg, self.dark), s, w: 0, h: 0, sc, spots: vec![], over: None, strip: None, visible: false, said: String::new() });
+            self.bar = Some(Shown { hwnd: hw, st: bar::style(&self.cfg, self.dark), s, w: 0, h: 0, sc, spots: vec![], over: None, strip: None, visible: false, said: String::new(), full: 0 });
             sys::ask("look:", self.main.0 as isize, WM_SYS);
         } }
         let b = self.bar.as_mut().unwrap(); b.st = bar::style(&self.cfg, self.dark); b.s = s; b.sc = sc; b.w = sc.right - sc.left; b.h = h; b.strip = None; b.said.clear();
@@ -52,7 +52,9 @@ impl App {
     pub(super) fn bar_tick(&mut self) {
         self.corners_tick(); if self.bar.is_none() { return }
         self.bar_ticks += 1; if self.bar_ticks % 3 != 0 { return }
-        let show = !shell::full_screen(); let b = self.bar.as_mut().unwrap();
+        let b = self.bar.as_mut().unwrap(); b.full = if shell::full_screen() { b.full + 1 } else { 0 };
+        // it only goes when something stays in full screen: clicking from one window to another doesn't move it
+        let show = b.full < 3; if show && b.visible && self.bar_ticks % 9 == 0 { shell::keep_up(b.hwnd) }
         if show != b.visible { b.visible = show; unsafe { if show { let _ = SetWindowPos(b.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); } else { let _ = ShowWindow(b.hwnd, SW_HIDE); } } }
         if self.bar_ticks % 60 == 3 { let l = tray(); if l != self.tray_apps { self.tray_apps = l } } if self.bar_ticks % 150 == 0 { sys::ask("look:", self.main.0 as isize, WM_SYS) }
         if show { self.bar_draw() }

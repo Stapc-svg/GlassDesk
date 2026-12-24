@@ -135,7 +135,7 @@ pub type Acts = Rc<RefCell<Vec<(String, String)>>>;
 struct Engine { ctx: Context, _rt: Runtime, stop: Rc<Cell<Option<Instant>>> }
 pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value, /** the last run gave another picture than the one before */ pub changed: bool, /** pictures our own widgets show: a photo, an album cover */ pub pics: std::collections::HashMap<String, Rc<tiny_skia::Pixmap>>, /** glass instead of a card */ pub glass: Option<Glassy> }
 /// The glass under a widget: what lies behind it, and the color over that.
-pub struct Glassy { pub back: Option<crate::glass::Back>, pub look: crate::fence::Look, /** it looks like the panels: their color, their corners */ pub same: bool }
+pub struct Glassy { pub back: Option<crate::glass::Back>, pub look: crate::fence::Look, /** it looks like the panels: their color, their corners */ pub same: bool, /** it lies on glass already (the widget panel): only a light card */ pub on: bool }
 
 impl Widget {
     pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true, pics: Default::default(), glass: None } }
@@ -157,7 +157,7 @@ impl Widget {
             let go = || -> rquickjs::Result<()> {
                 let n = Object::new(c.clone())?;
                 n.set("width", Function::new(c.clone(), |s: String, size: f32, w: String| text_width(&s, size, Face::pick(size, &w)))?)?;
-                n.set("icon", Function::new(c.clone(), |s: String| ICONS.contains(&s.as_str()))?)?;
+                n.set("icon", Function::new(c.clone(), |s: String| ICONS.contains(&s.as_str()) || matches!(s.as_str(), "wifi" | "bt"))?)?;
                 n.set("zone", Function::new(c.clone(), |city: String, ms: f64| zone(&city, ms as i64))?)?;
                 let st = store.clone();
                 n.set("get", Function::new(c.clone(), move |k: String| st.borrow().get(&k).cloned())?)?;
@@ -223,13 +223,21 @@ impl Widget {
             Err(e) => { self.error = Some(if late { "This widget takes too long.".into() } else { e }); if late { self.engine = None } }
         }
     }
+    /// The thing to click at a place: the last one, as in the widget itself.
+    pub fn tap_at(&self, x: f32, y: f32) -> Option<usize> { self.taps.iter().rposition(|t| x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]) }
+    /// A slider is a row of many small places to click. From where to where it goes.
+    pub fn slides(&self, x: f32, y: f32) -> Option<(f32, f32)> {
+        let t = self.taps[self.tap_at(x, y)?]; if t[2] > 16.0 { return None }
+        let row: Vec<&[f32; 4]> = self.taps.iter().filter(|q| q[1] == t[1] && q[2] == t[2] && q[3] == t[3]).collect(); if row.len() < 10 { return None }
+        Some((row.iter().map(|q| q[0]).fold(f32::MAX, f32::min), row.iter().map(|q| q[0] + q[2]).fold(0.0, f32::max) - 0.5))
+    }
     pub fn hit(&self, x: f32, y: f32) -> bool { self.taps.iter().any(|t| x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]) }
 
     /// Draws the card and everything on it, at the canvas's own place.
     pub fn draw(&self, c: &mut Canvas, w: &World) {
         let (ww, hh, dark) = (self.d.w, self.d.h, w.dark); let same = self.glass.as_ref().filter(|g| g.same); let r = self.round(); ON_GLASS.with(|g| g.set(self.glass.is_some())); THEME.with(|t| t.set(same.map(|g| (g.look.accent, g.look.text())))); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
         let (a, b) = if dark { ([44.0, 44.0, 47.0, 1.0], [28.0, 28.0, 30.0, 1.0]) } else { ([255.0, 255.0, 255.0, 1.0], [247.0, 247.0, 250.0, 1.0]) };
-        if let Some(g) = &self.glass { g.look.fill(c, [0.0, 0.0, ww, hh], r, g.back.as_ref(), None) } else { c.rect(0.0, 0.0, ww, hh, r, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh)) }
+        if self.glass.as_ref().is_some_and(|g| g.on) { c.rect(0.0, 0.0, ww, hh, r, &[255.0, 255.0, 255.0, if dark { 0.09 } else { 0.42 }].into()) } else if let Some(g) = &self.glass { g.look.fill(c, [0.0, 0.0, ww, hh], r, g.back.as_ref(), None) } else { c.rect(0.0, 0.0, ww, hh, r, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh)) }
         // a colored card keeps some of its color when it's made of glass, and most of it when someone else chose the colors on it
         if !self.last["back"].is_null() {
             if self.glass.is_some() { let mut t = Canvas::new(ww, hh, c.s); t.rect(0.0, 0.0, ww, hh, r, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)); c.px.draw_pixmap((c.ox * c.s) as i32, (c.oy * c.s) as i32, t.px.as_ref(), &tiny_skia::PixmapPaint { opacity: if same.is_some() && !self.ours { 0.85 } else { 0.55 }, ..Default::default() }, tiny_skia::Transform::identity(), None) }
@@ -243,7 +251,7 @@ impl Widget {
         }
         c.clip(0.0, 0.0, ww, hh, r);
         ON_GLASS.with(|g| g.set(false)); THEME.with(|t| t.set(None)); crate::lang::quiet(false);
-        match &self.glass { Some(g) => g.look.edge(c, [0.0, 0.0, ww, hh], r), None => c.frame(0.5, 0.5, ww - 1.0, hh - 1.0, r - 0.5, &(if dark { [255.0, 255.0, 255.0, 0.14] } else { [0.0, 0.0, 0.0, 0.07] }).into(), 1.0) }
+        match &self.glass { Some(g) if !g.on => g.look.edge(c, [0.0, 0.0, ww, hh], r), _ => c.frame(0.5, 0.5, ww - 1.0, hh - 1.0, r - 0.5, &(if dark { [255.0, 255.0, 255.0, 0.14] } else { [0.0, 0.0, 0.0, 0.07] }).into(), 1.0) }
     }
     /// How round its corners are.
     pub fn round(&self) -> f32 { self.glass.as_ref().filter(|g| g.same).map_or(24.0, |g| g.look.radius) }
@@ -334,6 +342,7 @@ fn command(c: &mut Canvas, m: &Value, ww: f32, hh: f32, dark: bool) {
             if v > 0.003 { c.arc(x, y, r - l / 2.0, from, sw * v, l, &b(8, x - r, y - r, r * 2.0, r * 2.0, "accent")) }
         }
         "b" => { let (x, y, w, v, h) = (n(1), n(2), n(3), n(4), n(5)); c.rect(x, y, w, h, h / 2.0, &b(7, x, y, w, h, "track")); if v > 0.003 { c.rect(x, y, h.max(w * v), h, h / 2.0, &b(6, x, y, w, h, "accent")) } }
+        "i" if matches!(t(1), "wifi" | "bt") => { let s = n(4); crate::views::glyph(c, t(1), n(2) + s / 2.0, n(3) + s / 2.0, color(&m[5], "text", dark)) }
         "i" => { let (x, y, s) = (n(2), n(3), n(4)); c.icon(t(1), x, y, s, &b(5, x, y, s, s, "text")); }
         "w" => c.weather(n(4) as i32, m[5] == true, n(1), n(2), n(3)),
         "B" => {

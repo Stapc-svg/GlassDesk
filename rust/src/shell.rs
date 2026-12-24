@@ -23,7 +23,7 @@ pub fn exe_of(h: HWND) -> String {
         exe
     }
 }
-fn store_id(h: HWND) -> Option<String> {
+pub fn store_id(h: HWND) -> Option<String> {
     unsafe {
         let s: IPropertyStore = SHGetPropertyStoreForWindow(h).ok()?;
         let key = PROPERTYKEY { fmtid: GUID::from_u128(0x9F4C2855_9F79_4B39_A8D0_E1D42DE1D5F3), pid: 5 };
@@ -64,9 +64,19 @@ pub fn keep_up(h: HWND) {
 pub fn full_screen() -> bool {
     unsafe {
         let h = GetForegroundWindow(); if h.is_invalid() || h == GetDesktopWindow() || h == GetShellWindow() || desktop_class(&class(h)) { return false }
-        let mut id = 0; GetWindowThreadProcessId(h, Some(&mut id)); if id == GetCurrentProcessId() { return false }
+        let mut id = 0; GetWindowThreadProcessId(h, Some(&mut id)); if id == GetCurrentProcessId() || !IsWindowVisible(h).as_bool() || IsIconic(h).as_bool() { return false }
         let r = bounds(h); let (m, _) = crate::os::screen_at((r.left + r.right) / 2, (r.top + r.bottom) / 2);
-        r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom
+        if r.left > m.left || r.top > m.top || r.right < m.right || r.bottom < m.bottom { return false }
+        // the Start menu, search, the lock screen and what draws over everything are as big as the screen too, but nothing you look at in full screen
+        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32; if ex & (WS_EX_TRANSPARENT.0 | WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) != 0 { return false }
+        let mut cloak = 0u32; let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloak as *mut _ as *mut c_void, 4); if cloak != 0 { return false }
+        let c = class(h); if matches!(c.as_str(), "XamlExplorerHostIslandWindow" | "MultitaskingViewFrame" | "ForegroundStaging" | "TaskSwitcherWnd" | "Shell_InputSwitchTopLevelWindow" | "Windows.UI.Core.CoreWindow") { return false }
+        let e = exe_of(h).to_lowercase(); if ["\\explorer.exe", "\\searchhost.exe", "\\searchapp.exe", "\\startmenuexperiencehost.exe", "\\shellexperiencehost.exe", "\\shellhost.exe", "\\textinputhost.exe", "\\lockapp.exe", "\\logonui.exe", "\\screenclippinghost.exe", "\\snippingtool.exe"].iter().any(|n| e.ends_with(n)) && c != "CabinetWClass" { return false }
+        // a window made as large as it gets is still a window: it has a title or an edge. With the taskbar away it covers the whole screen
+        if IsZoomed(h).as_bool() && GetWindowLongPtrW(h, GWL_STYLE) as u32 & (WS_CAPTION.0 | WS_THICKFRAME.0) != 0 {
+            let mut q = RECT::default(); let _ = GetWindowRect(h, &mut q); return c == "ApplicationFrameWindow" && (q.left, q.top, q.right, q.bottom) == (m.left, m.top, m.right, m.bottom)
+        }
+        true
     }
 }
 pub fn game_in_front() -> bool {
@@ -94,6 +104,19 @@ pub fn start(path: &str, files: &[String]) -> bool {
     let a = files.iter().map(|f| format!("\"{f}\"")).collect::<Vec<_>>().join(" ");
     let dir = std::path::Path::new(path).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     unsafe { ShellExecuteW(None, None, pc(&w(path)), if a.is_empty() { PCWSTR::null() } else { pc(&w(&a)) }, if path.to_lowercase().ends_with(".exe") { pc(&w(&dir)) } else { PCWSTR::null() }, SW_SHOWNORMAL).0 as isize > 32 }
+}
+
+/// Where a store app is now, if it isn't where it was: an update puts it in another folder, with the new version in its name.
+pub fn store_now(path: &str) -> Option<String> {
+    use windows::Win32::Storage::Packaging::Appx::{GetPackagePathByFullName, GetPackagesByPackageFamily};
+    let low = path.to_lowercase(); let at = low.find("\\windowsapps\\")? + 13; let (pack, rest) = path.get(at..)?.split_once('\\')?; if std::path::Path::new(path).exists() { return None }
+    let family = w(&format!("{}_{}", pack.split('_').next()?, pack.rsplit('_').next()?));
+    unsafe {
+        let (mut n, mut len) = (0u32, 0u32); let _ = GetPackagesByPackageFamily(pc(&family), &mut n, None, &mut len, None); if n == 0 || len == 0 { return None }
+        let (mut names, mut text) = (vec![PWSTR::null(); n as usize], vec![0u16; len as usize]); if GetPackagesByPackageFamily(pc(&family), &mut n, Some(names.as_mut_ptr()), &mut len, Some(PWSTR(text.as_mut_ptr()))) != ERROR_SUCCESS { return None }
+        for p in names { let mut b = [0u16; 1024]; let mut l = 1024u32; if GetPackagePathByFullName(PCWSTR(p.0), &mut l, Some(PWSTR(b.as_mut_ptr()))) != ERROR_SUCCESS { continue } let d = String::from_utf16_lossy(&b[..(l as usize).saturating_sub(1)]); let f = format!("{d}\\{rest}"); if std::path::Path::new(&f).exists() { return Some(f) } }
+    }
+    None
 }
 
 // ---------- the Windows taskbar ----------

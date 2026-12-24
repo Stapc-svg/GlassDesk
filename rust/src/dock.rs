@@ -12,13 +12,18 @@ pub struct Item {
     pub kind: Kind, pub path: String, pub name: String, pub picture: String, pub members: Vec<Item>, pub line: bool,
     // while GlassDesk runs
     pub exe: String, pub windows: Vec<isize>, pub front: bool, pub size: f32, pub shown: f32, pub bounce: Option<Instant>,
+    /** the bounce ends after so many seconds, when the icon is down */ pub land: Option<f32>, /** on its way out: it gets smaller first */ pub gone: bool, /** how far it still is from its place, after the order changed */ pub off: f32,
 }
 /// The dock's widgets: (id, name).
 pub const WIDGETS: [(&str, &str); 8] = [("clock", "Clock"), ("date", "Date"), ("weather", "Weather"), ("system", "CPU and memory"), ("network", "Network speed"), ("battery", "Battery"), ("timer", "Focus timer"), ("media", "Now playing")];
 fn esc(s: &str) -> String { s.replace('|', "%7C").replace('*', "%2A").replace('\n', " ") }
 fn unesc(s: &str) -> String { s.replace("%2A", "*").replace("%7C", "|") }
+/// A line of the settings without its doubled \. When every group of them is even, they're doubled.
+pub fn plain(l: &str) -> String { let (mut run, mut odd) = (0, false); for c in l.chars().chain([' ']) { if c == '\\' { run += 1 } else { odd |= run % 2 == 1; run = 0 } } if odd { l.into() } else { code::unescape(l) } }
+const HZ: f32 = 2.1; // hops in a second
+const HOPS: f32 = 6.0;
 impl Item {
-    pub fn new(kind: Kind, path: &str, name: &str) -> Item { Item { kind, path: path.into(), name: name.into(), picture: String::new(), members: vec![], line: false, exe: String::new(), windows: vec![], front: false, size: 1.0, shown: 1.0, bounce: None } }
+    pub fn new(kind: Kind, path: &str, name: &str) -> Item { Item { kind, path: path.into(), name: name.into(), picture: String::new(), members: vec![], line: false, exe: String::new(), windows: vec![], front: false, size: 1.0, shown: 1.0, bounce: None, land: None, gone: false, off: 0.0 } }
     pub fn app(path: &str) -> Item {
         let p = std::path::Path::new(path); let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
         let base = path.rsplit(['\\', '/']).next().unwrap_or(path);
@@ -45,10 +50,17 @@ impl Item {
         i.picture = p.get(3).map(|n| unesc(n)).unwrap_or_default(); i.line = p.get(4) == Some(&"sep");
         Some(i)
     }
+    /// A line in the settings. The regular GlassDesk writes every \ twice there, and so does this one now; test versions before 0.9.2 wrote it once.
+    pub fn read(l: &str) -> Option<Item> { Item::parse(&plain(l)) }
+    pub fn write(&self) -> String { code::escape(&self.save()) }
+    /// How high it is while it bounces, from 0 to 1.
+    fn hop(&self) -> f32 { self.bounce.map_or(0.0, |b| { let p = b.elapsed().as_secs_f32(); if p < self.land.unwrap_or(HOPS / HZ) { (p * HZ * std::f32::consts::PI).sin().abs() * (1.0 - p / 3.4) } else { 0.0 } }) }
+    /// Its window is there: this hop is the last one.
+    pub fn arrive(&mut self) { if let (Some(b), None) = (self.bounce, self.land) { let p = b.elapsed().as_secs_f32(); if p > 0.4 { self.land = Some((p * HZ).ceil() / HZ) } } }
     pub fn wide(&self) -> bool { self.kind == Kind::Widget && matches!(self.path.as_str(), "system" | "network" | "media") }
     pub fn applike(&self) -> bool { matches!(self.kind, Kind::Start | Kind::App | Kind::Group | Kind::Running) }
     /// The name of its picture in the cache.
-    pub fn key(&self) -> String { match self.kind { Kind::Group => format!("group:{}", self.members.iter().map(|m| m.path.as_str()).collect::<Vec<_>>().join("*")), Kind::Trash => crate::fence::RECYCLE.into(), Kind::Widget => format!("widget:{}", self.path), Kind::Start => "start".into(), Kind::Panel => format!("panel:{}", self.path), Kind::Minimized => format!("small:{}", self.windows.first().unwrap_or(&0)), _ if !self.picture.is_empty() => self.picture.clone(), _ => self.path.clone() } }
+    pub fn key(&self) -> String { match self.kind { Kind::Group => format!("group:{}", self.members.iter().map(|m| m.path.as_str()).collect::<Vec<_>>().join("*")), Kind::Trash => crate::fence::RECYCLE.into(), Kind::Widget => format!("widget:{}", self.path), Kind::Start => "start".into(), Kind::Panel => format!("panel:{}", self.path), Kind::Minimized => format!("small:{}", self.path), _ if !self.picture.is_empty() => self.picture.clone(), _ => self.path.clone() } }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -70,14 +82,14 @@ impl Style {
     pub fn ink(&self) -> Rgba { if self.dark { [246.0, 247.0, 252.0, 0.96] } else { [18.0, 20.0, 28.0, 0.94] } }
 }
 
-pub struct Dock { pub items: Vec<Item>, pub edge: Edge, pub size: f32, pub most: f32, pub effect: String, pub mouse: Option<(f32, f32)>, pub awake: f32, pub hover: Option<usize>, pub press: Option<usize>, pub drop: Option<usize>, pub away: f32, pub hide: bool, last: Instant, pub lite: bool, /** Start, apps and widgets each have their own part of the size */ pub parts: [f32; 3] }
+pub struct Dock { pub items: Vec<Item>, pub edge: Edge, pub size: f32, pub most: f32, pub effect: String, pub mouse: Option<(f32, f32)>, pub awake: f32, pub hover: Option<usize>, pub press: Option<usize>, pub drop: Option<usize>, /** the pressed icon hangs on the mouse */ pub lift: bool, pub away: f32, pub hide: bool, last: Instant, /** where the mouse was last, along the dock: icons get small again around that place */ pub anchor: f32, /** an icon that was on its way out is gone now */ pub left: bool, pub lite: bool, /** Start, apps and widgets each have their own part of the size */ pub parts: [f32; 3] }
 pub const PAD: f32 = 7.0;
 const GAP: f32 = 7.0;
 const FOOT: f32 = 7.0; // room for the dots
 pub const MARGIN: f32 = 6.0; // between the dock and the edge of the screen
 pub const ABOVE: f32 = 40.0; // room for the name over an icon
 impl Dock {
-    pub fn new(items: Vec<Item>, c: &crate::cfg::Cfg) -> Dock { let mut d = Dock { items, edge: Edge::Bottom, size: 48.0, most: 1.5, effect: String::new(), mouse: None, awake: 0.0, hover: None, press: None, drop: None, away: 1.0, hide: false, last: Instant::now(), lite: false, parts: [1.0; 3] }; d.style(c); d }
+    pub fn new(items: Vec<Item>, c: &crate::cfg::Cfg) -> Dock { let mut d = Dock { items, edge: Edge::Bottom, size: 48.0, most: 1.5, effect: String::new(), mouse: None, awake: 0.0, hover: None, press: None, drop: None, lift: false, away: 1.0, hide: false, last: Instant::now(), anchor: f32::NAN, left: false, lite: false, parts: [1.0; 3] }; d.style(c); d }
     pub fn style(&mut self, c: &crate::cfg::Cfg) {
         self.edge = match c.get("DockEdge").map(str::trim) { Some("left") => Edge::Left, Some("right") => Edge::Right, _ => Edge::Bottom };
         self.size = c.num("DockIcon", 48.0).clamp(28.0, 96.0) as f32;
@@ -89,13 +101,17 @@ impl Dock {
     /// How thick the bar is.
     pub fn thick(&self) -> f32 { self.size + 2.0 * PAD + FOOT - 2.0 }
     fn part(&self, i: &Item) -> f32 { self.parts[match i.kind { Kind::Start => 0, Kind::Widget => 2, _ => 1 }] }
+    /// How big it is next to the size of the dock, at rest.
+    pub fn rest(&self, i: &Item) -> f32 { self.part(i) }
     fn long(&self, i: &Item) -> f32 { let s = if i.wide() && self.flat() { self.size * 1.9 } else { self.size }; s * i.size * i.shown * self.part(i) }
     /// A line stands where the apps end, and where you put one yourself.
     fn line(&self, i: usize) -> bool { i + 1 < self.items.len() && (self.items[i].line || self.items[i].applike() != self.items[i + 1].applike()) }
+    /// The length when everything that comes or goes is there in its full size.
+    fn whole(&self) -> f32 { 2.0 * PAD - GAP + 3.0 + self.items.iter().enumerate().map(|(i, t)| self.long(t) / t.size / t.shown.max(0.001) + GAP + if self.line(i) { 13.0 } else { 0.0 }).sum::<f32>() }
     fn total(&self, normal: bool) -> f32 { 2.0 * PAD - GAP + 3.0 + self.items.iter().enumerate().map(|(i, t)| (if normal { self.long(t) / t.size } else { self.long(t) }) + GAP * t.shown + if self.line(i) { 13.0 } else { 0.0 }).sum::<f32>() }
     /// The size of the whole window: the bar at its longest, and room for big icons and names.
     pub fn window(&self) -> (f32, f32) {
-        let l = self.total(true) + (self.most - 1.0) * self.size * 4.6 + 60.0;
+        let l = self.whole() + (self.most - 1.0) * self.size * 4.6 + 60.0;
         let t = MARGIN + self.thick() + (self.most - 1.0) * self.size + ABOVE + 14.0;
         if self.flat() { (l, t) } else { (t + 150.0, l) }
     }
@@ -105,7 +121,7 @@ impl Dock {
         let (len, base) = (self.total(false), self.total(true));
         let start0 = (along - base) / 2.0;
         // what grew before the mouse moves the start to the left, so the icon under the mouse stays under it
-        let m = self.mouse.map(|m| if self.flat() { m.0 } else { m.1 }).unwrap_or(along / 2.0);
+        let m = self.mouse.map(|m| if self.flat() { m.0 } else { m.1 }).unwrap_or(if self.anchor.is_nan() { along / 2.0 } else { self.anchor });
         let mut before = 0.0; let mut x = start0 + PAD + 1.5;
         for (i, t) in self.items.iter().enumerate() { let n = self.long(t) / t.size; let grew = self.long(t) - n; before += grew * ((m - x) / n.max(1.0)).clamp(0.0, 1.0); x += n + GAP * t.shown + if self.line(i) { 13.0 } else { 0.0 } }
         let start = (start0 - before).clamp(0.0, (along - len).max(0.0));
@@ -114,7 +130,7 @@ impl Dock {
         let mut x = start + PAD + 1.5; let mut out = vec![];
         for (i, t) in self.items.iter().enumerate() {
             let (n, s) = (self.long(t), self.size * t.size * t.shown * self.part(t)); let up0 = self.size * (1.0 - self.part(t)) / 2.0;
-            let up = t.bounce.map_or(0.0, |b| { let p = b.elapsed().as_secs_f32(); if p < 3.0 { (p * 2.1 * std::f32::consts::PI).sin().abs() * self.size * 0.42 * (1.0 - p / 3.4) } else { 0.0 } });
+            let up = t.hop() * self.size * 0.42;
             let up = up + up0;
             out.push(match self.edge {
                 Edge::Bottom => [x, bar[1] + th - FOOT - PAD + 2.0 - s - up, n, s],
@@ -128,12 +144,24 @@ impl Dock {
     pub fn at(&self, x: f32, y: f32) -> Option<usize> {
         let (b, l) = self.places();
         if self.away > 0.5 { return None }
-        l.iter().position(|r| if self.flat() { x >= r[0] - GAP / 2.0 && x < r[0] + r[2] + GAP / 2.0 && y >= r[1].min(b[1]) } else { y >= r[1] - GAP / 2.0 && y < r[1] + r[3] + GAP / 2.0 && x >= b[0].min(r[0]) && x < (b[0] + b[2]).max(r[0] + r[2]) })
+        l.iter().enumerate().position(|(i, r)| !self.items[i].gone && if self.flat() { x >= r[0] - GAP / 2.0 && x < r[0] + r[2] + GAP / 2.0 && y >= r[1].min(b[1]) } else { y >= r[1] - GAP / 2.0 && y < r[1] + r[3] + GAP / 2.0 && x >= b[0].min(r[0]) && x < (b[0] + b[2]).max(r[0] + r[2]) })
     }
     /// Is this point on the bar or on an icon? Everywhere else, clicks go to what's behind.
     pub fn solid(&self, x: f32, y: f32) -> bool { let (b, l) = self.places(); std::iter::once(&b).chain(l.iter()).any(|r| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3] + MARGIN) }
     /// Where something dropped here would go in.
     pub fn slot(&self, x: f32, y: f32) -> usize { let (_, l) = self.places(); l.iter().position(|r| if self.flat() { x < r[0] + r[2] / 2.0 } else { y < r[1] + r[3] / 2.0 }).unwrap_or(l.len()) }
+    /// The length it would have at rest, for its place on the screen.
+    pub fn full(&self) -> f32 { self.whole() }
+    /// Puts an icon somewhere else. The others glide to their new places.
+    pub fn shift(&mut self, from: usize, to: usize) {
+        if from == to || from >= self.items.len() || to >= self.items.len() { return } let k = usize::from(!self.flat()); let was: Vec<f32> = self.places().1.iter().map(|r| r[k]).collect();
+        let t = self.items.remove(from); self.items.insert(to, t); let now: Vec<f32> = self.places().1.iter().map(|r| r[k]).collect();
+        for (i, t) in self.items.iter_mut().enumerate() { let old = if i == to { from } else { let mut o = i; if i > to { o -= 1 } if o >= from { o += 1 } o }; t.off += was[old] - now[i] }
+    }
+    /// A new icon. What the mouse is on stays what it is.
+    pub fn insert(&mut self, n: usize, i: Item) { self.items.insert(n, i); for h in [&mut self.hover, &mut self.press] { if let Some(h) = h { if *h >= n { *h += 1 } } } }
+    /// The icon that hung on the mouse glides from there to its place.
+    pub fn let_go(&mut self) { if let (true, Some(i), Some(m)) = (self.lift, self.press, self.mouse) { if let Some(r) = self.places().1.get(i).copied() { let d = if self.flat() { m.0 - r[0] - r[2] / 2.0 } else { m.1 - r[1] - r[3] / 2.0 }; self.items[i].off = d } } self.lift = false; self.press = None }
     /// Moves every animation on. True while something still moves.
     pub fn step(&mut self) -> bool {
         let dt = self.last.elapsed().as_secs_f32().min(0.05); self.last = Instant::now();
@@ -142,29 +170,31 @@ impl Dock {
         go |= toward(&mut self.awake, if self.mouse.is_some() && !self.hide && !self.lite { 1.0 } else { 0.0 }, 16.0);
         let reach = self.size * 2.9;
         // distances are measured on the dock as it is at rest, so nothing trembles
-        let m = self.mouse.map(|m| if self.flat() { m.0 } else { m.1 });
+        let m = self.mouse.map(|m| if self.flat() { m.0 } else { m.1 }); if let Some(m) = m { self.anchor = m }
         let (ww, wh) = self.window(); let mut x = ((if self.flat() { ww } else { wh }) - self.total(true)) / 2.0 + PAD + 1.5;
         for i in 0..self.items.len() {
             let n = self.long(&self.items[i]) / self.items[i].size; let gap = GAP * self.items[i].shown + if self.line(i) { 13.0 } else { 0.0 };
             let to = match m { Some(m) if self.effect == "magnify" => { let d = (m - x - n / 2.0).abs() - (n - self.size).max(0.0) / 2.0; let c = (d.max(0.0) / reach).min(1.0); 1.0 + (self.most - 1.0) * (c * std::f32::consts::FRAC_PI_2).cos().powi(2) * self.awake } Some(_) if self.effect == "grow" && self.hover == Some(i) => self.most, _ => 1.0 };
             let t = &mut self.items[i];
-            go |= toward(&mut t.size, to, 26.0); go |= toward(&mut t.shown, 1.0, 12.0);
-            if t.bounce.is_some_and(|b| b.elapsed().as_secs_f32() > 3.0) { t.bounce = None } go |= t.bounce.is_some();
+            go |= toward(&mut t.size, to, 26.0); go |= toward(&mut t.shown, if t.gone { 0.0 } else { 1.0 }, 14.0); if t.off.abs() < 0.3 { go |= t.off != 0.0; t.off = 0.0 } else { t.off *= (-dt * 18.0).exp(); go = true }
+            if t.bounce.is_some_and(|b| b.elapsed().as_secs_f32() > t.land.unwrap_or(HOPS / HZ)) { t.bounce = None; t.land = None } go |= t.bounce.is_some();
             x += n + gap;
         }
-        go
+        let mut i = 0; while i < self.items.len() { if self.items[i].gone && self.items[i].shown < 0.03 { self.items.remove(i); self.left = true; for h in [&mut self.hover, &mut self.press] { *h = h.and_then(|h| match h.cmp(&i) { std::cmp::Ordering::Less => Some(h), std::cmp::Ordering::Equal => None, _ => Some(h - 1) }) } } else { i += 1 } }
+        go || self.left
     }
 
     // ---------- drawing ----------
-    pub fn draw(&self, c: &mut Canvas, s: &Style, glass: Option<&Back>, tiles: &HashMap<String, Rc<Pixmap>>) {
+    pub fn draw(&self, c: &mut Canvas, s: &Style, glass: Option<&Back>, tiles: &HashMap<String, Tile>) {
         let (b, l) = self.places();
-        panel(c, s, b, if self.lite { None } else { glass });
+        panel(c, s, b, if self.lite { None } else { glass }); let held = self.press.filter(|_| self.lift).zip(self.mouse);
         for (i, t) in self.items.iter().enumerate() {
             let r = l[i];
-            if self.line(i) { let q = l[i + 1]; if self.flat() { let x = (r[0] + r[2] + q[0]) / 2.0; c.line((x, b[1] + 12.0), (x, b[1] + b[3] - 14.0), &alpha(s.ink(), 0.24).into(), 1.2, false) } else { let y = (r[1] + r[3] + q[1]) / 2.0; c.line((b[0] + 12.0, y), (b[0] + b[2] - 12.0, y), &alpha(s.ink(), 0.24).into(), 1.2, false) } }
+            if self.line(i) { let q = l[i + 1]; let a = 0.24 * t.shown.min(self.items[i + 1].shown); if self.flat() { let x = (r[0] + r[2] + q[0]) / 2.0; c.line((x, b[1] + 12.0), (x, b[1] + b[3] - 14.0), &alpha(s.ink(), a).into(), 1.2, false) } else { let y = (r[1] + r[3] + q[1]) / 2.0; c.line((b[0] + 12.0, y), (b[0] + b[2] - 12.0, y), &alpha(s.ink(), a).into(), 1.2, false) } }
             if self.drop == Some(i) { c.rect(r[0] - 4.0, r[1] - 4.0, r[2] + 8.0, r[3] + 8.0, r[3] * 0.27, &alpha(s.accent, 0.55).into()) }
-            let fade = if self.press == Some(i) { 0.62 } else { 1.0 } * t.shown;
-            if let Some(p) = tiles.get(&t.key()) { put(c, p, r, fade) }
+            if held.is_some_and(|h| h.0 == i) { continue }
+            let q = if self.flat() { [r[0] + t.off, r[1], r[2], r[3]] } else { [r[0], r[1] + t.off, r[2], r[3]] };
+            if let Some(p) = tiles.get(&t.key()) { p.put(c, q, if self.press == Some(i) { 0.62 } else { 1.0 } * (t.shown * 1.4).min(1.0), t.size < 1.004 && t.shown > 0.996) }
             // the dots: one for each window, a bar for the app in front
             if s.dots && !t.windows.is_empty() && t.kind != Kind::Minimized {
                 let n = t.windows.len().min(3); let k: Brush = if t.front { s.accent } else { alpha(s.ink(), 0.75) }.into();
@@ -173,6 +203,8 @@ impl Dock {
                 else { for q in 0..n { let o = (q as f32 - (n - 1) as f32 / 2.0) * 6.0; if self.flat() { c.circle(mid.0 + o, mid.1, 1.9, &k) } else { c.circle(mid.0, mid.1 + o, 1.9, &k) } } }
             }
         }
+        // the icon in your hand is in front of the others
+        if let Some((i, m)) = held { if let (Some(r), Some(p)) = (l.get(i), tiles.get(&self.items[i].key())) { let k = 1.12; let (w, h) = (r[2] * k, r[3] * k); let (x, y) = (m.0 - w / 2.0, (m.1 - h / 2.0).max(2.0)); c.shadow(x + 2.0, y + 2.0, w - 4.0, h - 4.0, h * 0.22, 9.0, 0.4); p.put(c, [x, y, w, h], 1.0, false) } }
         if let Some(i) = self.hover.filter(|i| s.labels && self.press.is_none() && self.away < 0.05 && *i < l.len()) {
             let t = &self.items[i]; let r = l[i];
             let name = if t.kind == Kind::Widget { WIDGETS.iter().find(|w| w.0 == t.path).map_or("", |w| w.1) } else { &t.name };
@@ -192,6 +224,15 @@ impl Dock {
 pub fn panel(c: &mut Canvas, s: &Style, b: [f32; 4], glass: Option<&Back>) {
     let r = s.radius.min(b[2].min(b[3]) / 2.0); s.base.fill(c, b, r, glass, None); if s.border { s.base.edge(c, b, r) }
     if s.shine && !s.base.liquid() && !s.base.solid { c.rect(b[0], b[1], b[2], b[3], r, &Brush::across(vec![[255.0, 255.0, 255.0, 0.13], [255.0, 255.0, 255.0, 0.02], [255.0, 255.0, 255.0, 0.0], [255.0, 255.0, 255.0, 0.04]], 90.0, b[0], b[1], b[2], b[3])) }
+}
+/// An icon, ready to be drawn: as big as it gets under the mouse, and as big as it is at rest. The second one goes pixel by pixel, so it's sharp.
+pub struct Tile { pub big: Pixmap, pub small: Pixmap }
+impl Tile {
+    pub fn make(rest: u32, most: f32, f: impl Fn(u32) -> Pixmap) -> Tile { Tile { big: f(((rest as f32 * most).round() as u32).max(1)), small: f(rest.max(1)) } }
+    fn put(&self, c: &mut Canvas, r: [f32; 4], a: f32, still: bool) {
+        if still && a > 0.99 { let (w, h) = (r[2] * c.s, r[3] * c.s); if (w - self.small.width() as f32).abs() < 1.6 && (h - self.small.height() as f32).abs() < 1.6 { let (x, y) = (((r[0] + c.ox) * c.s + (w - self.small.width() as f32) / 2.0).round(), ((r[1] + c.oy) * c.s + (h - self.small.height() as f32) / 2.0).round()); c.px.draw_pixmap(x as i32, y as i32, self.small.as_ref(), &PixmapPaint::default(), Transform::identity(), None); return } }
+        put(c, &self.big, r, a)
+    }
 }
 /// Draws a finished picture into a box, quickly and smoothly.
 pub fn put(c: &mut Canvas, p: &Pixmap, r: [f32; 4], opacity: f32) {

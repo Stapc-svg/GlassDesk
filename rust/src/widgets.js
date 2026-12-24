@@ -207,15 +207,18 @@ function draw() {
   if (!u) { icon("star", 142, 54, 36, { color: "yellow" }); text("GitHub", 160, 102, { size: 16, weight: "semibold", align: "center" }); text("Click to type your username", 160, 126, { size: 13, color: "secondary", align: "center" }); tap(0, 0, 320, 196, () => app("github")); return }
   const me = load(k, 900, { followers: 24, public_repos: 12, name: u }), repos = load(k + "/repos?per_page=100&sort=pushed", 900, [{ stargazers_count: 318 }]), ev = load(k + "/events/public?per_page=100", 900, [])
   text(u, 18, 15, { size: 15, weight: "semibold", width: 200 }); text("GitHub", 302, 16, { size: 12.5, color: "secondary", align: "right" }); tap(18, 8, 200, 28, () => app("github"))
-  if (!me) { text(loadError(k) || "Loading…", 18, 60, { size: 13, color: "secondary", width: W, wrap: true }); return }
-  const n = v => v >= 1000 ? format(v / 1000, "0.0") + "k" : String(v), stars = (repos || []).reduce((a, r) => a + (r.fork ? 0 : r.stargazers_count || 0), 0)
-  ;[["Stars", stars, "yellow"], ["Followers", me.followers, "blue"], ["Repos", me.public_repos, "green"]].forEach(([t, v, c], i) => { text(n(v), 18 + i * 98, 44, { size: 26, weight: "bold" }); text(t, 18 + i * 98, 77, { size: 12, color: c, weight: "semibold" }) })
+  // the numbers of the last time stay when GitHub doesn't answer: it only allows 60 questions an hour
+  const old = store.get("last", null), was = old && old.u === u ? old : null
+  if (!me && !was) { text(loadError(k) ? "GitHub wants a break. It tries again in 15 minutes." : "Loading…", 18, 60, { size: 13, color: "secondary", width: W, wrap: true }); return }
+  const n = v => v >= 1000 ? format(v / 1000, "0.0") + "k" : String(v), stars = repos ? repos.reduce((a, r) => a + (r.fork ? 0 : r.stargazers_count || 0), 0) : was ? was.s : 0, fans = me ? me.followers : was.f, many = me ? me.public_repos : was.r
+  if (me && repos && (!was || was.s !== stars || was.f !== fans || was.r !== many)) store.set("last", { u, s: stars, f: fans, r: many })
+  ;[["Stars", stars, "yellow"], ["Followers", fans, "blue"], ["Repos", many, "green"]].forEach(([t, v, c], i) => { text(n(v), 18 + i * 98, 44, { size: 26, weight: "bold" }); text(t, 18 + i * 98, 77, { size: 12, color: c, weight: "semibold" }) })
   const D = new Date(now().getFullYear(), now().getMonth(), now().getDate()).getTime(), days = Array(14).fill(0); for (const e of ev || []) { const d = 13 - Math.floor((D + 864e5 - 1 - new Date(e.created_at).getTime()) / 864e5); if (d >= 0 && d < 14) days[d]++ }
   const top = Math.max(4, ...days); days.forEach((v, i) => { const h = 6 + 50 * v / top; rect(18 + i * 20.5, 164 - h, 15, h, { radius: 4, color: v ? alpha("green", .45 + .55 * v / top) : "track" }) }); text("Last 14 days", 18, 172, { size: 11, color: "secondary" })
 }
 //# quick|Quick settings|320|206|2|
 function draw() {
-  const s = cfg().sys || {}, b = [["Wi-Fi", "globe", s.wifi, "wifi"], ["Bluetooth", "chip", s.bt, "bt"], ["Dark", "moon", s.dark, "dark"], ["Mute", "speaker", s.mute, "mute"]]
+  const s = cfg().sys || {}, b = [["Wi-Fi", "wifi", s.wifi, "wifi"], ["Bluetooth", "bt", s.bt, "bt"], ["Dark", "moon", s.dark, "dark"], ["Mute", "speaker", s.mute, "mute"]]
   b.forEach(([t, ic, on, k], i) => { const x = 47 + i * 75.5, no = on === null || on === undefined; circle(x, 44, 25, { color: on ? "blue" : "track" }); icon(ic, x - 11, 33, 22, { color: on ? "white" : no ? "gray" : "text" }); text(t, x, 76, { size: 12, align: "center", color: no ? "secondary" : "text" }); if (!no) tap(x - 30, 14, 60, 80, () => app("sys", k + ":")) })
   const bar2 = (y, ic, v, k) => {
     icon(ic, 18, y, 20, { color: v === null || v === undefined ? "gray" : "text" }); if (v === null || v === undefined) { text(k === "vol" ? "No speakers" : "This screen can't change it", 50, y + 2, { size: 12.5, color: "secondary" }); return }

@@ -142,7 +142,7 @@ pub(super) fn wants_sharp(&self) -> bool { self.look.glass != Glass::Frosted || 
                 let (w, h) = (b.pic.width() as f32, b.pic.height() as f32); let mut t = Canvas { px: (*b.pic).clone(), s: 1.0, ox: 0.0, oy: 0.0 }; if !b.done { let a = gfx::readable(&t.px, self.dark, (l.tint + if self.dark { 0.12 } else { 0.3 }).min(0.9)); t.rect(0.0, 0.0, w, h, 0.0, &gfx::Brush::across(vec![gfx::alpha(l.ends[0], a * 0.85), gfx::alpha(l.ends[1], a)], 90.0, 0.0, 0.0, w, h)) }
                 let (from, to) = if id == "weather" { (0.3, 0.62) } else if self.scene_of(&id) == Some("sky") { (1.0, 2.0) } else { (0.4, 0.86) }; crate::scenes::over(&mut t.px, (*p).clone(), from, to); b = Back { pic: Rc::new(t.px), done: true }
             }
-            Glassy { back: Some(b), look: l, same }
+            Glassy { back: Some(b), look: l, same, on: false }
         });
         if let Body::Widget(w) = &mut self.wins[i].body { w.glass = new }
     }

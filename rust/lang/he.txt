@@ -451,3 +451,19 @@ The corners of your panels and widgets	הפינות של הלוחות והווי
 The dock, menus and what opens show your open windows behind them, not only your wallpaper	הדוק, התפריטים ומה שנפתח מראים מאחוריהם את החלונות הפתוחים, לא רק את הטפט
 Card	כרטיס
 Same as Windows	כמו ב-Windows
+Notifications	התראות
+Notifications in it	התראות בחלונית
+What your apps told you, with a button to clear them. They stay on this computer	מה שהאפליקציות שלך הודיעו, עם כפתור לניקוי. ההתראות נשארות במחשב הזה
+Clear all	ניקוי הכול
+No new notifications	אין התראות חדשות
+Windows doesn't let GlassDesk read them yet	Windows עדיין לא מרשה ל‑GlassDesk לקרוא אותן
+This Windows can't share its notifications	ה‑Windows הזה לא יכול לשתף את ההתראות שלו
+Open Windows Settings	פתיחת הגדרות Windows
+Now	עכשיו
+{0} min	{0} דק׳
+{0} h	{0} שע׳
+{0} d	{0} ימ׳
+Show fewer	הצגת פחות
+Show all {0}	הצגת כל ה‑{0}
+GitHub wants a break. It tries again in 15 minutes.	GitHub מבקש הפסקה. ננסה שוב בעוד 15 דקות.
+Loading…	טוען…
