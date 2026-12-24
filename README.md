@@ -15,14 +15,14 @@
   <a href="https://snapcraft.io/glassdesk"><img src="https://img.shields.io/badge/Get%20it%20on-Snap%20Store-E95420?style=for-the-badge&logo=snapcraft&logoColor=white" alt="Get it on the Snap Store"></a>
   <a href="#android"><img src="https://img.shields.io/badge/Download-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
 </p>
-<p align="center"><sub>Windows 10 &amp; 11 · a 1.6 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
+<p align="center"><sub>Windows 10 &amp; 11 · a 5 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.6.1-7C9CFF" alt="Version 3.6.1">
+  <img src="https://img.shields.io/badge/version-3.7.0-7C9CFF" alt="Version 3.7.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
-  <img src="https://img.shields.io/badge/size-~1.6%20MB-B57BFF" alt="About 1.6 MB">
+  <img src="https://img.shields.io/badge/size-~5%20MB-B57BFF" alt="About 5 MB">
   <a href="../../releases"><img src="https://img.shields.io/github/downloads/Stapc-svg/GlassDesk/total?color=5BD68A&label=downloads" alt="Total downloads"></a>
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=flat&color=FFD60A&logo=github" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/open%20source-free%20forever-2EA043" alt="Open source, free forever">
@@ -51,12 +51,20 @@
     <td width="50%" valign="top"><h3>🧹 Your desktop, sorted in one click</h3>Messy icons go into glass <b>fences</b> by themselves: Apps, Folders, Documents, Images. You see where every file will go before anything moves.</td>
   </tr>
   <tr>
-    <td valign="top"><h3>🪶 Light, even on an old PC</h3>A 1.6 MB download, close to 0% CPU when nothing changes, and it <b>steps aside in games</b> and full screen by itself.</td>
+    <td valign="top"><h3>🪶 Light, even on an old PC</h3>A 5 MB download, close to 0% CPU when nothing changes, and it <b>steps aside in games</b> and full screen by itself.</td>
     <td valign="top"><h3>🔓 Free, open source, and easy to undo</h3>No account, no ads, no tracking. Every line of code is here. Uninstall it and your normal taskbar and desktop icons come right back.</td>
   </tr>
 </table>
 
 <a id="new"></a>
+
+## 🦀 New in 3.7: GlassDesk is made in Rust
+
+GlassDesk for Windows was written again from the start, in [Rust](https://www.rust-lang.org). It's the same app with the same name, and all new features and fixes come to this version.
+
+- **Coming from 3.6 or older?** Update as always. Your fences, widgets, dock and settings come along, and a copy of how they were before is kept in `%AppData%\GlassDesk\backups\before-3.7`.
+- **New:** one glass look for everything, notifications in the widget panel, a dock settings page with pictures, and widgets you can drag by any spot.
+- The old C# code is still in [`src`](src). It stays at 3.6.1 and gets no new features. The Linux and Android versions are apps of their own and stay as they are.
 
 ## 🧩 New in 3.5: new widgets, a marketplace, and widgets you write yourself
 
@@ -104,7 +112,6 @@ Share them as `.glasswidget` files. Buttons in a widget someone else made ask be
 | 🗔 **Minimized windows in the dock** | They wait next to the Recycle Bin as small live pictures. Click one to bring it back. |
 | 🗂️ **Folders and fences fan out** | Click one in the dock and its files rise above it in an arc, like Mac stacks. |
 | 🚀 **A new Launchpad** | All your apps in one glass window, with search and categories. **The Windows key opens it.** |
-| ⚡ **DirectX on strong PCs** | GlassDesk checks your graphics card and lets it do the heavy work. Other PCs use a lighter way. |
 
 <table>
   <tr>
@@ -174,7 +181,7 @@ Share them as `.glasswidget` files. Buttons in a widget someone else made ask be
 
 - **The full code is right here.** Anyone can read it, and you can build it yourself (see [Help](#help)).
 - **No account, no ads, no tracking.** GlassDesk only goes online to check GitHub for updates and for widgets that need it (weather from [Open-Meteo](https://open-meteo.com), GitHub stats).
-- **Liquid glass and your screen:** to bend your windows, liquid glass copies the thin strip of screen around the dock, the top bar and an open panel. That copy stays in memory on your PC and is never saved or sent anywhere. Settings › Glass › *What the liquid glass bends* › **Wallpaper** turns it off.
+- **Liquid glass and your screen:** to bend your windows, liquid glass copies the thin strip of screen around the dock, the top bar and an open panel. That copy stays in memory on your PC and is never saved or sent anywhere. Settings › Appearance › **Live glass** turns it off.
 - **Antivirus warning?** A few scanners that use the same Bitdefender engine wrongly flag GlassDesk as "MSILZilla". It's a false alarm on a new, unsigned app, and it has been reported. More in [#46](../../issues/46).
 - **Easy to undo:** uninstalling brings back your normal desktop, and `Ctrl + Alt + X` turns the dock off right away if anything ever goes wrong.
 
@@ -182,11 +189,11 @@ Share them as `.glasswidget` files. Buttons in a widget someone else made ask be
 
 | | |
 |---|---|
-| 📦 **Download** | about **1.6 MB** |
-| 💾 **The app** | **one small .exe** using the .NET Framework that's already in Windows. No browser engine, no background services |
+| 📦 **Download** | about **5 MB** |
+| 💾 **The app** | **one .exe** written in Rust. Nothing else to install, no browser engine, no background services |
 | 🧠 **CPU when idle** | **close to 0%**. It only redraws when something changes |
 | 🎮 **While you game** | it **pauses itself** during full-screen games and videos |
-| 💧 **Liquid glass** | copies only the thin strips of screen around the glass, only while that glass shows, and less often when nothing behind it moves. On strong PCs the graphics card does it |
+| 💧 **Liquid glass** | copies only the thin strips of screen around the glass, only while that glass shows, and less often when nothing behind it moves. |
 | 🔋 **Low power mode** | one switch for laptops on battery |
 
 ## 🆚 GlassDesk vs. a normal Windows desktop
@@ -312,8 +319,8 @@ GlassDesk checks this repository's [Releases](../../releases) once a day, by its
 
 **Publishing a new version** (for maintainers):
 
-1. Raise the version in `src/Program.cs` (`AssemblyVersion`) and in `installer/GlassDesk.wxs` (`Version` and the two `UpgradeVersion` lines).
-2. Build the `.msi` (`./build.sh msi`).
+1. Raise the version in `rust/Cargo.toml` (and `Cargo.lock`).
+2. Build the program and the `.msi` (see [rust/README.md](rust/README.md)).
 3. On GitHub, create a release and attach the installer named with its version, like `GlassDesk-Setup-1.9.10.msi` (the updater and the winget robot read the version from the file name). The release notes are shown to people in the update window.
 
 The updater only downloads installers from `github.com` over HTTPS, and only runs files that are real Windows Installer packages.
@@ -323,7 +330,7 @@ The updater only downloads installers from `github.com` over HTTPS, and only run
 <details>
 <summary><b>Requirements</b></summary>
 
-- Windows 10 or Windows 11 (.NET Framework 4.5 or newer, already in Windows), or Linux with Python 3 and GTK 3, or Android 8.0 or newer
+- Windows 10 or Windows 11, 64-bit (nothing else to install), or Linux with Python 3 and GTK 3, or Android 8.0 or newer
 
 </details>
 
@@ -332,48 +339,26 @@ The updater only downloads installers from `github.com` over HTTPS, and only run
 
 The `.exe` and `.msi` are not stored in the repository. Build them yourself, or download them from Releases.
 
-#### On Windows (no installs needed)
+#### On Windows
+
+You need [Rust](https://rustup.rs) and the Visual Studio C++ build tools.
 
 ```bat
-build.bat
+cd rust
+cargo build --release
 ```
 
-This uses the C# compiler that ships with Windows (`csc.exe` from .NET Framework 4.x) and writes `build\GlassDesk.exe`.
-
-#### Windows app, built on Linux (exe + MSI)
-
-```sh
-sudo apt install mono-devel wixl
-./build.sh        # build/GlassDesk.exe
-./build.sh msi    # also build/GlassDesk-Setup.msi
-```
-
-`build.sh` compiles against the real .NET Framework 4.5 reference assemblies, so the app only uses APIs that exist on Windows.
+This writes `rust\target\release\glassdesk.exe`. How to make it and the installer on Linux is in [rust/README.md](rust/README.md).
 
 #### Project layout
 
 ```
-src/
-  Program.cs       entry point, single instance, crash logging
-  App.cs           tray icon, timers, layout, fence management
-  Fences.cs        the organizer: fences, sorting, drag & drop
-  Widgets.cs       clock, system monitor, calendar, notes
-  Widgets2.cs      weather, to-do list, photo frame, countdown, quote
-  Widgets3.cs      GitHub stats, network meter, focus timer
-  Search.cs        quick search (Ctrl + Alt + F) and the "add rule" dialog
-  Updater.cs       GitHub Releases updater, small web and JSON helpers
-  Extras.cs        wallpaper changer, backup & restore, themes
-  Backdrop.cs      the glass blur: a blurred copy of your wallpaper drawn behind panels
-  GlassWindow.cs   base class for glass panels (layered windows)
-  SettingsForm.cs  the settings window
-  Controls.cs      toggle, slider and other small UI controls
-  Settings.cs      settings file and theme colors
-  Native.cs        Windows API calls (blur, icons, file operations, memory)
-assets/            app icon and runtime config
-installer/         GlassDesk.wxs, the MSI definition (WiX format, built with wixl)
-docs/screenshots/  images used in this README
+rust/              GlassDesk for Windows, since 3.7 (what each file does: rust/README.md)
+rust/installer/    the MSI definition (WiX format, built with wixl)
+src/               the old C# version, up to 3.6.1. No new features go here
 linux/             GlassDesk for Linux (Python + GTK) and its packaging (build-linux.sh)
 android/           GlassDesk for Android: home-screen widgets and their settings app (Java, build.sh)
+docs/screenshots/  images used in this README
 ```
 
 Android: see [android/README.md](android/README.md).
@@ -396,7 +381,7 @@ No. Fences only <i>show</i> your desktop icons in groups; files stay exactly whe
 
 <details><summary><b>Will it slow down my PC or my games?</b></summary>
 
-It's one ~1 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. Liquid glass is the one heavier option, and GlassDesk tells you before you turn it on. See <a href="#-how-light-is-it">How light is it?</a>
+It's one ~5 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. Liquid glass is the one heavier option, and GlassDesk tells you before you turn it on. See <a href="#-how-light-is-it">How light is it?</a>
 </details>
 
 <details><summary><b>My antivirus or SmartScreen warns about it. Is it safe?</b></summary>

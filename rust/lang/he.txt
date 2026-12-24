@@ -1,0 +1,558 @@
+# GlassDesk: words that only this version has. English<TAB>translation. \n = new line.
+24-hour clock	שעון 24 שעות
+4 or more files of one type become a stack. Click it to open	4 קבצים או יותר מאותו סוג הופכים לערימה. לוחצים כדי לפתוח
+A .glasswidget file, or a share code you copied	קובץ ‎.glasswidget או קוד שיתוף שהעתקת
+A calendar link starts with https:// or webcal://.\n\nGoogle Calendar: Settings › your calendar › Secret address in iCal format.	קישור ליומן מתחיל ב-https://‎ או webcal://‎.\n\nביומן Google: הגדרות › היומן שלך › כתובת סודית בפורמט iCal.
+A few times a day. Nothing is installed without asking	כמה פעמים ביום. שום דבר לא מותקן בלי לשאול
+A folder with pictures named like your apps: chrome.png, spotify.png…	תיקייה עם תמונות בשמות של האפליקציות: chrome.png, spotify.png…
+A layout for every set of monitors	סידור לכל מערך מסכים
+A little frosted	מעט חלבית
+A new picture every	תמונה חדשה כל
+A new quote every day	ציטוט חדש כל יום
+A panel appears when there's a file for it	לוח מופיע כשיש בשבילו קובץ
+A word in front of it	מילה לפני המספר
+A word when a game starts	הודעה כשמתחיל משחק
+A word with it	מילה לידו
+A yellow note. Click it to write	פתק צהוב. לוחצים כדי לכתוב
+Add a block	הוספת רכיב
+Add a panel	הוספת לוח
+Add a widget	הוספת ווידג'ט
+Add file…	הוספת קובץ…
+All apps	כל האפליקציות
+All your apps on one page	כל האפליקציות בעמוד אחד
+Also the ones you didn't put in the dock	גם כאלה שלא הוספת לעגינה
+Also with Ctrl + Alt + F	גם עם Ctrl + Alt + F
+An empty panel to drag files into, or a folder that stays where it is	לוח ריק שגוררים אליו קבצים, או תיקייה שנשארת במקומה
+Another one now	תמונה אחרת עכשיו
+Another picture from your Pictures folder	תמונה אחרת מתיקיית התמונות
+Another picture from the folder you chose	תמונה אחרת מהתיקייה שבחרת
+App…	אפליקציה…
+Big downloads	הורדות גדולות
+Box	תיבה
+Bright edge	שוליים בהירים
+Bring it back	החזרה
+Built in	מובנים
+Cards	כרטיסים
+Change it by itself	החלפה אוטומטית
+Choose a folder of pictures…	בחירת תיקיית תמונות…
+Choose a folder…	בחירת תיקייה…
+Choose another icon…	בחירת סמל אחר…
+City…	עיר…
+Click a block on the card to change it. Drag it to move it, or its corners to make it bigger. Arrow keys move it a little.	לוחצים על רכיב כדי לשנות אותו. גוררים כדי להזיז, ומושכים בפינות כדי להגדיל. מקשי החצים מזיזים קצת.
+Click it for Task Manager	לחיצה פותחת את מנהל המשימות
+Click it to hide or show everything. Right-click it for the menu	לחיצה מסתירה או מציגה הכול. לחיצה ימנית פותחת תפריט
+Click the arrow in its title	לוחצים על החץ בכותרת
+Clock and weather	שעון ומזג אוויר
+Close	סגירה
+Colored glass	זכוכית צבעונית
+Copies them again, and replaces the ones you have here	מעתיק אותן שוב, ומחליף את אלה שיש כאן
+Copy again…	העתקה מחדש…
+Copy the code	העתקת הקוד
+Ctrl + Alt + Space brings your panels in front of your open windows. Press it again, or Esc, to go back	Ctrl + Alt + Space מביא את הלוחות לפני החלונות הפתוחים. לוחצים שוב, או Esc, כדי לחזור
+Ctrl + Alt + X turns it off again at any time, and brings the Windows taskbar back	Ctrl + Alt + X מכבה אותו בכל רגע ומחזיר את שורת המשימות
+Days until a birthday, a trip or the holidays	כמה ימים נשארו עד יום הולדת, טיול או חופשה
+Delete dock	מחיקת עגינה
+Delete panel	מחיקת לוח
+Delete this dock…	מחיקת העגינה הזאת…
+Delete this panel? The files in it stay on your desktop.	למחוק את הלוח? הקבצים שבו נשארים בשולחן העבודה.
+Delete this panel (files stay on the desktop)	מחיקת הלוח (הקבצים נשארים בשולחן העבודה)
+Delete this widget and everything it remembers?	למחוק את הווידג'ט וכל מה שהוא זוכר?
+Delete widget	מחיקת ווידג'ט
+Delete…	מחיקה…
+Desktop files	קבצים בשולחן העבודה
+Desktop panels	לוחות בשולחן העבודה
+Dock	עגינה
+Dock color…	צבע העגינה…
+Dock or undock a laptop, and everything goes back to its place for those monitors	מחברים או מנתקים מסך, והכול חוזר למקום שלו
+Dots	נקודות
+Download and upload speed, live	מהירות הורדה והעלאה בזמן אמת
+Downloaded over 2 weeks ago. They go to Downloads › Old installers	הורדו לפני יותר משבועיים. עוברים אל הורדות › Old installers
+Drag its title. Drag an edge or a corner to resize it	גוררים את הכותרת. מושכים בצד או בפינה כדי לשנות גודל
+Edge of the screen	צד המסך
+Edit…	עריכה…
+Empty the Recycle Bin…	ריקון סל המיחזור…
+Every	כל
+Every file, panel and widget has its own menu	לכל קובץ, לוח וווידג'ט יש תפריט משלו
+Every icon on the same tile	כל הסמלים על אותו אריח
+Every key and trick on one page	כל הקיצורים והטריקים בעמוד אחד
+Every open window side by side. Press Ctrl + Alt + ↑	כל החלונות הפתוחים זה לצד זה. Ctrl + Alt + ↑
+Fan out	נפתחות כמניפה
+Find apps, files and settings, do sums, and see all your windows.	מוצאים אפליקציות, קבצים והגדרות, מחשבים, ורואים את כל החלונות.
+Finds apps, files, settings, and what you copied. It also does sums	מוצא אפליקציות, קבצים, הגדרות ומה שהעתקת. וגם מחשב
+Focus timer	טיימר ריכוז
+Folders and panels	תיקיות ולוחות
+Folders show their newest files	תיקיות מציגות את הקבצים החדשים ביותר
+Folder…	תיקייה…
+For all widgets. Right-click one to give it its own	לכל הווידג'טים. לחיצה ימנית על אחד נותנת לו סגנון משלו
+For dark mode	למצב כהה
+For light mode	למצב בהיר
+For switches, badges and highlights	למתגים, תגים והדגשות
+From the community	מהקהילה
+Glass and size	זכוכית וגודל
+GlassDesk only draws something when it changes.	GlassDesk מצייר משהו רק כשהוא משתנה.
+GlassDesk stops until you're done playing.	GlassDesk עוצר עד שמסיימים לשחק.
+Good to know	טוב לדעת
+Graphics card, its memory and heat, and the processor	כרטיס המסך, הזיכרון והחום שלו, והמעבד
+Grow a little	גדלים קצת
+Have fun!	תיהנו!
+Hidden	מוסתרת
+Hide empty panels	הסתרת לוחות ריקים
+Hide everything	הסתרת הכול
+Hide this icon	הסתרת הסמל
+Hide this widget	הסתרת הווידג'ט
+Hides by itself	מסתתרת לבד
+Hides the normal icons while the panels show them	מסתיר את הסמלים הרגילים כל עוד הלוחות מציגים אותם
+How big they get	כמה הם גדלים
+How much of the day, week, month and year has passed	כמה מהיום, מהשבוע, מהחודש ומהשנה כבר עבר
+How they look	איך הם נראים
+Icons	סמלים
+Icons can't be moved or removed by accident	אי אפשר להזיז או להסיר סמלים בטעות
+In Downloads for over 2 weeks	בתיקיית ההורדות יותר משבועיים
+In one or two sentences	במשפט או שניים
+In the middle	באמצע
+Installers	קובצי התקנה
+It uses the city of the Weather widget.	הוא משתמש בעיר של ווידג'ט מזג האוויר.
+Keyboard	מקלדת
+Keys and tricks	קיצורים וטריקים
+Keys and tricks for GlassDesk	קיצורים וטריקים ל-GlassDesk
+Kind	סוג
+Kinds	סוגים
+Light and dark wallpaper	טפט בהיר וכהה
+Light or dark	בהיר או כהה
+Light or dark, your color, and the glass.	בהיר או כהה, הצבע שלך והזכוכית.
+Like the display of a Mac. They aren't in your screenshots	כמו מסך של Mac. הן לא מופיעות בצילומי מסך
+Line after this	קו אחרי זה
+Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory	זכוכית נוזלית מכופפת את הטפט בשוליים. היא משתמשת בעוד כ-10 מ"ב זיכרון
+Liquid glass is	הזכוכית הנוזלית
+Live numbers change every 5 seconds instead of every 1 or 2	מספרים חיים משתנים כל 5 שניות במקום כל שנייה או שתיים
+Look for updates	חיפוש עדכונים
+Look for updates by itself	חיפוש עדכונים אוטומטי
+Look for updates…	חיפוש עדכונים…
+Look now	חיפוש עכשיו
+Look…	חיפוש…
+Lower is clearer glass	נמוך יותר = זכוכית שקופה יותר
+Made by	נוצר על ידי
+Make a stack	יצירת ערימה
+Make a widget…	יצירת ווידג'ט…
+Makes every widget its normal size again	מחזיר כל ווידג'ט לגודל הרגיל
+Makes text, icons and widgets bigger	מגדיל טקסט, סמלים וווידג'טים
+More…	עוד…
+Move a panel	הזזת לוח
+Name in the dock	השם בעגינה
+Name of the panel	שם הלוח
+Name of this panel. Leave it empty for the normal name	שם הלוח. משאירים ריק בשביל השם הרגיל
+Name, like Work or Games	שם, למשל עבודה או משחקים
+New dock	עגינה חדשה
+New name	שם חדש
+New panel	לוח חדש
+New panel…	לוח חדש…
+New rule	כלל חדש
+Next in the stack	הבא בערימה
+Next picture	התמונה הבאה
+No glass and no moving icons during games and full-screen films	בלי זכוכית ובלי סמלים זזים בזמן משחקים וסרטים במסך מלא
+Normal color	הצבע הרגיל
+Nothing has moved. Untick what you want to keep where it is, then press Tidy. The files go to folders you can open any time, and Undo puts them back.	עדיין לא זז כלום. מבטלים את הסימון של מה שרוצים להשאיר, ולוחצים על סידור. הקבצים עוברים לתיקיות שאפשר לפתוח בכל רגע, וביטול מחזיר אותם.
+Nothing is updated while something fills the screen	שום דבר לא מתעדכן כשמשהו ממלא את המסך
+Of all your processor's power, in the last seconds	מתוך כל כוח המעבד, בשניות האחרונות
+Of your settings. Keeps the last 7	של ההגדרות. שומר את 7 האחרונים
+Off: 12 hours with AM and PM	כבוי: 12 שעות עם AM ו-PM
+Off: it opens the Windows Start menu	כבוי: פותח את תפריט התחל של Windows
+Off: these files go to Other files	כבוי: הקבצים האלה עוברים אל קבצים אחרים
+Off: °C	כבוי: °C
+Old files	קבצים ישנים
+Old screenshots, installers and files you don't open. Nothing moves until you say so	צילומי מסך ישנים, קובצי התקנה וקבצים שלא פותחים. שום דבר לא זז בלי אישור
+Older than 2 weeks	ישנים משבועיים
+Older than 2 weeks. They go to Pictures › Old screenshots	ישנים משבועיים. עוברים אל תמונות › Old screenshots
+On the desktop	בשולחן העבודה
+On the round clock. It uses a little more power	בשעון העגול. משתמש בקצת יותר חשמל
+Once a week at most, when there are 5 or more old files	פעם בשבוע לכל היותר, כשיש 5 קבצים ישנים או יותר
+One color	צבע אחד
+Online calendars	יומנים מקוונים
+Online calendars…	יומנים מקוונים…
+Only when the mouse is there	רק כשהעכבר שם
+Open	פתיחה
+Open as a panel	נפתחות כלוח
+Open files in panels with one click instead of two	פתיחת קבצים בלוחות בלחיצה אחת במקום שתיים
+Open marketplace	פתיחת החנות
+Open only while the mouse is on it	פתוח רק כשהעכבר עליו
+Open windows	חלונות פתוחים
+Open…	פתיחה…
+Organize	סידור
+Organize the desktop	סידור שולחן העבודה
+Organize the desktop…	סידור שולחן העבודה…
+Organize…	סידור…
+Over 500 MB and a month old	מעל 500 מ"ב ובני חודש
+Over 500 MB and a month old. They go to the Recycle Bin. Tick the ones you don't need	מעל 500 מ"ב ובני חודש. עוברים לסל המיחזור. מסמנים את מה שלא צריך
+Panel positions	מיקום הלוחות
+Panels	לוחות
+Panels and widgets can't be moved or resized by accident	אי אפשר להזיז לוחות וווידג'טים או לשנות את גודלם בטעות
+Panels, rules, widgets and the look, for another PC	לוחות, כללים, ווידג'טים והמראה, למחשב אחר
+Paste code	הדבקת קוד
+Pause for games and films	עצירה בזמן משחקים וסרטים
+Picture and number	תמונה ומספר
+Press Ctrl + Alt + G anywhere	Ctrl + Alt + G בכל מקום
+Press Ctrl + Alt + L	Ctrl + Alt + L
+Previews	תצוגות מקדימות
+Processor	מעבד
+Processor, memory, drives and battery	מעבד, זיכרון, כוננים וסוללה
+Push the mouse into the corner. Never during games or full-screen films	דוחפים את העכבר לפינה. לא בזמן משחקים או סרטים במסך מלא
+Put blocks on a card, or write it with code	מניחים רכיבים על כרטיס, או כותבים בקוד
+Put in panel	העברה ללוח
+Put it back on the desktop	החזרה לשולחן העבודה
+Put it on the desktop	הצבה בשולחן העבודה
+Puts all panels back in tidy columns on the left	מחזיר את כל הלוחות לעמודות מסודרות משמאל
+Puts all widgets back in columns on the right	מחזיר את כל הווידג'טים לעמודות מימין
+Quiet while you play	שקט בזמן משחק
+Redo	ביצוע מחדש
+Remind me	תזכורת
+Replace your panels, rules, widgets and look with the ones in this file?\n\nWhat you have now is backed up first.	להחליף את הלוחות, הכללים, הווידג'טים והמראה באלה שבקובץ?\n\nמה שיש עכשיו מגובה קודם.
+Report this widget? Do this if it's harmful, hateful, stolen or broken.	לדווח על הווידג'ט? עושים את זה אם הוא מזיק, פוגעני, גנוב או מקולקל.
+Reset the dock	איפוס העגינה
+Reset…	איפוס…
+Roll a panel up	גלגול לוח
+Round corners	פינות מעוגלות
+Round screen corners	פינות מסך מעוגלות
+Same as GlassDesk	כמו GlassDesk
+Save it as a file…	שמירה כקובץ…
+Saved. Open this file in GlassDesk on any PC to get the same panels, rules, widgets and look.	נשמר. פותחים את הקובץ ב-GlassDesk בכל מחשב ומקבלים את אותם לוחות, כללים, ווידג'טים ומראה.
+Save…	שמירה…
+Screenshots	צילומי מסך
+Search and apps	חיפוש ואפליקציות
+Search widgets	חיפוש ווידג'טים
+See where every file goes, and leave some out	רואים לאן כל קובץ הולך, ומשאירים חלק בחוץ
+Sent	נשלח
+Set date…	בחירת תאריך…
+Settings folder	תיקיית ההגדרות
+Share…	שיתוף…
+Show everything	הצגת הכול
+Show in folder	הצגה בתיקייה
+Show minimized windows	הצגת חלונות ממוזערים
+Show or hide everything	הצגה או הסתרה של הכול
+Show the desktop	הצגת שולחן העבודה
+Show the dock	הצגת העגינה
+Show the top bar	הצגת הפס העליון
+Shown to everyone	מוצג לכולם
+Shows what's playing in any music app. Click it on the desktop to pause it.	מציג מה מתנגן בכל אפליקציית מוזיקה. לחיצה עליו בשולחן העבודה עוצרת.
+Small cards that live on your desktop.	כרטיסים קטנים שחיים על שולחן העבודה.
+Small live pictures of an app's windows when you point at it	תמונות חיות קטנות של חלונות האפליקציה כשמצביעים עליה
+So you know GlassDesk stopped	כדי לדעת ש-GlassDesk עצר
+Stack files of the same type	ערימות לקבצים מאותו סוג
+Stack similar files	ערימות לקבצים דומים
+Stars, followers and your last 14 days	כוכבים, עוקבים ו-14 הימים האחרונים
+Stays	נשארת
+Style	סגנון
+Take everything out of this dock and start with the first one again?	להוציא הכול מהעגינה ולהתחיל מחדש?
+Take it out of the stack	הוצאה מהערימה
+Take the group apart	פירוק הקבוצה
+Take this folder off the desktop	הסרת התיקייה משולחן העבודה
+That you haven't opened in 2 months	שלא נפתחו חודשיים
+The Start button in the dock opens it	כפתור התחל בעגינה פותח אותו
+The accent color comes from your wallpaper, and changes with it	צבע ההדגשה מגיע מהטפט ומשתנה איתו
+The address of the page	כתובת הדף
+The app in front	האפליקציה שלפנים
+The app in front, battery, sound and the time. It comes with the dock.	האפליקציה שלפנים, סוללה, צליל ושעה. מגיע עם העגינה.
+The apps next to the Windows clock, like Discord or Steam	האפליקציות שליד השעון של Windows, כמו Discord או Steam
+The dock and the top bar	העגינה והפס העליון
+The dock is off, and your taskbar is back.	העגינה כבויה, ושורת המשימות חזרה.
+The file couldn't be saved.	לא הצלחנו לשמור את הקובץ.
+The first dock again: your taskbar's apps, two widgets, Downloads and the Recycle Bin	העגינה הראשונה שוב: האפליקציות משורת המשימות, שני ווידג'טים, הורדות וסל המיחזור
+The icon next to the clock	הסמל ליד השעון
+The month. Click the arrows for another one	החודש. לוחצים על החצים בשביל חודש אחר
+The name of an icon when you point at it	השם של סמל כשמצביעים עליו
+The name of its window	שם החלון שלה
+The one color	הצבע האחד
+The private iCal link of your Google, Outlook or iCloud calendar. One on each line. Leave it empty for none	קישור iCal הפרטי של היומן ב-Google, Outlook או iCloud. אחד בכל שורה. משאירים ריק אם אין
+The song that's playing, with pause and next	השיר שמתנגן, עם עצירה והבא
+The time, the month, the weather, a to-do list and more	השעה, החודש, מזג האוויר, רשימת מטלות ועוד
+The update couldn't be downloaded. Try again later.	לא הצלחנו להוריד את העדכון. נסו שוב אחר כך.
+The update is being downloaded…	העדכון יורד…
+The widget couldn't be saved.	לא הצלחנו לשמור את הווידג'ט.
+Then a break of	ואז הפסקה של
+There are no pictures in this folder. An icon pack has PNG pictures named like your apps: chrome.png, spotify.png…	אין תמונות בתיקייה הזאת. בחבילת סמלים יש תמונות PNG בשמות של האפליקציות: chrome.png, spotify.png…
+They wait next to the Recycle Bin	הם מחכים ליד סל המיחזור
+This doesn't look like a GlassDesk layout.	זה לא נראה כמו סידור של GlassDesk.
+This is where every file on your desktop will show up. The files stay where they are. Untick a file and it goes to a panel called Unsorted.	כאן יופיע כל קובץ משולחן העבודה. הקבצים נשארים במקומם. קובץ בלי סימון עובר ללוח בשם Unsorted.
+This picture can't be opened.	אי אפשר לפתוח את התמונה הזאת.
+Tick things off right on the desktop	מסמנים מטלות ישר על שולחן העבודה
+Tidy	סידור
+Tidy panels for your files	לוחות מסודרים לקבצים
+Tidy the desktop into panels	סידור שולחן העבודה בלוחות
+Tidy up	סידור
+Time and date	שעה ותאריך
+To the back	לאחור
+To the front	קדימה
+Turn the dock off	כיבוי העגינה
+Turn the dock on first	קודם מפעילים את העגינה
+Turn the top bar off	כיבוי הפס העליון
+Under apps that are open	מתחת לאפליקציות פתוחות
+Under the mouse	מתחת לעכבר
+Undo the last time	ביטול הסידור האחרון
+Until a window needs the space	עד שחלון צריך את המקום
+Use its own icon	שימוש בסמל המקורי
+Username…	שם משתמש…
+What GlassDesk uses for itself	כמה GlassDesk משתמש בעצמו
+What are you counting down to?	למה סופרים לאחור?
+What counts as old	מה נחשב ישן
+What icons do when you point at them	מה סמלים עושים כשמצביעים עליהם
+What is it called?	איך קוראים לו?
+What it does	מה הוא עושה
+What it says	מה כתוב עליו
+What it shows	מה הוא מציג
+What it's for	בשביל מה
+What you copied last. Click one to copy it again	מה שהעתקת לאחרונה. לחיצה מעתיקה שוב
+When it's always there: maximized windows stop above it	כשהיא תמיד שם: חלונות מוגדלים נעצרים מעליה
+When it's there	מתי היא שם
+When you chose one color for all icons	כשבחרת צבע אחד לכל הסמלים
+When you click one	כשלוחצים על אחת
+Which day? Year-month-day, like 2027-07-20	איזה יום? שנה-חודש-יום, למשל 2027-07-20
+While the dock is on. It comes back when GlassDesk closes	כל עוד העגינה פעילה. היא חוזרת כש-GlassDesk נסגר
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music	Wi-Fi, Bluetooth, מצב כהה, בהירות, צליל ומוזיקה
+Wi-Fi, Bluetooth, dark mode, sound and brightness	Wi-Fi, Bluetooth, מצב כהה, צליל ובהירות
+Widget positions	מיקום הווידג'טים
+Widget sizes	גודל הווידג'טים
+Win + ` goes to the app's next window	Win + ` עובר לחלון הבא של האפליקציה
+Windows	חלונות
+Windows can't open this.	Windows לא יכול לפתוח את זה.
+Windows didn't let GlassDesk change this.	Windows לא נתן ל-GlassDesk לשנות את זה.
+With both, your wallpaper follows light and dark mode	כשיש שניים, הטפט מתחלף עם מצב בהיר וכהה
+With code…	עם קוד…
+Words that aren't translated yet stay in English	מילים שעוד לא תורגמו נשארות באנגלית
+Work for	עבודה במשך
+Work, then a break. Click it to start	עבודה, ואז הפסקה. לוחצים כדי להתחיל
+Write a widget with code…	כתיבת ווידג'ט בקוד…
+Write the day like 2027-07-20	כותבים את היום כך: 2027-07-20
+Write the day like this: 2027-07-20	כותבים את היום כך: 2027-07-20
+Write…	כתיבה…
+You have the newest version.	יש לך את הגרסה החדשה ביותר.
+Your apps in a glass bar at the bottom. Ctrl + Alt + X turns it off	האפליקציות בפס זכוכית למטה. Ctrl + Alt + X מכבה אותו
+Your apps, folders and widgets at the edge of the screen.	האפליקציות, התיקיות והווידג'טים בצד המסך.
+Your city	העיר שלך
+Your city…	העיר שלך…
+Your desktop files, sorted into glass panels. Files stay where they are.	הקבצים משולחן העבודה, מסודרים בלוחות זכוכית. הקבצים נשארים במקומם.
+Your desktop files, sorted into glass panels. Nothing is moved or deleted	הקבצים משולחן העבודה, מסודרים בלוחות זכוכית. שום דבר לא זז ולא נמחק
+Your layout as a file	הסידור שלך כקובץ
+Your own pictures, a new one every few minutes	התמונות שלך, אחת חדשה כל כמה דקות
+Your own widgets	הווידג'טים שלך
+Your panels	הלוחות שלך
+Your settings, and the widgets you added	ההגדרות שלך והווידג'טים שהוספת
+Your username on GitHub. Only public numbers are shown, no sign-in	שם המשתמש שלך ב-GitHub. מוצגים רק מספרים ציבוריים, בלי התחברות
+Your username…	שם המשתמש שלך…
+Your wallpaper, and the corners of your screen.	הטפט והפינות של המסך.
+Your widgets	הווידג'טים שלך
+Your words	המילים שלך
+1 file	קובץ אחד
+{0} files	{0} קבצים
+A folder	תיקייה
+Your own panel	לוח משלך
+Goes to {0}	עובר אל {0}
+Version {0}	גרסה {0}
+{0} doesn't work now, because another app uses it	{0} לא עובד כרגע, כי אפליקציה אחרת משתמשת בו
+Press {0}. It finds apps, files, settings and what you copied, and does sums	{0} פותח אותו. מוצא אפליקציות, קבצים, הגדרות ומה שהעתקת, וגם מחשב
+{0} months old	בן {0} חודשים
+{0} weeks old	בן {0} שבועות
+{0} days old	בן {0} ימים
+Tidy {0} files	סידור {0} קבצים
+Tidy 1 file	סידור קובץ אחד
+Looking…	מחפש…
+There are no files on your desktop.	אין קבצים בשולחן העבודה.
+Nothing to tidy. Your desktop, Downloads and screenshots look tidy already.	אין מה לסדר. שולחן העבודה, ההורדות וצילומי המסך כבר מסודרים.
+A drawn sky	שמיים מצוירים
+A folder with your own pictures. Another one every 30 minutes	תיקייה עם תמונות משלך. תמונה אחרת כל 30 דקות
+All drives	כל הכוננים
+Behind the time	מאחורי השעה
+Busy: processor	עמוס: מעבד
+Click the clock in the top bar, or push the mouse into a hot corner	לוחצים על השעון בסרגל העליון, או דוחפים את העכבר לפינה חמה
+Computer	מחשב
+Every dock you made: Work, Games… Right-click the dock for another one	כל הדוקים שיצרת: עבודה, משחקים… לחיצה ימנית על הדוק כדי ליצור עוד אחד
+Glass everywhere	זכוכית בכל מקום
+Hide the normal icons	הסתרת הסמלים הרגילים
+It happens by itself. This is for when a picture of a file is wrong	זה קורה לבד. זה בשביל מקרה שבו תמונה של קובץ לא נכונה
+Live glass	זכוכית חיה
+Look at the desktop again	לבדוק שוב את שולחן העבודה
+My own photos	תמונות משלי
+My own photos…	תמונות משלי…
+Off: only the drive with Windows	כבוי: רק הכונן עם Windows
+One look for everything	מראה אחד לכל דבר
+Only glass	רק זכוכית
+Panels for the folders of Xbox Game Bar, NVIDIA, AMD, Steam and Windows	פאנלים לתיקיות של Xbox Game Bar, NVIDIA, AMD, Steam ו-Windows
+Photos of the time of day	תמונות לפי השעה ביום
+Puts the clock on glass. The photos change with the time of day	שם את השעון על זכוכית. התמונות מתחלפות עם השעה ביום
+Quiet when the PC is busy	שקט כשהמחשב עמוס
+Screenshots of games	צילומי מסך ממשחקים
+Silver	כסוף
+Sun, clouds, rain, snow or stars, when the weather is on glass	שמש, עננים, גשם, שלג או כוכבים, כשמזג האוויר על זכוכית
+The Windows key opens it	מקש Windows פותח את זה
+The dock and what opens from it blur your open windows, not only your wallpaper	הדוק ומה שנפתח ממנו מטשטשים את החלונות הפתוחים, ולא רק את הרקע
+The same, while the processor and the memory work hard	אותו דבר, כשהמעבד והזיכרון עובדים קשה
+The sky behind the weather	השמיים מאחורי מזג האוויר
+Their part of that size	החלק שלהן מהגודל הזה
+While the dock is on. Right-click Start in the dock for the Start menu	כשהדוק פועל. לחיצה ימנית על התחל בדוק פותחת את תפריט התחל
+While the panels are on	כשהפאנלים פועלים
+Widgets in the dock	ווידג׳טים בדוק
+Your desktop icons and the taskbar come back	הסמלים בשולחן העבודה ושורת המשימות חוזרים
+Your docks in a file	הדוקים שלך בקובץ
+Your widgets at the right	הווידג׳טים שלך בצד ימין
+Edit widgets	עריכת ווידג׳טים
+Save your docks in a file…	שמירת הדוקים בקובץ…
+Open a file with docks…	פתיחת קובץ עם דוקים…
+Your docks	הדוקים שלך
+The file couldn't be saved here.	אי אפשר לשמור את הקובץ כאן.
+This file isn't a GlassDesk dock.	הקובץ הזה הוא לא דוק של GlassDesk.
+There are no other folders with screenshots. Windows, Xbox Game Bar, NVIDIA, AMD and Steam were looked at.	אין תיקיות נוספות עם צילומי מסך. נבדקו Windows, Xbox Game Bar, NVIDIA, AMD ו-Steam.
+Close it	סגירה
+At an app in the dock for its windows. At a folder, panel or widget to open it.	על אפליקציה בדוק כדי לראות את החלונות שלה. על תיקייה, פאנל או ווידג׳ט כדי לפתוח.
+Drop a panel on a panel, or a widget on a widget. The dots under it show the others.	גוררים פאנל על פאנל, או ווידג׳ט על ווידג׳ט. הנקודות למטה מראות את האחרים.
+Everything has its own menu: files, panels, widgets, the dock and the top bar.	לכל דבר יש תפריט: קבצים, פאנלים, ווידג׳טים, הדוק והסרגל העליון.
+Files between panels, a panel or an app onto the dock, and off it to take it out.	קבצים בין פאנלים, פאנל או אפליקציה אל הדוק, והחוצה ממנו כדי להוציא.
+In games and full-screen films, GlassDesk stops until you're done.	במשחקים ובסרטים במסך מלא, GlassDesk עוצר עד שמסיימים.
+Mission Control: every open window side by side.	Mission Control: כל החלונות הפתוחים זה לצד זה.
+Peek: your panels and widgets come in front of your windows. Esc puts them back.	הצצה: הפאנלים והווידג׳טים באים לפני החלונות. Esc מחזיר אותם.
+Right-click a widget › Roll up. Only its name is left, until you click it.	לחיצה ימנית על ווידג׳ט › גלילה. נשאר רק השם שלו, עד שלוחצים עליו.
+Something wrong? Turns the dock off, and brings the Windows taskbar and your panels back.	משהו לא בסדר? מכבה את הדוק, ומחזיר את שורת המשימות ואת הפאנלים.
+The next window of the app in front.	החלון הבא של האפליקציה שמלפנים.
+All your apps on one page.	כל האפליקציות בעמוד אחד.
+Hides or shows everything.	מסתיר או מציג הכול.
+Over a stack for the next one, over the dock for your next dock, over the sound icon in the top bar for the volume.	מעל ערימה כדי לעבור לבא, מעל הדוק כדי לעבור לדוק הבא, מעל סמל הצליל בסרגל העליון כדי לשנות את העוצמה.
+Windows key	מקש Windows
+While the dock is on: all your apps. Right-click Start in the dock for the Start menu.	כשהדוק פועל: כל האפליקציות. לחיצה ימנית על התחל בדוק פותחת את תפריט התחל.
+The clock	השעון
+In the top bar: opens your widgets at the right of the screen. The numbers in the middle show what uses the most memory.	בסרגל העליון: פותח את הווידג׳טים בצד ימין של המסך. המספרים באמצע מראים מה משתמש בהכי הרבה זיכרון.
+Stay behind windows	להישאר מאחורי חלונות
+Off: a panel or widget comes in front when you click it	כבוי: פאנל או ווידג׳ט בא קדימה כשלוחצים עליו
+Drag the bottom right corner of a widget, or right-click it. This makes them all normal again	גוררים את הפינה הימנית התחתונה של ווידג׳ט, או לחיצה ימנית עליו. זה מחזיר את כולם לגודל רגיל
+Push the mouse into a corner of the screen. Choose what happens in Settings › Screen.	דוחפים את העכבר לפינה של המסך. בוחרים מה קורה בהגדרות › מסך.
+Search: finds apps, files, settings and what you copied. It also does sums.	חיפוש: מוצא אפליקציות, קבצים, הגדרות ומה שהעתקת. הוא גם מחשב.
+Turn the wheel	גלגלת העכבר
+Widgets, with blocks or with code. Settings › Widgets.	ווידג׳טים, עם בלוקים או עם קוד. הגדרות › ווידג׳טים.
+Choose a city	בחירת עיר
+Choose your city to see the weather here.	בוחרים עיר כדי לראות כאן את מזג האוויר.
+Stack	ערימה
+Click to write a note.	לוחצים כדי לכתוב פתק.
+Click To-do to add your first one.	לוחצים על המטלות כדי להוסיף את הראשונה.
+Nothing is playing	לא מתנגן כלום
+Click to count down to a birthday, a trip or the holidays	לוחצים כדי לספור עד ליום הולדת, טיול או חג
+The break is over	ההפסקה נגמרה
+Time for a break	זמן להפסקה
+All free. See what a widget can do before you add it	הכול בחינם. רואים מה ווידג'ט יכול לעשות לפני שמוסיפים
+More widgets	עוד ווידג'טים
+Get more widgets, all free	עוד ווידג'טים, הכול בחינם
+Same as the panels	כמו הלוחות
+Panels, widgets, the dock, the top bar, menus and windows change together	הלוחות, הווידג'טים, הדוק, הסרגל העליון, התפריטים והחלונות משתנים יחד
+The corners of your panels and widgets	הפינות של הלוחות והווידג'טים
+The dock, menus and what opens show your open windows behind them, not only your wallpaper	הדוק, התפריטים ומה שנפתח מראים מאחוריהם את החלונות הפתוחים, לא רק את הטפט
+Card	כרטיס
+Same as Windows	כמו ב-Windows
+Notifications	התראות
+Notifications in it	התראות בחלונית
+What your apps told you, with a button to clear them. They stay on this computer	מה שהאפליקציות שלך הודיעו, עם כפתור לניקוי. ההתראות נשארות במחשב הזה
+Clear all	ניקוי הכול
+No new notifications	אין התראות חדשות
+Windows doesn't let GlassDesk read them yet	Windows עדיין לא מרשה ל‑GlassDesk לקרוא אותן
+This Windows can't share its notifications	ה‑Windows הזה לא יכול לשתף את ההתראות שלו
+Open Windows Settings	פתיחת הגדרות Windows
+Now	עכשיו
+{0} min	{0} דק׳
+{0} h	{0} שע׳
+{0} d	{0} ימ׳
+Show fewer	הצגת פחות
+Show all {0}	הצגת כל ה‑{0}
+GitHub wants a break. It tries again in 15 minutes.	GitHub מבקש הפסקה. ננסה שוב בעוד 15 דקות.
+Loading…	טוען…
+It stays in sight while you're on this page, so you see what changes	היא נשארת גלויה כל עוד העמוד הזה פתוח, כדי שתראו מה משתנה
+Your apps, folders and widgets in a bar of glass	האפליקציות, התיקיות והווידג׳טים שלך בפס זכוכית
+Which dock	איזו עגינה
+One for every moment: Work, School, Games… Scroll on the dock to change it	אחת לכל רגע: עבודה, לימודים, משחקים… גוללים עליה כדי להחליף
+Maximized windows stop at the dock and don't go under it	חלונות מוגדלים נעצרים לידה ולא נכנסים מתחתיה
+Wait before it hides	המתנה לפני הסתרה
+After the mouse has left it	אחרי שהעכבר עזב אותה
+Dock size	גודל העגינה
+Space between icons	רווח בין סמלים
+Color	צבע
+The first one is automatic	הראשון הוא אוטומטי
+What you see through it	מה רואים דרכה
+Your windows and wallpaper	החלונות והרקע שלך
+Only the wallpaper	רק הרקע
+On frosted glass	על זכוכית חלבית
+One for each open window, and a bar for the app in front	אחת לכל חלון פתוח, ופס לאפליקציה שמלפנים
+Lighter glass when the PC is busy	זכוכית קלה יותר כשהמחשב עמוס
+Your windows stop moving behind the glass while the processor and the memory work hard	החלונות מפסיקים לזוז מאחורי הזכוכית כשהמעבד והזיכרון עמוסים
+Add something	הוספה
+Or drag an app, a folder or a panel onto the dock	או גוררים אפליקציה, תיקייה או לוח אל העגינה
+Your taskbar's apps	האפליקציות משורת המשימות
+Add…	הוספה…
+Turn the dock on to choose what's in it	מפעילים את העגינה כדי לבחור מה יש בה
+Place	מיקום
+Size and movement	גודל ותנועה
+Glass	זכוכית
+Folders, panels and windows	תיקיות, לוחות וחלונות
+When you click a folder or a panel	בלחיצה על תיקייה או לוח
+They wait next to the Recycle Bin as small pictures	הם מחכים ליד סל המיחזור כתמונות קטנות
+What's in the dock	מה יש בעגינה
+Games and a busy PC	משחקים ומחשב עמוס
+Safety	בטיחות
+To keep them, or to take them to another PC	לשמירה, או להעברה למחשב אחר
+The normal look again	חזרה למראה הרגיל
+Glass, colors, sizes and icons. What's in the dock stays	זכוכית, צבעים, גדלים וסמלים. מה שיש בעגינה נשאר
+Reset look…	איפוס המראה…
+If something goes wrong	אם משהו משתבש
+Ctrl + Alt + X turns the dock off and brings the Windows taskbar back, at any time	Ctrl + Alt + X מכבה את העגינה ומחזיר את שורת המשימות של Windows, בכל רגע
+Rescue now	הצלה עכשיו
+Hides for windows	מוסתרת מפני חלונות
+Always there	תמיד שם
+Only at the edge	רק בקצה המסך
+Hop	קפיצה
+Nothing	כלום
+Frosted	חלבית
+Automatic	אוטומטי
+Black	שחור
+White	לבן
+Blue	כחול
+Indigo	אינדיגו
+Purple	סגול
+Pink	ורוד
+Red	אדום
+Orange	כתום
+Yellow	צהוב
+Green	ירוק
+Teal	טורקיז
+Graphite	גרפיט
+Your own color…	צבע משלך…
+Dock color	צבע העגינה
+Rename this dock…	שינוי שם העגינה…
+Rename this dock	שינוי שם העגינה
+You have a dock with this name already.	כבר יש עגינה בשם הזה.
+Delete the dock “{0}”?	למחוק את העגינה “{0}”?
+All apps of your taskbar are in the dock already.	כל האפליקציות משורת המשימות כבר בעגינה.
+Give the dock its normal glass, colors, sizes and icons again? What's in it stays.	להחזיר לעגינה את הזכוכית, הצבעים, הגדלים והסמלים הרגילים? מה שיש בה נשאר.
+App	אפליקציה
+Group	קבוצה
+Panel	לוח
+Folder	תיקייה
+Widget	ווידג׳ט
+Start button	כפתור התחל
+Recycle Bin	סל המיחזור
+Downloads	הורדות
+Panel…	לוח…
+A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.	סידור שולחן העבודה עם ווידג׳טים, עגינה וסרגל עליון. כתוב ב‑Rust, חינם ובקוד פתוח.
+Made in Rust. Every change is on GitHub	כתוב ב‑Rust. כל שינוי נמצא ב‑GitHub
+Close GlassDesk	סגירת GlassDesk
+From the older GlassDesk	מ‑GlassDesk הישן
+Your settings and widgets as they were before 3.7	ההגדרות והווידג׳טים כפי שהיו לפני 3.7
+Open copy	פתיחת העותק
+An older GlassDesk is still open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again.	GlassDesk ישן עדיין פתוח. סגרו אותו קודם: לחיצה ימנית על הסמל שלו ליד השעון ובחירה ביציאה. אחר כך פתחו את זה שוב.
+GlassDesk is now made in Rust	GlassDesk כתוב עכשיו ב‑Rust
+The same app, written again from the start. This is version 3.7.	אותה אפליקציה, שנכתבה מחדש מההתחלה. זו גרסה 3.7.
+{0} panels and {1} widgets are here, with your settings	{0} לוחות ו‑{1} ווידג׳טים נמצאים כאן, עם ההגדרות שלך
+{0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} מהווידג׳טים שיצרת לא נפתחו. הקבצים שלהם שמורים בעותק
+Your things moved with you	הדברים שלך עברו איתך
+The old ones are safe too	גם הישנים שמורים
+A copy of your settings and widgets from before is in the backups folder	עותק של ההגדרות והווידג׳טים מלפני כן נמצא בתיקיית הגיבויים
+Lighter	קל יותר
+It uses less memory, and your desktop files stay where they are	הוא משתמש בפחות זיכרון, והקבצים בשולחן העבודה נשארים במקומם
+Updates go on here	העדכונים ממשיכים כאן
+New features and fixes come to this version from now on	מעכשיו תכונות חדשות ותיקונים מגיעים לגרסה הזו
+What's new	מה חדש
+Open the copy	פתיחת העותק
+Done	סיום
+What do you want on your desktop?	מה לשים על שולחן העבודה?
+Almost everything moved with you	כמעט הכול עבר איתך
