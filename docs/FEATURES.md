@@ -203,7 +203,7 @@ GlassDesk is built to stay out of your way, even on an old or slow PC.
 2. Double-click it. No admin password needed.
 3. That's it. Your desktop sorts itself, and the welcome screen shows you around.
 
-Linux: [.deb, AppImage or Snap](../README.md#linux) · Android: [APK](../README.md#android)
+Linux: [.deb, AppImage or Snap](HELP.md#linux) · Android: [APK](HELP.md#android)
 
 <details><summary><b>All features at a glance</b></summary>
 
