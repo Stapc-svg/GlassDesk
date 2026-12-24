@@ -43,7 +43,7 @@ impl App {
     pub(super) fn live_now(&self, who: u8, area: RECT) -> Option<Pixmap> { if !self.live_ask(who, area) { return None } let t = Instant::now(); while t.elapsed().as_millis() < 90 { if !BUSY[who as usize].load(Ordering::Relaxed) { return Self::live_take(who, area) } std::thread::sleep(Duration::from_millis(3)) } None }
     pub(super) fn live_in(&mut self) {
         if let Some(a) = self.dock.as_ref().map(|k| k.area()) { if let Some(p) = Self::live_take(DOCK, a) { if let Some(k) = &mut self.dock { let new = k.live.as_ref().is_none_or(|o| o.data() != p.data()); k.live = Some(p); k.calm = !new; if new { self.dock_wake() } } } }
-        if let Some(a) = self.over.as_ref().map(|o| o.area()) { if let Some(p) = Self::live_take(OVER, a) { if let Some(o) = &mut self.over { o.live = Some(p) } self.over_draw() } }
+        if let Some(a) = self.over.as_ref().map(|o| o.area()) { if let Some(p) = Self::live_take(OVER, a) { if let Some(o) = &mut self.over { o.live = Some(p); o.fresh() } self.over_draw() } }
     }
 }
 /// A picture with nothing in it: you look right through the glass.

@@ -277,7 +277,9 @@ impl Canvas {
         let (dx, dy) = (x + (w - dw) / 2.0, y + (h - dh) / 2.0);
         let (tw, th) = (((dw * self.s).round() as u32).max(1), ((dh * self.s).round() as u32).max(1));
         let (cw, ch) = ((dw / k).max(1.0), (dh / k).max(1.0));
-        let small = shrink(src, ((iw - cw) / 2.0) as u32, ((ih - ch) / 2.0) as u32, cw as u32, ch as u32, tw, th);
+        // already the right size: glass, mostly
+        let same = (tw, th) == (src.width(), src.height()) && cw as u32 == tw && ch as u32 == th;
+        let made = (!same).then(|| shrink(src, ((iw - cw) / 2.0) as u32, ((ih - ch) / 2.0) as u32, cw as u32, ch as u32, tw, th)); let small = made.as_ref().unwrap_or(src);
         let Some(p) = round(dx, dy, dw, dh, r) else { return };
         let paint = Paint { shader: Pattern::new(small.as_ref(), SpreadMode::Pad, FilterQuality::Nearest, opacity, Transform::from_row(1.0 / self.s, 0.0, 0.0, 1.0 / self.s, dx, dy)), anti_alias: true, ..Default::default() };
         let t = self.tf();
