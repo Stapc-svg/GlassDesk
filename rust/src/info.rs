@@ -13,6 +13,19 @@ pub fn builtin() -> Vec<(String, String, Design)> {
 pub fn describe(code: i64) -> &'static str {
     match code { 0 => "Clear", 1 => "Mostly clear", 2 => "Partly cloudy", 3 => "Cloudy", 45 | 48 => "Fog", 51..=57 => "Drizzle", 61 | 63 | 66 => "Rain", 65 | 67 => "Heavy rain", 71 | 73 | 77 => "Snow", 75 => "Heavy snow", 80 | 81 => "Showers", 82 => "Heavy showers", 85 | 86 => "Snow showers", 95.. => "Thunderstorm", _ => "Cloudy" }
 }
+/// What to look for when you type a city: (name, the country or region it has to be in). The search only knows plain names, so "Paris, France" is looked for as Paris in France.
+/// It never makes do with just the first word: "Kiryat Yam" isn't the first Kiryat it finds.
+pub fn city_tries(text: &str) -> Vec<(String, String)> {
+    let text = text.trim(); let mut l: Vec<(String, String)> = vec![(text.into(), String::new())];
+    if let Some((a, b)) = text.split_once(',') { l.push((a.trim().into(), b.trim().into())) } else { let w: Vec<&str> = text.split_whitespace().collect(); for n in (1..w.len()).rev() { l.push((w[..n].join(" "), w[n..].join(" "))) } }
+    // Hebrew names are written in more than one way in English
+    let mut out: Vec<(String, String)> = vec![]; for (n, r) in l { let low = n.to_lowercase(); let more = ["kiryat ", "kiriat ", "kiryat-", "qiryat-", "kiriat-"].iter().find(|k| low.starts_with(**k)).map(|k| format!("Qiryat {}", &n[k.len()..])); for q in std::iter::once(n.clone()).chain(more).chain(n.contains('-').then(|| n.replace('-', " "))) { if q.chars().count() > 1 && !out.iter().any(|o| o.0 == q && o.1 == r) { out.push((q, r.clone())) } } } out
+}
+/// The right one of the cities that were found.
+pub fn city_pick(found: &Value, place: &str) -> Option<Value> {
+    let l = found["results"].as_array()?; if place.is_empty() { return l.first().cloned() } let p = place.to_lowercase();
+    l.iter().find(|r| ["country", "country_code", "admin1"].iter().any(|k| r[*k].as_str().is_some_and(|v| { let v = v.to_lowercase(); if *k == "country_code" { v == p } else { v.contains(&p) } }))).cloned()
+}
 pub fn forecast_url(lat: f64, lon: f64, f: bool) -> String {
     format!("https://api.open-meteo.com/v1/forecast?latitude={lat:.3}&longitude={lon:.3}&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&timezone=auto&forecast_days=5{}", if f { "&temperature_unit=fahrenheit&wind_speed_unit=mph" } else { "" })
 }

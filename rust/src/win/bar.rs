@@ -24,7 +24,10 @@ impl App {
     pub(super) fn bar_height(&self) -> i32 { self.bar.as_ref().map_or(0, |b| b.h) }
     fn bar_data(&self) -> Value {
         let mut d = sys::now(); let c = &self.cfg; let w = self.world();
-        let front = shell::hw(shell::front()); let front = if shell::class(front) == "GlassDeskMenu" { popup::before() } else { front }; let exe = shell::exe_of(front); let title = shell::title(front);
+        let front = shell::hw(shell::front()); let front = if shell::class(front) == "GlassDeskMenu" { popup::before() } else { front };
+        // what opens over the desktop for a moment isn't the app you use: its name stays
+        static LAST: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0); let front = if shell::class(front) == "GlassDeskOver" { shell::hw(LAST.load(Ordering::Relaxed)) } else { LAST.store(front.0 as isize, Ordering::Relaxed); front };
+        let exe = shell::exe_of(front); let title = shell::title(front);
         let desk = shell::own_panel(front) || exe.to_lowercase().ends_with("\\explorer.exe") && (title.is_empty() || title == "Program Manager");
         d["shows"] = json!(c.get("MenuBarShows").unwrap_or("app,title,tray,battery,wifi,volume,search,control,date")); d["app"] = json!(if desk || exe.is_empty() { "Desktop".to_string() } else if exe.starts_with("shell:") { title.clone() } else { self.names.borrow_mut().entry(exe.clone()).or_insert_with(|| os::file_title(&exe).unwrap_or_else(|| exe.rsplit('\\').next().unwrap_or("").trim_end_matches(".exe").to_string())).clone() });
         d["title"] = json!(if desk { "" } else { &title }); let now = chrono::Local::now(); let t = if c.on("Clock24", true) { "HH:mm" } else { "h:mm tt" };

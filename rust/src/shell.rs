@@ -47,6 +47,18 @@ pub fn windows() -> Vec<AppWindow> {
     unsafe { let _ = EnumWindows(Some(each), LPARAM(&mut l as *mut _ as isize)); }
     l.into_iter().filter(|h| !desktop_class(&class(*h))).map(|h| AppWindow { h: h.0 as isize, exe: exe_of(h), title: title(h), small: unsafe { IsIconic(h) }.as_bool() }).collect()
 }
+/// Which of these windows are over a normal window. "Send to back" (Alt+Esc) puts a window even under the panels on the desktop.
+pub fn over_windows(mine: &[isize]) -> Vec<isize> {
+    struct S { mine: Vec<isize>, seen: Vec<isize>, out: Vec<isize> }
+    extern "system" fn each(h: HWND, l: LPARAM) -> BOOL {
+        unsafe {
+            let s = &mut *(l.0 as *mut S); let k = h.0 as isize; if s.mine.contains(&k) { s.seen.push(k); return true.into() }
+            if s.seen.is_empty() || !IsWindowVisible(h).as_bool() || IsIconic(h).as_bool() || GetWindowTextLengthW(h) == 0 || GetWindowLongPtrW(h, GWL_EXSTYLE) as u32 & (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) != 0 || desktop_class(&class(h)) { return true.into() }
+            let mut cloak = 0u32; let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloak as *mut _ as *mut c_void, 4); if cloak == 0 { s.out.append(&mut s.seen) } true.into()
+        }
+    }
+    let mut s = S { mine: mine.to_vec(), seen: vec![], out: vec![] }; unsafe { let _ = EnumWindows(Some(each), LPARAM(&mut s as *mut _ as isize)); } s.out
+}
 /// Our own panels aren't an app in front.
 pub fn own_panel(h: HWND) -> bool { let c = class(h); c == "GlassDeskPanel" || c == "GlassDeskDock" || c == "GlassDeskBar" || desktop_class(&c) || h == unsafe { GetDesktopWindow() } }
 pub fn hw(h: isize) -> HWND { HWND(h as *mut c_void) }

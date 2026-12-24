@@ -78,7 +78,7 @@ impl Net for Sites {
 struct App {
     cfg: Cfg, home: PathBuf, main: HWND, wins: Vec<Win>, press: Press, look: Look, dark: bool, hidden: bool,
     icons: Icons, asked: HashSet<String>, icon_tx: mpsc::Sender<(String, i32)>, icon_rx: Arc<Mutex<Vec<(String, Option<Pixmap>)>>>,
-    wall: Wall, wall_key: (String, Option<SystemTime>), /** goes up with every new wallpaper */ wall_new: u32, backs: RefCell<Vec<(String, Instant, Back)>>, net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant,
+    wall: Wall, wall_key: (String, Option<SystemTime>), /** goes up with every new wallpaper */ wall_new: u32, backs: RefCell<Vec<(String, Instant, Back)>>, net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant, /** which way of writing the city it looks for now, and the place from before */ city_try: usize, city_old: Option<(String, String, String)>,
     desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, old: Option<PathBuf>, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, scenes: Vec<(String, String, Rc<Pixmap>)>, side: Vec<(String, Box<Widget>, Instant)>, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>,
 }
 thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
@@ -133,12 +133,14 @@ impl App {
         let (o, h) = (out.clone(), main.0 as isize);
         std::thread::spawn(move || {
             unsafe { let _ = OleInitialize(None); }
-            for (p, s) in rx { let i = os::icon(p.strip_prefix("dock:").or(p.strip_prefix("over:")).unwrap_or(&p), s); o.lock().unwrap().push((p, i)); unsafe { let _ = PostMessageW(Some(HWND(h as *mut _)), WM_ICONS, WPARAM(0), LPARAM(0)); } }
+            for (p, s) in rx { let i = match p.strip_prefix("dock:") { Some(f) => dock_picture(f, s), None => os::icon(p.strip_prefix("over:").unwrap_or(&p), s) }; o.lock().unwrap().push((p, i)); unsafe { let _ = PostMessageW(Some(HWND(h as *mut _)), WM_ICONS, WPARAM(0), LPARAM(0)); } }
         });
         let desktops = [&FOLDERID_Desktop, &FOLDERID_PublicDesktop].iter().filter_map(|f| os::folder(f)).filter(|p| p.is_dir()).collect();
         let mut a = App { look: Look::from(&cfg, dark), cfg, home, main, wins: vec![], press: Press::None, dark, hidden: false, icons: HashMap::new(), asked: HashSet::new(), icon_tx: tx, icon_rx: out, wall: Wall::color([20.0, 24.0, 40.0, 1.0]), wall_key: Default::default(), wall_new: 0, backs: Default::default(),
-            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), desktops, stamp: vec![], designs: vec![], ticks: 0, old, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
+            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), city_try: 0, city_old: None, desktops, stamp: vec![], designs: vec![], ticks: 0, old, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
         a.used = fs::read_to_string(a.home.join("used.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        // the C# version looked for "Kiryat" when it didn't find "Kiryat Yam", and kept the wrong place: it's looked up once more
+        if a.cfg.get("CityCheck").is_none() { a.cfg.set("CityCheck", "1"); let (x, y) = (a.cfg.text("WeatherLat"), a.cfg.text("WeatherLon")); if !x.is_empty() && a.cfg.text("WeatherCity").trim().contains([' ', '-', ',']) { a.city_old = Some((x, y, a.cfg.text("WeatherPlace"))); a.cfg.remove("WeatherLat"); a.cfg.remove("WeatherLon") } }
         a.stats.tick(true);
         a.read_designs();
         a
@@ -388,7 +390,9 @@ impl App {
         self.desktops.iter().cloned().chain(more).map(|d| fs::metadata(d).and_then(|m| m.modified()).ok()).collect()
     }
     fn tick(&mut self) {
-        self.ticks += 1; if !self.side_open() { notes::OPEN.store(false, Ordering::Relaxed) }
+        self.ticks += 1;
+        if !self.hidden && !ABOVE.load(Ordering::Relaxed) && !PEEK.load(Ordering::Relaxed) && matches!(self.press, Press::None) { let l: Vec<isize> = self.wins.iter().filter(|w| w.id != "pop").map(|w| w.hwnd.0 as isize).collect(); for h in shell::over_windows(&l) { unsafe { let _ = SetWindowPos(shell::hw(h), Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } } }
+        if !self.side_open() { notes::OPEN.store(false, Ordering::Relaxed) }
         if self.ticks % 2 == 0 && self.icons_away() && os::desktop_icons_seen() { os::desktop_icons(false) }
         let now = self.watch();
         if now != self.stamp && self.cfg.on("ShowFences", false) { self.sync() } else { self.stamp = now }
@@ -423,7 +427,7 @@ impl App {
         self.weather_next = Instant::now() + Duration::from_secs(1800);
         let (city, f) = (self.cfg.text("WeatherCity"), self.cfg.on("WeatherF", false));
         let (lat, lon) = (self.cfg.num("WeatherLat", f64::NAN), self.cfg.num("WeatherLon", f64::NAN));
-        let url = if lat.is_finite() && lon.is_finite() { info::forecast_url(lat, lon, f) } else if !city.is_empty() { format!("https://geocoding-api.open-meteo.com/v1/search?count=1&name={}", encode(&city)) } else { return };
+        let url = if lat.is_finite() && lon.is_finite() { info::forecast_url(lat, lon, f) } else if !city.is_empty() { let l = info::city_tries(&city); let Some((n, _)) = l.get(self.city_try.min(l.len().saturating_sub(1))) else { return }; format!("https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name={}", encode(n)) } else { return };
         self.net.fetch(&url, vec!["open-meteo.com".into()], true);
     }
     fn answers(&mut self) {
@@ -433,9 +437,12 @@ impl App {
             if let Some(e) = self.net.all.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); match r { Ok(d) => { e.data = Some(d); e.error = None } Err(x) => e.error = Some(x) } continue }
             let v: Value = r.as_ref().ok().and_then(|t| serde_json::from_str(t).ok()).unwrap_or(Value::Null);
             if u.contains("geocoding-api") {
-                let p = &v["results"][0];
-                if let (Some(a), Some(b)) = (p["latitude"].as_f64(), p["longitude"].as_f64()) { self.cfg.set("WeatherLat", &a.to_string()); self.cfg.set("WeatherLon", &b.to_string()); self.cfg.set_text("WeatherPlace", p["name"].as_str().unwrap_or("")); self.ask_weather() }
-                else { self.weather_error = match r { Ok(_) => "Can't find this city. Try a bigger one nearby.".into(), Err(e) => { self.weather_next = Instant::now() + Duration::from_secs(120); e } } }
+                let l = info::city_tries(&self.cfg.text("WeatherCity")); let p = l.get(self.city_try).and_then(|t| info::city_pick(&v, &t.1)).unwrap_or(Value::Null);
+                if let (Some(a), Some(b)) = (p["latitude"].as_f64(), p["longitude"].as_f64()) { self.city_try = 0; self.city_old = None; self.cfg.set("WeatherLat", &a.to_string()); self.cfg.set("WeatherLon", &b.to_string()); self.cfg.set_text("WeatherPlace", p["name"].as_str().unwrap_or("")); self.ask_weather() }
+                else if r.is_ok() && self.city_try + 1 < l.len() { self.city_try += 1; self.ask_weather() }
+                // the place from before is better than none
+                else if let Some((a, b, n)) = self.city_old.take() { self.city_try = 0; self.cfg.set("WeatherLat", &a); self.cfg.set("WeatherLon", &b); self.cfg.set_text("WeatherPlace", &n); if r.is_err() { self.cfg.remove("CityCheck") } self.ask_weather() }
+                else { self.city_try = 0; self.weather_error = match r { Ok(_) => "Can't find this city. Try a bigger one nearby.".into(), Err(e) => { self.weather_next = Instant::now() + Duration::from_secs(120); e } } }
             } else if let Some(w) = info::forecast(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_error.clear() }
             else if let Some(w) = info::spare(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_error.clear() }
             else if u.contains("api.open-meteo") { let (a, b) = (self.cfg.num("WeatherLat", 0.0), self.cfg.num("WeatherLon", 0.0)); self.net.fetch(&format!("https://wttr.in/{a:.3},{b:.3}?format=j1"), vec!["wttr.in".into()], true) }
@@ -604,6 +611,12 @@ impl App {
     fn name_of(&self, id: &str) -> String { self.by(id).map(|i| match &self.wins[i].body { Body::Fence(f) => f.caption.clone(), Body::Widget(w) => w.d.name.clone() }).unwrap_or_default() }
     fn panels(&self) -> Vec<(String, String)> { self.wins.iter().filter_map(|w| if let Body::Fence(f) = &w.body { (!matches!(f.kind, Kind::Folder(_))).then(|| (f.id.clone(), f.caption.clone())) } else { None }).collect() }
 }
+/// An icon in the dock. A picture of an icon pack is itself, not what Windows shows for a picture.
+fn dock_picture(p: &str, size: i32) -> Option<Pixmap> {
+    let e = p.rsplit('.').next().unwrap_or("").to_lowercase(); if !matches!(e.as_str(), "png" | "webp" | "jpg" | "jpeg" | "bmp" | "gif") { return os::icon(p, size) }
+    let i = fs::read(p).ok().filter(|b| b.len() < 30 << 20).and_then(|b| gfx::decode(&b)); let Some(i) = i else { return os::icon(p, size) };
+    let (w, h) = (i.width(), i.height()); let k = size.max(16) as f32 / w.max(h) as f32; if k >= 1.0 { return Some(i) } Some(gfx::shrink(&i, 0, 0, w, h, ((w as f32 * k).round() as u32).max(1), ((h as f32 * k).round() as u32).max(1)))
+}
 fn encode(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
 
 /// Puts a picture on the screen as a see-through window.
@@ -655,7 +668,7 @@ fn act(k: &str, v: &str) {
             }
         }
         "city" => if let Some(c) = os::ask("Weather", "Your city", &text("WeatherCity"), false) {
-            app(|a| { a.cfg.set_text("WeatherCity", c.trim()); for k in ["WeatherLat", "WeatherLon", "WeatherPlace"] { a.cfg.remove(k) } a.forecast = Value::Null; a.weather_error.clear(); a.ask_weather(); if let Some(i) = a.by("weather") { a.paint(i) } });
+            app(|a| { a.city_try = 0; a.city_old = None; a.cfg.set_text("WeatherCity", c.trim()); for k in ["WeatherLat", "WeatherLon", "WeatherPlace"] { a.cfg.remove(k) } a.forecast = Value::Null; a.weather_error.clear(); a.ask_weather(); if let Some(i) = a.by("weather") { a.paint(i) } });
         },
         "countdown" => {
             let Some(t) = os::ask("Countdown", "What are you counting down to?", &text("CountdownTitle"), false) else { return };

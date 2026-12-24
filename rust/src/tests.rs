@@ -256,3 +256,12 @@ fn menus_with_mouse_and_keys() {
     // too long for the screen: it scrolls to the chosen line
     let mut m = Sheet::new(sample(), 300.0); assert_eq!(m.h, 300.0); m.key(Key::End, true); let r = m.row(m.at.unwrap()); assert!(r[1] + r[3] <= 300.0 && r[1] > 200.0);
 }
+
+#[test]
+fn finding_a_city() {
+    use crate::info::{city_pick, city_tries};
+    let t: Vec<String> = city_tries("kiryat yam").into_iter().map(|t| format!("{}|{}", t.0, t.1)).collect(); assert_eq!(t, ["kiryat yam|", "Qiryat yam|", "kiryat|yam"]);
+    let l = serde_json::json!({ "results": [{ "name": "Qiryat Gat", "country": "Israel", "admin1": "Southern District", "country_code": "IL" }, { "name": "Paris", "country": "France", "admin1": "Ile-de-France", "country_code": "FR" }] });
+    assert_eq!(city_pick(&l, ""), Some(l["results"][0].clone())); assert!(city_pick(&l, "yam").is_none(), "another Kiryat isn't Kiryat Yam");
+    assert_eq!(city_pick(&l, "france").unwrap()["name"], "Paris"); assert_eq!(city_tries("Paris, France")[1], ("Paris".into(), "France".into())); assert!(city_pick(&serde_json::json!({ "generationtime_ms": 0.1 }), "").is_none());
+}
