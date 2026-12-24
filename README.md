@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.svg">
-  <img src="docs/banner-dark.svg" width="100%" alt="GlassDesk 3.3: make Windows feel like a Mac. A liquid glass dock, top bar, Launchpad, Spotlight, Control Center, widgets and self-sorting fences. Free and open source.">
+  <img src="docs/banner-dark.svg" width="100%" alt="GlassDesk 3.7, made in Rust: make Windows feel like a Mac. A liquid glass dock, top bar, Launchpad, Spotlight, Control Center, widgets and self-sorting fences. Free and open source.">
 </picture>
 
 <h2 align="center">Make Windows feel like a Mac. Free.</h2>
