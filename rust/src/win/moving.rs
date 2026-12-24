@@ -25,7 +25,9 @@ impl App {
     pub(super) fn settle(&mut self) {
         let hit = |a: &RECT, b: &RECT, by: i32| a.left < b.right - by && a.right > b.left + by && a.top < b.bottom - by && a.bottom > b.top + by;
         let mut l: Vec<(i32, i32, String)> = self.wins.iter().filter(|w| w.id != "pop" && matches!(w.body, Body::Widget(_))).map(|w| (w.y, w.x, w.id.clone())).collect(); l.sort();
-        let was: HashMap<String, [i32; 4]> = l.iter().filter_map(|w| self.cfg.rect(&w.2).map(|r| (w.2.clone(), r))).collect(); let (mut done, mut moved): (Vec<String>, Vec<String>) = (vec![], vec![]);
+        let was: HashMap<String, [i32; 4]> = l.iter().filter_map(|w| self.cfg.rect(&w.2).map(|mut r| {
+            // the to-do list was as tall as its lines, whatever height is written down
+            if w.2 == "todo" { let n = self.cfg.get("TodoText").unwrap_or("").split("\\n").filter(|t| !t.trim().is_empty()).count().clamp(1, 8) as f32; r[3] = ((72.0 + n * 28.0) * self.by(&w.2).map_or(1.0, |i| self.wins[i].s)) as i32 } (w.2.clone(), r) })).collect(); let (mut done, mut moved): (Vec<String>, Vec<String>) = (vec![], vec![]);
         for (_, _, id) in l {
             let Some(i) = self.by(&id) else { continue }; let (me, s) = (self.wins[i].rect(), self.wins[i].s); let gap = (14.0 * s) as i32;
             // only when the upper one grew over it, or was moved just now. What someone put on something else on purpose stays there
