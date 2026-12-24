@@ -31,6 +31,7 @@ public static class U {
   public static bool IconsShown() { return IsWindowVisible(Icons()); }
   public static void ShowIcons() { ShowWindow(Icons(), 5); }
   public static void Move(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(40); }
+  public static void Wheel(int d) { mouse_event(0x800, 0, 0, d, IntPtr.Zero); System.Threading.Thread.Sleep(20); }
   public static void Down() { mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
   public static void Up() { mouse_event(4, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
   [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
@@ -95,6 +96,12 @@ function Daily {
   Start-Sleep 4; Shot "dh2-allowed"
   $s = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("Your widgets|") }; & $note "the panel: $s"; if ($s) { $q = $s.Split("|"); $z = ([int]$q[3] - [int]$q[1]) / 404.0; [U]::Click([int]([int]$q[1] + 329 * $z), [int]([int]$q[2] + 107 * $z)); Start-Sleep 3; Shot "di-cleared" }; if (Test-Path home\notes.txt) { & $note "what Windows said about notifications:"; Get-Content home\notes.txt | Select-Object -First 12 | Tee-Object -Append out\numbers.txt }
   [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; if (Test-Path home\frames.txt) { & $note "how the dock moved:"; Get-Content home\frames.txt | Select-Object -Last 30 | Tee-Object -Append out\numbers.txt }
+  # the dock's page in the settings: it stays in sight over a window, and the page changes it
+  Stop-Process -Id $p.Id; Start-Sleep 1; $env:GLASSDESK_DO = "gd:settings 4"; $script:p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep 11; $env:GLASSDESK_DO = ""; Shot "dj-dock-settings"
+  $w = Place "GlassDesk settings"; if (-not ([U]::Windows($p.Id) | Where-Object { $_.StartsWith("GlassDesk Dock|") })) { & $wrong "The dock hides while you change it." }
+  [U]::Move($w[0] + 600, $w[1] + 500); foreach ($q in 1..60) { [U]::Wheel(-120) }; Start-Sleep 1; Shot "dk-dock-settings-end"
+  [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); [System.Windows.Forms.SendKeys]::SendWait("edge of the screen"); Start-Sleep 1; [U]::Click($w[0] + 600, $w[1] + 215); Start-Sleep 3; Shot "dl-left"
+  if (-not (Select-String -Path home\settings.ini -Pattern "^DockEdge=left" -Quiet)) { Start-Sleep 5 }; if (-not (Select-String -Path home\settings.ini -Pattern "^DockEdge=left" -Quiet)) { & $wrong "The picture for the left edge does nothing." }
   if ($p.HasExited) { & $wrong "It closed by itself with code $($p.ExitCode)." } else { Stop-Process -Id $p.Id }; if (Test-Path home\error.log) { Get-Content home\error.log; & $wrong "There is an error log." }; Start-Sleep 2
 }
 if ((git log -1 --format=%s) -like "*daily test*") { Daily; exit 0 }

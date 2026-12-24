@@ -265,3 +265,12 @@ fn finding_a_city() {
     assert_eq!(city_pick(&l, ""), Some(l["results"][0].clone())); assert!(city_pick(&l, "yam").is_none(), "another Kiryat isn't Kiryat Yam");
     assert_eq!(city_pick(&l, "france").unwrap()["name"], "Paris"); assert_eq!(city_tries("Paris, France")[1], ("Paris".into(), "France".into())); assert!(city_pick(&serde_json::json!({ "generationtime_ms": 0.1 }), "").is_none());
 }
+
+#[test]
+fn an_icon_hops_once_when_the_mouse_comes() {
+    let mut c = Cfg::blank(); c.set("DockEffect", "bounce"); c.set("DockGap", "12"); let mut d = crate::dock::Dock::new(crate::dock::sample(), &c); d.away = 0.0;
+    d.hover = Some(1); assert!(d.step()); assert!(d.items[1].bounce.is_some() && d.items[0].bounce.is_none());
+    std::thread::sleep(std::time::Duration::from_millis(520)); d.step(); assert!(d.items[1].bounce.is_none()); d.step(); assert!(d.items[1].bounce.is_none(), "only once");
+    // white glass gets dark words, also in dark mode
+    c.set("DockColor", "#FAFAFC"); assert!(!crate::dock::Style::from(&c, true).dark); c.set("DockColor", "#1C1C20"); assert!(crate::dock::Style::from(&c, false).dark);
+}

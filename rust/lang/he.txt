@@ -467,3 +467,78 @@ Show fewer	הצגת פחות
 Show all {0}	הצגת כל ה‑{0}
 GitHub wants a break. It tries again in 15 minutes.	GitHub מבקש הפסקה. ננסה שוב בעוד 15 דקות.
 Loading…	טוען…
+It stays in sight while you're on this page, so you see what changes	היא נשארת גלויה כל עוד העמוד הזה פתוח, כדי שתראו מה משתנה
+Your apps, folders and widgets in a bar of glass	האפליקציות, התיקיות והווידג׳טים שלך בפס זכוכית
+Which dock	איזו עגינה
+One for every moment: Work, School, Games… Scroll on the dock to change it	אחת לכל רגע: עבודה, לימודים, משחקים… גוללים עליה כדי להחליף
+Maximized windows stop at the dock and don't go under it	חלונות מוגדלים נעצרים לידה ולא נכנסים מתחתיה
+Wait before it hides	המתנה לפני הסתרה
+After the mouse has left it	אחרי שהעכבר עזב אותה
+Dock size	גודל העגינה
+Space between icons	רווח בין סמלים
+Color	צבע
+The first one is automatic	הראשון הוא אוטומטי
+What you see through it	מה רואים דרכה
+Your windows and wallpaper	החלונות והרקע שלך
+Only the wallpaper	רק הרקע
+On frosted glass	על זכוכית חלבית
+One for each open window, and a bar for the app in front	אחת לכל חלון פתוח, ופס לאפליקציה שמלפנים
+Lighter glass when the PC is busy	זכוכית קלה יותר כשהמחשב עמוס
+Your windows stop moving behind the glass while the processor and the memory work hard	החלונות מפסיקים לזוז מאחורי הזכוכית כשהמעבד והזיכרון עמוסים
+Add something	הוספה
+Or drag an app, a folder or a panel onto the dock	או גוררים אפליקציה, תיקייה או לוח אל העגינה
+Your taskbar's apps	האפליקציות משורת המשימות
+Add…	הוספה…
+Turn the dock on to choose what's in it	מפעילים את העגינה כדי לבחור מה יש בה
+Place	מיקום
+Size and movement	גודל ותנועה
+Glass	זכוכית
+Folders, panels and windows	תיקיות, לוחות וחלונות
+When you click a folder or a panel	בלחיצה על תיקייה או לוח
+They wait next to the Recycle Bin as small pictures	הם מחכים ליד סל המיחזור כתמונות קטנות
+What's in the dock	מה יש בעגינה
+Games and a busy PC	משחקים ומחשב עמוס
+Safety	בטיחות
+To keep them, or to take them to another PC	לשמירה, או להעברה למחשב אחר
+The normal look again	חזרה למראה הרגיל
+Glass, colors, sizes and icons. What's in the dock stays	זכוכית, צבעים, גדלים וסמלים. מה שיש בעגינה נשאר
+Reset look…	איפוס המראה…
+If something goes wrong	אם משהו משתבש
+Ctrl + Alt + X turns the dock off and brings the Windows taskbar back, at any time	Ctrl + Alt + X מכבה את העגינה ומחזיר את שורת המשימות של Windows, בכל רגע
+Rescue now	הצלה עכשיו
+Hides for windows	מוסתרת מפני חלונות
+Always there	תמיד שם
+Only at the edge	רק בקצה המסך
+Hop	קפיצה
+Nothing	כלום
+Frosted	חלבית
+Automatic	אוטומטי
+Black	שחור
+White	לבן
+Blue	כחול
+Indigo	אינדיגו
+Purple	סגול
+Pink	ורוד
+Red	אדום
+Orange	כתום
+Yellow	צהוב
+Green	ירוק
+Teal	טורקיז
+Graphite	גרפיט
+Your own color…	צבע משלך…
+Dock color	צבע העגינה
+Rename this dock…	שינוי שם העגינה…
+Rename this dock	שינוי שם העגינה
+You have a dock with this name already.	כבר יש עגינה בשם הזה.
+Delete the dock “{0}”?	למחוק את העגינה “{0}”?
+All apps of your taskbar are in the dock already.	כל האפליקציות משורת המשימות כבר בעגינה.
+Give the dock its normal glass, colors, sizes and icons again? What's in it stays.	להחזיר לעגינה את הזכוכית, הצבעים, הגדלים והסמלים הרגילים? מה שיש בה נשאר.
+App	אפליקציה
+Group	קבוצה
+Panel	לוח
+Folder	תיקייה
+Widget	ווידג׳ט
+Start button	כפתור התחל
+Recycle Bin	סל המיחזור
+Downloads	הורדות
+Panel…	לוח…

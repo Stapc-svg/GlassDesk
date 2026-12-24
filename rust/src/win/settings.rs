@@ -5,7 +5,7 @@ use crate::ui::{self, Act, Facts, Key, PanelFact, Ui, WidgetFact};
 pub(super) const DOCK: usize = 4;
 pub(super) struct Shown { hwnd: HWND, ui: Ui, own: (f64, f64, Option<(f64, Instant)>), /** the wallpaper behind the window, and where that was */ behind: Option<((i32, i32, i32, i32, u32), Option<Pixmap>)> }
 
-impl Shown { pub(super) fn forget(&mut self) { self.ui.forget() } }
+impl Shown { /** someone is changing the dock */ pub(super) fn dock_page(&self) -> bool { self.ui.page == DOCK && shell::front() == self.hwnd.0 as isize } pub(super) fn forget(&mut self) { self.ui.forget() } }
 /// Opens the settings, or brings them to the front.
 pub(super) fn open(page: Option<usize>) {
     let there = app(|a| a.shown.as_mut().map(|s| { if let Some(p) = page { let mut u = Ui::new(p); u.pics = std::mem::take(&mut s.ui.pics); s.ui = u } s.hwnd })).flatten();
@@ -51,7 +51,7 @@ impl App {
         };
         let name = |id: &str| fence::CATEGORIES.iter().find(|k| format!("cat.{}", k.0) == id).map_or_else(|| title(id, "My panel"), |k| title(id, k.1));
         Facts { widgets, panels, rules: fence::rules(c).into_iter().map(|(p, f)| (p, name(&f))).collect(), startup: os::startup_on(), place: Some(c.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(c.text("WeatherCity")),
-            countdown: if c.text("CountdownTitle").is_empty() { String::new() } else { format!("{} · {}", c.text("CountdownTitle"), c.text("CountdownDate")) }, taken: self.taken.clone(), memory: own.0, cpu: own.1, old: self.old.as_ref().is_some_and(|o| o.join("settings.ini").exists()), still: !os::animations(), spot: self.spot.into() }
+            countdown: if c.text("CountdownTitle").is_empty() { String::new() } else { format!("{} · {}", c.text("CountdownTitle"), c.text("CountdownDate")) }, taken: self.taken.clone(), memory: own.0, cpu: own.1, old: self.old.as_ref().is_some_and(|o| o.join("settings.ini").exists()), still: !os::animations(), spot: self.spot.into(), env: c.get("DockEnv").unwrap_or("Main").trim().into(), dock: if u.page == DOCK || look { self.dock_facts() } else { vec![] } }
     }
     /// The soft wallpaper behind a window. It's small: the window makes it as big as it is.
     pub(super) fn behind(&self, at: POINT, w: i32, h: i32) -> Option<Pixmap> { if self.wall.soft.width() <= 8 || w < 8 || h < 8 { return None } let (m, r) = Self::on_screen(RECT { left: at.x, top: at.y, right: at.x + w, bottom: at.y + h }); Some(self.wall.blurred((m.0 / 4.0, m.1 / 4.0), r.map(|v| v / 4.0))) }
@@ -130,6 +130,10 @@ fn command(h: HWND, k: &str, id: &str) {
         }
         "list" => { let (k, v) = id.split_once(':').unwrap_or((id, "")); app(|a| { let def = if k == "MenuBarShows" { "app,title,tray,battery,wifi,volume,search,control,date" } else { "cpu,ram" }; let mut l: Vec<String> = a.cfg.get(k).unwrap_or(def).split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect(); if let Some(i) = l.iter().position(|x| x == v) { l.remove(i); } else { l.push(v.into()) } a.cfg.set(k, &l.join(",")); a.changed(k) }); }
         "tint" => { let old = app(|a| gfx::hex(a.cfg.get("DockIconTint").unwrap_or("#3D8BFF")).unwrap_or(gfx::WHITE)).unwrap_or(gfx::WHITE); if let Some(c) = os::pick_color(h, old) { app(|a| { a.cfg.set("DockIconTint", &format!("#{c}")); a.cfg.set("DockIconStyle", "tinted"); a.changed("DockIconTint") }); } }
+        "envs" => dockwin::envs(h), "dockadd" => if let Some(c) = dockwin::add_menu().show(h) { let (c, v) = c.split_once(':').unwrap_or((&c, "")); dockwin::add_do(h, c, v); }, "dockpins" => { dockwin::add_do(h, "addpins", ""); }
+        "dockup" => { app(|a| a.dock_edit(id, -1)); } "dockdown" => { app(|a| a.dock_edit(id, 1)); } "dockdel" => { app(|a| a.dock_edit(id, 0)); } "rescue" => { app(|a| a.rescue()); }
+        "docklook" => if os::sure(h, "The normal look again", "Give the dock its normal glass, colors, sizes and icons again? What's in it stays.") { app(|a| { for k in ui::DOCK_LOOK { a.cfg.remove(k) } a.changed("DockLook") }); },
+        "dockcolor" => { let old = app(|a| gfx::hex(&a.cfg.text("DockColor"))).flatten().unwrap_or([40.0, 60.0, 120.0, 1.0]); if let Some(c) = os::pick_color(h, old) { app(|a| { a.cfg.set("DockColor", &format!("#{c}")); a.changed("DockColor") }); } }
         "resetdock" => if os::sure(h, "Reset the dock", "Take everything out of this dock and start with the first one again?") { app(|a| { for (k, _) in a.cfg.all("dockfence.") { a.cfg.remove(&format!("dockfence.{k}")) } a.cfg.set_list("dock.", &[]); a.cfg.set_on("DockOn", false); a.dock_apply(); a.cfg.set_on("DockOn", true); a.changed("DockOn") }); },
         "startup" => if !os::startup_set(!os::startup_on()) { os::message(h, "Start with Windows", "Windows didn't let GlassDesk change this.") },
         "widget" => { app(|a| { let on = a.widget_on(id); a.show_widget(id, !on) }); }

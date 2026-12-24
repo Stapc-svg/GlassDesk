@@ -7,17 +7,28 @@ use tiny_skia::Pixmap;
 /// What happens when something is clicked. `Flip` and `Set` change a setting, `Do` asks the app for more.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Act { Page(usize), Search, Clear, Flip(String, bool), Set(String, String), Slide { key: String, min: f32, max: f32, step: f32 }, Do(String) }
-pub enum Ctl { Toggle(bool, Act), Button(&'static str, Act, bool), Choice(String, Act), Slider { key: &'static str, min: f32, max: f32, step: f32, value: f32, shows: String }, Themes(String), Gallery(String), Colors(Rgba) }
-pub struct Row { pub title: String, pub sub: String, pub ctls: Vec<Ctl>, pub pic: Option<Rc<Pixmap>> }
+pub enum Ctl { Toggle(bool, Act), Button(&'static str, Act, bool), Choice(String, Act), Slider { key: &'static str, min: f32, max: f32, step: f32, value: f32, shows: String }, Themes(String), Gallery(String), Colors(Rgba),
+    /// Every choice as a small picture of what it does.
+    Pics(&'static str, String, usize),
+    /// Colors to choose with one click: the setting, what it is now, the colors, whether "automatic" is one of them, and what the last one (your own) asks for.
+    Swatches { key: &'static str, now: String, list: &'static [(&'static str, &'static str)], auto: bool, own: &'static str },
+    /// A small round button with only a sign on it: the sign, what it's called, what it does.
+    Sign(&'static str, &'static str, Act) }
+pub struct Row { pub title: String, pub sub: String, pub ctls: Vec<Ctl>, pub pic: Option<Rc<Pixmap>>, /** a small icon before the name */ pub icon: Option<Rc<Pixmap>> }
 pub struct Page { pub name: &'static str, icon: &'static str, tile: [&'static str; 2], pub about: &'static str, pub parts: Vec<(&'static str, Vec<Row>)> }
 
 /// What the app knows and the window shows.
 #[derive(Default)]
-pub struct Facts { pub widgets: Vec<WidgetFact>, pub panels: Vec<PanelFact>, pub rules: Vec<(String, String)>, pub startup: bool, pub place: String, pub countdown: String, pub taken: Vec<String>, pub memory: f64, pub cpu: f64, pub old: bool, pub still: bool, pub spot: String }
+pub struct Facts { pub widgets: Vec<WidgetFact>, pub panels: Vec<PanelFact>, pub rules: Vec<(String, String)>, pub startup: bool, pub place: String, pub countdown: String, pub taken: Vec<String>, pub memory: f64, pub cpu: f64, pub old: bool, pub still: bool, pub spot: String, /** what's in the dock, in order */ pub dock: Vec<DockFact>, pub env: String }
+pub struct DockFact { pub key: String, pub name: String, pub about: &'static str, pub icon: Option<Rc<Pixmap>> }
 pub struct WidgetFact { pub id: String, pub name: String, pub about: String, pub on: bool, pub mine: bool, pub pic: Option<Rc<Pixmap>> }
 pub struct PanelFact { pub id: String, pub name: String, pub files: usize, pub on: bool }
 
 /// The colors people can choose with one click, the same as in GlassDesk 3.
+pub const DOCK_COLORS: [(&str, &str); 12] = [("#1C1C20", "Black"), ("#FAFAFC", "White"), ("#0A84FF", "Blue"), ("#5E5CE6", "Indigo"), ("#BF5AF2", "Purple"), ("#FF375F", "Pink"), ("#FF453A", "Red"), ("#FF9F0A", "Orange"), ("#FFD60A", "Yellow"), ("#30D158", "Green"), ("#64D2FF", "Teal"), ("#8E8E93", "Graphite")];
+pub const TINTS: [(&str, &str); 8] = [("#3D8BFF", "Blue"), ("#A35BFF", "Purple"), ("#FF5FA2", "Pink"), ("#FF453A", "Red"), ("#FF9F0A", "Orange"), ("#FFD60A", "Yellow"), ("#30D158", "Green"), ("#8E8E93", "Graphite")];
+/// The settings that make up the look of the dock.
+pub const DOCK_LOOK: [&str; 18] = ["DockLook", "DockColor", "DockOpacity", "DockRadius", "DockBorder", "DockShine", "DockIcon", "DockAppSize", "DockStartSize", "DockWidgetSize", "DockGap", "DockEffect", "DockMag", "DockIconStyle", "DockIconTint", "DockTiles", "DockLabels", "DockDots"];
 pub const COLORS: [&str; 8] = ["7C9CFF", "0078D4", "8A63FF", "EC4899", "FF7A45", "EAAA1E", "22BE82", "14B0C4"];
 
 pub fn about(id: &str) -> &'static str {
@@ -27,16 +38,47 @@ pub fn about(id: &str) -> &'static str {
         "network" => "Download and upload speed, live", "focus" => "Work, then a break. Click it to start", "music" => "The song that's playing, with pause and next", "day" => "How much of the day, week, month and year has passed", "photos" => "Your own pictures, a new one every few minutes", "github" => "Stars, followers and your last 14 days", "quick" => "Wi-Fi, Bluetooth, dark mode, sound and brightness", "game" => "Graphics card, its memory and heat, and the processor", "clip" => "What you copied last. Click one to copy it again", _ => "",
     }
 }
-fn row(title: &str, sub: &str, ctls: Vec<Ctl>) -> Row { Row { title: title.into(), sub: sub.into(), ctls, pic: None } }
+fn row(title: &str, sub: &str, ctls: Vec<Ctl>) -> Row { Row { title: title.into(), sub: sub.into(), ctls, pic: None, icon: None } }
 fn file_name(p: &str) -> String { p.rsplit(['\\', '/']).next().unwrap_or("").to_string() }
 fn todo(what: &str) -> Act { Act::Do(what.into()) }
 
+/// A small screen that shows what a choice does.
+fn sketch(c: &mut Canvas, key: &str, v: &str, [x, y, w, h]: [f32; 4], l: &Look) {
+    c.rect(x, y, w, h, 8.0, &Brush::across(["#5B6FE0", "#A77BD6", "#F0A08C"].iter().map(|h| hex(h).unwrap()).collect(), 25.0, x, y, w, h));
+    let white = |a: f32| -> Rgba { [255.0, 255.0, 255.0, a] }; const APPS: [&str; 5] = ["#5E9BFF", "#FF9F40", "#FF5C7A", "#34C77B", "#B26BFF"];
+    // a window, and a dock with icons of these sizes, that far up, `a` visible
+    let window = |c: &mut Canvas, hh: f32| { c.rect(x + w * 0.14, y + 6.0, w * 0.72, hh, 4.0, &white(0.92).into()); for (i, k) in ["#ff5f57", "#febc2e", "#28c840"].iter().enumerate() { c.circle(x + w * 0.14 + 6.0 + 5.0 * i as f32, y + 11.0, 1.6, &hex(k).unwrap().into()) } };
+    let bar = |c: &mut Canvas, edge: &str, sizes: &[f32], up: &[f32], glass: Rgba, a: f32, foot: f32| {
+        let d = 9.0; let gap = 3.5; let long: f32 = sizes.iter().map(|s| s * d + gap).sum::<f32>() + gap + 1.0; let t = d + 6.0; let flat = edge == "bottom";
+        let r = if flat { [x + (w - long) / 2.0, y + h - t - 4.0 - foot, long, t] } else { [if edge == "left" { x + 4.0 } else { x + w - t - 4.0 }, y + (h - long) / 2.0, t, long] };
+        c.rect(r[0], r[1], r[2], r[3], 4.5, &alpha(glass, glass[3] * a).into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 4.0, &white(0.6 * a).into(), 0.8);
+        let mut p = if flat { r[0] } else { r[1] } + gap + 0.5; for (i, s) in sizes.iter().enumerate() { let q = s * d; let k = alpha(hex(APPS[i % 5]).unwrap(), a); let u = up.get(i).copied().unwrap_or(0.0); if flat { c.rect(p, r[1] + r[3] - 3.0 - q - u, q, q, q * 0.26, &k.into()) } else { c.rect(r[0] + 3.0, p, q, q, q * 0.26, &k.into()) } p += q + gap }
+    };
+    let g = white(0.42); let five = [1.0; 5];
+    match key {
+        "DockEdge" => bar(c, v, &[1.0; 4], &[], g, 1.0, 0.0),
+        "DockShow" => { match v { "always" => window(c, h - 32.0), "smart" => window(c, h - 10.0), _ => {} } bar(c, "bottom", &five, &[], g, if v == "always" { 1.0 } else { 0.35 }, 0.0); if v == "auto" { let (mx, b) = (x + w / 2.0, y + h - 26.0); let k: Brush = WHITE.into(); c.line((mx, y + 12.0), (mx, b), &k, 2.0, false); c.line((mx - 5.0, b - 5.0), (mx, b), &k, 2.0, false); c.line((mx + 5.0, b - 5.0), (mx, b), &k, 2.0, false) } }
+        "DockTaskbar" => { let foot = if v == "keep" { 9.0 } else { 0.0 }; bar(c, "bottom", &five, &[], g, 1.0, foot); if v != "hide" { let t = if v == "keep" { 9.0 } else { 2.5 }; c.rect(x + 4.0, y + h - t, w - 8.0, t, 1.0, &[24.0, 27.0, 38.0, if v == "keep" { 0.92 } else { 0.6 }].into()); if v == "keep" { for i in 0..4 { c.rect(x + w / 2.0 - 13.0 + 7.0 * i as f32, y + h - 6.7, 4.5, 4.5, 1.0, &white(0.8).into()) } } } }
+        "DockLook" => { let k: Rgba = match v { "frost" => white(0.62), "dark" => [24.0, 26.0, 34.0, 0.82], "light" => [250.0, 250.0, 252.0, 0.92], "clear" => white(0.14), "midnight" => [12.0, 15.0, 36.0, 0.95], "aurora" => [44.0, 40.0, 100.0, 0.95], _ => alpha(l.ends[0], 0.55) }; bar(c, "bottom", &[1.15; 5], &[], k, 1.0, 16.0) }
+        "DockEffect" => { let (z, u): ([f32; 5], [f32; 5]) = match v { "magnify" => ([1.0, 1.45, 1.95, 1.45, 1.0], [0.0; 5]), "grow" => ([1.0, 1.0, 1.35, 1.0, 1.0], [0.0; 5]), "bounce" => (five, [0.0, 0.0, 11.0, 0.0, 0.0]), _ => (five, [0.0; 5]) }; bar(c, "bottom", &z, &u, g, 1.0, 6.0); let (mx, my) = (x + w / 2.0 + 2.0, y + h - 15.0); let mut p = tiny_skia::PathBuilder::new(); for (i, q) in [(0.0, 0.0), (0.0, 11.0), (2.8, 8.4), (7.4, 8.2)].iter().enumerate() { if i == 0 { p.move_to(mx + q.0, my + q.1) } else { p.line_to(mx + q.0, my + q.1) } } p.close(); if let Some(p) = p.finish() { c.fill(&p, &[20.0, 22.0, 30.0, 1.0].into()) } }
+        "DockStackView" => { bar(c, "bottom", &[1.0; 4], &[], g, 1.0, 0.0); if v == "fan" { for i in 0..3 { let i = i as f32; let (px, py) = (x + w / 2.0 + 4.0 + i * i * 1.8, y + h - 31.0 - i * 11.0); c.rect(px, py, 8.0, 8.0, 2.0, &white(0.95).into()); c.rect(px - 27.0, py + 2.0, 22.0, 4.0, 2.0, &white(0.6).into()) } } else { let bx = x + w / 2.0 - 24.0; c.rect(bx, y + 5.0, 48.0, 31.0, 5.0, &white(0.42).into()); for i in 0..8 { c.rect(bx + 5.0 + (i % 4) as f32 * 10.0, y + 9.0 + (i / 4) as f32 * 12.0, 8.0, 8.0, 2.0, &white(0.95).into()) } } }
+        "DockIconStyle" => {
+            let d = ((w - 16.0) / 3.0 - 5.0).min(34.0); let x0 = x + (w - 3.0 * d - 10.0) / 2.0; let px = (d * c.s).round().max(8.0) as u32;
+            thread_local! { static MADE: std::cell::RefCell<HashMap<(String, u32), Vec<Pixmap>>> = Default::default(); }
+            MADE.with(|m| { let mut m = m.borrow_mut(); if m.len() > 40 { m.clear() }
+                let l = m.entry((v.into(), px)).or_insert_with(|| { let mut k = Cfg::blank(); k.set("DockIconStyle", v); let st = crate::dock::Style::from(&k, true); [("mail", "#3D8BFF"), ("music", "#FF4D6A"), ("folder", "#FF9F0A")].iter().map(|(sign, k)| { let mut p = Canvas::new(48.0, 48.0, 1.5); p.icon(sign, 2.0, 2.0, 44.0, &hex(k).unwrap().into()); crate::dock::tile(Some(&p.px), "", &st, px) }).collect() });
+                for (i, t) in l.iter().enumerate() { c.image(t, x0 + i as f32 * (d + 5.0), y + (h - d) / 2.0, d, d, 0.0, true, 1.0) } })
+        }
+        _ => {}
+    }
+}
 /// What a setting can be, when it isn't just on or off: (value, name). The first one is what it is when nothing was chosen.
 pub fn options(k: &str) -> &'static [(&'static str, &'static str)] {
     match k {
-        "DockEdge" => &[("bottom", "Bottom"), ("left", "Left"), ("right", "Right")], "DockShow" => &[("smart", "Until a window needs the space"), ("always", "Always"), ("auto", "Only when the mouse is there")],
-        "DockStackView" => &[("fan", "Fan out"), ("grid", "Open as a panel")], "DockTaskbar" => &[("hide", "Hidden"), ("autohide", "Hides by itself"), ("keep", "Stays")], "DockEffect" => &[("magnify", "Magnify"), ("grow", "Grow a little"), ("none", "None")],
-        "DockLook" => &[("auto", "Same as the panels"), ("dark", "Dark"), ("light", "Light"), ("clear", "Liquid glass"), ("midnight", "Midnight"), ("aurora", "Aurora")],
+        "DockEdge" => &[("bottom", "Bottom"), ("left", "Left"), ("right", "Right")], "DockShow" => &[("smart", "Hides for windows"), ("always", "Always there"), ("auto", "Only at the edge")],
+        "DockStackView" => &[("fan", "Fan out"), ("grid", "Open as a panel")], "DockTaskbar" => &[("hide", "Hidden"), ("autohide", "Hides by itself"), ("keep", "Stays")], "DockEffect" => &[("magnify", "Magnify"), ("grow", "Grow a little"), ("bounce", "Hop"), ("none", "Nothing")],
+        "DockCapture" => &[("screen", "Your windows and wallpaper"), ("wallpaper", "Only the wallpaper")],
+        "DockLook" => &[("auto", "Same as the panels"), ("frost", "Frosted"), ("dark", "Dark"), ("light", "Light"), ("clear", "Liquid glass"), ("midnight", "Midnight"), ("aurora", "Aurora")],
         "GlassLook" => &[("", "Choose…"), ("liquid", "Liquid glass"), ("frosted", "Frosted"), ("dark", "Dark glass"), ("leopard", "Silver"), ("solid", "Solid")], "ClockStyle" => &[("photo", "Photos of the time of day"), ("drawn", "A drawn sky"), ("mine", "My own photos"), ("off", "Only glass")],
         "DockIconStyle" => &[("default", "Normal"), ("dark", "Dark"), ("clear", "Clear"), ("tinted", "One color"), ("glass", "Colored glass"), ("mono", "White"), ("vivid", "Vivid"), ("pastel", "Pastel")],
         "MenuBarLook" => &[("auto", "Same as the panels"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("black", "Black")], "MenuBarIsland" => &[("notch", "Notch"), ("pill", "Pill"), ("off", "Nothing")], "MenuBarBattery" => &[("percent", "Picture and number"), ("icon", "Picture"), ("text", "Number")],
@@ -54,7 +96,43 @@ pub fn chosen(c: &Cfg, k: &str) -> String {
 /// Everything there is to set, in your language.
 pub fn pages(f: &Facts, c: &Cfg) -> Vec<Page> {
     use crate::lang::t; let mut l = all_pages(f, c);
-    for p in &mut l { p.name = t(p.name); p.about = t(p.about); for (n, rows) in &mut p.parts { *n = t(n); for r in rows { r.title = t(&r.title).to_string(); r.sub = t(&r.sub).to_string(); for k in &mut r.ctls { match k { Ctl::Button(b, ..) if !b.is_empty() => *b = t(b), Ctl::Choice(b, _) => *b = t(b).to_string(), _ => {} } } } } } l
+    for p in &mut l { p.name = t(p.name); p.about = t(p.about); for (n, rows) in &mut p.parts { *n = t(n); for r in rows { r.title = t(&r.title).to_string(); r.sub = t(&r.sub).to_string(); for k in &mut r.ctls { match k { Ctl::Button(b, ..) if !b.is_empty() => *b = t(b), Ctl::Choice(b, a) if *a != todo("envs") => *b = t(b).to_string(), _ => {} } } } } } l
+}
+fn dock_parts(f: &Facts, c: &Cfg) -> Vec<(&'static str, Vec<Row>)> {
+    let flip = |k: &str, def: bool| Ctl::Toggle(c.on(k, def), Act::Flip(k.into(), def));
+    let slide = |key: &'static str, min: f32, max: f32, step: f32, def: f32, unit: &str| { let v = (c.num(key, def as f64) as f32).clamp(min, max); Ctl::Slider { key, min, max, step, value: v, shows: format!("{v:.0}{unit}") } };
+    let button = |t: &'static str, a: &str| Ctl::Button(t, todo(a), false);
+    let pics = |t: &str, sub: &str, k: &'static str, n: usize| row(t, sub, vec![Ctl::Pics(k, chosen(c, k), n)]);
+    let is = |k: &str, v: &str| chosen(c, k) == v; let on = c.on("DockOn", false);
+    // only what matters now: a setting of something that's off isn't there
+    let mut top = vec![row("Show the dock", if on { "It stays in sight while you're on this page, so you see what changes" } else { "Your apps, folders and widgets in a bar of glass" }, vec![flip("DockOn", false)])];
+    if on { top.push(row("Which dock", "One for every moment: Work, School, Games… Scroll on the dock to change it", vec![Ctl::Choice(f.env.clone(), todo("envs"))])) }
+    let mut place = vec![pics("Edge of the screen", "", "DockEdge", 3), pics("When it's there", "", "DockShow", 3)];
+    if is("DockShow", "always") { place.push(row("Keep its space free", "Maximized windows stop at the dock and don't go under it", vec![flip("DockReserve", true)])) }
+    else { place.push(row("Wait before it hides", "After the mouse has left it", vec![slide("DockDelay", 0.0, 3000.0, 50.0, 450.0, " ms")])) }
+    place.push(pics("Windows taskbar", "While the dock is on. It comes back when GlassDesk closes", "DockTaskbar", 3));
+    let mut size = vec![row("Dock size", "", vec![slide("DockIcon", 28.0, 96.0, 2.0, 48.0, " px")]), row("Apps", "Their part of that size", vec![slide("DockAppSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Start button", "", vec![slide("DockStartSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Widgets in the dock", "", vec![slide("DockWidgetSize", 40.0, 100.0, 5.0, 100.0, " %")]),
+        row("Space between icons", "", vec![slide("DockGap", 0.0, 24.0, 1.0, 7.0, " px")]), pics("Under the mouse", "What icons do when you point at them", "DockEffect", 4)];
+    if is("DockEffect", "magnify") { size.push(row("How big they get", "", vec![slide("DockMag", 100.0, 250.0, 5.0, 150.0, " %")])) }
+    let glass = vec![pics("Glass", "", "DockLook", 4), row("Color", "The first one is automatic", vec![Ctl::Swatches { key: "DockColor", now: c.text("DockColor"), list: &DOCK_COLORS, auto: true, own: "dockcolor" }]),
+        row("Glass tint", "Lower is clearer glass", vec![slide("DockOpacity", 0.0, 100.0, 5.0, c.num("Opacity", 30.0) as f32, " %")]), row("Round corners", "", vec![slide("DockRadius", 0.0, 40.0, 1.0, 22.0, " px")]),
+        row("What you see through it", "", vec![Ctl::Choice(options("DockCapture").iter().find(|o| o.0 == chosen(c, "DockCapture")).map_or("", |o| o.1).into(), todo("choose:DockCapture"))]), row("Bright edge", "", vec![flip("DockBorder", true)]), row("Shine", "On frosted glass", vec![flip("DockShine", true)])];
+    let mut icons = vec![pics("Icon colors", "", "DockIconStyle", 4)];
+    if is("DockIconStyle", "tinted") { icons.push(row("The one color", "", vec![Ctl::Swatches { key: "DockIconTint", now: Some(c.text("DockIconTint")).filter(|t| !t.is_empty()).unwrap_or(TINTS[0].0.into()), list: &TINTS, auto: false, own: "tint" }])) }
+    icons.extend([row("Every icon on the same tile", "", vec![flip("DockTiles", true)]), row("Icon pack", "A folder with pictures named like your apps: chrome.png, spotify.png…", vec![button("Choose…", "packs")]), row("Names", "The name of an icon when you point at it", vec![flip("DockLabels", true)]), row("Dots", "One for each open window, and a bar for the app in front", vec![flip("DockDots", true)])]);
+    let mut quiet = vec![row("Quiet while you play", "No glass and no moving icons during games and full-screen films", vec![flip("DockLiteGames", true)]), row("Lighter glass when the PC is busy", "Your windows stop moving behind the glass while the processor and the memory work hard", vec![flip("DockLiteBusy", true)])];
+    if c.on("DockLiteBusy", true) { quiet.extend([row("Busy: processor", "", vec![slide("DockLiteCpu", 10.0, 95.0, 5.0, 30.0, " %")]), row("Busy: memory", "", vec![slide("DockLiteRam", 20.0, 95.0, 5.0, 50.0, " %")])]) }
+    let mut inside = vec![if on { row("Add something", "Or drag an app, a folder or a panel onto the dock", vec![button("Your taskbar's apps", "dockpins"), Ctl::Button("Add…", todo("dockadd"), true)]) } else { row("Turn the dock on to choose what's in it", "", vec![]) }];
+    let n = f.dock.len(); if on { for (i, d) in f.dock.iter().enumerate() {
+        let mut l = vec![]; if i > 0 { l.push(Ctl::Sign("up", "Move up", todo(&format!("dockup:{}", d.key)))) } if i + 1 < n { l.push(Ctl::Sign("down", "Move down", todo(&format!("dockdown:{}", d.key)))) } l.push(Ctl::Sign("x", "Remove from the dock", todo(&format!("dockdel:{}", d.key))));
+        inside.push(Row { icon: d.icon.clone(), ..row(&d.name, d.about, l) })
+    } }
+    let mut l = vec![("Dock", top), ("Place", place), ("Size and movement", size), ("Glass", glass), ("Icons", icons),
+        ("Folders, panels and windows", vec![pics("When you click a folder or a panel", "", "DockStackView", 3), row("Show open apps", "Also the ones you didn't put in the dock", vec![flip("DockRunning", true)]), row("Show minimized windows", "They wait next to the Recycle Bin as small pictures", vec![flip("DockMinimized", true)]), row("Previews", "Small live pictures of an app's windows when you point at it", vec![flip("DockPreviews", true)])]),
+        ("What's in the dock", inside), ("Games and a busy PC", quiet)];
+    l.push(("Safety", vec![row("Lock the dock", "Icons can't be moved or removed by accident", vec![flip("DockLocked", false)]), row("Your docks in a file", "To keep them, or to take them to another PC", vec![button("Save…", "docksave"), button("Open…", "dockopen")]),
+        row("The normal look again", "Glass, colors, sizes and icons. What's in the dock stays", vec![button("Reset look…", "docklook")]), row("Start over", "The first dock again: your taskbar's apps, two widgets, Downloads and the Recycle Bin", vec![button("Reset…", "resetdock")]),
+        row("If something goes wrong", "Ctrl + Alt + X turns the dock off and brings the Windows taskbar back, at any time", vec![button("Keys and tricks", "keys"), button("Rescue now", "rescue")])])); l
 }
 fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
     let flip = |k: &str, def: bool| Ctl::Toggle(c.on(k, def), Act::Flip(k.into(), def));
@@ -69,7 +147,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
         if mine { l.insert(0, Ctl::Button("More…", todo(&format!("mymenu:{}", w.id)), false)) }
         match w.id.as_str() { "weather" => l.insert(0, button("City…", "city")), "countdown" => l.insert(0, button("Set date…", "countdown")), "notes" => l.insert(0, button("Write…", "notes")), "todo" => l.insert(0, button("Edit…", "todo")), "photos" => l.insert(0, button("Folder…", "photofolder")), "github" => l.insert(0, button("Username…", "ghuser")), "calendar" => l.insert(0, button("Online calendars…", "calendars")), _ => {} }
         let sub = match w.id.as_str() { "weather" if !f.place.is_empty() => format!("{} · {}", f.place, t(&w.about)), "countdown" if !f.countdown.is_empty() => f.countdown.clone(), _ => t(&w.about).to_string() };
-        Row { title: w.name.clone(), sub, ctls: l, pic: w.pic.clone() }
+        Row { title: w.name.clone(), sub, ctls: l, pic: w.pic.clone(), icon: None }
     }).collect::<Vec<_>>();
     let mut own = widgets(true);
     own.insert(0, row("More widgets", "All free. See what a widget can do before you add it", vec![main("Open marketplace", "market")]));
@@ -100,8 +178,8 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("Updates", vec![row("Look for updates by itself", "A few times a day. Nothing is installed without asking", vec![flip("AutoUpdate", true)]), row("Look now", "", vec![button("Look for updates", "check")])]),
             ("Backup", vec![row("Daily backups", "Of your settings. Keeps the last 7", vec![flip("AutoBackup", true), button("Open folder", "backups")]), row("Your layout as a file", "Panels, rules, widgets and the look, for another PC", vec![button("Save…", "export"), button("Open…", "importfile")])]) ] },
         Page { name: "Appearance", icon: "", tile: ["#4C4F5C", "#23252E"], about: "Light or dark, your color, and the glass.", parts: vec![
-            ("Light or dark", vec![Row { title: String::new(), sub: "light dark theme mode auto".into(), ctls: vec![Ctl::Themes(c.get("Theme").unwrap_or("Auto").trim().to_string())], pic: None }]),
-            ("Theme", vec![Row { title: String::new(), sub: "theme gallery mica acrylic ocean neon".into(), ctls: vec![Ctl::Gallery(crate::themes::now(c).id.into())], pic: None }]),
+            ("Light or dark", vec![Row { title: String::new(), sub: "light dark theme mode auto".into(), ctls: vec![Ctl::Themes(c.get("Theme").unwrap_or("Auto").trim().to_string())], pic: None, icon: None }]),
+            ("Theme", vec![Row { title: String::new(), sub: "theme gallery mica acrylic ocean neon".into(), ctls: vec![Ctl::Gallery(crate::themes::now(c).id.into())], pic: None, icon: None }]),
             ("One look for everything", vec![row("Glass everywhere", "Panels, widgets, the dock, the top bar, menus and windows change together", vec![pick("GlassLook")])]),
             ("Color", vec![row("Accent color", "For switches, badges and highlights", vec![Ctl::Colors(accent(c))]), row("Match my wallpaper", "The accent color comes from your wallpaper, and changes with it", vec![flip("WallAccent", false)])]),
             ("Glass and size", vec![
@@ -132,26 +210,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
             ("What counts as old", vec![row("Screenshots", "Older than 2 weeks", vec![flip("CleanShots", true)]), row("Installers", "In Downloads for over 2 weeks", vec![flip("CleanInstallers", true)]), row("Desktop files", "That you haven't opened in 2 months", vec![flip("CleanDesktop", true)]), row("Big downloads", "Over 500 MB and a month old", vec![flip("CleanBig", true)])]),
             ("Your panels", panels), ("Rules", rules),
             ("Layout", vec![row("Screenshots of games", "Panels for the folders of Xbox Game Bar, NVIDIA, AMD, Steam and Windows", vec![button("Add them", "captures")]), row("Panel positions", "Puts all panels back in tidy columns on the left", vec![button("Tidy up", "resetpanels")]), row("Look at the desktop again", "It happens by itself. This is for when a picture of a file is wrong", vec![button("Refresh", "rescan")])]) ] },
-        Page { name: "Dock", icon: "dock", tile: ["#3D9BFF", "#0A6CFF"], about: "Your apps, folders and widgets at the edge of the screen.", parts: vec![
-            ("Dock", vec![
-                row("Show the dock", "Ctrl + Alt + X turns it off again at any time, and brings the Windows taskbar back", vec![flip("DockOn", false)]),
-                row("Edge of the screen", "", vec![pick("DockEdge")]), row("When it's there", "", vec![pick("DockShow")]),
-                row("Keep its space free", "When it's always there: maximized windows stop above it", vec![flip("DockReserve", true)]),
-                row("Windows taskbar", "While the dock is on. It comes back when GlassDesk closes", vec![pick("DockTaskbar")])]),
-            ("Look", vec![
-                row("Glass", "", vec![pick("DockLook")]), row("Glass tint", "Lower is clearer glass", vec![slide("DockOpacity", 0.0, 100.0, 5.0, c.num("Opacity", 30.0) as f32, " %")]), row("Round corners", "", vec![slide("DockRadius", 0.0, 40.0, 2.0, 22.0, " px")]),
-                row("Icon size", "", vec![slide("DockIcon", 32.0, 96.0, 4.0, 48.0, " px")]), row("Apps", "Their part of that size", vec![slide("DockAppSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Start button", "", vec![slide("DockStartSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Widgets in the dock", "", vec![slide("DockWidgetSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Under the mouse", "What icons do when you point at them", vec![pick("DockEffect")]), row("How big they get", "", vec![slide("DockMag", 100.0, 250.0, 10.0, 150.0, " %")]),
-                row("Bright edge", "", vec![flip("DockBorder", true)]), row("Shine", "", vec![flip("DockShine", true)])]),
-            ("Icons", vec![
-                row("Icon colors", "", vec![pick("DockIconStyle")]), row("The one color", "When you chose one color for all icons", vec![button("Choose…", "tint")]), row("Every icon on the same tile", "", vec![flip("DockTiles", true)]), row("Icon pack", "A folder with pictures named like your apps: chrome.png, spotify.png…", vec![button("Choose…", "packs")]),
-                row("Names", "The name of an icon when you point at it", vec![flip("DockLabels", true)]), row("Dots", "Under apps that are open", vec![flip("DockDots", true)])]),
-            ("Folders and panels", vec![row("When you click one", "Folders show their newest files", vec![pick("DockStackView")])]),
-            ("Open windows", vec![
-                row("Show open apps", "Also the ones you didn't put in the dock", vec![flip("DockRunning", true)]), row("Show minimized windows", "They wait next to the Recycle Bin", vec![flip("DockMinimized", true)]), row("Previews", "Small live pictures of an app's windows when you point at it", vec![flip("DockPreviews", true)])]),
-            ("Other", vec![
-                row("Lock the dock", "Icons can't be moved or removed by accident", vec![flip("DockLocked", false)]), row("Quiet while you play", "No glass and no moving icons during games and full-screen films", vec![flip("DockLiteGames", true)]), row("Quiet when the PC is busy", "The same, while the processor and the memory work hard", vec![flip("DockLiteBusy", true)]), row("Busy: processor", "", vec![slide("DockLiteCpu", 20.0, 95.0, 5.0, 30.0, " %")]), row("Busy: memory", "", vec![slide("DockLiteRam", 20.0, 95.0, 5.0, 50.0, " %")]),
-                row("Your docks in a file", "Every dock you made: Work, Games… Right-click the dock for another one", vec![button("Save…", "docksave"), button("Open…", "dockopen")]),
-                row("Start over", "The first dock again: your taskbar's apps, two widgets, Downloads and the Recycle Bin", vec![button("Reset…", "resetdock")])]) ] },
+        Page { name: "Dock", icon: "dock", tile: ["#3D9BFF", "#0A6CFF"], about: "Your apps, folders and widgets at the edge of the screen.", parts: dock_parts(f, c) },
         Page { name: "Top bar", icon: "bar", tile: ["#8A8F9E", "#5B6070"], about: "The app in front, battery, sound and the time. It comes with the dock.", parts: vec![
             ("Top bar", vec![row("Show the top bar", if c.on("DockOn", false) { "Right-click it to change it" } else { "Turn the dock on first" }, vec![flip("MenuBarOn", true)]), row("Look", "", vec![pick("MenuBarLook")]), row("Height", "", vec![slide("MenuBarHeight", 22.0, 40.0, 2.0, 28.0, " px")]), row("Battery", "", vec![pick("MenuBarBattery")])]),
             ("What it shows", crate::bar::SHOWS.iter().map(|s| row(s.1, if s.0 == "tray" { "The apps next to the Windows clock, like Discord or Steam" } else { "" }, vec![list("MenuBarShows", "app,title,tray,battery,wifi,volume,search,control,date", s.0)])).collect()),
@@ -359,9 +418,11 @@ impl Ui {
         { let (x, y) = (SIDE - 32.0, shop + 16.0); let k: Brush = sub.into(); c.line((x - 3.2, y + 3.2), (x + 3.2, y - 3.2), &k, 1.4, false); c.line((x - 1.4, y - 3.4), (x + 3.4, y - 3.4), &k, 1.4, false); c.line((x + 3.4, y - 3.4), (x + 3.4, y + 1.4), &k, 1.4, false) }
         if let Some(s) = self.focus.filter(|_| self.ring).and_then(|i| self.spots.get(i)) { let r = s.r; c.frame(r[0] - 2.0, r[1] - 2.0, r[2] + 4.0, r[3] + 4.0, (r[3] / 2.0 + 2.0).min(12.0), &if dark { WHITE } else { [20.0, 24.0, 40.0, 1.0] }.into(), 2.0) }
     }
-    fn wide(ctl: &Ctl) -> f32 { match ctl { Ctl::Toggle(..) => 42.0, Ctl::Button("", ..) => 90.0, Ctl::Button(t, ..) => text_width(t, 13.0, Face::Text) + 30.0, Ctl::Slider { .. } => 254.0, Ctl::Choice(t, _) => text_width(t, 13.0, Face::Text) + 46.0, Ctl::Themes(_) | Ctl::Gallery(_) => 0.0, Ctl::Colors(_) => 9.0 * 30.0 } }
-    fn room(r: &Row, width: f32) -> f32 { width - 36.0 - r.ctls.iter().map(|c| Self::wide(c) + 10.0).sum::<f32>() - if r.pic.is_some() { 112.0 } else { 0.0 } }
+    fn wide(ctl: &Ctl) -> f32 { match ctl { Ctl::Toggle(..) => 42.0, Ctl::Button("", ..) => 90.0, Ctl::Button(t, ..) => text_width(t, 13.0, Face::Text) + 30.0, Ctl::Slider { .. } => 254.0, Ctl::Choice(t, _) => text_width(t, 13.0, Face::Text) + 46.0, Ctl::Themes(_) | Ctl::Gallery(_) => 0.0, Ctl::Colors(_) => 9.0 * 30.0, Ctl::Pics(..) => 0.0, Ctl::Swatches { list, auto, .. } => (list.len() + 1 + usize::from(*auto)) as f32 * 25.0, Ctl::Sign(..) => 28.0 } }
+    fn room(r: &Row, width: f32) -> f32 { width - 36.0 - r.ctls.iter().map(|c| Self::wide(c) + 10.0).sum::<f32>() - if r.pic.is_some() { 112.0 } else if r.icon.is_some() { 42.0 } else { 0.0 } }
+    fn cards(k: &str, n: usize, w: f32) -> (usize, f32, f32) { let n = n.min(((w - 24.0) / 112.0).floor().max(2.0) as usize); let cw = (w - 36.0 - 10.0 * (n as f32 - 1.0)) / n as f32; (n, cw, options(k).len().div_ceil(n) as f32 * 94.0) }
     fn high(&self, r: &Row, width: f32) -> f32 {
+        if let Some(Ctl::Pics(k, _, n)) = r.ctls.first() { return 38.0 + if r.sub.is_empty() { 0.0 } else { 18.0 } + Self::cards(k, *n, width).2 + 4.0 }
         if matches!(r.ctls.first(), Some(Ctl::Themes(_))) { return 134.0 }
         if matches!(r.ctls.first(), Some(Ctl::Gallery(_))) { return Self::gallery_size(width).2 }
         let n = if r.sub.is_empty() { 0 } else { text_lines(&r.sub, 12.0, Face::Text, Self::room(r, width)).min(3) };
@@ -373,7 +434,19 @@ impl Ui {
         let seen = y < bottom && y + h > 0.0;
         if let Some(Ctl::Themes(now)) = r.ctls.first() { return self.themes(c, now, x, y, w, l) }
         if let Some(Ctl::Gallery(now)) = r.ctls.first() { return self.gallery(c, now, x, y, w, l, bottom) }
+        if let Some(Ctl::Pics(k, now, n)) = r.ctls.first() {
+            if seen { c.text(&r.title, x + 18.0, y + 11.0, w - 36.0, 18.0, Put::new(13.5, Face::Text), &ink.into()); if !r.sub.is_empty() { c.text(&r.sub, x + 18.0, y + 30.0, w - 36.0, 16.0, Put::new(12.0, Face::Text), &sub.into()) } }
+            let y = y + 38.0 + if r.sub.is_empty() { 0.0 } else { 18.0 }; let (n, cw, _) = Self::cards(k, *n, w);
+            for (i, (v, name)) in options(k).iter().enumerate() {
+                let (px, py) = (x + 18.0 + (i % n) as f32 * (cw + 10.0), y + (i / n) as f32 * 94.0); let name = crate::lang::t(name); let (over, _) = self.spot([px, py, cw, 86.0], Act::Set(k.to_string(), v.to_string()), name); if py + 94.0 < 0.0 || py > bottom { continue }
+                let on = now == v; if on || over { c.rect(px - 4.0, py - 4.0, cw + 8.0, 90.0, 12.0, &alpha(if on { l.accent } else { ink }, if on { 0.24 } else { 0.08 }).into()) }
+                sketch(c, k, v, [px, py, cw, 60.0], l); if on { c.frame(px - 1.0, py - 1.0, cw + 2.0, 62.0, 9.0, &l.accent.into(), 2.0) }
+                c.text(name, px, py + 62.0, cw, 22.0, Put::new(12.0, if on { Face::TextBold } else { Face::Text }).center().middle(), &ink.into());
+            }
+            return
+        }
         let mut tx = x + 18.0;
+        if let Some(p) = &r.icon { if seen { let k = (34.0 / p.width() as f32).min(30.0 / p.height() as f32); let (iw, ih) = (p.width() as f32 * k, p.height() as f32 * k); c.image(p, tx + (32.0 - iw) / 2.0, y + (h - ih) / 2.0, iw, ih, 0.0, true, 1.0) } tx += 42.0 }
         if let Some(p) = &r.pic { if seen { c.image(p, tx, y + 10.0, 96.0, h - 20.0, 0.0, true, 1.0) } tx += 112.0 }
         let room = Self::room(r, w);
         if seen {
@@ -437,7 +510,22 @@ impl Ui {
                     if own { c.circle(mx, mid, r, &(*now).into()); c.arc(mx, mid, 13.0, 0.0, 360.0, 2.0, &ink.into()) }
                     else { let s: Vec<Rgba> = ["#FF5F6D", "#FFC371", "#47E0A0", "#4AA8FF", "#B26BFF"].iter().map(|h| hex(h).unwrap()).collect(); c.circle(mx, mid, r, &Brush::across(s, 45.0, mx - r, mid - r, 2.0 * r, 2.0 * r)); c.icon("plus", mx - 5.0, mid - 5.0, 10.0, &WHITE.into()); }
                 }
-                Ctl::Themes(_) | Ctl::Gallery(_) => {}
+                Ctl::Sign(sign, name, act) => {
+                    let (over, down) = self.spot([cx, mid - 14.0, 28.0, 28.0], act.clone(), name);
+                    if seen { c.circle(cx + 14.0, mid, 13.0, &alpha(ink, if down { 0.26 } else if over { 0.2 } else { 0.08 }).into()); c.icon(sign, cx + 8.0, mid - 6.0, 12.0, &ink.into()); }
+                }
+                Ctl::Swatches { key, now, list, auto, own } => {
+                    let at = |i: usize| cx + 12.5 + 25.0 * i as f32; let same = |a: &str| a.trim_start_matches('#').eq_ignore_ascii_case(now.trim().trim_start_matches('#')); let mut known = false; let mut i = 0;
+                    if *auto {
+                        let (over, _) = self.spot([at(0) - 12.5, mid - 13.0, 25.0, 26.0], Act::Set(key.to_string(), String::new()), "Automatic"); let r = if over { 9.5 } else { 8.5 };
+                        c.circle(at(0), mid, r, &Brush::across(vec![[250.0, 250.0, 252.0, 1.0], [28.0, 28.0, 32.0, 1.0]], 45.0, at(0) - r, mid - r, 2.0 * r, 2.0 * r)); if now.trim().is_empty() { known = true; c.arc(at(0), mid, 11.5, 0.0, 360.0, 1.8, &ink.into()) } i = 1;
+                    }
+                    for (h, name) in list.iter() { let (over, _) = self.spot([at(i) - 12.5, mid - 13.0, 25.0, 26.0], Act::Set(key.to_string(), h.to_string()), name); let r = if over { 9.5 } else { 8.5 }; c.circle(at(i), mid, r, &hex(h).unwrap().into()); c.arc(at(i), mid, r, 0.0, 360.0, 0.8, &alpha(ink, 0.25).into()); if same(h) { known = true; c.arc(at(i), mid, 11.5, 0.0, 360.0, 1.8, &ink.into()) } i += 1 }
+                    let (over, _) = self.spot([at(i) - 12.5, mid - 13.0, 25.0, 26.0], Act::Do(own.to_string()), "Your own color"); let (mx, r) = (at(i), if over { 9.5 } else { 8.5 });
+                    if let Some(k) = hex(now.trim()).filter(|_| !known) { c.circle(mx, mid, r, &k.into()); c.arc(mx, mid, 11.5, 0.0, 360.0, 1.8, &ink.into()) }
+                    else { let s: Vec<Rgba> = ["#FF5F6D", "#FFC371", "#47E0A0", "#4AA8FF", "#B26BFF"].iter().map(|h| hex(h).unwrap()).collect(); c.circle(mx, mid, r, &Brush::across(s, 45.0, mx - r, mid - r, 2.0 * r, 2.0 * r)); c.icon("plus", mx - 4.5, mid - 4.5, 9.0, &WHITE.into()); }
+                }
+                Ctl::Themes(_) | Ctl::Gallery(_) | Ctl::Pics(..) => {}
             }
             cx += cw + 10.0;
         }
@@ -499,7 +587,7 @@ fn page_icon(c: &mut Canvas, p: &Page, x: f32, y: f32) {
 }
 /// Made-up facts, for tests and pictures.
 pub fn sample(pics: impl Fn(&crate::code::Design, bool) -> Option<Rc<Pixmap>>) -> Facts {
-    Facts {
+    Facts { env: "Main".into(), dock: [("Start", "Start button"), ("File Explorer", "App"), ("Documents", "Panel"), ("Clock", "Widget"), ("Recycle Bin", "")].iter().map(|d| DockFact { key: d.0.into(), name: d.0.into(), about: d.1, icon: None }).collect(),
         widgets: crate::info::builtin().into_iter().map(|(id, name, d)| WidgetFact { about: about(&id).into(), on: matches!(id.as_str(), "clock" | "calendar" | "system" | "weather" | "todo" | "notes"), mine: false, pic: pics(&d, true), id, name }).collect(),
         panels: [("cat.apps", "Apps & Shortcuts", 5, true), ("cat.folders", "Folders", 3, true), ("cat.docs", "Documents", 6, true), ("cat.archives", "Archives", 0, false), ("cust.1", "School", 4, true), ("folder.1", "Downloads", 38, true)].map(|p| PanelFact { id: p.0.into(), name: p.1.into(), files: p.2, on: p.3 }).into(),
         rules: vec![("*.pdf".into(), "School".into())], startup: true, place: "Lisbon".into(), countdown: String::new(), taken: vec![], memory: 14.2, cpu: 0.12, old: true, still: true, spot: "Win + Space".into(),

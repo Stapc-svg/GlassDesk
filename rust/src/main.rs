@@ -124,10 +124,10 @@ fn settings(a: &[String], dark: bool) {
     let mut c = gfx::Canvas::new(w, h, s);
     let f = ui::sample(|d, _| Some(Rc::new(info::picture(d, true, dark, s))));
     let mut u = ui::Ui::new(n(1, 0.0) as usize);
-    if let Some(q) = a.get(6).filter(|q| *q != "light") { u.find = q.clone(); u.typing = true }
-    let k = cfg::Cfg::open(&std::env::temp_dir().join("gd-settings-picture"), None); lang::choose(&k);
+    if let Some(q) = a.get(6).filter(|q| *q != "light" && !q.contains('=')) { u.find = q.clone(); u.typing = true }
+    let mut k = cfg::Cfg::open(&std::env::temp_dir().join("gd-settings-picture"), None); for l in a { if let Some((n, v)) = l.split_once('=') { k.set(n, v) } } lang::choose(&k);
     let look = fence::Look::from(&k, dark); let soft = behind("/tmp/ad/wall.png", w, h);
-    let t = std::time::Instant::now(); u.draw(&mut c, w, h, &f, &k, &look, soft.as_ref()); println!("{:.1} ms", t.elapsed().as_secs_f32() * 1000.0);
+    u.draw(&mut c, w, h, &f, &k, &look, soft.as_ref()); let t = std::time::Instant::now(); u.draw(&mut c, w, h, &f, &k, &look, soft.as_ref()); println!("{:.1} ms", t.elapsed().as_secs_f32() * 1000.0);
     c.save(&a[2]);
 }
 fn desk(a: &[String], w: &code::World) {

@@ -5,6 +5,8 @@ use std::{fs, path::{Path, PathBuf}};
 #[derive(Default, Clone)]
 pub struct Cfg { lines: Vec<(String, String)>, pub file: PathBuf, pub dirty: bool }
 impl Cfg {
+    /// Settings that aren't in a file.
+    pub fn blank() -> Cfg { Cfg { lines: vec![], file: PathBuf::new(), dirty: false } }
     /// Opens the settings. The first time, it starts with a copy of the C# app's settings (and never writes to those).
     pub fn open(folder: &Path, old: Option<&Path>) -> Cfg {
         let file = folder.join("settings.ini");

@@ -71,10 +71,12 @@ pub struct Style { pub dark: bool, pub accent: Rgba, pub look: String, /** the g
 impl Style {
     pub fn from(c: &crate::cfg::Cfg, dark: bool) -> Style {
         // the dock of the regular GlassDesk calls the look of everything else "liquid", "frosted" or "glass"
-        let look = match c.get("DockLook").unwrap_or("auto").trim() { l @ ("dark" | "light" | "clear" | "midnight" | "aurora") => l, _ => "auto" }.to_string();
+        let look = match c.get("DockLook").unwrap_or("auto").trim() { l @ ("dark" | "light" | "clear" | "frost" | "midnight" | "aurora") => l, _ => "auto" }.to_string();
         let own = hex(c.get("DockColor").unwrap_or("").trim()); let dark = match look.as_str() { "dark" | "midnight" | "aurora" => true, "light" => false, _ => dark };
+        // a color of your own decides whether the words on it are light or dark
+        let dark = own.map_or(dark, |k| k[0] * 0.299 + k[1] * 0.587 + k[2] * 0.114 < 150.0);
         let mut base = Look::from(c, dark); let two = |a, b| [hex(a).unwrap(), hex(b).unwrap()];
-        match look.as_str() { "clear" => { base.glass = crate::fence::Glass::Liquid; base.solid = false } "midnight" => base.ends = two("#10142C", "#080A1A"), "aurora" => base.ends = two("#301860", "#0A485C"), _ => {} }
+        match look.as_str() { "clear" => { base.glass = crate::fence::Glass::Liquid; base.solid = false } "frost" => { base.glass = crate::fence::Glass::Frosted; base.solid = false } "midnight" => base.ends = two("#10142C", "#080A1A"), "aurora" => base.ends = two("#301860", "#0A485C"), _ => {} }
         if let Some(o) = own { base.ends = [o, o]; base.glow = None; base.solid = false } if let Some(t) = c.get("DockOpacity").and_then(|t| t.trim().parse::<f32>().ok()) { base.tint = t.clamp(0.0, 100.0) / 100.0 }
         Style { dark, accent: crate::ui::accent(c), base, radius: c.num("DockRadius", 22.0).clamp(0.0, 40.0) as f32, border: c.on("DockBorder", true), shine: c.on("DockShine", true), labels: c.on("DockLabels", true), dots: c.on("DockDots", true),
             tiles: c.on("DockTiles", true), icons: c.get("DockIconStyle").unwrap_or("default").trim().to_string(), color: hex(c.get("DockIconTint").unwrap_or("").trim()).unwrap_or([61.0, 139.0, 255.0, 1.0]), look }
@@ -82,18 +84,18 @@ impl Style {
     pub fn ink(&self) -> Rgba { if self.dark { [246.0, 247.0, 252.0, 0.96] } else { [18.0, 20.0, 28.0, 0.94] } }
 }
 
-pub struct Dock { pub items: Vec<Item>, pub edge: Edge, pub size: f32, pub most: f32, pub effect: String, pub mouse: Option<(f32, f32)>, pub awake: f32, pub hover: Option<usize>, pub press: Option<usize>, pub drop: Option<usize>, /** the pressed icon hangs on the mouse */ pub lift: bool, pub away: f32, pub hide: bool, last: Instant, /** where the mouse was last, along the dock: icons get small again around that place */ pub anchor: f32, /** an icon that was on its way out is gone now */ pub left: bool, pub lite: bool, /** Start, apps and widgets each have their own part of the size */ pub parts: [f32; 3] }
+pub struct Dock { pub items: Vec<Item>, pub edge: Edge, pub size: f32, pub most: f32, pub effect: String, pub mouse: Option<(f32, f32)>, pub awake: f32, pub hover: Option<usize>, pub press: Option<usize>, pub drop: Option<usize>, /** the pressed icon hangs on the mouse */ pub lift: bool, pub away: f32, pub hide: bool, last: Instant, /** where the mouse was last, along the dock: icons get small again around that place */ pub anchor: f32, /** an icon that was on its way out is gone now */ pub left: bool, pub lite: bool, /** Start, apps and widgets each have their own part of the size */ pub parts: [f32; 3], /** between two icons */ pub gap: f32, /** the icon that hopped last because the mouse came to it */ hopped: Option<usize> }
 pub const PAD: f32 = 7.0;
-const GAP: f32 = 7.0;
 const FOOT: f32 = 7.0; // room for the dots
 pub const MARGIN: f32 = 6.0; // between the dock and the edge of the screen
 pub const ABOVE: f32 = 40.0; // room for the name over an icon
 impl Dock {
-    pub fn new(items: Vec<Item>, c: &crate::cfg::Cfg) -> Dock { let mut d = Dock { items, edge: Edge::Bottom, size: 48.0, most: 1.5, effect: String::new(), mouse: None, awake: 0.0, hover: None, press: None, drop: None, lift: false, away: 1.0, hide: false, last: Instant::now(), anchor: f32::NAN, left: false, lite: false, parts: [1.0; 3] }; d.style(c); d }
+    pub fn new(items: Vec<Item>, c: &crate::cfg::Cfg) -> Dock { let mut d = Dock { items, edge: Edge::Bottom, size: 48.0, most: 1.5, effect: String::new(), mouse: None, awake: 0.0, hover: None, press: None, drop: None, lift: false, away: 1.0, hide: false, last: Instant::now(), anchor: f32::NAN, left: false, lite: false, parts: [1.0; 3], gap: 7.0, hopped: None }; d.style(c); d }
     pub fn style(&mut self, c: &crate::cfg::Cfg) {
         self.edge = match c.get("DockEdge").map(str::trim) { Some("left") => Edge::Left, Some("right") => Edge::Right, _ => Edge::Bottom };
         self.size = c.num("DockIcon", 48.0).clamp(28.0, 96.0) as f32;
         self.parts = ["DockStartSize", "DockAppSize", "DockWidgetSize"].map(|k| (c.num(k, 100.0) as f32 / 100.0).clamp(0.4, 1.0));
+        self.gap = c.num("DockGap", 7.0).clamp(0.0, 24.0) as f32;
         self.effect = c.get("DockEffect").unwrap_or("magnify").trim().to_string();
         self.most = match self.effect.as_str() { "magnify" => c.num("DockMag", 150.0).clamp(100.0, 250.0) as f32 / 100.0, "grow" => 1.18, _ => 1.0 };
     }
@@ -107,8 +109,8 @@ impl Dock {
     /// A line stands where the apps end, and where you put one yourself.
     fn line(&self, i: usize) -> bool { i + 1 < self.items.len() && (self.items[i].line || self.items[i].applike() != self.items[i + 1].applike()) }
     /// The length when everything that comes or goes is there in its full size.
-    fn whole(&self) -> f32 { 2.0 * PAD - GAP + 3.0 + self.items.iter().enumerate().map(|(i, t)| self.long(t) / t.size / t.shown.max(0.001) + GAP + if self.line(i) { 13.0 } else { 0.0 }).sum::<f32>() }
-    fn total(&self, normal: bool) -> f32 { 2.0 * PAD - GAP + 3.0 + self.items.iter().enumerate().map(|(i, t)| (if normal { self.long(t) / t.size } else { self.long(t) }) + GAP * t.shown + if self.line(i) { 13.0 } else { 0.0 }).sum::<f32>() }
+    fn whole(&self) -> f32 { 2.0 * PAD - self.gap + 3.0 + self.items.iter().enumerate().map(|(i, t)| self.long(t) / t.size / t.shown.max(0.001) + self.gap + if self.line(i) { 13.0 } else { 0.0 }).sum::<f32>() }
+    fn total(&self, normal: bool) -> f32 { 2.0 * PAD - self.gap + 3.0 + self.items.iter().enumerate().map(|(i, t)| (if normal { self.long(t) / t.size } else { self.long(t) }) + self.gap * t.shown + if self.line(i) { 13.0 } else { 0.0 }).sum::<f32>() }
     /// The size of the whole window: the bar at its longest, and room for big icons and names.
     pub fn window(&self) -> (f32, f32) {
         let l = self.whole() + (self.most - 1.0) * self.size * 4.6 + 60.0;
@@ -123,7 +125,7 @@ impl Dock {
         // what grew before the mouse moves the start to the left, so the icon under the mouse stays under it
         let m = self.mouse.map(|m| if self.flat() { m.0 } else { m.1 }).unwrap_or(if self.anchor.is_nan() { along / 2.0 } else { self.anchor });
         let mut before = 0.0; let mut x = start0 + PAD + 1.5;
-        for (i, t) in self.items.iter().enumerate() { let n = self.long(t) / t.size; let grew = self.long(t) - n; before += grew * ((m - x) / n.max(1.0)).clamp(0.0, 1.0); x += n + GAP * t.shown + if self.line(i) { 13.0 } else { 0.0 } }
+        for (i, t) in self.items.iter().enumerate() { let n = self.long(t) / t.size; let grew = self.long(t) - n; before += grew * ((m - x) / n.max(1.0)).clamp(0.0, 1.0); x += n + self.gap * t.shown + if self.line(i) { 13.0 } else { 0.0 } }
         let start = (start0 - before).clamp(0.0, (along - len).max(0.0));
         let th = self.thick(); let slide = self.away * (th + MARGIN + 4.0);
         let bar = match self.edge { Edge::Bottom => [start, wh - MARGIN - th + slide, len, th], Edge::Left => [MARGIN - slide, start, th, len], Edge::Right => [ww - MARGIN - th + slide, start, th, len] };
@@ -137,14 +139,14 @@ impl Dock {
                 Edge::Left => [bar[0] + FOOT + PAD - 2.0 + up, x, s, n],
                 Edge::Right => [bar[0] + th - FOOT - PAD + 2.0 - s - up, x, s, n],
             });
-            x += n + GAP * t.shown + if self.line(i) { 13.0 } else { 0.0 };
+            x += n + self.gap * t.shown + if self.line(i) { 13.0 } else { 0.0 };
         }
         (bar, out)
     }
     pub fn at(&self, x: f32, y: f32) -> Option<usize> {
         let (b, l) = self.places();
         if self.away > 0.5 { return None }
-        l.iter().enumerate().position(|(i, r)| !self.items[i].gone && if self.flat() { x >= r[0] - GAP / 2.0 && x < r[0] + r[2] + GAP / 2.0 && y >= r[1].min(b[1]) } else { y >= r[1] - GAP / 2.0 && y < r[1] + r[3] + GAP / 2.0 && x >= b[0].min(r[0]) && x < (b[0] + b[2]).max(r[0] + r[2]) })
+        l.iter().enumerate().position(|(i, r)| !self.items[i].gone && if self.flat() { x >= r[0] - self.gap / 2.0 && x < r[0] + r[2] + self.gap / 2.0 && y >= r[1].min(b[1]) } else { y >= r[1] - self.gap / 2.0 && y < r[1] + r[3] + self.gap / 2.0 && x >= b[0].min(r[0]) && x < (b[0] + b[2]).max(r[0] + r[2]) })
     }
     /// Is this point on the bar or on an icon? Everywhere else, clicks go to what's behind.
     pub fn solid(&self, x: f32, y: f32) -> bool { let (b, l) = self.places(); std::iter::once(&b).chain(l.iter()).any(|r| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3] + MARGIN) }
@@ -168,12 +170,14 @@ impl Dock {
         let toward = |v: &mut f32, to: f32, speed: f32| { let d = to - *v; if d.abs() < 0.004 || dt == 0.0 && d.abs() < 0.01 { let m = *v != to; *v = to; m } else { *v += d * (1.0 - (-dt * speed).exp()); true } };
         let mut go = toward(&mut self.away, if self.hide { 1.0 } else { 0.0 }, 14.0);
         go |= toward(&mut self.awake, if self.mouse.is_some() && !self.hide && !self.lite { 1.0 } else { 0.0 }, 16.0);
+        // "bounce": an icon hops once when the mouse comes to it
+        if self.hover != self.hopped { self.hopped = self.hover; if self.effect == "bounce" && !self.lite && self.press.is_none() { if let Some(t) = self.hover.and_then(|h| self.items.get_mut(h)).filter(|t| t.bounce.is_none()) { t.bounce = Some(Instant::now()); t.land = Some(1.0 / HZ) } } }
         let reach = self.size * 2.9;
         // distances are measured on the dock as it is at rest, so nothing trembles
         let m = self.mouse.map(|m| if self.flat() { m.0 } else { m.1 }); if let Some(m) = m { self.anchor = m }
         let (ww, wh) = self.window(); let mut x = ((if self.flat() { ww } else { wh }) - self.total(true)) / 2.0 + PAD + 1.5;
         for i in 0..self.items.len() {
-            let n = self.long(&self.items[i]) / self.items[i].size; let gap = GAP * self.items[i].shown + if self.line(i) { 13.0 } else { 0.0 };
+            let n = self.long(&self.items[i]) / self.items[i].size; let gap = self.gap * self.items[i].shown + if self.line(i) { 13.0 } else { 0.0 };
             let to = match m { Some(m) if self.effect == "magnify" => { let d = (m - x - n / 2.0).abs() - (n - self.size).max(0.0) / 2.0; let c = (d.max(0.0) / reach).min(1.0); 1.0 + (self.most - 1.0) * (c * std::f32::consts::FRAC_PI_2).cos().powi(2) * self.awake } Some(_) if self.effect == "grow" && self.hover == Some(i) => self.most, _ => 1.0 };
             let t = &mut self.items[i];
             go |= toward(&mut t.size, to, 26.0); go |= toward(&mut t.shown, if t.gone { 0.0 } else { 1.0 }, 14.0); if t.off.abs() < 0.3 { go |= t.off != 0.0; t.off = 0.0 } else { t.off *= (-dt * 18.0).exp(); go = true }
