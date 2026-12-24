@@ -119,6 +119,8 @@ pub fn taskbar_visible() -> bool { bars().first().is_some_and(|b| unsafe { IsWin
 pub fn taskbar_away(on: bool) { for b in bars() { unsafe { if IsWindowVisible(b).as_bool() == on { let _ = ShowWindow(b, if on { SW_HIDE } else { SW_SHOWNA }); } } } }
 /// Is the Start menu open?
 pub fn start_open() -> bool { thread_local! { static A: Option<IAppVisibility> = unsafe { CoCreateInstance(&AppVisibility, None, CLSCTX_INPROC_SERVER).ok() }; } A.with(|a| a.as_ref().is_some_and(|a| unsafe { a.IsLauncherVisible() }.is_ok_and(|v| v.as_bool()))) }
+/// Brings a window to the front together with the keyboard, by sharing the input of the window that has it now.
+pub fn steal(h: HWND) { unsafe { let f = GetForegroundWindow(); let (a, b) = (GetWindowThreadProcessId(f, None), GetCurrentThreadId()); let on = a != 0 && a != b && AttachThreadInput(b, a, true).as_bool(); let _ = BringWindowToTop(h); let _ = SetForegroundWindow(h); if on { let _ = AttachThreadInput(b, a, false); } } }
 /// The same command that opens it closes it again.
 pub fn start_close() { start_menu() }
 /// Opens Windows' own Start menu.

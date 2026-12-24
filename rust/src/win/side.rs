@@ -85,7 +85,7 @@ pub(super) static LET: Mutex<Option<Instant>> = Mutex::new(None);
 extern "system" fn came(_: HWINEVENTHOOK, _: u32, h: HWND, _: i32, _: i32, _: u32, _: u32) {
     if h.is_invalid() || LET.lock().unwrap().is_some_and(|t| t.elapsed().as_millis() < 1500) { return }
     // on newer Windows the search box in the Start menu comes to the front, which is another program
-    let e = shell::exe_of(h).to_lowercase(); if !["\\startmenuexperiencehost.exe", "\\searchhost.exe", "\\searchapp.exe", "\\shellexperiencehost.exe"].iter().any(|n| e.ends_with(n)) { return }
+    let e = shell::exe_of(h).to_lowercase(); say(&e); if !["\\startmenuexperiencehost.exe", "\\searchhost.exe", "\\searchapp.exe", "\\shellexperiencehost.exe"].iter().any(|n| e.ends_with(n)) { return }
     let Some(Some(main)) = app(|a| (a.cfg.on("DockOn", false) && a.cfg.on("WinKeyLaunchpad", true) && a.cfg.on("LaunchpadOn", true)).then_some(a.main)) else { return };
     TRIES.with(|t| t.set(12)); OURS.with(|o| o.set(false)); start_check(main); unsafe { SetTimer(Some(main), 3, 30, None); }
 }
@@ -93,14 +93,19 @@ thread_local! { static TRIES: std::cell::Cell<u32> = const { std::cell::Cell::ne
 /// Is it really the Start menu, and not the search? It needs a moment to open.
 pub(super) fn start_check(main: HWND) {
     let left = TRIES.with(|t| { let n = t.get(); t.set(n.saturating_sub(1)); n }); if left == 0 { unsafe { let _ = KillTimer(Some(main), 3); } return }
-    let open = shell::start_open();
+    let open = shell::start_open(); say(&format!("{left} open {open} ours {} front {}", OURS.with(|o| o.get()), shell::exe_of(shell::hw(shell::front()))));
     // Applications is there: the Start menu goes, and the keyboard comes to ours
-    if OURS.with(|o| o.get()) { if !open { TRIES.with(|t| t.set(0)); app(|a| a.over_front()); } else if left % 5 == 3 { *LET.lock().unwrap() = Some(Instant::now()); app(|a| a.over_stay()); shell::start_close() } return }
+    let way = std::env::var("GLASSDESK_START").unwrap_or("A".into());
+    if OURS.with(|o| o.get()) {
+        app(|a| a.over_stay()); if !open { TRIES.with(|t| t.set(0)); if way == "D" && !app(|a| a.over.is_some()).unwrap_or(false) { over::open("apps", "") } app(|a| a.over_front()); say(&format!("done, front {}", shell::exe_of(shell::hw(shell::front())))); return }
+        match way.as_str() { "A" | "D" => if left == 28 || left == 8 { say("toggle"); shell::start_close() }, "B" => if left % 6 == 4 { shell::steal(app(|a| a.over.as_ref().map(|o| o.hwnd())).flatten().unwrap_or_default()); say("steal") }, _ => if left == 28 || left == 14 { say("shell"); unsafe { let _ = SetForegroundWindow(GetShellWindow()); } } } return
+    }
     if !open { return }
     // pressed again: it closes, like the Start menu
     if over::just_closed("apps") { TRIES.with(|t| t.set(0)); *LET.lock().unwrap() = Some(Instant::now()); shell::start_close(); return }
-    over::open("apps", ""); app(|a| a.over_front()); OURS.with(|o| o.set(true)); TRIES.with(|t| t.set(20)); unsafe { SetTimer(Some(main), 3, 40, None); }
+    *LET.lock().unwrap() = Some(Instant::now()); if way != "D" { over::open("apps", ""); app(|a| a.over_front()); } OURS.with(|o| o.set(true)); TRIES.with(|t| t.set(30)); unsafe { SetTimer(Some(main), 3, 40, None); }
 }
+fn say(t: &str) { if std::env::var_os("GLASSDESK_HOME").is_some_and(|h| !h.is_empty()) { app(|a| { use std::io::Write; if let Ok(mut f) = fs::OpenOptions::new().append(true).create(true).open(a.home.join("start.txt")) { let _ = writeln!(f, "{} {t}", chrono::Local::now().format("%S%.3f")); } }); } }
 thread_local! { static OURS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 pub(super) fn listen() { if HOOK.with(|h| h.replace(true)) { return } unsafe { SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(came), 0, 0, WINEVENT_OUTOFCONTEXT); } }
 

@@ -5,7 +5,7 @@ use crate::{dock::{self, Item, Style}, shell::{self, Thumb}, sys, ui::Key, views
 pub(super) struct Shown { hwnd: HWND, kind: &'static str, view: Box<dyn View>, s: f32, x: i32, y: i32, strip: Option<Pixmap>, held: bool, st: Style, born: Instant, /** the glass with your windows in it */ pub live: Option<Pixmap> }
 pub(super) static FOUND: Mutex<Option<Vec<Entry>>> = Mutex::new(None);
 const ICON: i32 = 72;
-impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn area(&self) -> RECT { let (w, h) = self.view.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
+impl Shown { pub(super) fn fan(&self) -> bool { self.kind == "fan" } pub(super) fn side(&self) -> bool { self.kind == "widgets" } pub(super) fn scale(&self) -> f32 { self.s } pub(super) fn hwnd(&self) -> HWND { self.hwnd } pub(super) fn area(&self) -> RECT { let (w, h) = self.view.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s).ceil().max(1.0) as i32, bottom: self.y + (h * self.s).ceil().max(1.0) as i32 } } pub(super) fn pictures(&mut self, l: Vec<(String, Rc<Pixmap>, f32, f32)>) { self.view.pictures(l) } }
 /// What closed last, and when: the key that opened it closes it too.
 static CLOSED: Mutex<Option<(&'static str, Instant)>> = Mutex::new(None);
 pub(super) fn just_closed(k: &str) -> bool { CLOSED.lock().unwrap().is_some_and(|c| c.0 == k && c.1.elapsed().as_millis() < 500) }

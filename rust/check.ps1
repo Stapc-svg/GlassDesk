@@ -49,6 +49,18 @@ function Shot($name, $r = $null) {
 }
 function Place($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$id|") } | Select-Object -First 1; if (-not $w) { throw "The window '$id' is missing." }; $q = $w.Split("|"); return @([int]$q[1], [int]$q[2], [int]$q[3], [int]$q[4]) }
 
+# only the Windows key, in a few ways
+if ((git log -1 --format=%s) -like "*start test*") {
+  Start-Process notepad; Start-Sleep 3
+  foreach ($way in "A", "B", "C", "D") {
+    $env:GLASSDESK_START = $way; Remove-Item home\start.txt -ErrorAction SilentlyContinue; Set-Content home\settings.ini "DockOn=1`r`nDockShow=always`r`nTheme=Dark"
+    $p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep 9; $np = Get-Process notepad | Select-Object -First 1; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; Start-Sleep 1
+    [U]::Keys(0x5B); Start-Sleep 3; [Windows.Forms.SendKeys]::SendWait("cal"); Start-Sleep 1; Shot "start-$way"; "== $way"; Get-Content home\start.txt; Remove-Item home\start.txt -ErrorAction SilentlyContinue
+    [U]::Keys(0x5B); Start-Sleep 2; Shot "start-$way-again"; "again"; Get-Content home\start.txt -ErrorAction SilentlyContinue; [Windows.Forms.SendKeys]::SendWait("{ESC}"); Stop-Process -Id $p.Id; Start-Sleep 2
+  }
+  exit 0
+}
+
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 Shot "0-before"
 $p = Start-Process target\release\glassdesk.exe -PassThru
@@ -138,7 +150,7 @@ foreach ($t in @("q-liquid", "", 22), @("r-market", "gd:market", 14), @("s-code"
   if ($t[0] -in "y5-live", "y8-liquid") {
     # only the dock over a window, then the Windows key
     [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 2; Shot "$($t[0])-dock"
-    if ($t[0] -eq "y5-live") { [System.Windows.Forms.SendKeys]::SendWait("^{ESC}"); Start-Sleep 3; Shot "y7-winkey"; [System.Windows.Forms.SendKeys]::SendWait("calc"); Start-Sleep 2; Shot "y7b-typed"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; [U]::Click(960, 8); Start-Sleep 2; Shot "y9-tasks"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1 }
+    if ($t[0] -eq "y5-live") { [System.Windows.Forms.SendKeys]::SendWait("^{ESC}"); Start-Sleep 3; Shot "y7-winkey"; [System.Windows.Forms.SendKeys]::SendWait("calc"); Start-Sleep 2; Shot "y7b-typed"; Get-Content home\start.txt; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; [U]::Click(960, 8); Start-Sleep 2; Shot "y9-tasks"; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1 }
   }
   if ($t[0] -eq "q-liquid") { $p.Refresh(); $cpu = $p.TotalProcessorTime.TotalSeconds; Start-Sleep 20; $p.Refresh(); "with liquid glass and 14 widgets: private memory {0:n1} MB   processor in 20 quiet seconds: {1:n2} s" -f ($p.PrivateMemorySize64 / 1MB), ($p.TotalProcessorTime.TotalSeconds - $cpu) | Tee-Object -Append out\numbers.txt }
   if (-not $p.HasExited) { Stop-Process -Id $p.Id }; Start-Sleep 1
