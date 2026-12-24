@@ -15,22 +15,29 @@ pub(super) fn ask(main: HWND, what: Ask) {
 }
 fn run(rx: mpsc::Receiver<Ask>, main: isize) {
     unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
-    let mut l: Option<UserNotificationListener> = None;
+    let mut l: Option<UserNotificationListener> = None; let mut gone: HashSet<u32> = HashSet::new(); // the ones you cleared: they stay away, even if Windows is slow to forget them
     loop {
         // while the panel is open it looks every one and a half seconds, and never when it's closed
         let a = if OPEN.load(Ordering::Relaxed) { match rx.recv_timeout(Duration::from_millis(1500)) { Ok(a) => a, Err(mpsc::RecvTimeoutError::Timeout) => Ask::Look, Err(_) => return } } else { match rx.recv() { Ok(a) => a, Err(_) => return } };
         if l.is_none() { l = UserNotificationListener::Current().ok() }
         let new = match &l { None => json!({ "state": "none" }), Some(l) => {
-            match a { Ask::Drop(id) => { let _ = l.RemoveNotification(id); } Ask::Clear => { let _ = l.ClearNotifications(); } Ask::Look => {} }
-            match look(l) { Ok(v) => v, Err(e) => { if std::env::var_os("GLASSDESK_HOME").is_some() { eprintln!("notifications: {e}") } json!({ "state": "none", "why": e.to_string() }) } }
+            match a { Ask::Drop(id) => { gone.insert(id); trace("remove", l.RemoveNotification(id)) } Ask::Clear => {
+                let ids: Vec<u32> = l.GetNotificationsAsync(NotificationKinds::Toast).and_then(|o| o.get()).map(|v| v.into_iter().filter_map(|n| n.Id().ok()).collect()).unwrap_or_default();
+                trace("clear", l.ClearNotifications()); for id in ids { gone.insert(id); trace("remove", l.RemoveNotification(id)) }
+            } Ask::Look => {} }
+            match look(l, &mut gone) { Ok(v) => v, Err(e) => { trace("look", Err(e.clone())); json!({ "state": "none", "why": e.to_string() }) } }
         } };
         let mut n = NOW.lock().unwrap(); if *n != new { *n = new; drop(n); unsafe { let _ = PostMessageW(Some(shell::hw(main)), WM_NOTES, WPARAM(0), LPARAM(0)); } }
     }
 }
-fn look(l: &UserNotificationListener) -> Result<Value> {
+/// Only in tests: what Windows said.
+fn trace(what: &str, r: Result<()>) { if let (Err(e), Some(h)) = (r, std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty())) { use std::io::Write; if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(PathBuf::from(h).join("notes.txt")) { let _ = writeln!(f, "{what}: {e}"); } } }
+fn look(l: &UserNotificationListener, gone: &mut HashSet<u32>) -> Result<Value> {
     let mut s = l.GetAccessStatus()?; if s == UserNotificationListenerAccessStatus::Unspecified { s = l.RequestAccessAsync()?.get()? }
     if s != UserNotificationListenerAccessStatus::Allowed { return Ok(json!({ "state": "off" })) }
     let mut all: Vec<(i64, Value)> = l.GetNotificationsAsync(NotificationKinds::Toast)?.get()?.into_iter().filter_map(|n| one(&n).ok()).collect();
+    let left = all.iter().filter(|n| gone.contains(&(n.1["id"].as_u64().unwrap_or(0) as u32))).count(); if left > 0 { trace("Windows still has", Err(Error::new(E_FAIL, format!("{left}")))) }
+    gone.retain(|g| all.iter().any(|n| n.1["id"] == *g)); all.retain(|n| !gone.contains(&(n.1["id"].as_u64().unwrap_or(0) as u32)));
     all.sort_by_key(|n| std::cmp::Reverse(n.0)); all.truncate(40); Ok(json!({ "state": "on", "list": all.into_iter().map(|n| n.1).collect::<Vec<_>>() }))
 }
 fn one(n: &UserNotification) -> Result<(i64, Value)> {

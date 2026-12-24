@@ -55,7 +55,7 @@ function Place($id) { $w = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("$
 
 # a day like the ones people have: settings from the other version, windows as large as the screen, widgets you can click, the dock, notifications
 function Daily {
-  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; Remove-Item home\error.log, home\frames.txt -ErrorAction SilentlyContinue
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; Remove-Item home\error.log, home\frames.txt, home\notes.txt -ErrorAction SilentlyContinue
   $note = { param($t) $t | Tee-Object -Append out\numbers.txt }; $wrong = { param($t) Write-Host "::warning::$t"; "WRONG: $t" | Tee-Object -Append out\numbers.txt }
   # an icon pack that only the other version has
   New-Item -ItemType Directory -Force GlassDesk\icons\Test | Out-Null; $i = New-Object Drawing.Bitmap 256, 256; $g = [Drawing.Graphics]::FromImage($i); $g.Clear([Drawing.Color]::Transparent); $g.FillEllipse([Drawing.Brushes]::OrangeRed, 8, 8, 240, 240); $i.Save((Join-Path (Resolve-Path GlassDesk\icons\Test).Path "Notepad.png")); $g.Dispose(); $i.Dispose()
@@ -93,7 +93,7 @@ function Daily {
   # this Windows starts with "no" for everyone: this does what the switch in its settings does
   foreach ($k in "HKLM", "HKCU") { $q = "${k}:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userNotificationListener"; & $note "$k may read notifications: $((Get-ItemProperty $q -ErrorAction SilentlyContinue).Value) $((Get-ItemProperty "$q\NonPackaged" -ErrorAction SilentlyContinue).Value)"; try { New-Item -Force $q | Out-Null; Set-ItemProperty $q Value Allow; New-Item -Force "$q\NonPackaged" | Out-Null; Set-ItemProperty "$q\NonPackaged" Value Allow } catch { Write-Host $_ } }
   Start-Sleep 4; Shot "dh2-allowed"
-  $s = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("Your widgets|") }; & $note "the panel: $s"; if ($s) { $q = $s.Split("|"); $z = ([int]$q[3] - [int]$q[1]) / 404.0; [U]::Click([int]([int]$q[1] + 329 * $z), [int]([int]$q[2] + 107 * $z)); Start-Sleep 3; Shot "di-cleared" }
+  $s = [U]::Windows($p.Id) | Where-Object { $_.StartsWith("Your widgets|") }; & $note "the panel: $s"; if ($s) { $q = $s.Split("|"); $z = ([int]$q[3] - [int]$q[1]) / 404.0; [U]::Click([int]([int]$q[1] + 329 * $z), [int]([int]$q[2] + 107 * $z)); Start-Sleep 3; Shot "di-cleared" }; if (Test-Path home\notes.txt) { & $note "what Windows said about notifications:"; Get-Content home\notes.txt | Select-Object -First 12 | Tee-Object -Append out\numbers.txt }
   [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; if (Test-Path home\frames.txt) { & $note "how the dock moved:"; Get-Content home\frames.txt | Select-Object -Last 30 | Tee-Object -Append out\numbers.txt }
   if ($p.HasExited) { & $wrong "It closed by itself with code $($p.ExitCode)." } else { Stop-Process -Id $p.Id }; if (Test-Path home\error.log) { Get-Content home\error.log; & $wrong "There is an error log." }; Start-Sleep 2
 }
