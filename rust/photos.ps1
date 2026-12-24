@@ -1,6 +1,6 @@
 ﻿# The pictures in the README, taken by the program itself on a real Windows. check.ps1 runs this when the subject of a commit has "readme photos" in it.
 $ErrorActionPreference = "Continue"
-Add-Type -ReferencedAssemblies System.Drawing, System.Drawing.Common, System.Drawing.Primitives, System.Collections, System.Threading, System.Threading.Thread, System.Runtime, System.Runtime.InteropServices, System.Linq, System.Private.Windows.Core -IgnoreWarnings @"
+Add-Type -ReferencedAssemblies System.Drawing, System.Drawing.Common, System.Drawing.Primitives, System.Collections, System.Threading, System.Threading.Thread, System.Runtime, System.Runtime.InteropServices, System.Linq, System.Private.Windows.Core, System.Private.Windows.GdiPlus -IgnoreWarnings @"
 using System; using System.Collections.Generic; using System.Drawing; using System.Drawing.Imaging; using System.IO; using System.Linq; using System.Runtime.InteropServices; using System.Threading;
 public static class Rec {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(uint a, uint b, string c, uint d);
@@ -11,6 +11,7 @@ public static class Rec {
   public static void Stop() { on = false; t.Join(); }
 }
 "@
+if (-not ("Rec" -as [type])) { throw "The recorder does not compile." }
 function Send($name, [byte[]]$b) { $t = [Convert]::ToBase64String($b); Write-Host "::group::Picture $name"; for ($k = 0; $k -lt $t.Length; $k += 8000) { Write-Host "PIC $name $($t.Substring($k, [Math]::Min(8000, $t.Length - $k)))" }; Write-Host "::endgroup::" }
 function Snap($name) { Send $name ([Rec]::Take(0, 0, 1920, 1080, 94)) }
 function Film($name) { [Rec]::Stop(); Write-Host "FILM $name $([Rec]::All.Count) pictures in $([Rec]::Seconds) seconds"; $n = 0; foreach ($b in [Rec]::All) { Send ("{0}-{1:d3}" -f $name, $n) $b; $n++ } }
