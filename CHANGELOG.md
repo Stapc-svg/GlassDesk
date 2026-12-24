@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.7.0
+
+**GlassDesk for Windows is now made in Rust.** It was written again from the start. From now on, new features and fixes come to this version only; the C# version stops at 3.6.1.
+
+- **Everything moves with you.** Your fences, the files in them, rules, stacks, places, widgets, widgets you made, notes, to-dos, the dock and all settings. A window shows what came along, and a copy of how it was before is kept in the backups folder (Settings › About › **Open copy**).
+- **One glass look** for fences, widgets, the dock, menus and settings.
+- **Notifications** in the widget panel. Click one to open its app, or clear them.
+- **A new dock page in Settings** with pictures of every choice, and a list to add, move and remove what's in the dock.
+- **Widgets with buttons can be dragged** by any spot, and the top bar stays when you change windows.
+- **Weather finds the right city** when a name has more than one word.
+- **The Marketplace** has its own place in the menu and in Settings.
+- Not in this version: choosing between DirectX and standard graphics for the dock, and your own order and folders in Launchpad. Words that are new in 3.7 are only in English and Hebrew for now.
+
 ## 3.6.1
 
 - **Marketplace** is now in the Settings sidebar.

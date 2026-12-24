@@ -574,7 +574,7 @@ pub fn startup_set(on: bool) -> bool {
     make_link(&f, &exe.to_string_lossy(), "--startup") && f.exists()
 }
 /// A test version that started with Windows had a shortcut of its own. Now there's one.
-pub fn old_startup() { if let Some(o) = folder(&FOLDERID_Startup).map(|f| f.join("GlassDesk Rust.lnk")).filter(|o| o.exists()) { if startup_set(true) { let _ = std::fs::remove_file(o); } } }
+pub fn old_startup() { if let Some(o) = folder(&FOLDERID_Startup).map(|f| f.join("GlassDesk Rust.lnk")).filter(|o| o.exists()) { if startup_on() || startup_set(true) { let _ = std::fs::remove_file(o); } } }
 /// The memory only GlassDesk uses, in MB.
 pub fn own_memory() -> f64 {
     use windows::Win32::System::ProcessStatus::*;

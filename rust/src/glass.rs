@@ -239,6 +239,8 @@ pub fn one_look(c: &mut Cfg) -> bool {
     // the panels take the place of the normal icons. The C# version starts without them, and its "no" came along when they were turned on another way
     if c.get("PanelsHideIcons").is_none() { c.set("PanelsHideIcons", "1"); if c.on("ShowFences", false) { c.set_on("HideDesktopIcons", true) } }
     if c.get("OneLook").is_some() { return false } c.set("OneLook", "1");
+    // the C# version always wrote ShowClip=1, but never had that widget on the desktop
+    if c.get("StartupV2").is_some() { c.set_on("ShowClip", false) }
     let own = c.get("GlassLook").unwrap_or("").trim().to_string(); if own.is_empty() || own == "liquid" { c.set("GlassLook", "liquid"); everywhere(c, "liquid"); if crate::themes::now(c).solid() { c.set("Look", "classic") } } else { everywhere(c, &own) }
     true
 }

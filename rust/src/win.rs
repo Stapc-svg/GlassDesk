@@ -114,6 +114,7 @@ pub fn run(home: PathBuf, hello: bool, moved: bool) {
         SetTimer(Some(main), 2, 100, None); let _ = windows::Win32::System::DataExchange::AddClipboardFormatListener(main);
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
+        if moved { app(|a| a.settle()); }
         if hello || moved { app(|a| a.todo.push(if moved { "gd:moved" } else { "gd:welcome" }.into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
         // tests can ask for something to open right away
         if std::env::var_os("GLASSDESK_HOME").is_some_and(|h| !h.is_empty()) { if let Ok(d) = std::env::var("GLASSDESK_DO") { app(|a| a.todo.extend(d.split(';').filter(|x| !x.is_empty()).map(str::to_string))); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); } }

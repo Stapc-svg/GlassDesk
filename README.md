@@ -15,14 +15,14 @@
   <a href="https://snapcraft.io/glassdesk"><img src="https://img.shields.io/badge/Get%20it%20on-Snap%20Store-E95420?style=for-the-badge&logo=snapcraft&logoColor=white" alt="Get it on the Snap Store"></a>
   <a href="#android"><img src="https://img.shields.io/badge/Download-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
 </p>
-<p align="center"><sub>Windows 10 &amp; 11 · a 1.6 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
+<p align="center"><sub>Windows 10 &amp; 11 · a 5 MB download · installs in seconds, no admin password &nbsp;|&nbsp; also for <a href="#linux">Linux</a> and <a href="#android">Android</a></sub></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.6.1-7C9CFF" alt="Version 3.6.1">
+  <img src="https://img.shields.io/badge/version-3.7.0-7C9CFF" alt="Version 3.7.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624" alt="Linux beta">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
-  <img src="https://img.shields.io/badge/size-~1.6%20MB-B57BFF" alt="About 1.6 MB">
+  <img src="https://img.shields.io/badge/size-~5%20MB-B57BFF" alt="About 5 MB">
   <a href="../../releases"><img src="https://img.shields.io/github/downloads/Stapc-svg/GlassDesk/total?color=5BD68A&label=downloads" alt="Total downloads"></a>
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=flat&color=FFD60A&logo=github" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/open%20source-free%20forever-2EA043" alt="Open source, free forever">
@@ -51,12 +51,20 @@
     <td width="50%" valign="top"><h3>🧹 Your desktop, sorted in one click</h3>Messy icons go into glass <b>fences</b> by themselves: Apps, Folders, Documents, Images. You see where every file will go before anything moves.</td>
   </tr>
   <tr>
-    <td valign="top"><h3>🪶 Light, even on an old PC</h3>A 1.6 MB download, close to 0% CPU when nothing changes, and it <b>steps aside in games</b> and full screen by itself.</td>
+    <td valign="top"><h3>🪶 Light, even on an old PC</h3>A 5 MB download, close to 0% CPU when nothing changes, and it <b>steps aside in games</b> and full screen by itself.</td>
     <td valign="top"><h3>🔓 Free, open source, and easy to undo</h3>No account, no ads, no tracking. Every line of code is here. Uninstall it and your normal taskbar and desktop icons come right back.</td>
   </tr>
 </table>
 
 <a id="new"></a>
+
+## 🦀 New in 3.7: GlassDesk is made in Rust
+
+GlassDesk for Windows was written again from the start, in [Rust](https://www.rust-lang.org). It's the same app with the same name, and all new features and fixes come to this version.
+
+- **Coming from 3.6 or older?** Update as always. Your fences, widgets, dock and settings come along, and a copy of how they were before is kept in `%AppData%\GlassDesk\backups\before-3.7`.
+- **New:** one glass look for everything, notifications in the widget panel, a dock settings page with pictures, and widgets you can drag by any spot.
+- The old C# code is still in [`src`](src). It stays at 3.6.1 and gets no new features. The Linux and Android versions are apps of their own and stay as they are.
 
 ## 🧩 New in 3.5: new widgets, a marketplace, and widgets you write yourself
 
@@ -104,7 +112,6 @@ Share them as `.glasswidget` files. Buttons in a widget someone else made ask be
 | 🗔 **Minimized windows in the dock** | They wait next to the Recycle Bin as small live pictures. Click one to bring it back. |
 | 🗂️ **Folders and fences fan out** | Click one in the dock and its files rise above it in an arc, like Mac stacks. |
 | 🚀 **A new Launchpad** | All your apps in one glass window, with search and categories. **The Windows key opens it.** |
-| ⚡ **DirectX on strong PCs** | GlassDesk checks your graphics card and lets it do the heavy work. Other PCs use a lighter way. |
 
 <table>
   <tr>
@@ -150,18 +157,6 @@ Share them as `.glasswidget` files. Buttons in a widget someone else made ask be
 
 <p align="center"><a href="docs/FEATURES.md"><b>See everything GlassDesk can do →</b></a></p>
 
-## 🦀 Two versions: regular and Rust
-
-There are two GlassDesks now. The **regular** one is the one most people should download. **GlassDesk Rust** is the same app written again in Rust. It's a test version (0.9), for Windows 10 and 11.
-
-| | Regular | Rust (test version) |
-| --- | --- | --- |
-| Good for | Everyone, and Linux | Trying the new one |
-| Settings | Its own | Its own. The first start copies yours |
-| Updates | Its own | Its own |
-
-Both can be installed, but only one can run at a time. More about it: [`rust/README.md`](rust/README.md).
-
 <a id="install"></a>
 
 ## 🚀 Install in 30 seconds
@@ -186,7 +181,7 @@ Both can be installed, but only one can run at a time. More about it: [`rust/REA
 
 - **The full code is right here.** Anyone can read it, and you can build it yourself (see [Help](#help)).
 - **No account, no ads, no tracking.** GlassDesk only goes online to check GitHub for updates and for widgets that need it (weather from [Open-Meteo](https://open-meteo.com), GitHub stats).
-- **Liquid glass and your screen:** to bend your windows, liquid glass copies the thin strip of screen around the dock, the top bar and an open panel. That copy stays in memory on your PC and is never saved or sent anywhere. Settings › Glass › *What the liquid glass bends* › **Wallpaper** turns it off.
+- **Liquid glass and your screen:** to bend your windows, liquid glass copies the thin strip of screen around the dock, the top bar and an open panel. That copy stays in memory on your PC and is never saved or sent anywhere. Settings › Appearance › **Live glass** turns it off.
 - **Antivirus warning?** A few scanners that use the same Bitdefender engine wrongly flag GlassDesk as "MSILZilla". It's a false alarm on a new, unsigned app, and it has been reported. More in [#46](../../issues/46).
 - **Easy to undo:** uninstalling brings back your normal desktop, and `Ctrl + Alt + X` turns the dock off right away if anything ever goes wrong.
 
@@ -194,11 +189,11 @@ Both can be installed, but only one can run at a time. More about it: [`rust/REA
 
 | | |
 |---|---|
-| 📦 **Download** | about **1.6 MB** |
-| 💾 **The app** | **one small .exe** using the .NET Framework that's already in Windows. No browser engine, no background services |
+| 📦 **Download** | about **5 MB** |
+| 💾 **The app** | **one .exe** written in Rust. Nothing else to install, no browser engine, no background services |
 | 🧠 **CPU when idle** | **close to 0%**. It only redraws when something changes |
 | 🎮 **While you game** | it **pauses itself** during full-screen games and videos |
-| 💧 **Liquid glass** | copies only the thin strips of screen around the glass, only while that glass shows, and less often when nothing behind it moves. On strong PCs the graphics card does it |
+| 💧 **Liquid glass** | copies only the thin strips of screen around the glass, only while that glass shows, and less often when nothing behind it moves. |
 | 🔋 **Low power mode** | one switch for laptops on battery |
 
 ## 🆚 GlassDesk vs. a normal Windows desktop
@@ -324,8 +319,8 @@ GlassDesk checks this repository's [Releases](../../releases) once a day, by its
 
 **Publishing a new version** (for maintainers):
 
-1. Raise the version in `src/Program.cs` (`AssemblyVersion`) and in `installer/GlassDesk.wxs` (`Version` and the two `UpgradeVersion` lines).
-2. Build the `.msi` (`./build.sh msi`).
+1. Raise the version in `rust/Cargo.toml` (and `Cargo.lock`).
+2. Build the program and the `.msi` (see [rust/README.md](rust/README.md)).
 3. On GitHub, create a release and attach the installer named with its version, like `GlassDesk-Setup-1.9.10.msi` (the updater and the winget robot read the version from the file name). The release notes are shown to people in the update window.
 
 The updater only downloads installers from `github.com` over HTTPS, and only runs files that are real Windows Installer packages.

@@ -1,32 +1,24 @@
-# GlassDesk Rust
+# GlassDesk for Windows, in Rust
 
-The second version of GlassDesk, written again in Rust. It does what the regular GlassDesk 3.6 does, and it is an app of its own:
+Since 3.7 this is GlassDesk for Windows 10 and 11 (64-bit). The C# version in [`src`](../src) stops at 3.6.1.
 
-| | Regular GlassDesk | GlassDesk Rust |
-| --- | --- | --- |
-| Written in | C# (folder [`src`](../src)) | Rust (this folder) |
-| Version | 3.6 | 0.9 (test version) |
-| Settings | `%AppData%\GlassDesk` | `%AppData%\GlassDesk Rust` |
-| Installer | `GlassDesk-Setup-3.6.1.msi` | `GlassDesk-Rust-0.9.3-x64.msi` |
-| Works on | Windows, Linux, Android widgets | Windows 10 and 11, 64-bit |
-
-Both can be installed, but only one can run at a time. The first start of GlassDesk Rust copies your settings and your own widgets from the regular one, and never writes to them. Each one only updates itself.
+**The move from 3.6:** both use the same folder, `%AppData%\GlassDesk`, and the same files, so nothing has to be converted. The first start copies the settings and widgets to `backups\before-3.7`, and brings along what was made in a Rust test version (`%AppData%\GlassDesk Rust`) if that was used last. The installer has the same `UpgradeCode` as the C# one, so it takes its place. `win/moving.rs` does this, and `check.ps1` tests it on a real Windows PC with 3.6.1 and 3.1.
 
 ## What it has
 
 - **Desktop files in glass panels**: sorted by type, your own panels and rules, folders as panels, stacks, dragging, the real Windows file menu, panels that open under the mouse
 - **Liquid glass that bends your wallpaper at its edges, in one theme for everything**: panels, widgets, the dock, the top bar, menus, the settings and every other window. Frosted and clear glass are there too
 - **17 widgets** that look like your panels, or cards if you like those more. The clock, the calendar and the weather come in three sizes, with a photo or a drawn sky behind them on glass
-- **The marketplace**, the code editor and the Widget Studio, with the same files and share codes as the regular GlassDesk
+- **The marketplace**, the code editor and the Widget Studio, with the same files and share codes as GlassDesk 3.6
 - **The dock**: magnifying icons, live previews, folders that fan out, groups, icon packs and colors, docks for every moment, widgets that open from it, pictures of minimized windows
 - **The top bar** with background apps, Control Center, a Task Manager menu and the widget panel
 - **Search**, all your apps on one page, Mission Control, hot corners, round screen corners
 - **26 themes**, wallpapers that change by themselves or with light and dark mode, organizing and tidying up, daily backups, updates, nine languages
 
-## What is different from the regular one
+## What is different from 3.6
 
-- When windows are behind the dock or behind something that opens, the glass is made from small, blurred pictures of those windows, and changes about once a second. The regular one shows them live
-- Words that only this version has are in English and Hebrew. The other languages use the regular GlassDesk's words and show English for the rest
+- When windows are behind the dock or behind something that opens, the glass is made from small, blurred pictures of those windows, and changes about once a second. 3.6 showed them live
+- Words that only this version has are in English and Hebrew. The other languages use the older words and show English for the rest
 - There is no Linux version yet
 
 ## Build it
