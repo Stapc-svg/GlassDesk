@@ -152,7 +152,7 @@ impl Sheet for Maker {
         let (d, c) = self.k.on(v); let l = c.map(|c| self.command(&c)).unwrap_or_default(); (d || matches!(v, Ev::Up(..)), l)
     }
     fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, e: &Host) {
-        let mut k = std::mem::take(&mut self.k); k.start(e.dark, e.accent); self.size = (w, h); c.rect(0.0, 0.0, w, h, 0.0, &k.side.into());
+        let mut k = std::mem::take(&mut self.k); k.page(c, w, h, e); self.size = (w, h);
         // the card on your wallpaper
         let (cw, ch) = (w - LEFT - RIGHT, h - TOP); if let Some(p) = e.wall { c.image(p, LEFT, TOP, cw, ch, 0.0, false, 1.0) } else { c.rect(LEFT, TOP, cw, ch, 0.0, &Brush::across(vec![[60.0, 66.0, 140.0, 1.0], [150.0, 80.0, 150.0, 1.0]], 60.0, LEFT, TOP, cw, ch)) }
         let z = 1.6f32.min((cw - 80.0) / self.doc.w).min((ch - 80.0) / self.doc.h).max(0.1); let (ww, wh) = (self.doc.w * z, self.doc.h * z); self.card = [(LEFT + (cw - ww) / 2.0).round(), (TOP + (ch - wh) / 2.0).round(), z]; let (x0, y0) = (self.card[0], self.card[1]);
@@ -206,7 +206,7 @@ impl Sheet for Share {
         (true, vec![])
     }
     fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, e: &Host) {
-        let mut k = std::mem::take(&mut self.k); k.start(e.dark, e.accent); c.rect(0.0, 0.0, w, h, 0.0, &k.back.into()); let (x, iw) = (24.0, w - 48.0);
+        let mut k = std::mem::take(&mut self.k); k.page(c, w, h, e); let (x, iw) = (24.0, w - 48.0);
         k.say(c, &format!("Share “{}”", self.d.name), 19.0, Face::TextBold, k.ink, x, 18.0, iw); k.say(c, "Your name or nickname", 12.5, Face::TextBold, k.sub, x, 62.0, iw); k.field(c, [x, 86.0, iw, 38.0], &self.who.clone(), "Shown to everyone", self.typing == 1, "who");
         k.say(c, "What it does, in one or two sentences", 12.5, Face::TextBold, k.sub, x, 138.0, iw); k.spot([x, 162.0, iw, 78.0], "what"); c.rect(x, 162.0, iw, 78.0, 10.0, &k.fill.into()); if self.typing == 2 { c.frame(x + 1.0, 163.0, iw - 2.0, 76.0, 9.0, &k.blue.into(), 2.0) } c.text(&if self.what.is_empty() && self.typing != 2 { "Tell people what they get".to_string() } else if self.typing == 2 { format!("{}|", self.what) } else { self.what.clone() }, x + 12.0, 171.0, iw - 24.0, 64.0, Put::new(13.5, Face::Text).wrap(), &if self.what.is_empty() { k.sub } else { k.ink }.into());
         k.say(c, "Kind", 12.5, Face::TextBold, k.sub, x, 254.0, iw); let (mut cx, mut cy) = (x, 278.0); for (n, _) in KINDS { let cw = text_width(n, 12.5, Face::TextBold) + 24.0; if cx + cw > x + iw { cx = x; cy += 34.0 } k.pill_at(c, n, [cx, cy, cw, 28.0], if self.kind == n { Pill::Main } else { Pill::Plain }, &format!("kind:{n}")); cx += cw + 7.0 }

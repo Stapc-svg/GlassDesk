@@ -59,14 +59,14 @@ impl Sheet for Tidy {
         let l = match a { "tick" => { if let Some(e) = b.parse::<usize>().ok().and_then(|i| self.list.get_mut(i)) { e.on = !e.on } vec![] } "all" => { let on = !self.list.iter().filter(|e| e.to == b).all(|e| e.on); for e in self.list.iter_mut().filter(|e| e.to == b) { e.on = on } vec![] } _ => vec![c.clone()] }; (true, l)
     }
     fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, e: &Host) {
-        let mut k = std::mem::take(&mut self.k); k.start(e.dark, e.accent); c.rect(0.0, 0.0, w, h, 0.0, &k.back.into()); let clean = self.kind == Kind::Cleanup; let (x, iw) = (28.0, w - 56.0);
+        let mut k = std::mem::take(&mut self.k); k.page(c, w, h, e); let clean = self.kind == Kind::Cleanup; let (x, iw) = (28.0, w - 56.0);
         k.say(c, &self.name(), 24.0, Face::DisplayBold, k.ink, x, 20.0, iw); k.para(c, if clean { "Nothing has moved. Untick what you want to keep where it is, then press Tidy. The files go to folders you can open any time, and Undo puts them back." } else { "This is where every file on your desktop will show up. The files stay where they are. Untick a file and it goes to a panel called Unsorted." }, 13.0, k.sub, x, 58.0, iw);
         let (top, foot) = (102.0, 64.0); let r = [0.0, top, w, h - top - foot]; self.h = r[3]; self.scroll = self.scroll.clamp(0.0, (self.tall - r[3]).max(0.0)); let mut y = top + 6.0 - self.scroll; k.within(Some(r));
         let groups = self.groups(); part(c, r, |c| {
             for (id, name, note) in &groups {
                 let l: Vec<(usize, &Entry)> = self.list.iter().enumerate().filter(|q| q.1.to == *id).collect(); if l.is_empty() { continue }
                 let all = l.iter().all(|q| q.1.on); k.spot([x - 6.0, y - 4.0, 34.0, 30.0], &format!("all:{id}")); k.tick(c, x, y + 2.0, all); k.say(c, name, 15.0, Face::TextBold, k.ink, x + 28.0, y, iw - 100.0); let n = if l.len() == 1 { crate::lang::t("1 file").to_string() } else { crate::lang::f("{0} files", l.len()) }; c.text(&n, x, y, iw, 21.0, Put::new(12.5, Face::Text).right().middle(), &k.sub.into()); y += 22.0; if !note.is_empty() { k.say(c, note, 12.0, Face::Text, k.sub, x + 28.0, y, iw - 40.0); y += 20.0 } y += 6.0;
-                c.rect(x, y, iw, l.len() as f32 * 38.0, 12.0, &k.side.into());
+                e.look.pane(c, [x, y, iw, l.len() as f32 * 38.0], 12.0, false);
                 for (j, (i, q)) in l.iter().enumerate() {
                     if y > top - 40.0 && y < h { if j > 0 { c.rect(x + 44.0, y, iw - 56.0, 1.0, 0.0, &k.line.into()) } if k.spot([x, y, iw, 38.0], &format!("tick:{i}")) { c.rect(x + 3.0, y + 3.0, iw - 6.0, 32.0, 9.0, &k.fill.into()) } k.tick(c, x + 13.0, y + 10.0, q.on); if let Some(p) = (e.icon)(&q.path) { c.image(&p, x + 44.0, y + 8.0, 22.0, 22.0, 0.0, true, 1.0) } else { c.rect(x + 47.0, y + 9.0, 16.0, 20.0, 3.0, &alpha(k.tone(), 0.6).into()) }
                         k.say(c, &format!("\u{200E}{}", q.name), 13.5, Face::Text, if q.on { k.ink } else { k.sub }, x + 76.0, y + 9.5, iw - 270.0); let t = if clean { format!("{}   {}", q.note, bytes(q.size)) } else { q.note.clone() }; c.text(&t, x + iw - 200.0, y, 186.0, 38.0, Put::new(12.0, Face::Text).right().middle(), &k.sub.into()) }

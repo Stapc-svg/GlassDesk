@@ -36,11 +36,11 @@ pub fn options(k: &str) -> &'static [(&'static str, &'static str)] {
     match k {
         "DockEdge" => &[("bottom", "Bottom"), ("left", "Left"), ("right", "Right")], "DockShow" => &[("smart", "Until a window needs the space"), ("always", "Always"), ("auto", "Only when the mouse is there")],
         "DockStackView" => &[("fan", "Fan out"), ("grid", "Open as a panel")], "DockTaskbar" => &[("hide", "Hidden"), ("autohide", "Hides by itself"), ("keep", "Stays")], "DockEffect" => &[("magnify", "Magnify"), ("grow", "Grow a little"), ("none", "None")],
-        "DockLook" => &[("auto", "Same as GlassDesk"), ("dark", "Dark"), ("light", "Light"), ("clear", "Liquid glass"), ("midnight", "Midnight"), ("aurora", "Aurora")],
+        "DockLook" => &[("auto", "Same as the panels"), ("dark", "Dark"), ("light", "Light"), ("clear", "Liquid glass"), ("midnight", "Midnight"), ("aurora", "Aurora")],
         "GlassLook" => &[("", "Choose…"), ("liquid", "Liquid glass"), ("frosted", "Frosted"), ("dark", "Dark glass"), ("leopard", "Silver"), ("solid", "Solid")], "ClockStyle" => &[("photo", "Photos of the time of day"), ("drawn", "A drawn sky"), ("mine", "My own photos"), ("off", "Only glass")],
         "DockIconStyle" => &[("default", "Normal"), ("dark", "Dark"), ("clear", "Clear"), ("tinted", "One color"), ("glass", "Colored glass"), ("mono", "White"), ("vivid", "Vivid"), ("pastel", "Pastel")],
-        "MenuBarLook" => &[("auto", "Like the dock"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("black", "Black")], "MenuBarIsland" => &[("notch", "Notch"), ("pill", "Pill"), ("off", "Nothing")], "MenuBarBattery" => &[("percent", "Picture and number"), ("icon", "Picture"), ("text", "Number")],
-        "GlassStyle" => &[("frosted", "Frosted"), ("liquid", "Liquid glass"), ("clear", "Clear")], "LiquidKind" => &[("clear", "Clear"), ("regular", "A little frosted")], "WidgetLook" => &[("card", "Cards"), ("mac", "Liquid glass"), ("glass", "Glass")],
+        "MenuBarLook" => &[("auto", "Same as the panels"), ("dark", "Dark"), ("light", "Light"), ("clear", "Clear"), ("black", "Black")], "MenuBarIsland" => &[("notch", "Notch"), ("pill", "Pill"), ("off", "Nothing")], "MenuBarBattery" => &[("percent", "Picture and number"), ("icon", "Picture"), ("text", "Number")],
+        "GlassStyle" => &[("liquid", "Liquid glass"), ("frosted", "Frosted"), ("clear", "Clear")], "LiquidKind" => &[("clear", "Clear"), ("regular", "A little frosted")], "WidgetLook" => &[("same", "Same as the panels"), ("card", "Cards"), ("mac", "Liquid glass"), ("glass", "Glass")],
         "Language" => &[("auto", "Same as Windows"), ("en", "English"), ("he", "עברית"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"), ("pt", "Português"), ("ru", "Русский"), ("zh", "简体中文"), ("ja", "日本語")],
         k if k.starts_with("corner") => &[("none", "Nothing"), ("mission", "Mission Control"), ("launchpad", "Applications"), ("spotlight", "Search"), ("desktop", "Show the desktop"), ("widgets", "Your widgets"), ("control", "Control Center")],
         _ => &[],
@@ -72,7 +72,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
         Row { title: w.name.clone(), sub, ctls: l, pic: w.pic.clone() }
     }).collect::<Vec<_>>();
     let mut own = widgets(true);
-    own.insert(0, row("Marketplace", "More widgets, all free. See what a widget can do before you add it", vec![main("Open marketplace", "market")]));
+    own.insert(0, row("More widgets", "All free. See what a widget can do before you add it", vec![main("Open marketplace", "market")]));
     own.push(row("Make your own", "Put blocks on a card, or write it with code", vec![button("Widget Studio…", "studio"), button("Code editor…", "code")]));
     own.push(row("Add a widget", "A .glasswidget file, or a share code you copied", vec![button("Add file…", "addfile"), button("Paste code", "paste")]));
     use crate::lang::{f as say, t}; let files = |n: usize| if n == 1 { t("1 file").to_string() } else { say("{0} files", n) };
@@ -102,12 +102,12 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
         Page { name: "Appearance", icon: "", tile: ["#4C4F5C", "#23252E"], about: "Light or dark, your color, and the glass.", parts: vec![
             ("Light or dark", vec![Row { title: String::new(), sub: "light dark theme mode auto".into(), ctls: vec![Ctl::Themes(c.get("Theme").unwrap_or("Auto").trim().to_string())], pic: None }]),
             ("Theme", vec![Row { title: String::new(), sub: "theme gallery mica acrylic ocean neon".into(), ctls: vec![Ctl::Gallery(crate::themes::now(c).id.into())], pic: None }]),
-            ("One look for everything", vec![row("Glass everywhere", "Changes the dock, the top bar, your panels and your widgets together", vec![pick("GlassLook")])]),
+            ("One look for everything", vec![row("Glass everywhere", "Panels, widgets, the dock, the top bar, menus and windows change together", vec![pick("GlassLook")])]),
             ("Color", vec![row("Accent color", "For switches, badges and highlights", vec![Ctl::Colors(accent(c))]), row("Match my wallpaper", "The accent color comes from your wallpaper, and changes with it", vec![flip("WallAccent", false)])]),
             ("Glass and size", vec![
-                row("Glass", "Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory", vec![pick("GlassStyle")]), row("Liquid glass is", "", vec![pick("LiquidKind")]), row("Live glass", "The dock and what opens from it blur your open windows, not only your wallpaper", vec![flip("RealGlass", true)]),
+                row("Glass", "Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory", vec![pick("GlassStyle")]), row("Liquid glass is", "", vec![pick("LiquidKind")]), row("Live glass", "The dock, menus and what opens show your open windows behind them, not only your wallpaper", vec![flip("RealGlass", true)]),
                 row("Glass tint", "Lower is clearer glass", vec![slide("Opacity", 5.0, 95.0, 5.0, 30.0, " %")]),
-                row("Round corners", "The corners of your file panels", vec![slide("Radius", 0.0, 28.0, 2.0, 16.0, " px")]),
+                row("Round corners", "The corners of your panels and widgets", vec![slide("Radius", 0.0, 28.0, 2.0, 16.0, " px")]),
                 row("Panel size", "Makes text, icons and widgets bigger", vec![slide("UiScale", 80.0, 150.0, 5.0, 100.0, " %")])]) ] },
         Page { name: "Widgets", icon: "widgets", tile: ["#7B7BFF", "#5A55E0"], about: "Small cards that live on your desktop.", parts: vec![
             ("Your own widgets", own), ("Built in", widgets(false)),
@@ -139,7 +139,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Keep its space free", "When it's always there: maximized windows stop above it", vec![flip("DockReserve", true)]),
                 row("Windows taskbar", "While the dock is on. It comes back when GlassDesk closes", vec![pick("DockTaskbar")])]),
             ("Look", vec![
-                row("Glass", "", vec![pick("DockLook")]), row("Glass tint", "Lower is clearer glass", vec![slide("DockOpacity", 0.0, 100.0, 5.0, 45.0, " %")]), row("Round corners", "", vec![slide("DockRadius", 0.0, 40.0, 2.0, 22.0, " px")]),
+                row("Glass", "", vec![pick("DockLook")]), row("Glass tint", "Lower is clearer glass", vec![slide("DockOpacity", 0.0, 100.0, 5.0, c.num("Opacity", 30.0) as f32, " %")]), row("Round corners", "", vec![slide("DockRadius", 0.0, 40.0, 2.0, 22.0, " px")]),
                 row("Icon size", "", vec![slide("DockIcon", 32.0, 96.0, 4.0, 48.0, " px")]), row("Apps", "Their part of that size", vec![slide("DockAppSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Start button", "", vec![slide("DockStartSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Widgets in the dock", "", vec![slide("DockWidgetSize", 40.0, 100.0, 5.0, 100.0, " %")]), row("Under the mouse", "What icons do when you point at them", vec![pick("DockEffect")]), row("How big they get", "", vec![slide("DockMag", 100.0, 250.0, 10.0, 150.0, " %")]),
                 row("Bright edge", "", vec![flip("DockBorder", true)]), row("Shine", "", vec![flip("DockShine", true)])]),
             ("Icons", vec![
@@ -280,13 +280,11 @@ impl Ui {
         if still || (to - e.0).abs() <= step { e.0 = to } else { e.0 += step * (to - e.0).signum(); self.moving = true }
         let v = e.0; v * v * (3.0 - 2.0 * v)
     }
-    pub fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, f: &Facts, cfg: &Cfg, dark: bool) {
-        let l = Look::plain(dark, accent(cfg));
+    pub fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, f: &Facts, cfg: &Cfg, look: &Look, behind: Option<&Pixmap>) {
+        let l = look.clone(); let dark = l.dark;
         let (ink, sub, fill) = (l.text(), l.sub(), deep(l.accent));
-        let (back, side): ([&str; 2], [&str; 2]) = if dark { (["#141829", "#0C0F1B"], ["#1C2340", "#1A1830"]) } else { (["#F7F8FC", "#EEF1F9"], ["#E6EBFA", "#EAE7F6"]) };
-        let brush = |s: [&str; 2], x: f32, w: f32| Brush::across(vec![hex(s[0]).unwrap(), hex(s[1]).unwrap()], 90.0, x, 0.0, w, h);
         self.size = (w, h); self.moving = false;
-        c.rect(0.0, 0.0, w, h, 0.0, &brush(back, 0.0, w));
+        l.ground(c, w, h, behind);
         self.spots.clear();
         let all = pages(f, cfg);
         self.page = self.page.min(all.len() - 1);
@@ -296,7 +294,9 @@ impl Ui {
         let first = self.spots.len();
         let mut y = 122.0;
         let mut names = vec![];
-        for (i, p) in all.iter().enumerate() { if i == 2 || i == 4 || i == 8 { y += 11.0 } names.push(y); self.spot([12.0, y, SIDE - 24.0, 32.0], Act::Page(i), p.name); y += 34.0 }
+        for (i, p) in all.iter().enumerate() { if i == 2 || i == 4 || i == 8 { y += 11.0 } names.push(y); self.spot([14.0, y, SIDE - 28.0, 32.0], Act::Page(i), p.name); y += 34.0; if i == 3 { y += 34.0 } }
+        // the marketplace has its own place between them. It opens its own window
+        let shop = names[3] + 34.0; let shop_at = self.spots.len(); self.spot([14.0, shop, SIDE - 28.0, 32.0], todo("market"), "Marketplace");
 
         // ---------- the page ----------
         let q = self.find.trim().to_lowercase();
@@ -319,8 +319,7 @@ impl Ui {
                 let high: Vec<f32> = rows.iter().map(|r| self.high(r, width)).collect();
                 let total: f32 = high.iter().sum();
                 if y < h && y + total > 0.0 {
-                    c.rect(x, y, width, total, 14.0, &if dark { [255.0, 255.0, 255.0, 0.05] } else { [255.0, 255.0, 255.0, 0.95] }.into());
-                    c.frame(x + 0.5, y + 0.5, width - 1.0, total - 1.0, 13.5, &if dark { [255.0, 255.0, 255.0, 0.09] } else { [20.0, 30.0, 70.0, 0.1] }.into(), 1.0);
+                    l.pane(c, [x, y, width, total], 14.0, false);
                 }
                 for (k, r) in rows.iter().enumerate() {
                     if k > 0 { c.line((x + 18.0, y), (x + width - 18.0, y), &alpha(ink, 0.09).into(), 1.0, false) }
@@ -337,8 +336,8 @@ impl Ui {
         if most > 0.0 { let th = (h * h / self.tall).max(36.0); c.rect(w - 8.0, 4.0 + (h - 8.0 - th) * self.scroll / most, 4.0, th, 2.0, &alpha(ink, 0.22).into()) }
 
         // ---------- the side ----------
-        c.rect(0.0, 0.0, SIDE, h, 0.0, &brush(side, 0.0, SIDE));
-        c.line((SIDE - 0.5, 0.0), (SIDE - 0.5, h), &alpha(ink, 0.1).into(), 1.0, false);
+        // a pane of glass of its own, a little away from the edges
+        l.pane(c, [8.0, 8.0, SIDE - 16.0, h - 16.0], 16.0, true);
         c.rect(16.0, 16.0, SIDE - 32.0, 32.0, 10.0, &alpha(ink, if self.typing { 0.13 } else { 0.08 }).into());
         if self.typing { c.frame(16.5, 16.5, SIDE - 33.0, 31.0, 9.5, &l.accent.into(), 1.5) }
         c.circle(32.0, 31.0, 0.01, &sub.into()); c.arc(32.5, 30.5, 5.0, 0.0, 360.0, 1.6, &sub.into()); c.line((36.4, 34.4), (39.6, 37.6), &sub.into(), 1.6, false);
@@ -352,10 +351,12 @@ impl Ui {
         c.text(concat!("Rust ", env!("CARGO_PKG_VERSION")), 68.0, 85.0, SIDE - 80.0, 18.0, Put::new(12.0, Face::Text), &sub.into());
         for (i, p) in all.iter().enumerate() {
             let (y, on) = (names[i], i == self.page && q.is_empty());
-            if on { c.rect(12.0, y, SIDE - 24.0, 32.0, 10.0, &fill.0.into()) } else if self.hover == Some(first + i) { c.rect(12.0, y, SIDE - 24.0, 32.0, 10.0, &alpha(ink, 0.07).into()) }
+            if on { let k = fill.0; c.rect(14.0, y, SIDE - 28.0, 32.0, 10.0, &Brush::across(vec![k, [k[0] * 0.88, k[1] * 0.88, k[2] * 0.9, 1.0]], 90.0, 14.0, y, SIDE - 28.0, 32.0)); c.frame(14.5, y + 0.5, SIDE - 29.0, 31.0, 9.5, &Brush::across(vec![[255.0, 255.0, 255.0, 0.36], [255.0, 255.0, 255.0, 0.04]], 90.0, 14.0, y, SIDE - 28.0, 32.0), 1.0) } else if self.hover == Some(first + i) { c.rect(14.0, y, SIDE - 28.0, 32.0, 10.0, &alpha(ink, 0.07).into()) }
             page_icon(c, p, 20.0, y + 4.0);
             c.text(p.name, 54.0, y, SIDE - 70.0, 32.0, Put::new(13.5, if on { Face::TextBold } else { Face::Text }).middle(), &if on { fill.1 } else { ink }.into());
         }
+        if self.hover == Some(shop_at) { c.rect(14.0, shop, SIDE - 28.0, 32.0, 10.0, &alpha(ink, 0.07).into()) } crate::menu::tile(c, "market", 20.0, shop + 4.0, 24.0); c.text("Marketplace", 54.0, shop, SIDE - 90.0, 32.0, Put::new(13.5, Face::Text).middle(), &ink.into());
+        { let (x, y) = (SIDE - 32.0, shop + 16.0); let k: Brush = sub.into(); c.line((x - 3.2, y + 3.2), (x + 3.2, y - 3.2), &k, 1.4, false); c.line((x - 1.4, y - 3.4), (x + 3.4, y - 3.4), &k, 1.4, false); c.line((x + 3.4, y - 3.4), (x + 3.4, y + 1.4), &k, 1.4, false) }
         if let Some(s) = self.focus.filter(|_| self.ring).and_then(|i| self.spots.get(i)) { let r = s.r; c.frame(r[0] - 2.0, r[1] - 2.0, r[2] + 4.0, r[3] + 4.0, (r[3] / 2.0 + 2.0).min(12.0), &if dark { WHITE } else { [20.0, 24.0, 40.0, 1.0] }.into(), 2.0) }
     }
     fn wide(ctl: &Ctl) -> f32 { match ctl { Ctl::Toggle(..) => 42.0, Ctl::Button("", ..) => 90.0, Ctl::Button(t, ..) => text_width(t, 13.0, Face::Text) + 30.0, Ctl::Slider { .. } => 254.0, Ctl::Choice(t, _) => text_width(t, 13.0, Face::Text) + 46.0, Ctl::Themes(_) | Ctl::Gallery(_) => 0.0, Ctl::Colors(_) => 9.0 * 30.0 } }

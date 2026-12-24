@@ -94,14 +94,14 @@ function glass(w) {
 function draw() {
   const w = cfg().forecast
   if (!w) {
-    background(gradient(["#1e68ce", "#60acf4"])); weatherIcon(18, 18, 44, 1, true)
-    text("Weather", 18, 74, { size: 20, weight: "bold", color: "white" }); text(cfg().weatherError || (cfg().city ? "Loading…" : "Choose your city to see the weather here."), 18, 102, { size: 14, color: alpha("white", .85), width: 284, wrap: true, height: 60 })
-    button("Choose a city", 18, 262, 140, 40, { style: "filled", color: "white", textColor: "#1e68ce", size: 14 }, () => app("city")); return
+    const k = cfg().same ? "text" : "white"; if (!cfg().same) background(gradient(["#1e68ce", "#60acf4"])); weatherIcon(18, 18, 44, 1, true)
+    text("Weather", 18, 74, { size: 20, weight: "bold", color: k }); text(cfg().weatherError || (cfg().city ? "Loading…" : "Choose your city to see the weather here."), 18, 102, { size: 14, color: alpha(k, .85), width: 284, wrap: true, height: 60 })
+    button("Choose a city", 18, 262, 140, 40, { style: "filled", color: cfg().same ? "blue" : "white", textColor: cfg().same ? "white" : "#1e68ce", size: 14 }, () => app("city")); return
   }
   if (cfg().look === "glass" && height > 200) return glass(w)
   const c = w.code, snow = c >= 71 && c <= 77 || c === 85 || c === 86, wet = c >= 51 && !snow
-  background(gradient(c >= 95 ? ["#262c3e", "#545c76"] : !w.day ? c >= 3 ? ["#1c2236", "#464e68"] : ["#0a1230", "#343e70"] : wet ? ["#3e5474", "#708aa8"] : snow ? ["#688ab2", "#a0bad4"] : c >= 3 ? ["#4e6c96", "#809ec2"] : ["#1e68ce", "#60acf4"]))
-  const W = "white", soft = alpha("white", .78), T = (s, x, y, size, weight, color, width, align) => text(s, x, y, { size, weight, color, width, align }), r = Math.round
+  if (!cfg().same) background(gradient(c >= 95 ? ["#262c3e", "#545c76"] : !w.day ? c >= 3 ? ["#1c2236", "#464e68"] : ["#0a1230", "#343e70"] : wet ? ["#3e5474", "#708aa8"] : snow ? ["#688ab2", "#a0bad4"] : c >= 3 ? ["#4e6c96", "#809ec2"] : ["#1e68ce", "#60acf4"]))
+  const W = cfg().same ? "text" : "white", soft = cfg().same ? "secondary" : alpha("white", .78), T = (s, x, y, size, weight, color, width, align) => text(s, x, y, { size, weight, color, width, align }), r = Math.round
   if (width < 200) { T(w.city, 18, 15, 14, "semibold", W, 136); T(r(w.temp) + "°", 17, 30, 44, "light", W, 120); weatherIcon(18, 92, 26, c, w.day); T(w.text, 18, 121, 12.5, "semibold", W, 140); T(`H ${r(w.high)}°  L ${r(w.low)}°`, 18, 138, 12, "regular", W, 140); tap(0, 0, 170, 170, () => app("city")); return }
   T(w.city, 18, 16, 15, "semibold", W, 175); T(r(w.temp) + "°", 17, 31, 46, "light", W, 150); weatherIcon(width - 43, 14, 25, c, w.day)
   T(w.text, width - 188, 45, 13, "semibold", W, 170, "right"); T(`H ${r(w.high)}°  L ${r(w.low)}°`, width - 188, 63, 12.5, "regular", W, 170, "right")
@@ -109,7 +109,7 @@ function draw() {
   if (height < 200) { tap(18, 12, 180, 24, () => app("city")); return }
   const lo = Math.min(...w.days.map(d => d.low)), hi = Math.max(...w.days.map(d => d.high)), rh = 27, cel = v => w.f ? (v - 32) / 1.8 : v
   w.days.slice(0, 5).forEach((d, i) => {
-    const y = 174 + i * rh, m = y + rh / 2; line(18, y, 302, y, { color: alpha("white", .18) })
+    const y = 174 + i * rh, m = y + rh / 2; line(18, y, 302, y, { color: alpha(W, .18) })
     T(i ? d.name : "Today", 18, m - 8.5, 13, "semibold", W, 64); weatherIcon(88, m - 11, 22, d.code, true); T(r(d.low) + "°", 116, m - 8.5, 13, "regular", soft, 32, "right"); T(r(d.high) + "°", 270, m - 8.5, 13, "semibold", W, 32, "right")
     const a = (d.low - lo) / Math.max(1, hi - lo), b = (d.high - lo) / Math.max(1, hi - lo); rect(160, m - 2.5, 102, 5, { radius: 2.5, color: alpha("black", .24) }); rect(160 + 102 * a, m - 2.5, Math.max(5, 102 * (b - a)), 5, { radius: 2.5, color: gradient([heat(cel(d.low)), heat(cel(d.high))], 0) })
   })
@@ -133,19 +133,20 @@ function draw() {
 //# notes|Notes|320|220|60|
 function draw() {
   const [first, ...rest] = cfg().notes.trim().split("\n")
-  rect(-20, -40, 360, 78, { color: gradient(["#ffd63c", "#fac014"]) }); icon("note", 18, 11, 16, { color: "#4a3400" }); text("Notes", 41, 10.5, { size: 13.5, weight: "semibold", color: "#4a3400" })
+  const same = cfg().same, k = same ? "yellow" : "#4a3400"; if (!same) rect(-20, -40, 360, 78, { color: gradient(["#ffd63c", "#fac014"]) }); else line(18, 38, 302, 38, { color: alpha("text", .12) })
+  icon("note", 18, 11, 16, { color: k }); text("Notes", 41, 10.5, { size: 13.5, weight: "semibold", color: k })
   text(first || "Click to write a note.", 18, 51, { size: 15, weight: "semibold", width: 284 }); text(format(now(), "d MMMM"), 18, 72, { size: 11.5, color: "secondary" })
   if (rest.length) text(rest.join("\n").trim(), 18, 94, { size: 13, color: dark ? "#d6d6dc" : "#3c3c42", width: 284, height: 112, wrap: true })
   tap(0, 0, 320, 220, () => app("edit", "notes"))
 }
 //# countdown|Countdown|320|132|60|
 function draw() {
-  const c = cfg().countdown; background(gradient(["#ff7a4a", "#ec3468"])); tap(0, 0, 320, 132, () => app("countdown"))
-  if (!c) { icon("calendar", 18, 18, 24, { color: "white" }); text("Click to count down to a birthday, a trip or the holidays", 18, 54, { size: 14, weight: "semibold", color: "white", width: 284, height: 60, wrap: true }); return }
-  const p = c.date.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2]), t = now(), n = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5), soft = alpha("white", .84)
-  text(c.title, 18, 16, { size: 15, weight: "semibold", color: "white", width: 190 }); text(format(d, "d MMM"), 302, 17, { size: 13, color: soft, align: "right" })
-  if (!n) { text("Today", 17, 54, { size: 46, weight: "bold", color: "white" }); return }
-  const s = String(Math.abs(n)); text(s, 16, 50, { size: 56, weight: "bold", color: "white" }); text(n > 0 ? n === 1 ? "day" : "days" : n === -1 ? "day ago" : "days ago", 24 + textWidth(s, { size: 56, weight: "bold" }), 84, { size: 17, weight: "semibold", color: soft })
+  const c = cfg().countdown, W = cfg().same ? "text" : "white"; if (!cfg().same) background(gradient(["#ff7a4a", "#ec3468"])); tap(0, 0, 320, 132, () => app("countdown"))
+  if (!c) { icon("calendar", 18, 18, 24, { color: W }); text("Click to count down to a birthday, a trip or the holidays", 18, 54, { size: 14, weight: "semibold", color: W, width: 284, height: 60, wrap: true }); return }
+  const p = c.date.split("-").map(Number), d = new Date(p[0], p[1] - 1, p[2]), t = now(), n = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5), soft = alpha(W, .84)
+  text(c.title, 18, 16, { size: 15, weight: "semibold", color: W, width: 190 }); text(format(d, "d MMM"), 302, 17, { size: 13, color: soft, align: "right" })
+  if (!n) { text("Today", 17, 54, { size: 46, weight: "bold", color: W }); return }
+  const s = String(Math.abs(n)); text(s, 16, 50, { size: 56, weight: "bold", color: cfg().same ? "orange" : W }); text(n > 0 ? n === 1 ? "day" : "days" : n === -1 ? "day ago" : "days ago", 24 + textWidth(s, { size: 56, weight: "bold" }), 84, { size: 17, weight: "semibold", color: soft })
 }
 //# quote|Quote|320|150|3600|
 const Q = [["The secret of getting ahead is getting started.", "Mark Twain"], ["Well begun is half done.", "Aristotle"], ["It always seems impossible until it's done.", "Nelson Mandela"], ["Simplicity is the ultimate sophistication.", "Leonardo da Vinci"], ["Do what you can, with what you have, where you are.", "Theodore Roosevelt"], ["Quality is not an act, it is a habit.", "Aristotle"], ["The best way out is always through.", "Robert Frost"], ["Little by little, one travels far.", "J. R. R. Tolkien"], ["Happiness depends upon ourselves.", "Aristotle"], ["Energy and persistence conquer all things.", "Benjamin Franklin"], ["Everything you can imagine is real.", "Pablo Picasso"], ["Life is really simple, but we insist on making it complicated.", "Confucius"], ["Act as if what you do makes a difference. It does.", "William James"], ["In the middle of difficulty lies opportunity.", "Albert Einstein"], ["The journey of a thousand miles begins with one step.", "Lao Tzu"], ["Be yourself; everyone else is already taken.", "Oscar Wilde"], ["What we think, we become.", "Buddha"], ["Tell me and I forget. Teach me and I remember. Involve me and I learn.", "Benjamin Franklin"], ["You miss 100% of the shots you don't take.", "Wayne Gretzky"], ["Creativity is intelligence having fun.", "Albert Einstein"], ["Dream big and dare to fail.", "Norman Vaughan"], ["Order is the shape upon which beauty depends.", "Pearl S. Buck"], ["Done is better than perfect.", "Sheryl Sandberg"], ["Small deeds done are better than great deeds planned.", "Peter Marshall"]]
@@ -182,10 +183,10 @@ function draw() {
 }
 //# music|Music|326|112|1|music
 function draw() {
-  const m = music(), s = "white"; background(gradient(["#983a9c", "#5b2370"]))
-  if (cfg().cover) picture("cover", 14, 12, 88, 88, { radius: 14 }); else { rect(14, 12, 88, 88, { radius: 14, color: gradient(["#7a3ce0", "#ff5a96"], 45) }); for (const r of [12, 20, 28]) circle(58, 56, r, { stroke: alpha("white", .35), line: 1.2 }); icon("music", 47, 45, 22, { color: s }) }
-  if (!m) { text("Nothing playing", 118, 34, { size: 16, weight: "semibold", color: s, width: 190 }); text("Start a song in any app", 118, 57, { size: 13, color: alpha("white", .7), width: 190 }); return }
-  text(m.title, 118, 18, { size: 16, weight: "semibold", color: s, width: 190 }); text(m.artist, 118, 39, { size: 13, color: alpha("white", .7), width: 190 })
+  const m = music(), s = cfg().same ? "text" : "white"; if (!cfg().same) background(gradient(["#983a9c", "#5b2370"]))
+  if (cfg().cover) picture("cover", 14, 12, 88, 88, { radius: 14 }); else { rect(14, 12, 88, 88, { radius: 14, color: gradient(["#7a3ce0", "#ff5a96"], 45) }); for (const r of [12, 20, 28]) circle(58, 56, r, { stroke: alpha("white", .35), line: 1.2 }); icon("music", 47, 45, 22, { color: "white" }) }
+  if (!m) { text("Nothing playing", 118, 34, { size: 16, weight: "semibold", color: s, width: 190 }); text("Start a song in any app", 118, 57, { size: 13, color: alpha(s, .7), width: 190 }); return }
+  text(m.title, 118, 18, { size: 16, weight: "semibold", color: s, width: 190 }); text(m.artist, 118, 39, { size: 13, color: alpha(s, .7), width: 190 })
   const b = (n, x, y, z, f) => { icon(n, x, y, z, { color: s }); tap(x - 9, y - 9, z + 18, z + 18, f) }; b(m.playing ? "pause" : "play", 118, 68, 24, () => playPause()); b("next", 168, 68, 24, () => nextSong())
 }
 //# day|Today|340|150|30|

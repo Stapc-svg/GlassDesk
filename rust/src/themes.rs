@@ -37,7 +37,7 @@ impl Theme {
     pub fn windows(&self) -> bool { self.kind == "win" }
     pub fn colors(&self, dark: bool) -> [Rgba; 2] { let c = if dark { &self.dark } else { &self.light }; [k(c[0]), k(c[1])] }
     pub fn glow(&self) -> Option<Rgba> { (self.glow != "-1").then(|| k(self.glow)) }
-    pub fn apply(&self, c: &mut Cfg) { for (k, v) in [("Look", self.id), ("Accent", self.accent), ("GlassStyle", self.glass), ("Theme", self.mode)] { c.set(k, v) } c.set("Opacity", &self.tint.to_string()); c.set("Radius", &self.radius.to_string()); }
+    pub fn apply(&self, c: &mut Cfg) { for (k, v) in [("Look", self.id), ("Accent", self.accent), ("Theme", self.mode)] { c.set(k, v) } c.set("Opacity", &self.tint.to_string()); c.set("Radius", &self.radius.to_string()); }
 }
 fn k(s: &str) -> Rgba { hex(&format!("#{s}")).unwrap_or(WHITE) }
 pub fn find(id: &str) -> Option<&'static Theme> { ALL.iter().find(|t| t.id.eq_ignore_ascii_case(id.trim())) }

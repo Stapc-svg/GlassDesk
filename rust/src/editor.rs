@@ -97,8 +97,8 @@ impl Sheet for Editor {
         let (d, c) = self.k.on(v); let l = c.map(|c| self.command(&c, e)).unwrap_or_default(); (d || matches!(v, Ev::Up(..)), l)
     }
     fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, e: &Host) {
-        let mut k = std::mem::take(&mut self.k); k.start(e.dark, e.accent); if self.seen == u32::MAX { self.check(e) }
-        let lw = (w * 0.56).round(); c.rect(0.0, 0.0, w, h, 0.0, &k.side.into());
+        let mut k = std::mem::take(&mut self.k); k.start(e.look); if self.seen == u32::MAX { self.check(e) }
+        let lw = (w * 0.56).round(); e.look.ground(c, w, h, e.behind);
         // the top
         c.rect(18.0, 15.0, 30.0, 30.0, 8.0, &Brush::across(vec![[94.0, 92.0, 230.0, 1.0], [191.0, 90.0, 242.0, 1.0]], 90.0, 18.0, 15.0, 30.0, 30.0)); c.text("{ }", 18.0, 14.0, 30.0, 30.0, Put::new(14.0, Face::TextBold).center().middle(), &WHITE.into());
         let mut x = w - 16.0; for (s, kind, cmd) in [("Put on desktop", Pill::Main, "save:show"), ("Save", Pill::Plain, "save:"), ("Share", Pill::Plain, "share"), ("Open", Pill::Plain, "open"), ("New", Pill::Plain, "new")] { x = k.pill(c, s, x, 14.0, kind, cmd) - 8.0 }

@@ -3,7 +3,7 @@ use super::*;
 use crate::ui::{self, Act, Facts, Key, PanelFact, Ui, WidgetFact};
 
 pub(super) const DOCK: usize = 4;
-pub(super) struct Shown { hwnd: HWND, ui: Ui, own: (f64, f64, Option<(f64, Instant)>) }
+pub(super) struct Shown { hwnd: HWND, ui: Ui, own: (f64, f64, Option<(f64, Instant)>), /** the wallpaper behind the window, and where that was */ behind: Option<((i32, i32, i32, i32, u32), Option<Pixmap>)> }
 
 impl Shown { pub(super) fn forget(&mut self) { self.ui.forget() } }
 /// Opens the settings, or brings them to the front.
@@ -18,7 +18,7 @@ pub(super) fn open(page: Option<usize>) {
         let (s, (_, wa)) = (os::scale_at(p.x, p.y), os::screen_at(p.x, p.y));
         let (ww, wh) = (((920.0 * s) as i32).min(wa.right - wa.left - 20), ((700.0 * s) as i32).min(wa.bottom - wa.top - 20));
         let Ok(h) = CreateWindowExW(Default::default(), w!("GlassDeskSettings"), w!("GlassDesk settings"), WS_OVERLAPPEDWINDOW, (wa.left + wa.right - ww) / 2, (wa.top + wa.bottom - wh) / 2, ww, wh, None, None, Some(me), None) else { return };
-        app(|a| { a.shown = Some(Shown { hwnd: h, ui: Ui::new(page.unwrap_or(0)), own: (0.0, 0.0, None) }); a.measure() });
+        app(|a| { a.shown = Some(Shown { hwnd: h, ui: Ui::new(page.unwrap_or(0)), own: (0.0, 0.0, None), behind: None }); a.measure() });
         os::title_bar(h);
         let _ = ShowWindow(h, SW_SHOW); let _ = SetForegroundWindow(h);
     }
@@ -53,15 +53,18 @@ impl App {
         Facts { widgets, panels, rules: fence::rules(c).into_iter().map(|(p, f)| (p, name(&f))).collect(), startup: os::startup_on(), place: Some(c.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(c.text("WeatherCity")),
             countdown: if c.text("CountdownTitle").is_empty() { String::new() } else { format!("{} · {}", c.text("CountdownTitle"), c.text("CountdownDate")) }, taken: self.taken.clone(), memory: own.0, cpu: own.1, old: self.old.as_ref().is_some_and(|o| o.join("settings.ini").exists()), still: !os::animations(), spot: self.spot.into() }
     }
+    /// The soft wallpaper behind a window. It's small: the window makes it as big as it is.
+    pub(super) fn behind(&self, at: POINT, w: i32, h: i32) -> Option<Pixmap> { if self.wall.soft.width() <= 8 || w < 8 || h < 8 { return None } let (m, r) = Self::on_screen(RECT { left: at.x, top: at.y, right: at.x + w, bottom: at.y + h }); Some(self.wall.blurred((m.0 / 4.0, m.1 / 4.0), r.map(|v| v / 4.0))) }
     fn picture(&mut self, h: HWND) -> Option<Pixmap> {
         let mut s = self.shown.take().filter(|s| s.hwnd == h)?;
-        let mut r = RECT::default(); unsafe { let _ = GetClientRect(h, &mut r); }
+        let mut r = RECT::default(); let mut at = POINT::default(); unsafe { let _ = GetClientRect(h, &mut r); let _ = ClientToScreen(h, &mut at); }
         let z = scale(h);
         let out = Pixmap::new(r.right.max(1) as u32, r.bottom.max(1) as u32).map(|px| {
             let mut c = Canvas { px, s: z, ox: 0.0, oy: 0.0 };
             let f = self.facts(&mut s.ui, (s.own.0, s.own.1));
-            s.ui.draw(&mut c, r.right as f32 / z, r.bottom as f32 / z, &f, &self.cfg, self.dark);
-            c.px
+            if s.behind.as_ref().is_none_or(|b| b.0 != (at.x, at.y, r.right, r.bottom, self.wall_new)) { s.behind = Some(((at.x, at.y, r.right, r.bottom, self.wall_new), self.behind(at, r.right, r.bottom))) }
+            s.ui.draw(&mut c, r.right as f32 / z, r.bottom as f32 / z, &f, &self.cfg, &self.look, s.behind.as_ref().and_then(|b| b.1.as_ref()));
+            os::title_like(h, &c.px); c.px
         });
         unsafe { if s.ui.moving { SetTimer(Some(h), 1, 15, None); } else { let _ = KillTimer(Some(h), 1); } }
         self.shown = Some(s); out
@@ -69,7 +72,7 @@ impl App {
     /// A setting changed: do what belongs to it.
     pub(super) fn changed(&mut self, k: &str) {
         match k {
-            "WallAccent" => { self.wall_key.0.clear(); self.wallpaper(); self.restyle() } "GlassStyle" | "LiquidKind" => { self.wall_key.0.clear(); self.restyle(); self.wallpaper() } "WidgetLook" => { for (k, _) in self.cfg.all("wstyle.") { self.cfg.remove(&format!("wstyle.{k}")) } self.sync() }
+            "WallAccent" => { self.wall_key.0.clear(); self.wallpaper(); self.restyle() } "GlassStyle" | "LiquidKind" => { if k == "GlassStyle" { self.cfg.remove("GlassLook") } self.look = Look::from(&self.cfg, self.dark); self.wall_key.0.clear(); self.wallpaper(); self.restyle() } "WidgetLook" => { self.cfg.remove("GlassLook"); for (k, _) in self.cfg.all("wstyle.") { self.cfg.remove(&format!("wstyle.{k}")) } self.sync() }
             "WallpaperOn" | "WallpaperMinutes" => self.wall_next = Instant::now() + Duration::from_secs(if k == "WallpaperOn" { 1 } else { 60 * self.cfg.num("WallpaperMinutes", 30.0) as u64 }), "PhotoMinutes" => self.photo_next = Instant::now() + Duration::from_secs(60 * self.cfg.num("PhotoMinutes", 10.0) as u64), "PerDisplayLayouts" => self.monitors(), "Language" => { crate::lang::choose(&self.cfg); if let Some(s) = &mut self.shown { s.forget() } self.restyle(); self.sync() }
             "RealGlass" => { if let Some(d) = &mut self.dock { d.behind = false; d.live = None } self.dock_wake() } "ClockStyle" | "WeatherScene" => { self.scenes.clear(); if k == "ClockStyle" { self.cfg.set("wstyle.clock", "glass") } else if self.cfg.on(k, true) { self.cfg.set("wstyle.weather", "glass") } self.sync() } "HideDesktopIcons" => self.sync(), "KeepBehindWindows" => { let up = !self.cfg.on(k, true); ABOVE.store(up, Ordering::Relaxed); if !up { for w in self.wins.iter().filter(|w| w.id != "pop") { unsafe { let _ = SetWindowPos(w.hwnd, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } } } } "AllDrives" => self.redraw(), "GlassLook" => self.look_everywhere(),
             "Theme" | "Accent" | "Radius" | "Opacity" | "Clock24" | "ShowSeconds" => self.restyle(),
@@ -85,11 +88,10 @@ impl App {
         }
         self.touch()
     }
-    /// One look for everything: the dock, the top bar, the panels and the widgets.
+    /// One look for everything.
     fn look_everywhere(&mut self) {
-        let d = self.dark; let (dock, bar, glass, tint, over, color, live, widgets) = match self.cfg.get("GlassLook").unwrap_or("").trim() { "liquid" => ("clear", "clear", "liquid", 30, 25, "", true, "mac"), "frosted" => ("auto", "auto", "frosted", 60, 55, "", true, "card"), "dark" => ("dark", "dark", "frosted", 70, 65, "#1C1C22", true, "card"), "leopard" => ("light", "light", "frosted", 60, 55, "#C9CDD6", true, "card"), "solid" => (if d { "dark" } else { "light" }, if d { "black" } else { "light" }, "frosted", 92, 100, if d { "#1E2028" } else { "#F2F4F9" }, false, "card"), _ => return };
-        for (k, v) in [("DockLook", dock), ("MenuBarLook", bar), ("GlassStyle", glass), ("LiquidKind", "clear"), ("DockColor", color), ("WidgetLook", widgets)] { self.cfg.set(k, v) } self.cfg.set("Opacity", &tint.to_string()); self.cfg.set("DockOpacity", &over.to_string()); self.cfg.set_on("RealGlass", live);
-        self.changed("WidgetLook"); self.changed("GlassStyle"); if self.dock.is_some() { self.dock_apply() } self.bar_apply()
+        let Some(k) = self.cfg.get("GlassLook").map(|k| k.trim().to_string()).filter(|k| !k.is_empty()) else { return }; glass::everywhere(&mut self.cfg, &k);
+        self.dark = Self::is_dark(&self.cfg); self.look = Look::from(&self.cfg, self.dark); self.wall_key.0.clear(); self.wallpaper(); self.sync(); self.restyle()
     }
     /// Panels or widgets go back to where a new GlassDesk would put them.
     fn tidy(&mut self, panels: bool) {
@@ -185,7 +187,7 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 let _ = EndPaint(h, &p);
             }
             WM_ERASEBKGND => return LRESULT(1),
-            WM_SIZE | WM_TIMER => { let _ = InvalidateRect(Some(h), None, false); }
+            WM_SIZE | WM_TIMER | WM_EXITSIZEMOVE => { let _ = InvalidateRect(Some(h), None, false); }
             WM_DPICHANGED => { let r = *(lp.0 as *const RECT); let _ = SetWindowPos(h, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE); }
             WM_GETMINMAXINFO => { let z = scale(h); let i = &mut *(lp.0 as *mut MINMAXINFO); i.ptMinTrackSize = POINT { x: (740.0 * z) as i32, y: (440.0 * z) as i32 }; }
             WM_MOUSEMOVE => { let (x, y) = at(); let mut t = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 }; let _ = TrackMouseEvent(&mut t); ui(&mut |u| u.over(x, y)) }

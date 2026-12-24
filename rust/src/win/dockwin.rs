@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicIsize;
 
 pub(super) static POP: AtomicIsize = AtomicIsize::new(0); // the panel that's open above the dock stays in front
 pub(super) struct Shown {
-    pub hwnd: HWND, pub d: Dock, st: Style, s: f32, x: i32, y: i32, pub screen: RECT, tiles: HashMap<String, Rc<Pixmap>>, raw: HashMap<String, Option<Rc<Pixmap>>>, asked: HashSet<String>, said: String, strip: Option<Pixmap>,
+    pub hwnd: HWND, pub d: Dock, st: Style, s: f32, x: i32, y: i32, pub screen: RECT, tiles: HashMap<String, Rc<Pixmap>>, raw: HashMap<String, Option<Rc<Pixmap>>>, asked: HashSet<String>, said: String,
     going: bool, visible: bool, press: Option<(usize, (i32, i32), bool)>, still: Instant, out: Instant, ticks: u64, busy: u32, pub covered: bool, mode: String,
     peek: Option<Peek>, pop: Option<String>, /** pictures of an icon pack by name */ pack: HashMap<String, String>, /** the icon you hold over another one, and since when */ merge: Option<(usize, Instant)>, front: (isize, Instant), /** the glass with your windows in it, and whether one is behind the dock */ pub live: Option<Pixmap>, pub behind: bool, /** what was there when it was made, and when */ seen: (String, Instant), /** it looked the same the last time */ pub calm: bool, tucked: bool,
 }
@@ -52,7 +52,7 @@ impl App {
                 let t: IDropTarget = DockDrop { ok: Default::default() }.into(); let _ = RegisterDragDrop(h, &t);
                 let _ = RegisterHotKey(Some(self.main), 4, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 0x58);
                 let (screen, _) = os::screen_at(0, 0); let now = Instant::now();
-                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), strip: None, going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None, pack: HashMap::new(), merge: None, front: (0, now), live: None, behind: false, seen: (String::new(), now), calm: false, tucked: false });
+                self.dock = Some(Shown { hwnd: h, d: Dock::new(self.dock_items(), &self.cfg), st: Style::from(&self.cfg, self.dark), s: 1.0, x: 0, y: 0, screen, tiles: HashMap::new(), raw: HashMap::new(), asked: HashSet::new(), said: String::new(), going: false, visible: false, press: None, still: now, out: now, ticks: 0, busy: 0, covered: false, mode: String::new(), peek: None, pop: None, pack: HashMap::new(), merge: None, front: (0, now), live: None, behind: false, seen: (String::new(), now), calm: false, tucked: false });
             }
             if self.cfg.all("dock.").is_empty() { self.save_dock() }
         }
@@ -74,7 +74,6 @@ impl App {
         while k.d.places().0[if k.d.flat() { 2 } else { 3 }] > room && k.d.size > 24.0 { k.d.size -= 2.0; k.tiles.clear() }
         let (ww, wh) = k.d.window(); let (pw, ph) = ((ww * k.s) as i32, (wh * k.s) as i32);
         (k.x, k.y) = match k.d.edge { Edge::Bottom => (screen.left + (screen.right - screen.left - pw) / 2, screen.bottom - ph), Edge::Left => (screen.left, screen.top + (screen.bottom - screen.top - ph) / 2), Edge::Right => (screen.right - pw, screen.top + (screen.bottom - screen.top - ph) / 2) };
-        k.strip = None;
         let keep = self.cfg.get("DockShow").unwrap_or("smart").trim() == "always" && self.cfg.on("DockReserve", true);
         let thick = ((k.d.thick() + 2.0 * dock::MARGIN) * k.s) as i32;
         shell::reserve(k.hwnd, match k.d.edge { Edge::Bottom => 3, Edge::Left => 0, Edge::Right => 2 }, screen, if keep { thick } else { 0 });
@@ -113,12 +112,13 @@ impl App {
         let go = k.d.step();
         let gone = k.d.away >= 1.0;
         if gone && k.visible { k.visible = false; unsafe { let _ = ShowWindow(k.hwnd, SW_HIDE); } }
-        let liquid = k.st.look == "clear" && k.st.own.is_none(); let see = k.behind && !k.d.lite && !gone;
+        let see = k.behind && !gone;
         if !gone {
             let (ww, wh) = k.d.window(); let mut c = Canvas::new(ww, wh, k.s);
-            if k.strip.is_none() { k.strip = Some(self.glass(RECT { left: k.x, top: k.y, right: k.x + c.px.width() as i32, bottom: k.y + c.px.height() as i32 })) }
             let (b, _) = k.d.places();
-            let g = if see && liquid { Some(live::empty()) } else if liquid && !k.d.lite && self.sharp.is_some() { let z = |v: f32| (v * k.s).round() as i32; Some(self.pane(RECT { left: k.x + z(b[0]), top: k.y + z(b[1]), right: k.x + z(b[0] + b[2]), bottom: k.y + z(b[1] + b[3]) }, fence::Glass::Liquid, k.st.radius, k.s)) } else { k.live.as_ref().filter(|_| see).or(k.strip.as_ref()).map(|t| { let p = |v: f32| (v * k.s).max(0.0) as u32; let (x, y) = (p(b[0]).min(t.width() - 1), p(b[1]).min(t.height() - 1)); gfx::shrink(t, x, y, p(b[2]), p(b[3]), p(b[2]).max(1), p(b[3]).max(1)) }) };
+            let q = b.map(|v| (v * k.s).round()); let l = &k.st.base; let round = k.st.radius * k.s;
+            // made from your windows when they're behind it, and from the wallpaper when they aren't
+            let g = if k.d.lite || l.solid { None } else if let Some(t) = k.live.as_ref().filter(|_| see) { Some(glass::over(t, (c.px.width() as f32, c.px.height() as f32), q, l, round, k.s)) } else { let (x, y) = (k.x + q[0] as i32, k.y + q[1] as i32); let (m, q) = Self::on_screen(RECT { left: x, top: y, right: x + q[2] as i32, bottom: y + q[3] as i32 }); Some(self.wall.back(m, q, l, round, k.s, false)) };
             k.d.draw(&mut c, &k.st, g.as_ref(), &k.tiles);
             present(k.hwnd, &c.px, k.x, k.y);
             if !k.visible { k.visible = true; unsafe { let _ = SetWindowPos(k.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); } }
@@ -175,8 +175,8 @@ impl App {
             let bar = { let (b, _) = (k.d.thick() + dock::MARGIN, ()); let t = (b * k.s) as i32; match k.d.edge { Edge::Bottom => RECT { left: k.x + (60.0 * k.s) as i32, top: sc.bottom - t, right: k.x + ((ww - 60.0) * k.s) as i32, bottom: sc.bottom }, Edge::Left => RECT { left: sc.left, top: k.y, right: sc.left + t, bottom: k.y + (wh * k.s) as i32 }, Edge::Right => RECT { left: sc.right - t, top: k.y, right: sc.right, bottom: k.y + (wh * k.s) as i32 } } };
             let near = k.ticks > 6 && shell::windows().iter().any(|w| !w.small && { let r = shell::bounds(shell::hw(w.h)); r.left < bar.right && r.right > bar.left && r.top < bar.bottom - 2 && r.bottom > bar.top + 2 });
             k.covered = full || match mode.as_str() { "always" => false, "auto" => true, _ => near }; if k.behind != (near && can) { k.behind = near && can; if !near { k.live = None; k.seen.0.clear() } glassy = true }
-            // clear glass needs no picture: you look through it. The other kinds get a new one when windows move, and now and then
-            if k.behind && !k.d.lite && k.visible && !k.d.hide && k.st.look != "clear" && k.st.own.is_none_or(|c| c[3] < 1.0 || k.st.tint < 1.0) { let a = k.area(); let now = live::sign(a); let wait = if k.calm { 4000 } else { 1200 }; if now != k.seen.0 || k.seen.1.elapsed().as_millis() > wait { k.seen = (now, Instant::now()); fresh = Some(a) } }
+            // the glass gets a new picture when windows move, and now and then
+            if k.behind && !k.d.lite && k.visible && !k.d.hide && !k.st.base.solid { let a = k.area(); let now = live::sign(a); let wait = if k.calm { 4000 } else { 1200 }; if now != k.seen.0 || k.seen.1.elapsed().as_millis() > wait { k.seen = (now, Instant::now()); fresh = Some(a) } }
             if full && !on { k.out -= Duration::from_secs(5) }
             k.busy = if busy { (k.busy + 1).min(20) } else { k.busy.saturating_sub(1) };
             k.d.lite = lite && (full || shell::game_in_front()) || k.busy > 14;

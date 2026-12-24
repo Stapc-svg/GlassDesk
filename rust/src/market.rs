@@ -110,8 +110,8 @@ impl Sheet for Market {
         let _ = e; let (d, c) = self.k.on(v); let l = c.map(|c| self.command(&c)).unwrap_or_default(); (d || matches!(v, Ev::Up(..)), l)
     }
     fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, e: &Host) {
-        let mut k = std::mem::take(&mut self.k); k.start(e.dark, e.accent); c.rect(0.0, 0.0, w, h, 0.0, &k.back.into());
-        let side = 226.0; c.rect(0.0, 0.0, side, h, 0.0, &k.side.into()); c.rect(side - 1.0, 0.0, 1.0, h, 0.0, &k.line.into());
+        let mut k = std::mem::take(&mut self.k); k.page(c, w, h, e);
+        let side = 226.0; e.look.pane(c, [8.0, 8.0, side - 14.0, h - 16.0], 16.0, true);
         k.say(c, "Marketplace", 20.0, Face::DisplayBold, k.ink, 20.0, 18.0, 190.0);
         k.field(c, [14.0, 58.0, side - 28.0, 34.0], &self.find.clone(), "Search widgets", self.typing, "find"); if !self.find.is_empty() { k.spot([side - 44.0, 58.0, 30.0, 34.0], "clear"); c.icon("x", side - 36.0, 69.0, 12.0, &k.sub.into()) ; }
         let mut y = 108.0; let page = if self.find.is_empty() { self.page.clone() } else { String::new() };

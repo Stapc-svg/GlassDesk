@@ -1,5 +1,5 @@
 //! The bar at the top of the screen: what it shows and how it looks. No Windows code.
-use crate::{dock::{self, Style}, gfx::*, views::glyph};
+use crate::{dock::{self, Style}, fence::{Glass, Look}, gfx::*, glass::Back, views::glyph};
 use serde_json::Value;
 use std::rc::Rc;
 use tiny_skia::Pixmap;
@@ -9,11 +9,12 @@ pub struct Spot { pub r: [f32; 4], pub cmd: String, pub tip: String }
 pub const SHOWS: [(&str, &str); 10] = [("app", "The app in front"), ("title", "The name of its window"), ("tray", "Background apps"), ("net", "Network speed"), ("battery", "Battery"), ("wifi", "Wi-Fi"), ("volume", "Sound"), ("search", "Search"), ("control", "Control Center"), ("date", "Date")];
 pub fn style(c: &crate::cfg::Cfg, dark: bool) -> Style {
     let mut s = Style::from(c, dark); s.radius = 0.0; s.border = false; s.shine = false;
-    match c.get("MenuBarLook").unwrap_or("auto").trim() { "dark" => { s.dark = true; s.look = "dark".into(); s.own = None } "light" => { s.dark = false; s.look = "light".into(); s.own = None } "clear" => { s.look = "clear".into(); s.tint = 0.05; s.own = None } "black" => { s.dark = true; s.own = Some([0.0, 0.0, 0.0, 1.0]); s.tint = 1.2 } _ => {} }
+    let mut set = |look: &str, dark: bool| { s.dark = dark; s.look = look.into(); s.base = Look::from(c, dark) };
+    match c.get("MenuBarLook").unwrap_or("auto").trim() { "dark" => set("dark", true), "light" => set("light", false), "clear" => { set("clear", dark); s.base.glass = Glass::Clear; s.base.solid = false; s.base.tint = 0.05 } "black" => { set("black", true); s.base.ends = [[0.0, 0.0, 0.0, 1.0]; 2]; s.base.solid = true; s.base.glow = None } _ => {} }
     s
 }
 /// Draws the bar, `w` wide and `h` high, and says where everything is.
-pub fn draw(c: &mut Canvas, s: &Style, w: f32, h: f32, glass: Option<&Pixmap>, d: &Value, icon: &dyn Fn(&str) -> Option<Rc<Pixmap>>, over: Option<usize>) -> Vec<Spot> {
+pub fn draw(c: &mut Canvas, s: &Style, w: f32, h: f32, glass: Option<&Back>, d: &Value, icon: &dyn Fn(&str) -> Option<Rc<Pixmap>>, over: Option<usize>) -> Vec<Spot> {
     let shows = d["shows"].as_str().unwrap_or(""); let has = |k: &str| shows.split(',').any(|x| x.trim() == k);
     let ink = s.ink(); let mut l: Vec<Spot> = vec![]; let z = (h / 28.0).clamp(0.8, 1.5); let mid = h / 2.0;
     dock::panel(c, s, [0.0, 0.0, w, h], glass);

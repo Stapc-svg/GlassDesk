@@ -106,20 +106,18 @@ impl App {
     }
 
     // ---------- glass ----------
-    /// What lies behind a piece of the desktop, seen through this kind of glass.
-    pub(super) fn pane(&self, r: RECT, g: Glass, radius: f32, s: f32) -> Pixmap {
-        let Some(sharp) = self.sharp.as_ref().filter(|_| g != Glass::Frosted) else { return self.glass(r) };
-        let (m, _) = os::screen_at((r.left + r.right) / 2, (r.top + r.bottom) / 2);
-        let (mw, mh, iw, ih) = ((m.right - m.left) as f32, (m.bottom - m.top) as f32, sharp.width() as f32, sharp.height() as f32); let k = (mw / iw).max(mh / ih);
-        let (x, y) = ((iw - mw / k) / 2.0 + (r.left - m.left) as f32 / k, (ih - mh / k) / 2.0 + (r.top - m.top) as f32 / k); let (w, h) = ((r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32);
-        if g == Glass::Clear { let mut c = Canvas::new(w as f32, h as f32, 1.0); let t = tiny_skia::Transform::from_row(k, 0.0, 0.0, k, -x * k, -y * k); c.px.draw_pixmap(0, 0, sharp.as_ref(), &tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bilinear, ..Default::default() }, t, None); return c.px }
-        let mut p = gfx::lens(sharp, [x, y, w as f32 / k, h as f32 / k], w, h, radius * s, s);
-        if g == Glass::LiquidSoft { let edge = p.clone(); gfx::blur(&mut p, (3.0 * s) as usize); rim(&mut p, &edge, (3.0 * s) as usize, radius * s) }
-        p
+    /// The look of a widget: "same" (like the panels), "card", "mac" (liquid glass) or "glass". A clock with your own photos is on glass until you choose something else.
+    pub(super) fn look_of(&self, id: &str) -> &'static str {
+        let mine = id == "clock" && self.cfg.get("ClockStyle").is_some_and(|c| c.trim() == "mine");
+        match self.cfg.get(&format!("wstyle.{id}")).or(self.cfg.get("WidgetLook").filter(|_| !mine)).unwrap_or(if mine { "glass" } else { "same" }).trim() { "card" => "card", "mac" | "liquid" => "mac", "glass" => "glass", _ => "same" }
     }
-    pub(super) fn style_of(&self, id: &str) -> Option<Glass> { match self.look_of(id) { "mac" | "liquid" => Some(if self.cfg.get("LiquidKind").is_some_and(|k| k.trim() == "regular") { Glass::LiquidSoft } else { Glass::Liquid }), "glass" => Some(match self.look.glass { Glass::Clear => Glass::Clear, _ => Glass::Frosted }), _ => None } }
-    /// The look of a widget: "card", "mac" (liquid glass) or "glass". A clock with your own photos is on glass until you choose something else.
-    pub(super) fn look_of(&self, id: &str) -> &str { self.cfg.get(&format!("wstyle.{id}")).or(self.cfg.get("WidgetLook").filter(|_| id != "clock" || self.cfg.get("ClockStyle").is_none_or(|c| c.trim() != "mine"))).unwrap_or(if id == "clock" && self.cfg.get("ClockStyle").is_some_and(|c| c.trim() == "mine") { "glass" } else { "card" }).trim() }
+    /// The glass of a widget: the look, and how round it is. Nothing for a card.
+    fn look_glass(&self, id: &str) -> Option<Look> {
+        let mut l = self.look.clone(); let soft = self.cfg.get("LiquidKind").is_some_and(|k| k.trim() == "regular");
+        match self.look_of(id) { "card" => return None, "mac" => { l.glass = if soft { Glass::LiquidSoft } else { Glass::Liquid }; l.solid = false; l.radius = 24.0 } "glass" => { if l.glass != Glass::Clear { l.glass = Glass::Frosted } l.solid = false; l.radius = 24.0; l.neon = false; l.glow = None } _ => {} } Some(l)
+    }
+    /// How a panel, or the panel over the dock, is painted. That one has your windows behind it, so it lets less through.
+    pub(super) fn look_for(&self, i: usize) -> Look { let mut l = self.look.clone(); if self.wins[i].id == "pop" { l.tint = l.tint.max(0.9) } l }
     /// What a widget on glass has behind it: "photo", "sky" or nothing.
     pub(super) fn scene_of(&self, id: &str) -> Option<&'static str> {
         if self.look_of(id) != "glass" { return None }
@@ -134,13 +132,18 @@ impl App {
         let p = if id == "weather" { scenes::weather(&key, w, h) } else if kind == "sky" { scenes::sky(key.parse().unwrap_or(12.0), w, h) } else { let own = if key.contains(['\\', '/']) { fs::read(&key).ok().filter(|b| b.len() < 60 << 20).and_then(|b| gfx::decode_turned(&b)) } else { None }; scenes::cover(&own.or_else(|| scenes::photo(if key.contains(['\\', '/']) { "day" } else { &key }))?, w, h) };
         let p = Rc::new(p); self.scenes.retain(|s| s.0 != id); self.scenes.push((id.into(), sign, p.clone())); Some(p)
     }
-    pub(super) fn wants_sharp(&self) -> bool { self.cfg.on("DockOn", false) && self.cfg.get("DockLook").is_some_and(|l| l.trim() == "clear") || self.look.glass != Glass::Frosted && self.cfg.on("ShowFences", false) || self.designs.iter().any(|d| self.widget_on(&d.0) && self.style_of(&d.0).is_some_and(|g| g != Glass::Frosted)) }
+pub(super) fn wants_sharp(&self) -> bool { self.look.glass != Glass::Frosted || self.cfg.on("DockOn", false) && ["DockLook", "MenuBarLook"].iter().any(|k| self.cfg.get(k).is_some_and(|l| l.trim() == "clear")) || self.designs.iter().any(|d| self.widget_on(&d.0) && self.look_of(&d.0) == "mac") }
     pub(super) fn dress(&mut self, i: usize) {
-        let g = self.style_of(&self.wins[i].id).filter(|_| self.wins[i].id != "pop"); let (r, s) = (self.wins[i].rect(), self.wins[i].s);
-        let new = g.map(|g| { let liquid = matches!(g, Glass::Liquid | Glass::LiquidSoft); let pic = self.pane(r, g, 24.0, s); let a = if g == Glass::Liquid { 0.3 } else if liquid { 0.34 } else { (self.look.tint + if self.dark { 0.12 } else { 0.3 }).min(0.9) }; let a = gfx::readable(&pic, self.dark, a); (pic, a, liquid) });
-        let art = g.and_then(|_| { let id = self.wins[i].id.clone(); self.scene(&id, (r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32) });
-        let new = new.map(|(mut pic, mut a, liquid)| { if let Some(p) = art { let id = self.wins[i].id.as_str(); let (w, h) = (pic.width() as f32, pic.height() as f32); let mut t = Canvas { px: pic, s: 1.0, ox: 0.0, oy: 0.0 }; t.rect(0.0, 0.0, w, h, 0.0, &gfx::Brush::across(vec![gfx::alpha(self.look.ends[0], a * 0.85), gfx::alpha(self.look.ends[1], a)], 90.0, 0.0, 0.0, w, h)); pic = t.px; let (from, to) = if id == "weather" { (0.3, 0.62) } else if self.scene_of(id) == Some("sky") { (1.0, 2.0) } else { (0.4, 0.86) }; crate::scenes::over(&mut pic, (*p).clone(), from, to); a = 0.0 }
-            Glassy { pic, ends: self.look.ends, a, liquid } });
+        let (r, s) = (self.wins[i].rect(), self.wins[i].s); let id = self.wins[i].id.clone(); let pop = id == "pop"; let same = pop || self.look_of(&id) == "same";
+        let new = if pop { Some(self.look_for(i)) } else { self.look_glass(&id) }.map(|l| {
+            let mut b = self.back(r, &l, l.radius, s);
+            // a photo or a drawn sky over the glass
+            if let Some(p) = self.scene(&id, (r.right - r.left).max(1) as u32, (r.bottom - r.top).max(1) as u32) {
+                let (w, h) = (b.pic.width() as f32, b.pic.height() as f32); let mut t = Canvas { px: (*b.pic).clone(), s: 1.0, ox: 0.0, oy: 0.0 }; if !b.done { let a = gfx::readable(&t.px, self.dark, (l.tint + if self.dark { 0.12 } else { 0.3 }).min(0.9)); t.rect(0.0, 0.0, w, h, 0.0, &gfx::Brush::across(vec![gfx::alpha(l.ends[0], a * 0.85), gfx::alpha(l.ends[1], a)], 90.0, 0.0, 0.0, w, h)) }
+                let (from, to) = if id == "weather" { (0.3, 0.62) } else if self.scene_of(&id) == Some("sky") { (1.0, 2.0) } else { (0.4, 0.86) }; crate::scenes::over(&mut t.px, (*p).clone(), from, to); b = Back { pic: Rc::new(t.px), done: true }
+            }
+            Glassy { back: Some(b), look: l, same }
+        });
         if let Body::Widget(w) = &mut self.wins[i].body { w.glass = new }
     }
 
@@ -201,11 +204,6 @@ impl App {
         self.cfg.set("DisplayKey", &key);
         for id in self.wins.iter().map(|w| w.id.clone()).collect::<Vec<_>>() { self.place(&id) }
     }
-}
-/// Keeps the sharp edge of the glass on a blurred picture.
-fn rim(p: &mut Pixmap, sharp: &Pixmap, n: usize, r: f32) {
-    let (w, h) = (p.width() as usize, p.height() as usize); let (d, s) = (p.data_mut(), sharp.data()); let r = r as usize;
-    for y in 0..h { for x in 0..w { let (ex, ey) = (x.min(w - 1 - x), y.min(h - 1 - y)); let e = if ex < r && ey < r { let (a, b) = ((r - ex) as f32, (r - ey) as f32); (r as f32 - (a * a + b * b).sqrt()).max(0.0) as usize } else { ex.min(ey) }; if e < n { let i = (y * w + x) * 4; let k = 1.0 - e as f32 / n as f32; for c in 0..3 { d[i + c] = (d[i + c] as f32 * (1.0 - k) + s[i + c] as f32 * k) as u8 } } } }
 }
 pub(super) fn pictures(dir: &str, deep: u32) -> Vec<PathBuf> {
     let Ok(d) = fs::read_dir(dir) else { return vec![] }; let mut l = vec![];

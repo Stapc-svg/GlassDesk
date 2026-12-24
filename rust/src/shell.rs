@@ -5,7 +5,7 @@ use windows::{core::*, Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System
 
 #[derive(Clone, Debug)]
 pub struct AppWindow { pub h: isize, pub exe: String, pub title: String, pub small: bool }
-fn class(h: HWND) -> String { let mut b = [0u16; 128]; let n = unsafe { GetClassNameW(h, &mut b) } as usize; String::from_utf16_lossy(&b[..n]) }
+pub fn class(h: HWND) -> String { let mut b = [0u16; 128]; let n = unsafe { GetClassNameW(h, &mut b) } as usize; String::from_utf16_lossy(&b[..n]) }
 pub fn title(h: HWND) -> String { let mut b = [0u16; 300]; let n = unsafe { GetWindowTextW(h, &mut b) } as usize; String::from_utf16_lossy(&b[..n]) }
 fn desktop_class(c: &str) -> bool { matches!(c, "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") }
 /// The program of a window. Store apps all live in one program, so for them it's their own name ("shell:AppsFolder\…").

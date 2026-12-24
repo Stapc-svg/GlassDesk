@@ -90,7 +90,7 @@ impl App {
     }
     pub(super) fn theme(&mut self, id: &str) { if let Some(t) = themes::find(id) { t.apply(&mut self.cfg); self.wall_key.0.clear(); self.wallpaper(); self.restyle() } }
     /// The accent color that fits your wallpaper.
-    pub(super) fn wall_color(&mut self) { if let Some(c) = gfx::strongest(&self.wall) { self.cfg.set("Accent", &format!("{:02X}{:02X}{:02X}", c[0] as u8, c[1] as u8, c[2] as u8)) } }
+    pub(super) fn wall_color(&mut self) { if let Some(c) = gfx::strongest(&self.wall.soft) { self.cfg.set("Accent", &format!("{:02X}{:02X}{:02X}", c[0] as u8, c[1] as u8, c[2] as u8)) } }
 }
 pub(super) fn save_layout(h: HWND) {
     let Some(t) = app(|a| { a.cfg.save(); fs::read_to_string(a.home.join("settings.ini")).unwrap_or_default() }) else { return }; let Some(p) = os::save_as(h, "GlassDesk layout\0*.glassdesk\0", &format!("My GlassDesk {}.glassdesk", chrono::Local::now().format("%Y-%m-%d")), "glassdesk") else { return };

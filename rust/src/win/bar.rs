@@ -3,7 +3,7 @@ use super::*;
 use crate::{bar::{self, Spot}, dock::Style, shell, sys};
 use windows::Win32::System::{ProcessStatus::K32EnumProcesses, Registry::*, Threading::*};
 
-pub(super) struct Shown { hwnd: HWND, st: Style, s: f32, w: i32, h: i32, sc: RECT, spots: Vec<Spot>, over: Option<usize>, strip: Option<Pixmap>, visible: bool, said: String }
+pub(super) struct Shown { hwnd: HWND, st: Style, s: f32, w: i32, h: i32, sc: RECT, spots: Vec<Spot>, over: Option<usize>, strip: Option<Back>, visible: bool, said: String }
 #[derive(Clone, Default, PartialEq)]
 pub(super) struct Tray { exe: String, name: String }
 
@@ -24,7 +24,7 @@ impl App {
     pub(super) fn bar_height(&self) -> i32 { self.bar.as_ref().map_or(0, |b| b.h) }
     fn bar_data(&self) -> Value {
         let mut d = sys::now(); let c = &self.cfg; let w = self.world();
-        let front = shell::hw(shell::front()); let exe = shell::exe_of(front); let title = shell::title(front);
+        let front = shell::hw(shell::front()); let front = if shell::class(front) == "GlassDeskMenu" { popup::before() } else { front }; let exe = shell::exe_of(front); let title = shell::title(front);
         let desk = shell::own_panel(front) || exe.to_lowercase().ends_with("\\explorer.exe") && (title.is_empty() || title == "Program Manager");
         d["shows"] = json!(c.get("MenuBarShows").unwrap_or("app,title,tray,battery,wifi,volume,search,control,date")); d["app"] = json!(if desk || exe.is_empty() { "Desktop".to_string() } else if exe.starts_with("shell:") { title.clone() } else { self.names.borrow_mut().entry(exe.clone()).or_insert_with(|| os::file_title(&exe).unwrap_or_else(|| exe.rsplit('\\').next().unwrap_or("").trim_end_matches(".exe").to_string())).clone() });
         d["title"] = json!(if desk { "" } else { &title }); let now = chrono::Local::now(); let t = if c.on("Clock24", true) { "HH:mm" } else { "h:mm tt" };
@@ -38,7 +38,7 @@ impl App {
         if self.bar.is_none() { return } let d = self.bar_data(); let Some(mut b) = self.bar.take() else { return };
         let sign = format!("{d}{:?}{}", b.over, b.visible);
         if sign != b.said || b.strip.is_none() {
-            b.said = sign; if b.strip.is_none() { b.strip = Some(self.glass(RECT { left: b.sc.left, top: b.sc.top, right: b.sc.right, bottom: b.sc.top + b.h })) }
+            b.said = sign; if b.strip.is_none() { let (m, q) = Self::on_screen(RECT { left: b.sc.left, top: b.sc.top, right: b.sc.right, bottom: b.sc.top + b.h }); b.strip = Some(self.wall.back(m, q, &b.st.base, 0.0, b.s, true)) }
             for t in d["tray"].as_array().into_iter().flatten() { let e = t["exe"].as_str().unwrap_or("").to_string(); let k = format!("over:{e}"); if !self.pics.contains_key(&e) && self.asked.insert(k.clone()) { let _ = self.icon_tx.send((k, 72)); } }
             if let Some(px) = Pixmap::new(b.w.max(1) as u32, b.h.max(1) as u32) {
                 let mut c = Canvas { px, s: b.s, ox: 0.0, oy: 0.0 }; let pics = &self.pics;

@@ -118,7 +118,7 @@ pub enum Glass { Frosted, Clear, Liquid, LiquidSoft }
 impl Look {
     pub fn from(c: &Cfg, dark: bool) -> Look {
         let t = crate::themes::now(c);
-        let glass = match c.get("GlassStyle").unwrap_or("frosted").trim() { "clear" | "transparent" => Glass::Clear, "liquid" => if c.get("LiquidKind").is_some_and(|k| k.trim() == "regular") { Glass::LiquidSoft } else { Glass::Liquid }, _ => Glass::Frosted };
+        let glass = match c.get("GlassStyle").unwrap_or("liquid").trim() { _ if t.solid() => Glass::Frosted, "clear" | "transparent" => Glass::Clear, "liquid" => if c.get("LiquidKind").is_some_and(|k| k.trim() == "regular") { Glass::LiquidSoft } else { Glass::Liquid }, _ => Glass::Frosted };
         Look { dark, accent: crate::ui::accent(c), radius: c.num("Radius", 16.0).clamp(0.0, 28.0) as f32, tint: c.num("Opacity", 30.0).clamp(5.0, 95.0) as f32 / 100.0, ends: t.colors(dark), glow: t.glow(), neon: t.neon(), solid: t.solid(), glass }
     }
     pub fn plain(dark: bool, accent: Rgba) -> Look { Look { dark, accent, radius: 14.0, tint: 0.3, ends: if dark { [[24.0, 27.0, 40.0, 1.0], [14.0, 16.0, 26.0, 1.0]] } else { [[255.0, 255.0, 255.0, 1.0], [240.0, 243.0, 250.0, 1.0]] }, glow: None, neon: false, solid: false, glass: Glass::Frosted } }
@@ -197,19 +197,10 @@ impl Fence {
         (0..self.tiles.len()).filter(|i| { let y = self.place(*i).1; y + self.ts() > 0.0 && y < self.h + self.ts() }).flat_map(|i| match &self.tiles[i] { Tile::File(k) => vec![self.items[*k].path.clone()], Tile::Stack { ext, .. } => self.items.iter().filter(|q| q.ext == *ext).take(3).map(|q| q.path.clone()).collect() }).collect()
     }
 
-    /// Draws the panel with its top left corner at 0,0 of the canvas. `glass` is the blurred wallpaper behind it, as big as the panel.
-    pub fn draw(&self, c: &mut Canvas, l: &Look, glass: Option<&Pixmap>, icons: &Icons) {
+    /// Draws the panel with its top left corner at 0,0 of the canvas. `glass` is what it's made of, as big as the panel.
+    pub fn draw(&self, c: &mut Canvas, l: &Look, glass: Option<&crate::glass::Back>, icons: &Icons) {
         let (w, h, r) = (self.w, self.height(), l.radius);
-        if let Some(g) = glass { c.image(g, 0.0, 0.0, w, h, r, false, 1.0) }
-        let liquid = matches!(l.glass, Glass::Liquid | Glass::LiquidSoft);
-        let a = if l.solid { 0.985 } else if glass.is_none() { 0.86 } else if liquid { l.tint * 0.55 + if l.dark { 0.04 } else { 0.12 } } else { l.tint + if l.dark { 0.1 } else { 0.3 } };
-        let a = glass.map_or(a, |g| if l.solid { a } else { readable(g, l.dark, a) });
-        c.rect(0.0, 0.0, w, h, r, &Brush::across(vec![alpha(l.ends[0], a * 0.85), alpha(l.ends[1], a)], 90.0, 0.0, 0.0, w, h));
-        // a soft light in two corners, in the theme's own colors
-        if let Some(g) = l.glow { let k = if l.dark { 0.17 } else { 0.12 }; c.rect(0.0, 0.0, w, h, r, &Brush::across(vec![alpha(l.accent, k), alpha(l.accent, 0.0), alpha(g, 0.0), alpha(g, k)], 45.0, 0.0, 0.0, w, h)) }
-        if let Some(k) = self.color { c.rect(0.0, 0.0, w, h, r, &alpha(k, 0.3).into()) }
-        if l.neon { c.frame(0.8, 0.8, w - 1.6, h - 1.6, r - 0.8, &Brush::across(vec![l.accent, l.glow.unwrap_or(l.accent)], 45.0, 0.0, 0.0, w, h), 1.6) }
-        else if !liquid { let e = if l.solid { 0.4 } else { 1.0 }; c.frame(0.5, 0.5, w - 1.0, h - 1.0, r - 0.5, &Brush::across(vec![[255.0, 255.0, 255.0, e * if l.dark { 0.3 } else { 0.8 }], [255.0, 255.0, 255.0, e * if l.dark { 0.1 } else { 0.4 }]], 90.0, 0.0, 0.0, w, h), 1.0) }
+        l.skin(c, [0.0, 0.0, w, h], r, glass, self.color);
         // the title
         let k: Brush = self.color.unwrap_or(l.accent).into();
         if self.kind == Kind::Custom { c.rect(14.0, 16.0, 8.0, 8.0, 0.0, &k) } else { c.circle(18.0, 20.0, 4.0, &k) }

@@ -406,39 +406,6 @@ pub fn shrink(src: &Pixmap, sx: u32, sy: u32, sw: u32, sh: u32, tw: u32, th: u32
     out
 }
 
-/// Liquid glass: a piece of a picture as you'd see it through a thick pane with round edges. In the middle it's clear; near the rim the light bends,
-/// red a little less than blue, and the rim catches some light. `at`: which part of the picture lies behind the glass.
-pub fn lens(src: &Pixmap, at: [f32; 4], tw: u32, th: u32, r: f32, s: f32) -> Pixmap {
-    let mut out = Pixmap::new(tw.max(1), th.max(1)).expect("picture size");
-    let (w, h, kx, ky) = (tw as f32, th as f32, at[2] / tw.max(1) as f32, at[3] / th.max(1) as f32);
-    let (r, rim) = (r.max(2.0).min(w.min(h) / 2.0), (26.0 * s).min(w.min(h) * 0.35)); let deep = rim * 1.15;
-    let (iw, ih, data) = (src.width() as i32, src.height() as i32, src.data());
-    let px = |x: f32, y: f32, c: usize| -> f32 {
-        let (x, y) = (x.clamp(0.0, iw as f32 - 1.0), y.clamp(0.0, ih as f32 - 1.0)); let (x0, y0) = (x as i32, y as i32); let (fx, fy) = (x - x0 as f32, y - y0 as f32);
-        let g = |x: i32, y: i32| data[((y.min(ih - 1) * iw + x.min(iw - 1)) * 4) as usize + c] as f32;
-        (g(x0, y0) * (1.0 - fx) + g(x0 + 1, y0) * fx) * (1.0 - fy) + (g(x0, y0 + 1) * (1.0 - fx) + g(x0 + 1, y0 + 1) * fx) * fy
-    };
-    let d = out.data_mut();
-    for y in 0..th as usize { for x in 0..tw as usize {
-        let (cx, cy) = (x as f32 + 0.5, y as f32 + 0.5);
-        // how far it is to the edge, and which way the edge lies
-        let (qx, qy) = ((cx - w / 2.0).abs() - (w / 2.0 - r), (cy - h / 2.0).abs() - (h / 2.0 - r));
-        let (sx, sy) = ((cx - w / 2.0).signum(), (cy - h / 2.0).signum());
-        let (dist, nx, ny) = if qx > 0.0 && qy > 0.0 { let l = (qx * qx + qy * qy).sqrt().max(0.001); (r - l, qx / l * sx, qy / l * sy) } else if qx > qy { (r - qx, sx, 0.0) } else { (r - qy, 0.0, sy) };
-        let t = (1.0 - (dist / rim).clamp(0.0, 1.0)).powf(2.6);
-        let o = &mut d[(y * tw as usize + x) * 4..][..4];
-        for c in 0..3 {
-            let k = -deep * t * [0.88, 1.0, 1.12][c];
-            o[c] = px(at[0] + (cx + nx * k) * kx - 0.5, at[1] + (cy + ny * k) * ky - 0.5, c) as u8;
-        }
-        o[3] = 255;
-        // the light comes from the top left, and leaves at the bottom right
-        let edge = (1.0 - (dist / (1.6 * s)).clamp(0.0, 1.0)) * (0.22 + 0.6 * (-(nx + ny) * 0.707).max(0.0) + 0.38 * ((nx + ny) * 0.707).max(0.0)) + t * 0.07;
-        for v in &mut o[..3] { *v = (*v as f32 + (255.0 - *v as f32) * edge.min(1.0)) as u8 }
-    } }
-    out
-}
-
 /// Blurs a picture (three box blurs, which look like a real Gaussian one).
 pub fn blur(p: &mut Pixmap, r: usize) {
     let (w, h) = (p.width() as usize, p.height() as usize);

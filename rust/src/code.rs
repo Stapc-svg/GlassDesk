@@ -135,7 +135,7 @@ pub type Acts = Rc<RefCell<Vec<(String, String)>>>;
 struct Engine { ctx: Context, _rt: Runtime, stop: Rc<Cell<Option<Instant>>> }
 pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value, /** the last run gave another picture than the one before */ pub changed: bool, /** pictures our own widgets show: a photo, an album cover */ pub pics: std::collections::HashMap<String, Rc<tiny_skia::Pixmap>>, /** glass instead of a card */ pub glass: Option<Glassy> }
 /// The glass under a widget: what lies behind it, and the color over that.
-pub struct Glassy { pub pic: tiny_skia::Pixmap, pub ends: [Rgba; 2], pub a: f32, pub liquid: bool }
+pub struct Glassy { pub back: Option<crate::glass::Back>, pub look: crate::fence::Look, /** it looks like the panels: their color, their corners */ pub same: bool }
 
 impl Widget {
     pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true, pics: Default::default(), glass: None } }
@@ -227,27 +227,26 @@ impl Widget {
 
     /// Draws the card and everything on it, at the canvas's own place.
     pub fn draw(&self, c: &mut Canvas, w: &World) {
-        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark); ON_GLASS.with(|g| g.set(self.glass.is_some())); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
+        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark); let same = self.glass.as_ref().filter(|g| g.same); let r = self.round(); ON_GLASS.with(|g| g.set(self.glass.is_some())); THEME.with(|t| t.set(same.map(|g| (g.look.accent, g.look.text())))); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
         let (a, b) = if dark { ([44.0, 44.0, 47.0, 1.0], [28.0, 28.0, 30.0, 1.0]) } else { ([255.0, 255.0, 255.0, 1.0], [247.0, 247.0, 250.0, 1.0]) };
-        if let Some(g) = &self.glass {
-            c.image(&g.pic, 0.0, 0.0, ww, hh, 24.0, false, 1.0);
-            c.rect(0.0, 0.0, ww, hh, 24.0, &Brush::across(vec![alpha(g.ends[0], g.a * 0.85), alpha(g.ends[1], g.a)], 90.0, 0.0, 0.0, ww, hh));
-        } else { c.rect(0.0, 0.0, ww, hh, 24.0, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh)) }
-        // a colored card keeps some of its color when it's made of glass
+        if let Some(g) = &self.glass { g.look.fill(c, [0.0, 0.0, ww, hh], r, g.back.as_ref(), None) } else { c.rect(0.0, 0.0, ww, hh, r, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh)) }
+        // a colored card keeps some of its color when it's made of glass, and most of it when someone else chose the colors on it
         if !self.last["back"].is_null() {
-            if self.glass.is_some() { let mut t = Canvas::new(ww, hh, c.s); t.rect(0.0, 0.0, ww, hh, 24.0, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)); c.px.draw_pixmap((c.ox * c.s) as i32, (c.oy * c.s) as i32, t.px.as_ref(), &tiny_skia::PixmapPaint { opacity: 0.55, ..Default::default() }, tiny_skia::Transform::identity(), None) }
-            else { c.rect(0.0, 0.0, ww, hh, 24.0, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)) }
+            if self.glass.is_some() { let mut t = Canvas::new(ww, hh, c.s); t.rect(0.0, 0.0, ww, hh, r, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)); c.px.draw_pixmap((c.ox * c.s) as i32, (c.oy * c.s) as i32, t.px.as_ref(), &tiny_skia::PixmapPaint { opacity: if same.is_some() && !self.ours { 0.85 } else { 0.55 }, ..Default::default() }, tiny_skia::Transform::identity(), None) }
+            else { c.rect(0.0, 0.0, ww, hh, r, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)) }
         }
         if self.d.code.is_empty() { for b in &self.d.blocks { block(c, b, w) } } else if let Some(l) = self.last["cmds"].as_array() { for m in l { if m[0] == "P" { if let Some(p) = self.pics.get(m[1].as_str().unwrap_or("")) { c.image(p, f(&m[2]), f(&m[3]), f(&m[4]), f(&m[5]), f(&m[6]), false, 1.0) } } else { command(c, m, ww, hh, dark) } } }
         if let Some(e) = &self.error {
-            c.rect(0.0, 0.0, ww, hh, 24.0, &a.into());
+            c.rect(0.0, 0.0, ww, hh, r, &a.into());
             c.text("This widget has a mistake", 18.0, 16.0, ww - 36.0, 20.0, Put::new(14.0, Face::TextBold), &sys("orange", dark).into());
             c.text(e, 18.0, 38.0, ww - 36.0, hh - 50.0, Put::new(12.5, Face::Text).wrap(), &sys("text", dark).into());
         }
-        c.clip(0.0, 0.0, ww, hh, 24.0);
-        ON_GLASS.with(|g| g.set(false)); crate::lang::quiet(false); if self.glass.as_ref().is_some_and(|g| g.liquid) { return }
-        c.frame(0.5, 0.5, ww - 1.0, hh - 1.0, 23.5, &(if dark { [255.0, 255.0, 255.0, 0.14] } else { [0.0, 0.0, 0.0, 0.07] }).into(), 1.0);
+        c.clip(0.0, 0.0, ww, hh, r);
+        ON_GLASS.with(|g| g.set(false)); THEME.with(|t| t.set(None)); crate::lang::quiet(false);
+        match &self.glass { Some(g) => g.look.edge(c, [0.0, 0.0, ww, hh], r), None => c.frame(0.5, 0.5, ww - 1.0, hh - 1.0, r - 0.5, &(if dark { [255.0, 255.0, 255.0, 0.14] } else { [0.0, 0.0, 0.0, 0.07] }).into(), 1.0) }
     }
+    /// How round its corners are.
+    pub fn round(&self) -> f32 { self.glass.as_ref().filter(|g| g.same).map_or(24.0, |g| g.look.radius) }
 }
 /// "Your message (line 12)": the line in the widget's own code.
 fn plain(e: CaughtError, code: &str) -> String {
@@ -273,10 +272,10 @@ fn zone(city: &str, ms: i64) -> Option<f64> {
 }
 
 // ---------- colors ----------
-thread_local! { static ON_GLASS: Cell<bool> = const { Cell::new(false) }; }
+thread_local! { static ON_GLASS: Cell<bool> = const { Cell::new(false) }; /** the theme's color and the color of its words, while a widget that looks like the panels draws itself */ static THEME: Cell<Option<(Rgba, Rgba)>> = const { Cell::new(None) }; }
 /// Apple-like system colors, for dark and for light. On glass, gray words are see-through white (or black) and colors are a bit brighter, so they can be read on any wallpaper.
 pub fn sys(n: &str, dark: bool) -> Rgba {
-    let c = plain_sys(n, dark); if !ON_GLASS.with(|g| g.get()) { return c }
+    let theme = THEME.with(|t| t.get()); let c = match (theme, n) { (Some(t), "blue" | "accent") => t.0, (Some(t), "text" | "") => return t.1, _ => plain_sys(n, dark) }; if !ON_GLASS.with(|g| g.get()) { return c }
     match n { "secondary" | "gray" | "grey" => if dark { [255.0, 255.0, 255.0, 0.74] } else { [0.0, 0.0, 0.0, 0.62] }, "track" => if dark { [255.0, 255.0, 255.0, 0.22] } else { [0.0, 0.0, 0.0, 0.14] }, "red" | "orange" | "yellow" | "green" | "mint" | "teal" | "cyan" | "blue" | "accent" | "indigo" | "purple" | "pink" | "brown" => { let k = if dark { 0.3 } else { 0.0 }; [c[0] + (255.0 - c[0]) * k, c[1] + (255.0 - c[1]) * k, c[2] + (255.0 - c[2]) * k, c[3]].map(|v| if dark || v <= 1.0 { v } else { v * 0.86 }) } _ => c }
 }
 fn plain_sys(n: &str, dark: bool) -> Rgba {

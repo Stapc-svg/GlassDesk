@@ -1,12 +1,12 @@
 //! Windows with a page in them: the marketplace, the code editor, the Widget Studio, tidying up and the news. Here is what they share.
 //! No Windows code: a page draws itself, gets what the mouse and the keys do, and answers with words ("copy:…") that `win/sheets.rs` does.
-use crate::{cfg::Cfg, code::{Net, World}, gfx::*};
+use crate::{cfg::Cfg, code::{Net, World}, fence::Look, gfx::*};
 use std::rc::Rc;
 use tiny_skia::Pixmap;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Ev { Over(f32, f32), Drag(f32, f32), Down(f32, f32, bool), Up(f32, f32), Twice(f32, f32), Right(f32, f32), Wheel(f32, f32, f32), Key(u32, bool, bool), Letter(char), Leave, Tick }
-pub struct Host<'a> { pub dark: bool, pub accent: Rgba, pub cfg: &'a Cfg, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub wall: Option<&'a Pixmap>, pub net: Rc<dyn Net>, pub world: &'a World }
+pub struct Host<'a> { pub dark: bool, pub accent: Rgba, pub look: &'a Look, /** the soft wallpaper behind the window */ pub behind: Option<&'a Pixmap>, pub cfg: &'a Cfg, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub wall: Option<&'a Pixmap>, pub net: Rc<dyn Net>, pub world: &'a World }
 pub trait Sheet {
     fn name(&self) -> String;
     /// How big it opens, and the smallest it can be.
@@ -29,17 +29,18 @@ pub trait Sheet {
 
 /// Colors of a page, and which button the mouse is on.
 pub struct Kit { pub dark: bool, pub back: Rgba, pub side: Rgba, pub line: Rgba, pub ink: Rgba, pub sub: Rgba, pub fill: Rgba, pub blue: Rgba, pub on_blue: Rgba, pub red: Rgba, pub spots: Vec<([f32; 4], String)>, pub mouse: (f32, f32), held: Option<String>, clip: Option<[f32; 4]> }
-impl Default for Kit { fn default() -> Kit { let mut k = Kit { dark: true, back: WHITE, side: WHITE, line: WHITE, ink: WHITE, sub: WHITE, fill: WHITE, blue: WHITE, on_blue: WHITE, red: WHITE, spots: vec![], mouse: (-1.0, -1.0), held: None, clip: None }; k.start(true, [124.0, 156.0, 255.0, 1.0]); k } }
+impl Default for Kit { fn default() -> Kit { let mut k = Kit { dark: true, back: WHITE, side: WHITE, line: WHITE, ink: WHITE, sub: WHITE, fill: WHITE, blue: WHITE, on_blue: WHITE, red: WHITE, spots: vec![], mouse: (-1.0, -1.0), held: None, clip: None }; k.start(&Look::plain(true, [124.0, 156.0, 255.0, 1.0])); k } }
 fn inside(r: &[f32; 4], x: f32, y: f32) -> bool { x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3] }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Pill { Main, Plain, Red }
 impl Kit {
-    pub fn start(&mut self, dark: bool, accent: Rgba) {
-        let p = |s: &str| hex(s).unwrap(); let (b, o) = crate::ui::deep(accent);
-        (self.dark, self.blue, self.on_blue) = (dark, b, o);
-        (self.back, self.side, self.line, self.ink, self.sub, self.fill, self.red) = if dark { (p("#12151F"), p("#191D2B"), p("#FFFFFF1C"), p("#F4F6FC"), p("#A5ABBD"), p("#FFFFFF1E"), p("#FF6961")) } else { (p("#FFFFFF"), p("#F3F5FA"), p("#1420461E"), p("#171A24"), p("#646B7E"), p("#14204612"), p("#D70015")) };
-        self.spots.clear(); self.clip = None
+    /// Takes over the colors of the theme.
+    pub fn start(&mut self, l: &Look) {
+        let p = |s: &str| hex(s).unwrap(); let (b, o) = crate::ui::deep(l.accent); let c = l.page(); (self.dark, self.blue, self.on_blue) = (l.dark, b, o); (self.back, self.side, self.line, self.fill) = (c.back, c.side, c.line, c.fill);
+        (self.ink, self.sub, self.red) = if l.dark { (p("#F4F6FC"), p("#FFFFFFA8"), p("#FF6961")) } else { (p("#171A24"), p("#1C2238B0"), p("#D70015")) }; self.spots.clear(); self.clip = None
     }
+    /// The same, and paints the back of the window.
+    pub fn page(&mut self, c: &mut Canvas, w: f32, h: f32, e: &Host) { self.start(e.look); e.look.ground(c, w, h, e.behind) }
     /// Spots from here on only count inside this box.
     pub fn within(&mut self, r: Option<[f32; 4]>) { self.clip = r }
     pub fn hot(&self, r: [f32; 4]) -> bool { inside(&r, self.mouse.0, self.mouse.1) && self.clip.is_none_or(|c| inside(&c, self.mouse.0, self.mouse.1)) }

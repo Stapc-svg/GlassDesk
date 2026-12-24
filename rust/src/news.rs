@@ -9,13 +9,13 @@ impl Sheet for News {
     fn cursor(&self) -> u8 { u8::from(self.k.hand()) }
     fn on(&mut self, v: Ev, _: &Host) -> (bool, Vec<String>) { match v { Ev::Wheel(_, _, by) => { self.scroll = (self.scroll + by).clamp(0.0, (self.tall - self.h).max(0.0)); return (true, vec![]) } Ev::Key(27, ..) => return (false, vec!["close".into()]), _ => {} } let (d, c) = self.k.on(v); let l: Vec<String> = c.into_iter().collect(); (d || !l.is_empty(), l) }
     fn draw(&mut self, c: &mut Canvas, w: f32, h: f32, e: &Host) {
-        let mut k = std::mem::take(&mut self.k); k.start(e.dark, e.accent); c.rect(0.0, 0.0, w, h, 0.0, &k.back.into()); let (x, iw) = (36.0, w - 72.0); self.h = h;
+        let mut k = std::mem::take(&mut self.k); k.page(c, w, h, e); let (x, iw) = (36.0, w - 72.0); self.h = h;
         if self.page == 0 {
             c.rect(0.0, 0.0, w, 210.0, 0.0, &Brush::across(vec![[88.0, 86.0, 214.0, if e.dark { 0.55 } else { 0.22 }], alpha(k.back, 0.0)], 90.0, 0.0, 0.0, w, 210.0)); if let Some(p) = &self.logo { c.image(p, w / 2.0 - 36.0, 34.0, 72.0, 72.0, 0.0, true, 1.0) }
             c.text("Welcome to GlassDesk Rust", x, 118.0, iw, 36.0, Put::new(26.0, Face::DisplayBold).center().middle(), &k.ink.into()); c.text("GlassDesk, made lighter. What do you want on your desktop?", x, 156.0, iw, 24.0, Put::new(14.0, Face::Text).center().middle(), &k.sub.into());
             let on = |q: &str, d: bool| e.cfg.on(q, d); let mut y = 204.0;
             for (ic, t, s, v, cmd) in [("clock", "Widgets", "The time, the month, the weather, a to-do list and more", on("ShowClock", true), "widgets"), ("folder", "Tidy panels for your files", "Your desktop files, sorted into glass panels. Nothing is moved or deleted", on("ShowFences", false), "ShowFences"), ("list", "The dock and the top bar", "Your apps in a glass bar at the bottom. Ctrl + Alt + X turns it off", on("DockOn", false), "DockOn"), ("home", "Start with Windows", "GlassDesk opens by itself when you sign in", on("_startup", false), "startup")] {
-                c.rect(x, y, iw, 66.0, 14.0, &k.side.into()); c.circle(x + 34.0, y + 33.0, 18.0, &alpha(k.blue, 0.3).into()); c.icon(ic, x + 25.0, y + 24.0, 18.0, &if e.dark { WHITE } else { k.blue }.into()); k.say(c, t, 14.5, Face::TextBold, k.ink, x + 66.0, y + 11.0, iw - 140.0); k.say(c, s, 12.5, Face::Text, k.sub, x + 66.0, y + 34.0, iw - 140.0); k.switch(c, x + iw - 58.0, y + 21.0, v, &format!("turn:{cmd}")); y += 76.0
+                e.look.pane(c, [x, y, iw, 66.0], 14.0, false); c.circle(x + 34.0, y + 33.0, 18.0, &alpha(k.blue, 0.3).into()); c.icon(ic, x + 25.0, y + 24.0, 18.0, &if e.dark { WHITE } else { k.blue }.into()); k.say(c, t, 14.5, Face::TextBold, k.ink, x + 66.0, y + 11.0, iw - 140.0); k.say(c, s, 12.5, Face::Text, k.sub, x + 66.0, y + 34.0, iw - 140.0); k.switch(c, x + iw - 58.0, y + 21.0, v, &format!("turn:{cmd}")); y += 76.0
             }
             let bw = 180.0; k.pill_at(c, "Done", [w / 2.0 - bw / 2.0, y + 18.0, bw, 38.0], Pill::Main, "close"); let t = "Keys and tricks"; let tw = text_width(t, 13.0, Face::TextBold); k.link(c, t, (w - tw) / 2.0, y + 66.0, "keys"); self.k = k; return
         }

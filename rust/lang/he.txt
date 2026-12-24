@@ -138,7 +138,6 @@ Make a stack	יצירת ערימה
 Make a widget…	יצירת ווידג'ט…
 Makes every widget its normal size again	מחזיר כל ווידג'ט לגודל הרגיל
 Makes text, icons and widgets bigger	מגדיל טקסט, סמלים וווידג'טים
-More widgets, all free. See what a widget can do before you add it	עוד ווידג'טים, כולם בחינם. רואים מה ווידג'ט יכול לעשות לפני שמוסיפים
 More…	עוד…
 Move a panel	הזזת לוח
 Name in the dock	השם בעגינה
@@ -257,7 +256,6 @@ The address of the page	כתובת הדף
 The app in front	האפליקציה שלפנים
 The app in front, battery, sound and the time. It comes with the dock.	האפליקציה שלפנים, סוללה, צליל ושעה. מגיע עם העגינה.
 The apps next to the Windows clock, like Discord or Steam	האפליקציות שליד השעון של Windows, כמו Discord או Steam
-The corners of your file panels	הפינות של לוחות הקבצים
 The dock and the top bar	העגינה והפס העליון
 The dock is off, and your taskbar is back.	העגינה כבויה, ושורת המשימות חזרה.
 The file couldn't be saved.	לא הצלחנו לשמור את הקובץ.
@@ -369,7 +367,6 @@ A folder with your own pictures. Another one every 30 minutes	תיקייה עם 
 All drives	כל הכוננים
 Behind the time	מאחורי השעה
 Busy: processor	עמוס: מעבד
-Changes the dock, the top bar, your panels and your widgets together	משנה יחד את הדוק, הסרגל העליון, הפאנלים והווידג׳טים
 Click the clock in the top bar, or push the mouse into a hot corner	לוחצים על השעון בסרגל העליון, או דוחפים את העכבר לפינה חמה
 Close GlassDesk Rust	סגירת GlassDesk Rust
 Computer	מחשב
@@ -445,3 +442,12 @@ Nothing is playing	לא מתנגן כלום
 Click to count down to a birthday, a trip or the holidays	לוחצים כדי לספור עד ליום הולדת, טיול או חג
 The break is over	ההפסקה נגמרה
 Time for a break	זמן להפסקה
+All free. See what a widget can do before you add it	הכול בחינם. רואים מה ווידג'ט יכול לעשות לפני שמוסיפים
+More widgets	עוד ווידג'טים
+Get more widgets, all free	עוד ווידג'טים, הכול בחינם
+Same as the panels	כמו הלוחות
+Panels, widgets, the dock, the top bar, menus and windows change together	הלוחות, הווידג'טים, הדוק, הסרגל העליון, התפריטים והחלונות משתנים יחד
+The corners of your panels and widgets	הפינות של הלוחות והווידג'טים
+The dock, menus and what opens show your open windows behind them, not only your wallpaper	הדוק, התפריטים ומה שנפתח מראים מאחוריהם את החלונות הפתוחים, לא רק את הטפט
+Card	כרטיס
+Same as Windows	כמו ב-Windows

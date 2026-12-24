@@ -1,5 +1,5 @@
 //! The dock: what's in it, where everything stands, how icons grow under the mouse, and how it looks. No Windows code in here.
-use crate::{code, gfx::*, when};
+use crate::{code, fence::Look, gfx::*, glass::Back, when};
 use chrono::{Datelike, Timelike};
 use serde_json::Value;
 use std::{collections::HashMap, rc::Rc, time::Instant};
@@ -55,13 +55,17 @@ impl Item {
 pub enum Edge { Bottom, Left, Right }
 /// How the dock looks, from the settings.
 #[derive(Clone)]
-pub struct Style { pub dark: bool, pub accent: Rgba, pub look: String, pub tint: f32, pub radius: f32, pub border: bool, pub shine: bool, pub labels: bool, pub dots: bool, pub tiles: bool, pub icons: String, pub color: Rgba, pub own: Option<Rgba> }
+pub struct Style { pub dark: bool, pub accent: Rgba, pub look: String, /** the glass: the same as your panels, unless the dock has a look of its own */ pub base: Look, pub radius: f32, pub border: bool, pub shine: bool, pub labels: bool, pub dots: bool, pub tiles: bool, pub icons: String, pub color: Rgba }
 impl Style {
     pub fn from(c: &crate::cfg::Cfg, dark: bool) -> Style {
-        let look = c.get("DockLook").unwrap_or("auto").trim().to_string();
-        let dark = match look.as_str() { "dark" | "midnight" | "aurora" => true, "light" => false, _ => dark };
-        Style { dark, accent: crate::ui::accent(c), tint: c.num("DockOpacity", 45.0).clamp(0.0, 100.0) as f32 / 100.0, radius: c.num("DockRadius", 22.0).clamp(0.0, 40.0) as f32, border: c.on("DockBorder", true), shine: c.on("DockShine", true), labels: c.on("DockLabels", true), dots: c.on("DockDots", true),
-            tiles: c.on("DockTiles", true), icons: c.get("DockIconStyle").unwrap_or("default").trim().to_string(), color: hex(c.get("DockIconTint").unwrap_or("").trim()).unwrap_or([61.0, 139.0, 255.0, 1.0]), own: hex(c.get("DockColor").unwrap_or("").trim()), look }
+        // the dock of the regular GlassDesk calls the look of everything else "liquid", "frosted" or "glass"
+        let look = match c.get("DockLook").unwrap_or("auto").trim() { l @ ("dark" | "light" | "clear" | "midnight" | "aurora") => l, _ => "auto" }.to_string();
+        let own = hex(c.get("DockColor").unwrap_or("").trim()); let dark = match look.as_str() { "dark" | "midnight" | "aurora" => true, "light" => false, _ => dark };
+        let mut base = Look::from(c, dark); let two = |a, b| [hex(a).unwrap(), hex(b).unwrap()];
+        match look.as_str() { "clear" => { base.glass = crate::fence::Glass::Liquid; base.solid = false } "midnight" => base.ends = two("#10142C", "#080A1A"), "aurora" => base.ends = two("#301860", "#0A485C"), _ => {} }
+        if let Some(o) = own { base.ends = [o, o]; base.glow = None; base.solid = false } if let Some(t) = c.get("DockOpacity").and_then(|t| t.trim().parse::<f32>().ok()) { base.tint = t.clamp(0.0, 100.0) / 100.0 }
+        Style { dark, accent: crate::ui::accent(c), base, radius: c.num("DockRadius", 22.0).clamp(0.0, 40.0) as f32, border: c.on("DockBorder", true), shine: c.on("DockShine", true), labels: c.on("DockLabels", true), dots: c.on("DockDots", true),
+            tiles: c.on("DockTiles", true), icons: c.get("DockIconStyle").unwrap_or("default").trim().to_string(), color: hex(c.get("DockIconTint").unwrap_or("").trim()).unwrap_or([61.0, 139.0, 255.0, 1.0]), look }
     }
     pub fn ink(&self) -> Rgba { if self.dark { [246.0, 247.0, 252.0, 0.96] } else { [18.0, 20.0, 28.0, 0.94] } }
 }
@@ -152,7 +156,7 @@ impl Dock {
     }
 
     // ---------- drawing ----------
-    pub fn draw(&self, c: &mut Canvas, s: &Style, glass: Option<&Pixmap>, tiles: &HashMap<String, Rc<Pixmap>>) {
+    pub fn draw(&self, c: &mut Canvas, s: &Style, glass: Option<&Back>, tiles: &HashMap<String, Rc<Pixmap>>) {
         let (b, l) = self.places();
         panel(c, s, b, if self.lite { None } else { glass });
         for (i, t) in self.items.iter().enumerate() {
@@ -185,23 +189,9 @@ impl Dock {
     }
 }
 /// The glass everything of the dock is made of: the bar, the windows that open from it, the search.
-pub fn panel(c: &mut Canvas, s: &Style, b: [f32; 4], glass: Option<&Pixmap>) {
-    let r = s.radius.min(b[2].min(b[3]) / 2.0);
-    let has = glass.is_some();
-    if let Some(g) = glass { c.image(g, b[0], b[1], b[2], b[3], r, false, 1.0) }
-    let k = if has { 1.0 } else { 0.0 };
-    let (top, bot): (Rgba, Rgba) = match s.look.as_str() {
-        _ if s.own.is_some() => { let o = s.own.unwrap(); (alpha(o, 0.25 + 0.6 * s.tint), alpha(o, 0.35 + 0.6 * s.tint)) }
-        "midnight" => ([16.0, 20.0, 44.0, 0.72 + 0.2 * s.tint], [8.0, 10.0, 26.0, 0.8 + 0.18 * s.tint]),
-        "aurora" => ([48.0, 24.0, 96.0, 0.5 + 0.3 * s.tint], [10.0, 72.0, 92.0, 0.5 + 0.3 * s.tint]),
-        "clear" => if s.dark { ([30.0, 32.0, 42.0, 0.1 + 0.3 * s.tint], [16.0, 18.0, 26.0, 0.14 + 0.3 * s.tint]) } else { ([255.0, 255.0, 255.0, 0.14 + 0.3 * s.tint], [240.0, 243.0, 250.0, 0.18 + 0.3 * s.tint]) },
-        _ => if s.dark { ([44.0, 46.0, 58.0, 0.24 + 0.55 * s.tint], [22.0, 24.0, 34.0, 0.34 + 0.55 * s.tint]) } else { ([255.0, 255.0, 255.0, 0.36 + 0.5 * s.tint], [238.0, 241.0, 250.0, 0.42 + 0.5 * s.tint]) },
-    };
-    // without the blurred picture behind it, the glass has to be a bit denser to stay readable
-    let solid = |a: Rgba| [a[0], a[1], a[2], if k > 0.0 { a[3] } else { a[3].max(0.9) }];
-    c.rect(b[0], b[1], b[2], b[3], r, &Brush::across(vec![solid(top), solid(bot)], 90.0, b[0], b[1], b[2], b[3]));
-    if s.shine { c.rect(b[0], b[1], b[2], b[3], r, &Brush::across(vec![[255.0, 255.0, 255.0, 0.16], [255.0, 255.0, 255.0, 0.02], [255.0, 255.0, 255.0, 0.0], [255.0, 255.0, 255.0, 0.05]], 90.0, b[0], b[1], b[2], b[3])) }
-    if s.border { c.frame(b[0] + 0.5, b[1] + 0.5, b[2] - 1.0, b[3] - 1.0, r - 0.5, &Brush::across(vec![[255.0, 255.0, 255.0, if s.dark { 0.42 } else { 0.9 }], [255.0, 255.0, 255.0, if s.dark { 0.1 } else { 0.4 }], [255.0, 255.0, 255.0, if s.dark { 0.22 } else { 0.6 }]], 70.0, b[0], b[1], b[2], b[3]), 1.0) }
+pub fn panel(c: &mut Canvas, s: &Style, b: [f32; 4], glass: Option<&Back>) {
+    let r = s.radius.min(b[2].min(b[3]) / 2.0); s.base.fill(c, b, r, glass, None); if s.border { s.base.edge(c, b, r) }
+    if s.shine && !s.base.liquid() && !s.base.solid { c.rect(b[0], b[1], b[2], b[3], r, &Brush::across(vec![[255.0, 255.0, 255.0, 0.13], [255.0, 255.0, 255.0, 0.02], [255.0, 255.0, 255.0, 0.0], [255.0, 255.0, 255.0, 0.04]], 90.0, b[0], b[1], b[2], b[3])) }
 }
 /// Draws a finished picture into a box, quickly and smoothly.
 pub fn put(c: &mut Canvas, p: &Pixmap, r: [f32; 4], opacity: f32) {

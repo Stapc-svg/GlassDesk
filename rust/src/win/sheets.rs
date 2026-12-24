@@ -32,14 +32,15 @@ pub(super) fn open(kind: &str, make: impl FnOnce() -> Box<dyn Sheet>) -> Option<
 pub(super) fn tell(h: HWND, k: &str, v: &str) { app(|a| if let Some(s) = a.sheets.iter_mut().find(|s| s.hwnd == h).and_then(|s| s.sheet.as_mut()) { s.tell(k, v) }); unsafe { let _ = InvalidateRect(Some(h), None, false); } }
 fn tell_kind(kind: &str, k: &str, v: &str) { if let Some(h) = app(|a| a.sheets.iter().find(|s| s.kind == kind).map(|s| s.hwnd)).flatten() { tell(h, k, v) } }
 impl App {
-    fn with_sheet<R>(&mut self, h: HWND, f: impl FnOnce(&mut dyn Sheet, &Host) -> R) -> Option<R> {
+    fn with_sheet<R>(&mut self, h: HWND, f: impl FnOnce(&mut dyn Sheet, &Host) -> R) -> Option<R> { self.sheet_with(h, None, f) }
+    fn sheet_with<R>(&mut self, h: HWND, behind: Option<&Pixmap>, f: impl FnOnce(&mut dyn Sheet, &Host) -> R) -> Option<R> {
         let i = self.sheets.iter().position(|s| s.hwnd == h)?; let mut s = self.sheets[i].sheet.take()?;
         let wanted: RefCell<Vec<String>> = Default::default(); let world = self.world(); let icons = &self.icons; let icon = |p: &str| { let i = icons.get(p).cloned(); if i.is_none() { wanted.borrow_mut().push(p.into()) } i.flatten() };
-        let host = Host { dark: self.dark, accent: self.look.accent, cfg: &self.cfg, icon: &icon, wall: Some(self.sharp.as_ref().unwrap_or(&self.wall)).filter(|w| w.width() > 8), net: Rc::new(Free(self.net.clone())), world: &world };
+        let host = Host { dark: self.dark, accent: self.look.accent, look: &self.look, behind, cfg: &self.cfg, icon: &icon, wall: Some(self.wall.sharp.as_ref().map_or(&self.wall.soft, |p| &p.0)).filter(|w| w.width() > 8), net: Rc::new(Free(self.net.clone())), world: &world };
         let r = f(&mut *s, &host); for p in wanted.into_inner() { if self.asked.insert(p.clone()) { let _ = self.icon_tx.send((p, 48)); } }
         if let Some(q) = self.sheets.iter_mut().find(|s| s.hwnd == h) { q.cursor = s.cursor(); q.sheet = Some(s) } Some(r)
     }
-    fn page(&mut self, h: HWND) -> Option<Pixmap> { let mut r = RECT::default(); unsafe { let _ = GetClientRect(h, &mut r); } let z = scale(h); let mut c = Canvas { px: Pixmap::new(r.right.max(1) as u32, r.bottom.max(1) as u32)?, s: z, ox: 0.0, oy: 0.0 }; self.with_sheet(h, |s, e| s.draw(&mut c, r.right as f32 / z, r.bottom as f32 / z, e))?; Some(c.px) }
+    fn page(&mut self, h: HWND) -> Option<Pixmap> { let mut r = RECT::default(); unsafe { let _ = GetClientRect(h, &mut r); } let z = scale(h); let mut c = Canvas { px: Pixmap::new(r.right.max(1) as u32, r.bottom.max(1) as u32)?, s: z, ox: 0.0, oy: 0.0 }; let mut at = POINT::default(); unsafe { let _ = ClientToScreen(h, &mut at); } let b = self.behind(at, r.right, r.bottom); self.sheet_with(h, b.as_ref(), |s, e| s.draw(&mut c, r.right as f32 / z, r.bottom as f32 / z, e))?; os::title_like(h, &c.px); Some(c.px) }
     /// The widgets you made or added, for the marketplace.
     fn mine(&self) -> String { let n = info::builtin().len(); json!(self.designs.iter().skip(n).map(|(id, _, d)| json!({ "id": id, "store": d.store.0, "sum": d.store.1, "on": self.widget_on(id) })).collect::<Vec<_>>()).to_string() }
     /// Something changed: every open page draws itself again.
@@ -145,7 +146,7 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         let ev = |v: Ev| { let r = app(|a| a.with_sheet(h, |s, e| s.on(v, e))).flatten(); if let Some((d, l)) = r { if d { let _ = InvalidateRect(Some(h), None, false); } for c in l { perform(h, &c) } } };
         match m {
             WM_PAINT => { let mut p = PAINTSTRUCT::default(); let dc = BeginPaint(h, &mut p); if let Some(Some(px)) = app(|a| a.page(h)) { os::show(dc, &px) } let _ = EndPaint(h, &p); }
-            WM_ERASEBKGND => return LRESULT(1), WM_SIZE => { let _ = InvalidateRect(Some(h), None, false); }
+            WM_ERASEBKGND => return LRESULT(1), WM_SIZE | WM_EXITSIZEMOVE => { let _ = InvalidateRect(Some(h), None, false); }
             WM_TIMER => if !IsIconic(h).as_bool() { ev(Ev::Tick) },
             WM_DPICHANGED => { let r = *(lp.0 as *const RECT); let _ = SetWindowPos(h, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE); }
             WM_GETMINMAXINFO => { let z = scale(h); let s = app(|a| a.sheets.iter().find(|s| s.hwnd == h).and_then(|s| s.sheet.as_ref().map(|s| s.size()))).flatten().unwrap_or([0.0, 0.0, 400.0, 300.0]); let i = &mut *(lp.0 as *mut MINMAXINFO); i.ptMinTrackSize = POINT { x: (s[2] * z) as i32, y: (s[3] * z) as i32 }; }

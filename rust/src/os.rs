@@ -1,10 +1,10 @@
 //! Talking to Windows: files and icons, the internet, how busy the PC is, music, and small dialogs.
-use crate::gfx;
+use crate::{gfx, menu::Line};
 use serde_json::{json, Value};
 use std::{ffi::c_void, mem::{size_of, zeroed}, path::PathBuf, ptr::{null, null_mut}, sync::{atomic::{AtomicBool, Ordering}, Mutex}};
 use tiny_skia::Pixmap;
 use windows::{core::*, Win32::{
-    Foundation::*, Graphics::Gdi::*, NetworkManagement::IpHelper::*, Networking::WinHttp::*, Storage::FileSystem::*, System::{Com::*, Ole::*, Power::*, Registry::*, SystemInformation::*, Threading::*},
+    Foundation::*, Graphics::Gdi::*, NetworkManagement::IpHelper::*, Networking::WinHttp::*, Storage::FileSystem::*, System::{Com::*, LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32}, Ole::*, Power::*, Registry::*, SystemInformation::*, Threading::*},
     UI::{HiDpi::*, Input::KeyboardAndMouse::*, Shell::*, WindowsAndMessaging::*},
 }};
 
@@ -282,27 +282,56 @@ pub fn dropped(d: &IDataObject) -> Vec<String> {
 }
 
 // ---------- menus ----------
-pub struct Menu { pub h: HMENU, pub ids: Vec<(usize, String)> }
-thread_local! { static NEXT: std::cell::Cell<usize> = const { std::cell::Cell::new(5000) }; }
+#[derive(Default)]
+pub struct Menu { pub lines: Vec<Line> }
+/// Shows a menu in our own look. The app sets this. None: it can't now, so Windows shows it.
+pub static OWN: std::sync::OnceLock<fn(HWND, Vec<Line>) -> Option<Option<String>>> = std::sync::OnceLock::new();
 impl Menu {
-    pub fn new() -> Menu { Menu { h: unsafe { CreatePopupMenu() }.unwrap_or_default(), ids: vec![] } }
-    pub fn add(&mut self, text: &str, what: &str, tick: bool) -> &mut Menu {
-        let text = crate::lang::t(text);
-        let n = NEXT.with(|c| { let n = if c.get() > 30000 { 5000 } else { c.get() }; c.set(n + 1); n });
-        let _ = unsafe { AppendMenuW(self.h, MF_STRING | if tick { MF_CHECKED } else { MF_UNCHECKED }, n, pc(&w(&text.replace('&', "&&")))) };
-        self.ids.push((n, what.into())); self
-    }
+    pub fn new() -> Menu { Menu::default() }
+    pub fn add(&mut self, text: &str, what: &str, tick: bool) -> &mut Menu { self.lines.push(Line { text: text.into(), cmd: what.into(), tick, ..Default::default() }); self }
+    /// The picture of the line that was just added.
+    pub fn icon(&mut self, n: &str) -> &mut Menu { if let Some(l) = self.lines.last_mut() { l.icon = n.into() } self }
+    /// A second line under it, with its picture as a colored tile.
+    pub fn about(&mut self, s: &str) -> &mut Menu { if let Some(l) = self.lines.last_mut() { l.about = s.into() } self }
     /// A line that only explains.
-    pub fn note(&mut self, text: &str) -> &mut Menu { let text = crate::lang::t(text); let _ = unsafe { AppendMenuW(self.h, MF_STRING | MF_GRAYED, 0, pc(&w(text))) }; self }
-    pub fn line(&mut self) -> &mut Menu { let _ = unsafe { AppendMenuW(self.h, MF_SEPARATOR, 0, None) }; self }
-    pub fn sub(&mut self, text: &str, m: Menu) -> &mut Menu { let text = crate::lang::t(text); let _ = unsafe { AppendMenuW(self.h, MF_POPUP, m.h.0 as usize, pc(&w(text))) }; self.ids.extend(m.ids); self }
-    pub fn show(&self, owner: HWND) -> Option<String> { let n = self.track(owner); self.ids.iter().find(|i| i.0 == n).map(|i| i.1.clone()) }
-    fn track(&self, owner: HWND) -> usize {
+    pub fn note(&mut self, text: &str) -> &mut Menu { self.lines.push(Line { text: text.into(), note: true, ..Default::default() }); self }
+    pub fn line(&mut self) -> &mut Menu { self.lines.push(Line { gap: true, ..Default::default() }); self }
+    pub fn sub(&mut self, text: &str, m: Menu) -> &mut Menu { self.lines.push(Line { text: text.into(), sub: Some(m.lines), ..Default::default() }); self }
+    /// Shows it at the mouse and waits. What was chosen, if anything.
+    pub fn show(&self, owner: HWND) -> Option<String> {
+        // a screen reader can read the menus of Windows, not pictures of them
+        let mut reader = BOOL(0); let _ = unsafe { SystemParametersInfoW(SPI_GETSCREENREADER, 0, Some(&mut reader as *mut _ as *mut c_void), Default::default()) };
+        if !reader.as_bool() { if let Some(r) = OWN.get().and_then(|f| f(owner, self.lines.clone())) { return r } }
+        let (h, ids) = native(&self.lines); let n = track(h, owner); ids.into_iter().find(|i| i.0 == n).map(|i| i.1)
+    }
+}
+/// The same menu, made by Windows.
+fn native(l: &[Line]) -> (HMENU, Vec<(usize, String)>) {
+    thread_local! { static NEXT: std::cell::Cell<usize> = const { std::cell::Cell::new(5000) }; }
+    let h = unsafe { CreatePopupMenu() }.unwrap_or_default(); let mut ids = vec![];
+    for l in l {
+        let text = w(&crate::lang::t(&l.text).replace('&', "&&"));
         unsafe {
-            let mut p = POINT::default(); let _ = GetCursorPos(&mut p); let _ = SetForegroundWindow(owner);
-            let n = TrackPopupMenu(self.h, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, None, owner, None).0 as usize;
-            let _ = PostMessageW(Some(owner), WM_NULL, WPARAM(0), LPARAM(0)); let _ = DestroyMenu(self.h); n
+            if l.gap { let _ = AppendMenuW(h, MF_SEPARATOR, 0, None); } else if l.note { let _ = AppendMenuW(h, MF_STRING | MF_GRAYED, 0, pc(&text)); }
+            else if let Some(s) = &l.sub { let (m, more) = native(s); let _ = AppendMenuW(h, MF_POPUP, m.0 as usize, pc(&text)); ids.extend(more) }
+            else { let n = NEXT.with(|c| { let n = if c.get() > 30000 { 5000 } else { c.get() }; c.set(n + 1); n }); let _ = AppendMenuW(h, MF_STRING | if l.tick { MF_CHECKED } else { MF_UNCHECKED }, n, pc(&text)); ids.push((n, l.cmd.clone())) }
         }
+    }
+    (h, ids)
+}
+fn track(h: HMENU, owner: HWND) -> usize {
+    unsafe {
+        dark_menus(); let mut p = POINT::default(); let _ = GetCursorPos(&mut p); let _ = SetForegroundWindow(owner);
+        let n = TrackPopupMenu(h, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, None, owner, None).0 as usize;
+        let _ = PostMessageW(Some(owner), WM_NULL, WPARAM(0), LPARAM(0)); let _ = DestroyMenu(h); n
+    }
+}
+/// The menus of Windows (the one of a file) get dark or light, like everything else. Explorer does it the same way: these two have numbers instead of names.
+fn dark_menus() {
+    type Mode = unsafe extern "system" fn(i32) -> i32; type Flush = unsafe extern "system" fn();
+    unsafe {
+        let Ok(l) = LoadLibraryExW(w!("uxtheme.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) else { return };
+        if let (Some(m), Some(f)) = (GetProcAddress(l, PCSTR(135 as *const u8)), GetProcAddress(l, PCSTR(136 as *const u8))) { std::mem::transmute::<unsafe extern "system" fn() -> isize, Mode>(m)(if DARK.load(Ordering::Relaxed) { 2 } else { 3 }); std::mem::transmute::<unsafe extern "system" fn() -> isize, Flush>(f)() }
     }
 }
 thread_local! { static SHELL: std::cell::RefCell<Option<IContextMenu2>> = const { std::cell::RefCell::new(None) }; }
@@ -311,12 +340,12 @@ pub fn menu_message(m: u32, wp: WPARAM, lp: LPARAM) -> bool { if !matches!(m, WM
 /// Our own lines first, then the real Windows menu of the file.
 pub fn file_menu(owner: HWND, path: &str, mut own: Menu) -> Option<String> {
     unsafe {
-        let shell = from_shell::<IContextMenu>(owner, &[path.to_string()]).ok();
-        if let Some(s) = &shell { own.line(); let n = GetMenuItemCount(Some(own.h)).max(0) as u32; let _ = s.QueryContextMenu(own.h, n, 1, 4999, CMF_NORMAL); SHELL.with(|c| *c.borrow_mut() = s.cast().ok()) }
-        let n = own.track(owner);
+        let shell = from_shell::<IContextMenu>(owner, &[path.to_string()]).ok(); if shell.is_some() { own.line(); } let (h, ids) = native(&own.lines);
+        if let Some(s) = &shell { let n = GetMenuItemCount(Some(h)).max(0) as u32; let _ = s.QueryContextMenu(h, n, 1, 4999, CMF_NORMAL); SHELL.with(|c| *c.borrow_mut() = s.cast().ok()) }
+        let n = track(h, owner);
         SHELL.with(|c| *c.borrow_mut() = None);
         if n == 0 { return None }
-        if n >= 5000 { return own.ids.iter().find(|i| i.0 == n).map(|i| i.1.clone()) }
+        if n >= 5000 { return ids.into_iter().find(|i| i.0 == n).map(|i| i.1) }
         if let Some(s) = shell { let c = CMINVOKECOMMANDINFO { cbSize: size_of::<CMINVOKECOMMANDINFO>() as u32, hwnd: owner, lpVerb: PCSTR((n - 1) as *const u8), nShow: SW_SHOWNORMAL.0, ..Default::default() }; let _ = s.InvokeCommand(&c); }
         None
     }
@@ -326,6 +355,8 @@ pub fn file_menu(owner: HWND, path: &str, mut own: Menu) -> Option<String> {
 /// The app sets this, so the window has the same look.
 pub static DARK: AtomicBool = AtomicBool::new(true);
 pub static ACCENT: Mutex<gfx::Rgba> = Mutex::new([124.0, 156.0, 255.0, 1.0]);
+/// The colors of a page in the theme: its back and the boxes on it.
+pub static PAGE: Mutex<[gfx::Rgba; 2]> = Mutex::new([[20.0, 24.0, 41.0, 1.0], [34.0, 39.0, 59.0, 1.0]]);
 /// `at`: where the keyboard is: 0 = the text, 1 = OK, 2 = Cancel. `over`: the button under the mouse.
 struct Ask { edit: HWND, label: String, out: Option<String>, done: bool, many: bool, at: u8, over: u8, down: u8, back: HBRUSH }
 thread_local! { static ASK: std::cell::RefCell<Option<Ask>> = const { std::cell::RefCell::new(None) }; }
@@ -337,7 +368,7 @@ fn ask_end(ok: bool) {
     let t = unsafe { let mut b = vec![0u16; GetWindowTextLengthW(e) as usize + 1]; let n = GetWindowTextW(e, &mut b) as usize; String::from_utf16_lossy(&b[..n]) };
     ASK.with(|a| if let Some(a) = a.borrow_mut().as_mut() { if ok { a.out = Some(t) } a.done = true })
 }
-fn ask_colors() -> (gfx::Rgba, gfx::Rgba, gfx::Rgba) { let h = |s| gfx::hex(s).unwrap(); if DARK.load(Ordering::Relaxed) { (h("#141829"), h("#22273B"), h("#F0F2FA")) } else { (h("#F7F8FC"), h("#FFFFFF"), h("#14161E")) } }
+fn ask_colors() -> (gfx::Rgba, gfx::Rgba, gfx::Rgba) { let p = *PAGE.lock().unwrap(); (p[0], p[1], gfx::hex(if DARK.load(Ordering::Relaxed) { "#F0F2FA" } else { "#14161E" }).unwrap()) }
 fn rgb(c: gfx::Rgba) -> COLORREF { COLORREF(c[0] as u32 | (c[1] as u32) << 8 | (c[2] as u32) << 16) }
 extern "system" fn ask_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     unsafe {
@@ -387,10 +418,15 @@ pub fn show(dc: HDC, p: &Pixmap) {
     unsafe { SetDIBitsToDevice(dc, 0, 0, iw as u32, ih as u32, 0, 0, 0, ih as u32, b.as_ptr() as *const _, &i, DIB_RGB_COLORS); }
 }
 /// The title bar gets the color of the window.
-pub fn title_bar(h: HWND) {
+pub fn title_bar(h: HWND) { title_color(h, ask_colors().0) }
+pub fn title_color(h: HWND, c: gfx::Rgba) {
     use windows::Win32::Graphics::Dwm::*;
-    let dark = DARK.load(Ordering::Relaxed); let (d, c) = (BOOL::from(dark), rgb(ask_colors().0).0);
+    let (d, c) = (BOOL::from(DARK.load(Ordering::Relaxed)), rgb(c).0);
     unsafe { let _ = DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &d as *const _ as *const c_void, 4); let _ = DwmSetWindowAttribute(h, DWMWA_CAPTION_COLOR, &c as *const _ as *const c_void, 4); }
+}
+/// The title bar goes on where the picture under it ends.
+pub fn title_like(h: HWND, p: &Pixmap) {
+    let l = &p.data()[..(p.width() as usize * 4).min(p.data().len())]; let n = (l.len() / 4).max(1) as f32; let mut t = [0f32; 3]; for q in l.chunks_exact(4) { for (t, v) in t.iter_mut().zip(q) { *t += *v as f32 } } title_color(h, [(t[0] / n).round(), (t[1] / n).round(), (t[2] / n).round(), 1.0])
 }
 /// Asks for one line, or for a longer text with `many`. None: the person pressed Cancel.
 pub fn ask(title: &str, label: &str, text: &str, many: bool) -> Option<String> {

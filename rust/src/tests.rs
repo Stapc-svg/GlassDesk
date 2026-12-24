@@ -114,14 +114,14 @@ fn speed() {
 fn window(page: usize, find: &str, w: f32, h: f32) -> (crate::ui::Ui, Cfg) {
     let c = Cfg::open(&folder(&format!("ui{page}{find}{w}")), None);
     let mut u = crate::ui::Ui::new(page); u.find = find.into();
-    u.draw(&mut gfx::Canvas::new(w, h, 1.0), w, h, &crate::ui::sample(|_, _| None), &c, true);
+    u.draw(&mut gfx::Canvas::new(w, h, 1.0), w, h, &crate::ui::sample(|_, _| None), &c, &crate::fence::Look::from(&c, true), None);
     (u, c)
 }
 #[test]
 fn every_page_of_the_settings() {
     for page in 0..10 { for (w, h) in [(740.0, 440.0), (1600.0, 1000.0)] { for dark in [true, false] {
         let (mut u, c) = window(page, "", w, h);
-        let mut p = gfx::Canvas::new(w, h, 1.0); u.draw(&mut p, w, h, &crate::ui::sample(|_, _| None), &c, dark);
+        let mut p = gfx::Canvas::new(w, h, 1.0); u.draw(&mut p, w, h, &crate::ui::sample(|_, _| None), &c, &crate::fence::Look::from(&c, dark), None);
         assert!(p.px.pixels().iter().all(|q| q.alpha() == 255), "a hole in page {page}");
     } } }
     let (mut u, _) = window(0, "", 900.0, 600.0);
@@ -136,13 +136,13 @@ fn settings_without_a_mouse() {
     u.key(Key::Tab(true));
     assert_eq!(u.key(Key::Space), (true, Some(Act::Flip("SingleClickOpen".into(), false))));
     // arrows move a slider by one step
-    let (mut u, _) = window(0, "corners of your file panels", 900.0, 600.0);
+    let (mut u, _) = window(0, "corners of your panels", 900.0, 600.0);
     u.key(Key::Tab(true));
     assert_eq!(u.key(Key::Right).1, Some(Act::Set("Radius".into(), "18".into())));
     assert_eq!(u.key(Key::Left).1, Some(Act::Set("Radius".into(), "14".into())));
     // Tab reaches everything and comes back
     let (mut u, c) = window(3, "", 900.0, 600.0);
-    for _ in 0..200 { u.key(Key::Tab(false)); u.draw(&mut gfx::Canvas::new(900.0, 600.0, 1.0), 900.0, 600.0, &crate::ui::sample(|_, _| None), &c, true); }
+    for _ in 0..200 { u.key(Key::Tab(false)); u.draw(&mut gfx::Canvas::new(900.0, 600.0, 1.0), 900.0, 600.0, &crate::ui::sample(|_, _| None), &c, &crate::fence::Look::from(&c, true), None); }
 }
 #[test]
 fn sliders_stop_at_their_ends() {
@@ -213,4 +213,44 @@ fn old_files_move_and_come_back() {
     let l = scan(&p, &|_| true); let mut n: Vec<String> = l.iter().map(|e| format!("{} {}", e.to, e.name)).collect(); n.sort(); assert_eq!(n, ["desktop essay.docx", "installers setup.exe", "shots Screenshot 1.png", "shots a.png"]);
     let (k, moved) = go(&p, &l, &mut |_| true); assert_eq!((k, moved.len()), (4, 4)); assert!(d.join("Downloads/Old installers/setup (2).exe").exists() && !d.join("Downloads/setup.exe").exists()); assert_eq!(undo(&moved), 4); assert!(d.join("Desktop/essay.docx").exists() && d.join("Pictures/Screenshots/a.png").exists());
     let _ = std::fs::remove_dir_all(&d);
+}
+
+// ---------- the glass and the menus ----------
+#[test]
+fn it_bends_only_at_the_rim() {
+    use crate::{cfg::Cfg, fence::Look, glass::Wall};
+    // stripes, so bending can be seen
+    let mut p = tiny_skia::Pixmap::new(400, 300).unwrap(); for (i, q) in p.data_mut().chunks_exact_mut(4).enumerate() { let v = if (i % 400) / 10 % 2 == 0 { 40 } else { 90 }; q.copy_from_slice(&[v, v, v, 255]) }
+    let mut c = Cfg::default(); c.set("Opacity", "5"); let l = Look::from(&c, true); assert!(l.liquid()); let b = Wall::from(&p, (400.0, 300.0), true).back((400.0, 300.0), [40.0, 40.0, 240.0, 160.0], &l, 16.0, 1.0, false); assert!(b.done);
+    let row = |from: usize, to: usize| -> Vec<i32> { (from..to).map(|x| b.pic.data()[(80 * 240 + x) * 4] as i32).collect() }; let turns = |v: Vec<i32>| { let m = v.iter().sum::<i32>() / v.len() as i32; v.windows(2).filter(|q| (q[0] > m) != (q[1] > m)).count() };
+    let mid = row(100, 140); assert!(mid.iter().max().unwrap() - mid.iter().min().unwrap() > 20, "{mid:?}"); assert!(turns(row(1, 26)) > turns(row(108, 133)), "{:?} {:?}", row(1, 26), row(108, 133));
+}
+#[test]
+fn words_on_glass_stay_readable() {
+    use crate::{cfg::Cfg, fence::Look, glass::Wall};
+    for dark in [true, false] {
+        let l = Look::from(&Cfg::default(), dark); let v = if dark { 250 } else { 5 }; let mut p = tiny_skia::Pixmap::new(300, 200).unwrap(); p.fill(tiny_skia::Color::from_rgba8(v, v, v, 255));
+        let b = Wall::from(&p, (300.0, 200.0), true).back((300.0, 200.0), [20.0, 20.0, 200.0, 120.0], &l, 16.0, 1.0, false); let g = b.pic.data()[(60 * 200 + 100) * 4]; assert!(if dark { g < 125 } else { g > 140 }, "{dark} {g}")
+    }
+}
+#[test]
+fn one_look_for_everything_once() {
+    use crate::{cfg::Cfg, fence::Look, glass::one_look};
+    let mut c = Cfg::default(); for (k, v) in [("DockLook", "frosted"), ("GlassStyle", "frosted"), ("wstyle.clock", "card"), ("Look", "ocean"), ("Accent", "4FC3F7")] { c.set(k, v) }
+    assert!(one_look(&mut c)); assert_eq!((c.get("GlassStyle"), c.get("DockLook"), c.get("wstyle.clock"), c.get("Look")), (Some("liquid"), None, None, Some("ocean")));
+    c.set("GlassStyle", "frosted"); assert!(!one_look(&mut c)); assert_eq!(c.get("GlassStyle"), Some("frosted"));
+    // a theme changes the colors, not the kind of glass
+    c.set("GlassStyle", "liquid"); crate::themes::find("midnight").unwrap().apply(&mut c); assert!(Look::from(&c, true).liquid());
+    let mut c = Cfg::default(); c.set("GlassLook", "solid"); one_look(&mut c); assert!(Look::from(&c, true).solid)
+}
+#[test]
+fn menus_with_mouse_and_keys() {
+    use crate::menu::*;
+    let mut m = Sheet::new(sample(), 900.0); assert_eq!(m.lines[0].cmd, "Marketplace"); let r = m.row(0); assert_eq!(m.hit(r[0] + 20.0, r[1] + 5.0).map(|i| m.click(i)), Some(Do::Choose("Marketplace".into())));
+    // the line between two parts can't be clicked, and the arrows go over it
+    let r = m.row(1); assert_eq!(m.hit(50.0, r[1] + 4.0), None); m.key(Key::Down, true); m.key(Key::Down, true); assert_eq!(m.at, Some(2)); m.key(Key::End, true); assert_eq!(m.key(Key::Enter, true), Do::Choose("Exit".into())); m.key(Key::Down, true); assert_eq!(m.at, Some(0));
+    let w = m.lines.iter().position(|l| l.text == "Widgets").unwrap(); m.at = Some(w); assert_eq!(m.key(Key::In, true), Do::Open(w)); assert_eq!(m.key(Key::Out, true), Do::Nothing); assert_eq!(m.key(Key::Out, false), Do::Close);
+    assert_eq!(m.key(Key::Letter('n'), true), Do::Choose("New panel…".into()));
+    // too long for the screen: it scrolls to the chosen line
+    let mut m = Sheet::new(sample(), 300.0); assert_eq!(m.h, 300.0); m.key(Key::End, true); let r = m.row(m.at.unwrap()); assert!(r[1] + r[3] <= 300.0 && r[1] > 200.0);
 }

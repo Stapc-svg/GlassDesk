@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::{collections::HashMap, rc::Rc};
 use tiny_skia::Pixmap;
 
-pub struct Env<'a> { pub st: &'a Style, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub data: &'a Value, pub glass: &'a dyn Fn([f32; 4], f32) -> Option<Pixmap>, /** changes with the glass; 0: draw everything every time */ pub stamp: u64 }
+pub struct Env<'a> { pub st: &'a Style, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub data: &'a Value, pub glass: &'a dyn Fn([f32; 4], f32) -> Option<crate::glass::Back>, /** changes with the glass; 0: draw everything every time */ pub stamp: u64 }
 pub type Answer = (bool, Option<String>); // (draw again, command)
 pub trait View {
     fn size(&self) -> (f32, f32);
@@ -342,7 +342,7 @@ impl View for Fan {
     fn moving(&self) -> bool { self.t(self.rows()) < 1.0 }
     fn wants(&self) -> Vec<String> { self.list.iter().map(|l| l.1.clone()).collect() }
     fn draw(&mut self, c: &mut Canvas, e: &Env) {
-        let dark = e.st.dark; let label = |c: &mut Canvas, s: &str, right: f32, y: f32, hot: bool, a: f32, left: bool| { let s = crate::lang::t(s); let w = (text_width(s, 13.5, Face::TextBold) + 26.0).min(290.0); let x = if left { right } else { right - w }; let r = [x, y - 15.0, w, 30.0]; if let Some(g) = (e.glass)(r, 15.0) { c.image(&g, r[0], r[1], r[2], r[3], 15.0, false, a) } let b: Rgba = if hot { crate::ui::deep(e.st.accent).0 } else if dark { [24.0, 27.0, 40.0, 0.72] } else { [255.0, 255.0, 255.0, 0.82] }; c.rect(r[0], r[1], r[2], r[3], 15.0, &alpha(b, a).into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 14.5, &[255.0, 255.0, 255.0, a * 0.2].into(), 1.0); c.text(&format!("\u{200E}{s}"), r[0] + 13.0, r[1], w - 24.0, 30.0, Put::new(13.5, Face::TextBold).middle(), &alpha(if hot { crate::ui::deep(e.st.accent).1 } else { e.st.ink() }, a).into()) };
+        let dark = e.st.dark; let label = |c: &mut Canvas, s: &str, right: f32, y: f32, hot: bool, a: f32, left: bool| { let s = crate::lang::t(s); let w = (text_width(s, 13.5, Face::TextBold) + 26.0).min(290.0); let x = if left { right } else { right - w }; let r = [x, y - 15.0, w, 30.0]; if let Some(g) = (e.glass)(r, 15.0) { c.image(&g.pic, r[0], r[1], r[2], r[3], 15.0, false, a) } let b: Rgba = if hot { crate::ui::deep(e.st.accent).0 } else if dark { [24.0, 27.0, 40.0, 0.5] } else { [255.0, 255.0, 255.0, 0.82] }; c.rect(r[0], r[1], r[2], r[3], 15.0, &alpha(b, a).into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 14.5, &[255.0, 255.0, 255.0, a * 0.2].into(), 1.0); c.text(&format!("\u{200E}{s}"), r[0] + 13.0, r[1], w - 24.0, 30.0, Put::new(13.5, Face::TextBold).middle(), &alpha(if hot { crate::ui::deep(e.st.accent).1 } else { e.st.ink() }, a).into()) };
         for i in (0..self.rows()).rev() {
             let (x, y) = self.place(i); let a = self.t(i); if a <= 0.02 { continue } let hot = self.hover == Some(i); let left = self.side > 0; let z = if hot { 48.0 } else { 44.0 };
             if let Some((name, path)) = self.list.get(i) { let edge = if left { x + 32.0 } else { x - 32.0 }; label(c, name, edge, y, hot, a, left); if let Some(p) = (e.icon)(path) { c.image(&p, x - z / 2.0, y - z / 2.0, z, z, 0.0, true, a) } else { c.rect(x - 15.0, y - 19.0, 30.0, 38.0, 5.0, &alpha(e.st.accent, a * 0.8).into()) } }

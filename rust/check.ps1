@@ -100,7 +100,7 @@ Shot "a-general" $w
 [U]::Click($x + 118, $y + 172); Shot "b-appearance" $w
 [U]::Click($x + 118, $y + 217); Start-Sleep 1; Shot "c-widgets" $w
 [U]::Click($x + 118, $y + 251); Shot "d-panels" $w
-[U]::Click($x + 118, $y + 443); Start-Sleep 6; Shot "e-energy" $w
+[U]::Click($x + 118, $y + 477); Start-Sleep 6; Shot "e-energy" $w
 [U]::Keys(17, 70); [Windows.Forms.SendKeys]::SendWait("drag files into"); Start-Sleep 1
 [U]::Click($x + 694, $y + 139); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait("School"); Start-Sleep 1; Shot "f-new-panel"
 [Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 2
@@ -114,7 +114,7 @@ if (-not ($t -match "^Theme=Light")) { Write-Host "::warning::The theme didn't c
 if ($p.HasExited) { throw "It closed by itself with code $($p.ExitCode)." }
 if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log." }
 # the dock, the top bar and everything that opens over the desktop
-[U]::Click($x + 740, $y + 180); [U]::Click($x + 118, $y + 296); [U]::Click($x + 847, $y + 160); Start-Sleep 3
+[U]::Click($x + 740, $y + 180); [U]::Click($x + 118, $y + 330); [U]::Click($x + 847, $y + 160); Start-Sleep 3
 Start-Process notepad; Start-Sleep 5; Shot "j-dock"
 $dk = Place "GlassDesk Dock"; "dock window: $dk" | Tee-Object -Append out\numbers.txt
 $mid = [int](($dk[0] + $dk[2]) / 2); foreach ($o in -40, -30, -20) { [U]::Move($mid + $o, $dk[3] - 40) }; Start-Sleep 2; Shot "k-dock-mouse"
@@ -133,13 +133,24 @@ Stop-Process -Id $p.Id
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 $keep = Get-Content home\settings.ini
 $new = "ShowFences=1","Theme=Dark","Clock24=1","MarketTerms=2","GlassStyle=liquid","Look=ocean","Accent=4FC3F7","Opacity=40","Radius=18","WidgetLook=mac","ShowNotes=1","ShowQuick=1","ShowGame=1","ShowClip=1","ShowMusic=1","ShowGitHub=1","GitHubUser=Stapc-svg","ShowPhotos=1","PhotoFolder=$($env:WINDIR.Replace('\','\\'))\\Web\\Wallpaper\\Windows","ShowWeather=1","WeatherCity=Haifa","group.0=quick,clip","col.music=1","CalendarIcs=https://www.gov.uk/bank-holidays/england-and-wales.ics","NotesText=Weekend trip\n- Pack the tent"
-foreach ($t in @("q-liquid", "", 22), @("r-market", "gd:market", 14), @("s-code", "gd:code", 8), @("t-studio", "gd:studio clock", 8), @("u-organize", "gd:organize", 8), @("v-cleanup", "gd:cleanup", 8), @("w-welcome", "gd:welcome", 8), @("x-appearance", "gd:settings 1", 8), @("y-hebrew", "gd:settings 2", 8), @("y2-dock", "", 12), @("y5-live", "gd:widgets", 10), @("y8-liquid", "gd:apps", 10)) {
+foreach ($t in @("q-liquid", "", 22), @("q2-menu", "gd:menu", 10), @("r-market", "gd:market", 14), @("s-code", "gd:code", 8), @("t-studio", "gd:studio clock", 8), @("u-organize", "gd:organize", 8), @("v-cleanup", "gd:cleanup", 8), @("w-welcome", "gd:welcome", 8), @("x-appearance", "gd:settings 1", 8), @("y-hebrew", "gd:settings 2", 8), @("y2-dock", "", 12), @("y5-live", "gd:widgets", 10), @("y8-liquid", "gd:apps", 10)) {
   Remove-Item home\error.log -ErrorAction SilentlyContinue; $l = $new; if ($t[0] -eq "y-hebrew") { $l += "Language=he" }; if ($t[0] -eq "y2-dock") { $l += "DockOn=1", "DockShow=always", "DockLook=dark" }
+  # settings from an older version, with a look of its own for everything: they all have to become the same liquid glass
+  if ($t[0] -eq "q-liquid") { $l += "DockOn=1", "DockShow=always", "DockLook=frosted", "wstyle.clock=glass", "wstyle.weather=card" }
+  if ($t[0] -eq "q2-menu") { $l += "DockOn=1", "DockShow=always"; [U]::Move(640, 330) }
+  if ($t[0] -in "y5-live", "y8-liquid") { $l += "OneLook=1" }
   if ($t[0] -eq "y5-live") { $l = @("DockOn=1", "DockShow=always", "DockReserve=0", "DockStartSize=70", "DockWidgetSize=80", "WidgetLook=glass", "wsize.calendar=medium", "wsize.clock=large", "wsize.weather=small") + $l }; if ($t[0] -eq "y8-liquid") { $l = @("DockOn=1", "DockShow=always", "DockReserve=0", "DockLook=clear", "MenuBarLook=clear", "WidgetLook=glass", "ClockStyle=drawn", "DockOpacity=25") + $l }
-  if ($t[0] -in "y5-live", "y8-liquid") { $np = Get-Process notepad | Select-Object -First 1; [U]::ShowWindow($np.MainWindowHandle, 9) | Out-Null; [U]::MoveWindow($np.MainWindowHandle, 500, 420, 1360, 650, $true) | Out-Null; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; [System.Windows.Forms.SendKeys]::SendWait("GlassDesk Rust. Your windows are behind the glass now. " * 12) }
+  if ($t[0] -in "q2-menu", "y5-live", "y8-liquid") { $np = Get-Process notepad | Select-Object -First 1; [U]::ShowWindow($np.MainWindowHandle, 9) | Out-Null; [U]::MoveWindow($np.MainWindowHandle, 500, 420, 1360, 650, $true) | Out-Null; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; [System.Windows.Forms.SendKeys]::SendWait("GlassDesk Rust. Your windows are behind the glass now. " * 12) }
   Set-Content home\settings.ini ($l -join "`r`n"); $env:GLASSDESK_DO = $t[1]; $p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep $t[2]
   if ($p.HasExited) { Write-Host "::warning::It closed by itself while showing $($t[0])." } else { Shot $t[0] }
   if (Test-Path home\error.log) { Get-Content home\error.log; Write-Host "::warning::There is an error log after $($t[0])." }
+  if ($t[0] -eq "q2-menu") {
+    # the menu with the keyboard: Theme, its own menu, and another theme
+    foreach ($q in "t", "t", "t") { [System.Windows.Forms.SendKeys]::SendWait($q); Start-Sleep -Milliseconds 300 }; [System.Windows.Forms.SendKeys]::SendWait("{RIGHT}"); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait("{DOWN 5}"); Start-Sleep 1; Shot "q3-submenu"
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep 7; Shot "q4-other-theme"; if (-not (Select-String -Path home\settings.ini -Pattern "^Look=midnight" -Quiet)) { Write-Host "::warning::The menu didn't change the theme." }
+    # and one on a panel, closed with a click somewhere else
+    $d = Place "Documents"; [U]::Move($d[0] + 150, $d[1] + 36); [U]::Right(); Start-Sleep 2; Shot "q5-panel-menu"; [U]::Click(1000, 1000); Start-Sleep 1; if ([U]::Windows($p.Id) | Where-Object { $_.StartsWith("GlassDesk menu|") }) { Write-Host "::warning::The menu stayed open." }
+  }
   if ($t[0] -eq "y2-dock") {
     # a minimized window keeps its picture, and a folder fans out
     $np = Get-Process notepad | Select-Object -First 1; [U]::ShowWindow($np.MainWindowHandle, 9) | Out-Null; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; Start-Sleep 4; [U]::ShowWindow($np.MainWindowHandle, 6) | Out-Null; Start-Sleep 3
