@@ -883,7 +883,7 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             WM_DO if wp.0 == 9 => { app(|a| a.feed()); }
             WM_DO if wp.0 == 10 => more::found(), WM_DO if wp.0 == 11 => os::message(h, "Updates", "The update couldn't be downloaded. Try again later."), WM_DO if wp.0 == 12 => PostQuitMessage(0), WM_DO if wp.0 == 13 => { app(|a| a.remind()); }
             WM_DO if wp.0 == 14 => { os::message(h, "GlassDesk Rust", "The regular GlassDesk was opened, and only one of the two can run. GlassDesk Rust closes now."); PostQuitMessage(0) }
-            WM_DO if wp.0 == 15 => { app(|a| a.live_in()); }
+            WM_DO if wp.0 == 15 => { app(|a| a.live_in()); popup::live_in(); }
             WM_DO => { for c in app(|a| std::mem::take(&mut a.todo)).unwrap_or_default() { over::command(&c) } }
             WM_INDEX => { app(|a| a.index_mix()); }
             WM_SYS => { app(|a| { a.over_draw(); a.bar_draw(); if let Some(i) = a.by("quick") { a.paint(i) } }); }

@@ -41,7 +41,7 @@ impl App {
         std::thread::spawn(move || { let p = make(back, area, soft); { let mut o = OUT.lock().unwrap(); o.retain(|d| d.0 != who); o.push((who, area, p)); } BUSY[who as usize].store(false, Ordering::Relaxed); unsafe { let _ = PostMessageW(Some(shell::hw(main)), WM_DO, WPARAM(15), LPARAM(0)); } }); true
     }
     /// The finished picture for a place. It's small: the glass makes it as big as it has to be.
-    fn live_take(who: u8, area: RECT) -> Option<Pixmap> { let mut o = OUT.lock().unwrap(); let i = o.iter().position(|d| d.0 == who)?; let d = o.remove(i); (d.1 == area).then_some(d.2) }
+    fn live_take(who: u8, area: RECT) -> Option<Pixmap> { take(who, area) }
     /// Waits a moment for it, so what opens has the right glass from the start.
     pub(super) fn live_now(&self, who: u8, area: RECT) -> Option<Pixmap> { if !self.live_ask(who, area) { return None } let t = Instant::now(); while t.elapsed().as_millis() < 90 { if !BUSY[who as usize].load(Ordering::Relaxed) { return Self::live_take(who, area) } std::thread::sleep(Duration::from_millis(3)) } None }
     pub(super) fn live_in(&mut self) {
@@ -49,3 +49,5 @@ impl App {
         if let Some(a) = self.over.as_ref().map(|o| o.area()) { if let Some(p) = Self::live_take(OVER, a) { if let Some(o) = &mut self.over { o.live = Some(p); o.fresh() } self.over_draw() } }
     }
 }
+/// The finished picture for a place, if there is one. One for another place stays.
+pub(super) fn take(who: u8, area: RECT) -> Option<Pixmap> { let mut o = OUT.lock().unwrap(); let i = o.iter().position(|d| d.0 == who && d.1 == area)?; Some(o.remove(i).2) }

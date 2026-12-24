@@ -3,7 +3,7 @@ use super::*;
 use crate::{menu::{self, Do, Key, Line, Sheet}, shell};
 
 struct Level { hwnd: HWND, m: Sheet, /** the corner of the glass, without the room for its shadow */ x: i32, y: i32, live: Option<Pixmap>, /** the line its own menu opened from */ open: Option<usize> }
-struct State { levels: Vec<Level>, s: f32, look: Look, out: Option<String>, done: bool, born: Instant, start: POINT, moved: bool, /** the mouse rests on a line: its menu opens, or the open one closes */ rest: Option<Instant>, front: isize, last: Instant, /** the window that was in front before the menu */ was: isize }
+struct State { levels: Vec<Level>, s: f32, look: Look, out: Option<String>, done: bool, born: Instant, start: POINT, mouse: POINT, moved: bool, /** the mouse rests on a line: its menu opens, or the open one closes */ rest: Option<Instant>, front: isize, last: Instant, /** the window that was in front before the menu */ was: isize }
 thread_local! { static NOW: RefCell<Option<State>> = const { RefCell::new(None) }; }
 fn state<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> { NOW.with(|n| n.try_borrow_mut().ok().and_then(|mut n| n.as_mut().map(f))) }
 
@@ -12,7 +12,7 @@ pub(super) fn show(owner: HWND, lines: Vec<Line>) -> Option<Option<String>> {
     // one that's still open closes first
     if state(|s| s.done = true).is_some() { return Some(None) }
     let look = app(|a| { let mut l = a.look.clone(); l.tint = l.tint.max(0.5); l })?; let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); } let s = os::scale_at(p.x, p.y);
-    NOW.with(|n| *n.borrow_mut() = Some(State { levels: vec![], s, look, out: None, done: false, born: Instant::now(), start: p, moved: false, rest: None, front: 0, last: Instant::now(), was: shell::front() }));
+    NOW.with(|n| *n.borrow_mut() = Some(State { levels: vec![], s, look, out: None, done: false, born: Instant::now(), start: p, mouse: p, moved: false, rest: None, front: 0, last: Instant::now(), was: shell::front() }));
     let (_, wa) = os::screen_at(p.x, p.y); let m = Sheet::new(lines, (wa.bottom - wa.top) as f32 / s - 8.0); let (w, h) = ((m.w * s) as i32, (m.h * s) as i32);
     // like every menu: to the right of the mouse and below it, or the other way where there's no room
     let x = if p.x + w > wa.right { (p.x - w).max(wa.left) } else { p.x }; let y = if p.y + h > wa.bottom { if p.y - h >= wa.top { p.y - h } else { (wa.bottom - h).max(wa.top) } } else { p.y };
@@ -38,6 +38,10 @@ fn add(m: Sheet, x: i32, y: i32) -> bool {
         let Ok(h) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | if state(|s| !s.levels.is_empty()).unwrap_or(false) { WS_EX_NOACTIVATE } else { Default::default() }, w!("GlassDeskMenu"), w!("GlassDesk menu"), WS_POPUP, x, y, 10, 10, None, None, Some(me), None) else { return false };
         state(|s| s.levels.push(Level { hwnd: h, m, x, y, live, open: None })); let n = state(|s| s.levels.len() - 1).unwrap_or(0); draw(n); let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW); true
     }
+}
+/// The picture of the windows behind a menu came in a moment later.
+pub(super) fn live_in() {
+    for i in 0..state(|s| s.levels.len()).unwrap_or(0) { let Some(r) = state(|s| { let (l, k) = (&s.levels[i], s.s); RECT { left: l.x, top: l.y, right: l.x + (l.m.w * k) as i32, bottom: l.y + (l.m.h * k) as i32 } }) else { return }; if let Some(p) = live::take(live::MENU, r) { state(|s| s.levels[i].live = Some(p)); draw(i); return } }
 }
 fn draw(n: usize) {
     let Some(Some((h, c, x, y))) = app(|a| state(|t| {
@@ -66,6 +70,8 @@ fn open(n: usize, i: usize, keys: bool) {
 fn at(p: POINT) -> Option<(usize, f32, f32)> { state(|s| s.levels.iter().enumerate().rev().find_map(|(i, l)| { let (x, y) = ((p.x - l.x) as f32 / s.s, (p.y - l.y) as f32 / s.s); l.m.inside(x, y).then_some((i, x, y)) })).flatten() }
 fn end(out: Option<String>) { state(|s| { s.out = out; s.done = true }); }
 fn over(p: POINT) {
+    // Windows says "the mouse moved" also when a window under it changed. That's not a move, and the keyboard would lose its line
+    if state(|s| std::mem::replace(&mut s.mouse, p) == p).unwrap_or(true) { return }
     state(|s| if (p.x - s.start.x).abs() + (p.y - s.start.y).abs() > 3 { s.moved = true });
     let new = match at(p) { Some((n, x, y)) => { let Some((old, now, open)) = state(|s| { let l = &mut s.levels[n]; let o = l.m.at; l.m.at = l.m.hit(x, y); (o, l.m.at, l.open) }) else { return }; if old != now { draw(n); state(|s| s.rest = Some(Instant::now())); } let _ = open; Some(n) } None => None };
     // a line isn't lit any more when the mouse left it, unless its own menu is open
@@ -85,7 +91,7 @@ extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             WM_MOUSEWHEEL => { let mut p = POINT::default(); let _ = GetCursorPos(&mut p); let d = (wp.0 >> 16) as i16 as f32; if let Some((n, _, _)) = at(p) { if state(|s| s.levels[n].m.wheel(-d / 120.0 * 60.0)).unwrap_or(false) { draw(n) } } }
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 let n = last(); let rtl = state(|s| s.levels.first().is_some_and(|l| l.m.rtl)).unwrap_or(false); let k = match wp.0 { 27 => { if n == 0 { end(None) } else { cut(n - 1) } return LRESULT(0) } 18 | 91 | 92 | 93 | 121 => { end(None); return LRESULT(0) } 38 => Key::Up, 40 => Key::Down, 36 => Key::Home, 35 => Key::End, 13 | 32 => Key::Enter, 39 => if rtl { Key::Out } else { Key::In }, 37 => if rtl { Key::In } else { Key::Out }, _ => return LRESULT(0) };
-                if let Some(d) = state(|s| s.levels.get_mut(n).map(|l| l.m.key(k, n == 0))).flatten() { pick(d, n, true) }
+                state(|s| s.rest = None); if let Some(d) = state(|s| s.levels.get_mut(n).map(|l| l.m.key(k, n == 0))).flatten() { pick(d, n, true) }
             }
             WM_CHAR => { let n = last(); if let Some(c) = char::from_u32(wp.0 as u32).filter(|c| c.is_alphanumeric()) { if let Some(d) = state(|s| s.levels.get_mut(n).map(|l| l.m.key(Key::Letter(c), n == 0))).flatten() { pick(d, n, true) } } }
             WM_TIMER => {
