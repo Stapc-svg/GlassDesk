@@ -10,6 +10,11 @@ All in a <b>5 MB</b> download that uses about <b>28 MB</b> of memory. Free, with
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇%20%20Download%20for%20Windows-free-0078D6?style=for-the-badge" height="46" alt="Download GlassDesk for Windows, free"></a>
+  <a href="https://snapcraft.io/glassdesk"><img src="https://img.shields.io/badge/Get%20it%20on-Snap%20Store-E95420?style=for-the-badge&logo=snapcraft&logoColor=white" height="46" alt="Get GlassDesk for Linux on the Snap Store"></a>
+</p>
+<p align="center">
+  <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=for-the-badge&label=stars&color=FFD60A&labelColor=1B1F3B" height="28" alt="How many people gave GlassDesk a star"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/downloads/Stapc-svg/GlassDesk/total?style=for-the-badge&label=downloads&color=5BD68A&labelColor=1B1F3B" height="28" alt="How many times GlassDesk was downloaded from GitHub"></a>
 </p>
 <p align="center"><sub>Windows 10 and 11 · installs in seconds, no admin password · also for <a href="docs/HELP.md#linux">Linux</a> and <a href="docs/HELP.md#android">Android</a></sub></p>
 
