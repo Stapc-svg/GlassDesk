@@ -11,6 +11,7 @@ All in a <b>5 MB</b> download that uses about <b>28 MB</b> of memory. Free, with
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇%20%20Download%20for%20Windows-free-0078D6?style=for-the-badge" height="46" alt="Download GlassDesk for Windows, free"></a>
   <a href="https://snapcraft.io/glassdesk"><img src="https://img.shields.io/badge/Get%20it%20on-Snap%20Store-E95420?style=for-the-badge&logo=snapcraft&logoColor=white" height="46" alt="Get GlassDesk for Linux on the Snap Store"></a>
+  <a href="https://sourceforge.net/projects/glassdesk/"><img src="https://img.shields.io/badge/Get%20it%20on-SourceForge-FF6600?style=for-the-badge&logo=sourceforge&logoColor=white" height="46" alt="Get GlassDesk on SourceForge"></a>
 </p>
 <p align="center">
   <a href="../../stargazers"><img src="https://img.shields.io/github/stars/Stapc-svg/GlassDesk?style=for-the-badge&label=stars&color=FFD60A&labelColor=1B1F3B" height="28" alt="How many people gave GlassDesk a star"></a>

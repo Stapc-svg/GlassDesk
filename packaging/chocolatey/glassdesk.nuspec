@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>glassdesk</id>
+    <version>3.7.1</version>
+    <title>GlassDesk</title>
+    <authors>Stapc</authors>
+    <owners>Stapc</owners>
+    <projectUrl>https://github.com/Stapc-svg/GlassDesk</projectUrl>
+    <projectSourceUrl>https://github.com/Stapc-svg/GlassDesk</projectSourceUrl>
+    <packageSourceUrl>https://github.com/Stapc-svg/GlassDesk/tree/main/packaging/chocolatey</packageSourceUrl>
+    <docsUrl>https://github.com/Stapc-svg/GlassDesk/blob/main/docs/HELP.md</docsUrl>
+    <bugTrackerUrl>https://github.com/Stapc-svg/GlassDesk/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/Stapc-svg/GlassDesk/blob/main/LICENSE</licenseUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/Stapc-svg/GlassDesk@main/packaging/icon.png</iconUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <tags>glassdesk desktop organizer widgets dock launcher customization foss</tags>
+    <summary>Desktop organizer with glass panels that sort your icons, widgets and a dock.</summary>
+    <description>GlassDesk tidies the Windows desktop and makes it look like glass.
+
+## Features
+
+* **Panels that sort your icons** by type. Your files stay where they are
+* **Widgets**: weather, calendar, to-do, notes, clock, focus timer and more
+* **A dock** with folders that fan out, and a top bar
+* **Search** for apps, files and settings
+* **Make your own widgets** with blocks or a few lines of code, or add ones from the marketplace
+
+## Notes
+
+* Needs 64-bit Windows 10 or 11
+* Installs for the current user only, and starts with Windows. You can turn that off in its settings
+* GlassDesk also looks for updates itself. You can turn that off in its settings</description>
+    <releaseNotes>https://github.com/Stapc-svg/GlassDesk/blob/main/CHANGELOG.md</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

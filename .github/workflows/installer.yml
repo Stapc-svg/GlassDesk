@@ -1,0 +1,39 @@
+# Opens the Windows installer like a person does, over older versions that are running.
+name: Installer check
+
+on:
+  push:
+    branches: ["rust"]
+    paths: ["rust/installer/**", ".github/workflows/installer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq wixl msitools
+      - name: The program of the newest release in the installer of this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -p 'GlassDesk-Setup-*.msi' -O old.msi
+          msiextract -C old old.msi
+          sh rust/installer/build.sh "$(find "$PWD/old" -name GlassDesk.exe)" "$PWD/new.msi"
+      - uses: actions/upload-artifact@v4
+        with: { name: installer, path: new.msi }
+  windows:
+    needs: make
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: installer }
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./rust/installer/check.ps1 "$PWD\new.msi"

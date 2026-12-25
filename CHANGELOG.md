@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.7.1
+
+- **The installer works again.** The one of 3.7.0 stopped with error 2229 on every PC. Nothing else changed.
+
 ## 3.7.0
 
 **GlassDesk for Windows is now made in Rust.** It was written again from the start. From now on, new features and fixes come to this version only; the C# version stops at 3.6.1.
