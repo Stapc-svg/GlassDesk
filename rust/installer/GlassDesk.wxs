@@ -58,6 +58,9 @@
 
     <!-- Close a running GlassDesk before upgrading / uninstalling (asks it to exit cleanly) -->
     <CustomAction Id="CloseRunningApp" FileKey="GlassDeskExe" ExeCommand="--exit" Return="ignore" Execute="immediate" />
+    <!-- Installing over a GlassDesk that is running (a double-click on the file, not the updater, which closes it first): ask it to exit before Windows
+         looks for files in use. Without this Windows wants to show its "files in use" window, which this package doesn't have: error 2229 -->
+    <CustomAction Id="CloseOldApp" Directory="INSTALLDIR" ExeCommand="&quot;[INSTALLDIR]GlassDesk.exe&quot; --exit" Return="ignore" Execute="immediate" />
     <!-- Uninstalling: turn the Windows desktop icons back on and put the taskbar back (even if GlassDesk wasn't running) -->
     <CustomAction Id="RestoreWindows" FileKey="GlassDeskExe" ExeCommand="--restore" Return="ignore" Execute="immediate" />
     <!-- Start GlassDesk right after installing -->
@@ -66,6 +69,7 @@
     <InstallExecuteSequence>
       <Custom Action="CloseRunningApp" After="CostFinalize">Installed</Custom>
       <Custom Action="RestoreWindows" After="CloseRunningApp">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="CloseOldApp" After="RestoreWindows">OLDERVERSIONFOUND AND NOT Installed</Custom>
       <RemoveExistingProducts After="InstallInitialize" />
       <Custom Action="LaunchApp" After="InstallFinalize">NOT REMOVE</Custom>
     </InstallExecuteSequence>
