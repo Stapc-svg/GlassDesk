@@ -1,0 +1,20 @@
+# Installs and uninstalls the Chocolatey package on a real Windows.
+name: Chocolatey package check
+
+on:
+  push:
+    branches: ["rust"]
+    paths: ["packaging/chocolatey/**", ".github/workflows/chocolatey.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./packaging/chocolatey/check.ps1
