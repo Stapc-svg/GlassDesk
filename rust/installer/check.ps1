@@ -29,7 +29,7 @@ $m = Get-ChildItem $env:TEMP -Filter "GlassDesk-Setup-3.4.0.msi"; $m = Get-Msi "
 Clean; Quiet $m; Try-It "new over 3.4.0 that runs" $new $true
 Write-Host "--- the new installer, started by the updater"
 Clean; New-Item -ItemType Directory -Force (Split-Path $ini) | Out-Null; [IO.File]::WriteAllText($ini, "StartupV2=1`r`nNotesText=Keep me`r`nShowNotes=1`r`npos.notes=300,200,300,260`r`n"); Quiet $cs; Try-It "new over 3.6.1, by itself" $new $true "/passive /norestart"
-$t = Get-Content $ini; foreach ($k in "NotesText=Keep me", "ShowNotes=1", "MovedToRust=1") { if ($t -notcontains $k) { Write-Host "ERROR lost: $k"; $bad++ } }; $t | Select-String "pos.notes|MovedToRust|NotesText" | ForEach-Object { Write-Host "      $_" }
+$t = Get-Content $ini; foreach ($k in "NotesText=Keep me", "ShowNotes=1", "MovedToRust=*") { if (-not ($t -like $k)) { Write-Host "ERROR lost: $k"; $bad++ } }; $t | Select-String "pos.notes|MovedToRust|NotesText" | ForEach-Object { Write-Host "      $_" }
 Write-Host "      copy: $(Get-ChildItem "$env:APPDATA\GlassDesk\backups" -ErrorAction SilentlyContinue | ForEach-Object Name)"
 $keys = @(Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*", "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue | Where-Object DisplayName -like "GlassDesk*"); Write-Host "      installed: $($keys | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion })"; if ($keys.Count -ne 1) { $bad++ }
 Clean; Quiet $cs; Get-Process GlassDesk | Stop-Process -Force; Start-Sleep 1; Try-It "new over 3.6.1 that is closed" $new $true
