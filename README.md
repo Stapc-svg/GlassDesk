@@ -3,7 +3,7 @@
   <img src="docs/banner-dark.svg" width="100%" alt="GlassDesk 3.7, made in Rust: make Windows feel like a Mac. A liquid glass dock, top bar, Launchpad, Spotlight, Control Center, widgets and self-sorting fences. Free and open source.">
 </picture>
 
-<h1 align="center">Your desktop, in liquid glass.</h1>
+<h1 align="center">Your desktop, organized.</h1>
 
 <p align="center">Glass that <b>bends your wallpaper</b>, a <b>dock</b> that moves with your mouse, and icons that <b>sort themselves</b>.<br>
 All in a <b>5 MB</b> download that uses about <b>28 MB</b> of memory. Free, with no account and no ads.</p>
