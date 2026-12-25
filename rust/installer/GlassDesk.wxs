@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- GlassDesk: per user, so no admin question. Replaces the C# GlassDesk (up to 3.6), which has the same UpgradeCode, and the Rust test versions,
-     which were an app of their own. Built with: wixl -D Version=3.7.0 -D Exe=... -->
+<!-- GlassDesk: per user, so no admin question. Replaces the C# GlassDesk (up to 3.6), which has the same UpgradeCode.
+     Built with: wixl -D Version=3.7.1 -D Exe=... -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="GlassDesk" Language="1033" Version="$(var.Version)" Manufacturer="GlassDesk"
            UpgradeCode="792e2b05-a71e-4aa8-821c-740870d15968">
@@ -17,9 +17,7 @@
       <UpgradeVersion Minimum="0.0.1" Maximum="$(var.Version)" IncludeMinimum="yes" IncludeMaximum="yes" Property="OLDERVERSIONFOUND" />
       <UpgradeVersion Minimum="$(var.Version)" IncludeMinimum="no" OnlyDetect="yes" Property="NEWERVERSIONFOUND" />
     </Upgrade>
-    <Upgrade Id="f9929dcd-ef5b-4417-9434-cdd418fe09b0">
-      <UpgradeVersion Minimum="0.0.1" Maximum="3.7.0" IncludeMinimum="yes" IncludeMaximum="yes" Property="TESTVERSIONFOUND" />
-    </Upgrade>
+    <!-- Only one Upgrade element: with a second code wixl writes the table in an order Windows can't read (error 2229, that was 3.7.0) -->
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">
@@ -58,9 +56,6 @@
 
     <!-- Close a running GlassDesk before upgrading / uninstalling (asks it to exit cleanly) -->
     <CustomAction Id="CloseRunningApp" FileKey="GlassDeskExe" ExeCommand="--exit" Return="ignore" Execute="immediate" />
-    <!-- Installing over a GlassDesk that is running (a double-click on the file, not the updater, which closes it first): ask it to exit before Windows
-         looks for files in use. Without this Windows wants to show its "files in use" window, which this package doesn't have: error 2229 -->
-    <CustomAction Id="CloseOldApp" Directory="INSTALLDIR" ExeCommand="&quot;[INSTALLDIR]GlassDesk.exe&quot; --exit" Return="ignore" Execute="immediate" />
     <!-- Uninstalling: turn the Windows desktop icons back on and put the taskbar back (even if GlassDesk wasn't running) -->
     <CustomAction Id="RestoreWindows" FileKey="GlassDeskExe" ExeCommand="--restore" Return="ignore" Execute="immediate" />
     <!-- Start GlassDesk right after installing -->
@@ -69,7 +64,6 @@
     <InstallExecuteSequence>
       <Custom Action="CloseRunningApp" After="CostFinalize">Installed</Custom>
       <Custom Action="RestoreWindows" After="CloseRunningApp">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
-      <Custom Action="CloseOldApp" After="RestoreWindows">OLDERVERSIONFOUND AND NOT Installed</Custom>
       <RemoveExistingProducts After="InstallInitialize" />
       <Custom Action="LaunchApp" After="InstallFinalize">NOT REMOVE</Custom>
     </InstallExecuteSequence>
