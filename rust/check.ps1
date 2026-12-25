@@ -156,6 +156,8 @@ function Daily {
   if ($p.HasExited) { & $wrong "It closed by itself with code $($p.ExitCode)." } else { Stop-Process -Id $p.Id }; if (Test-Path home\error.log) { Get-Content home\error.log; & $wrong "There is an error log." }; Start-Sleep 2
 }
 if ((git log -1 --format=%s) -like "*daily test*") { Daily; exit 0 }
+# the pictures in the README
+if ((git log -1 --format=%s) -like "*readme photos*") { . .\photos.ps1; exit 0 }
 
 # only the Windows key, in a few ways
 if ((git log -1 --format=%s) -like "*start test*") {
