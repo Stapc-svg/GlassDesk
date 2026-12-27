@@ -1,0 +1,20 @@
+# Tries the newest build in the Snap Store on a real Ubuntu before it goes to everyone.
+name: Snap check
+
+on:
+  push:
+    branches: ["rust"]
+    paths: ["snap/**", ".github/workflows/snap.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb openbox picom feh imagemagick x11-utils
+      - run: bash snap/check.sh stable
