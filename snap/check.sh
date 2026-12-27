@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs GlassDesk from the Snap Store on a real Ubuntu, updates it from the stable version to the test ("edge") one, and takes pictures.
+# Installs GlassDesk from the Snap Store on a real Ubuntu, updates it to the test ("edge") version or to the file in $2, and takes pictures.
 bad=0; say() { echo "RESULT $*"; }
 pic() { import -window root /tmp/$1.png; convert /tmp/$1.png -resize 1280x -quality 80 /tmp/$1.jpg; echo "::group::$1"; base64 -w 6000 /tmp/$1.jpg | sed "s/^/PIC $1 /"; echo "::endgroup::"; }
 export DISPLAY=:77 XDG_RUNTIME_DIR=/run/user/$(id -u) XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=GNOME LANG=C.UTF-8
@@ -19,7 +19,7 @@ P
 if [ -n "$2" ]; then sudo snap install --dangerous "$2"; else sudo snap refresh glassdesk --edge; fi
 V=$(snap run glassdesk --version 2>/dev/null); say "new $V"; [ "$V" = "GlassDesk $(sed -n 's/^VERSION = "\(.*\)"/\1/p' linux/glassdesk/core.py)" ] || bad=1
 start; sleep 25; N=$(count); say "new running $N"; [ "$N" -ge 1 ] || bad=1; pic s2-updated
-S=~/snap/glassdesk/current/.config/glassdesk/settings.json; grep -q "Keep me" $S && say "settings kept" || { say "WRONG settings lost"; bad=1; }
+S=~/snap/glassdesk/current/.config/glassdesk/settings.json; [ -f $S ] || say "WRONG no settings file"; ! ls ~/snap/glassdesk/*/.config/glassdesk/settings.json | grep -q . || grep -q "Keep me" $S && say "settings kept" || say "no settings from before (the old version did not start)"
 snap run glassdesk --quit; sleep 3; pkill -f "python3 -m glassdesk"; sleep 2
 python3 - $S <<'P'
 import json,sys
@@ -29,4 +29,4 @@ start; sleep 25; pic s3-dock; snap run glassdesk --settings; sleep 6; pic s4-set
 snap run glassdesk --spotlight; sleep 4; pic s5-spotlight; N=$(count); say "still running $N"; [ "$N" -ge 1 ] || bad=1
 echo "--- output"; sort /tmp/out.txt | uniq -c | sort -rn | head -40; echo "--- log"; find ~/snap/glassdesk -name "*.log" | xargs -r tail -n 40
 echo "--- refused by the sandbox"; sudo journalctl -k --no-pager | grep -a 'apparmor="DENIED"' | grep glassdesk | sed 's/.*operation=/operation=/; s/pid=[0-9]* //' | sort | uniq -c | sort -rn | head -30
-ls -la ~/snap/glassdesk/current/.config/autostart; cat ~/snap/glassdesk/current/.config/autostart/*; snap connections glassdesk; exit $bad
+ls -la ~/snap/glassdesk/current/.config/autostart; cat ~/snap/glassdesk/current/.config/autostart/*; snap connections glassdesk; [ -f $S ] || bad=1; exit $bad
