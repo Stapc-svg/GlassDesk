@@ -27,9 +27,68 @@ except Exception:
     Keybinder = None
 
 
+# A snap may not own a name on the session bus, which is how the app finds the one that's already running. There it uses a socket of its own instead.
+SNAP = bool(os.environ.get("SNAP_NAME") == "glassdesk")
+
+
+def snap_socket():
+    return os.path.join(os.environ.get("SNAP_USER_COMMON") or core.CONFIG_DIR, "running.sock")
+
+
+def tell_running(args):
+    """Hands the command line to the GlassDesk that's already running. False when there is none."""
+    import socket
+    c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        c.settimeout(5)
+        c.connect(snap_socket())
+        c.sendall(json.dumps(args).encode())
+        c.shutdown(socket.SHUT_WR)
+        c.recv(1)
+        return True
+    except OSError:
+        return False
+    finally:
+        c.close()
+
+
+def listen_running(app):
+    import socket
+    path = snap_socket()
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+        srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        srv.bind(path)
+        os.chmod(path, 0o600)
+        srv.listen(4)
+    except OSError as e:
+        core.log("socket: %s" % e)
+        return
+
+    def on_call(*_a):
+        try:
+            c, _ = srv.accept()
+            c.settimeout(2)
+            data = b""
+            while len(data) < 65536:
+                part = c.recv(4096)
+                if not part:
+                    break
+                data += part
+            c.sendall(b"1")
+            c.close()
+            app._command_line([str(a) for a in json.loads(data.decode() or "[]")])
+        except Exception as e:
+            core.log("socket: %r" % e)
+        return True
+    GLib.io_add_watch(srv.fileno(), GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN, on_call)
+    app._sock = srv
+
+
 class GlassDeskApp(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id=core.APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        super().__init__(application_id=core.APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE | (Gio.ApplicationFlags.NON_UNIQUE if SNAP else Gio.ApplicationFlags.FLAGS_NONE))
         self.settings = None
         self.windows = {}
         self.fences = {}
@@ -1305,8 +1364,13 @@ def main():
               "  glassdesk --restore         give back the desktop icons and your desktop's panel\n"
               "  glassdesk --quit      quit GlassDesk" % core.VERSION)
         return 0
+    alone = SNAP and "--preview" not in sys.argv
+    if alone and tell_running(sys.argv[1:]):
+        return 0
     try:
         app = GlassDeskApp()
+        if alone:
+            listen_running(app)
         return app.run(sys.argv)
     except Exception as e:
         core.log("crash: %r" % e)

@@ -20,7 +20,8 @@ if [ -n "$2" ]; then sudo snap install --dangerous "$2"; else sudo snap refresh 
 V=$(snap run glassdesk --version 2>/dev/null); say "new $V"; [ "$V" = "GlassDesk $(sed -n 's/^VERSION = "\(.*\)"/\1/p' linux/glassdesk/core.py)" ] || bad=1
 start; sleep 25; N=$(count); say "new running $N"; [ "$N" -ge 1 ] || bad=1; pic s2-updated
 S=~/snap/glassdesk/current/.config/glassdesk/settings.json; [ -f $S ] || say "WRONG no settings file"; ! ls ~/snap/glassdesk/*/.config/glassdesk/settings.json | grep -q . || grep -q "Keep me" $S && say "settings kept" || say "no settings from before (the old version did not start)"
-snap run glassdesk --quit; sleep 3; pkill -f "python3 -m glassdesk"; sleep 2
+snap run glassdesk --settings; sleep 4; N=$(count); say "second start leaves $N"; [ "$N" -eq 1 ] || bad=1
+snap run glassdesk --quit; sleep 4; say "after --quit $(count)"; pkill -f "python3 -m glassdesk"; sleep 2
 python3 - $S <<'P'
 import json,sys
 d=json.load(open(sys.argv[1])); d.update(dock_on=True,topbar_on=True,mac_asked=True,last_version="3.3.1",glass_style="liquid",look="glassdesk",theme="dark"); json.dump(d,open(sys.argv[1],"w"))
