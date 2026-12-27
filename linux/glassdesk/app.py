@@ -578,6 +578,10 @@ class GlassDeskApp(Gtk.Application):
     def check_updates(self, manual):
         if core.PREVIEW:
             return
+        if SNAP:                    # the Snap Store updates it by itself
+            if manual:
+                self.message("The Snap Store updates GlassDesk", "New versions come by themselves. This is GlassDesk %s." % core.VERSION)
+            return
         def done(j, err):
             self.settings["last_update_check"] = time.time()
             self.settings.save()
