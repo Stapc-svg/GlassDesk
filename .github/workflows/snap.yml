@@ -1,0 +1,32 @@
+# Tries the newest build in the Snap Store on a real Ubuntu before it goes to everyone.
+name: Snap check
+
+on:
+  push:
+    branches: ["rust"]
+    paths: ["snap/**", ".github/workflows/snap.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo snap install snapcraft --classic && sudo apt-get update -q && sudo snapcraft pack --destructive-mode --verbosity=brief
+      - run: ls -la *.snap && unsquashfs -ll *_amd64.snap | awk '{print $6}' | cut -d/ -f2-5 | sort | uniq -c | sort -rn | head -40
+      - uses: actions/upload-artifact@v4
+        with: { name: snap, path: "*.snap" }
+  try:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: snap }
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb openbox picom feh imagemagick x11-utils
+      - run: bash snap/check.sh stable "$(ls "$PWD"/*_amd64.snap)"

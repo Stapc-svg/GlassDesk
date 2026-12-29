@@ -8,7 +8,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("PangoCairo", "1.0")
 from gi.repository import GLib, Gio, Gtk, Gdk, GdkPixbuf
 
-VERSION = "3.3.1"
+VERSION = "3.3.2"
 REPO = "Stapc-svg/GlassDesk"
 APP_ID = "app.glassdesk.GlassDesk"
 
@@ -78,7 +78,7 @@ DEFAULTS = {
     "last_song": "", "last_artist": "",
     "stacks": True,                 # 4+ files of one type fold into a stack
     "per_display": True,            # a layout for each monitor setup
-    "display_key": "", "layouts": {},
+    "display_key": "", "layouts": {}, "logical_layouts": False,
     "groups": [],                   # stacked panels: [[key, key, ...]], the first one shows
     "wall_accent": False,           # accent color from the wallpaper
     "zoom": {},                     # widget key -> size in %
@@ -267,7 +267,7 @@ class Theme:
     def __init__(self, s, zoom=1.0):
         mode = s["theme"]
         self.dark = mode == "dark" or (mode == "auto" and system_prefers_dark())
-        self.base_scale = max(0.6, min(2.0, s["ui_scale"] / 100.0))
+        self.base_scale = max(0.6, min(2.0, s["ui_scale"] / 100.0)) * getattr(s, "desktop_factor", 1.0)
         self.scale = self.base_scale * zoom
         self.accent = hex_rgb(s["accent"])
         self.accent2 = mix(self.accent, (0.69, 0.42, 1.0), 0.45)
@@ -513,6 +513,52 @@ def launcher_command():
         if c:
             return c
     return "python3 -m glassdesk"
+
+
+def repair_appimage_autostart():
+    """Update only a missing, versioned sibling of the current AppImage."""
+    import re
+    import tempfile
+    from pathlib import Path
+    current = os.environ.get("APPIMAGE", "")
+    entry = Path(AUTOSTART)
+    if not current or not entry.is_file() or entry.is_symlink():
+        return
+    image = Path(current)
+    # Limit automatic migration to simple, unquoted Exec paths.
+    pattern = r"GlassDesk-[0-9.]+-([A-Za-z0-9_]+)\.AppImage"
+    match = re.fullmatch(pattern, image.name)
+    if not (match and re.fullmatch(r"/[A-Za-z0-9_./+-]+", current)
+            and image.is_file() and os.access(image, os.X_OK)):
+        return
+    tmp = None
+    try:
+        text = entry.read_text(encoding="utf-8")
+        if "X-GNOME-Autostart-enabled=false" in text or "Hidden=true" in text:
+            return
+        lines = re.findall(r"^Exec=.*$", text, re.M)
+        if len(lines) != 1:
+            return
+        command = re.fullmatch(r"(Exec=(?:env PATH=[A-Za-z0-9_./:+-]+ )?)(/[^\s]+) --startup", lines[0])
+        if not command:
+            return
+        old = Path(command[2])
+        previous = re.fullmatch(pattern, old.name)
+        if (not previous or previous[1] != match[1] or old.parent != image.parent
+                or os.path.lexists(old)):
+            return
+        updated = text.replace(lines[0], command[1] + current + " --startup", 1)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                         dir=entry.parent, delete=False) as f:
+            tmp = Path(f.name)
+            f.write(updated)
+        tmp.chmod(entry.stat().st_mode & 0o777)
+        tmp.replace(entry)
+    except (OSError, UnicodeError) as e:
+        log("autostart migration: %s" % e)
+    finally:
+        if tmp and tmp.exists():
+            tmp.unlink(missing_ok=True)
 
 
 def set_autostart(on):

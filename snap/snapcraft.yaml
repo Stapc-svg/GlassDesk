@@ -1,13 +1,17 @@
 name: glassdesk
 base: core22
 adopt-info: glassdesk
-summary: Glass desktop organizer with fences and widgets
+summary: Desktop organizer with glass panels, widgets and a dock
 description: |
-  GlassDesk sorts the files on your desktop into frosted-glass fences
-  (Apps, Folders, Documents, Images...) and adds widgets: clock, system
-  monitor, calendar, notes, to-do, weather, music, GitHub stats, network
-  meter and a focus timer. Stack fences and widgets into tabs, search with
-  a quick launcher, and pick from 26 themes. Free and open source (MIT).
+  GlassDesk tidies your desktop and makes it look like glass.
+
+  - Panels that sort your icons: documents, pictures, folders and more each get
+    their own place. Your files stay where they are.
+  - Widgets: weather, calendar, to-do, notes, clock, focus timer and more.
+  - A dock and a top bar, if you want them.
+  - Search for your files.
+
+  Free and open source, with no account and no ads.
 license: MIT
 website: https://github.com/Stapc-svg/GlassDesk
 source-code: https://github.com/Stapc-svg/GlassDesk
@@ -24,7 +28,11 @@ apps:
     command: bin/glassdesk
     desktop: meta/gui/glassdesk.desktop
     extensions: [gnome]
+    # the app writes this file when "start at login" is on, and snapd reads it
+    autostart: glassdesk.desktop
     environment:
+      # GlassDesk places its windows itself, which Wayland doesn't allow: run through XWayland
+      DISABLE_WAYLAND: "1"
       PYTHONPATH: $SNAP/lib/glassdesk:$SNAP/usr/lib/python3/dist-packages
     plugs:
       - home
@@ -37,6 +45,8 @@ apps:
       - system-observe
       - network-observe
       - hardware-observe
+      - upower-observe
+      - audio-playback
 
 parts:
   glassdesk:
@@ -47,22 +57,28 @@ parts:
       craftctl set version="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' glassdesk/core.py)"
     organize:
       glassdesk: lib/glassdesk/glassdesk
+    # leave these out, and nothing else: a list of only lib/glassdesk also threw away Python's modules, and the app didn't start
     stage:
-      - lib/glassdesk
+      - -README.md
+      - -build-linux.sh
+      - -build
+      - -dist
+      - -packaging
     stage-packages:
-      - python3
       - python3-gi
       - python3-gi-cairo
       - python3-numpy
       - gir1.2-ayatanaappindicator3-0.1
       - gir1.2-keybinder-3.0
       - libnotify-bin
+      - pulseaudio-utils
   launcher:
     plugin: nil
     override-build: |
       mkdir -p $CRAFT_PART_INSTALL/bin
       cat > $CRAFT_PART_INSTALL/bin/glassdesk <<'SH'
       #!/bin/sh
-      exec "$SNAP/usr/bin/python3" -m glassdesk "$@"
+      # Python itself is in the base (core22)
+      exec python3 -m glassdesk "$@"
       SH
       chmod 755 $CRAFT_PART_INSTALL/bin/glassdesk

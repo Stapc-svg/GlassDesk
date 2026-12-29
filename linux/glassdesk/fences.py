@@ -4,6 +4,7 @@ import cairo
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
 
 from . import core
+from . import display_scale
 from .glass import GlassWindow, text, fill_round, rounded, with_alpha, popup
 
 URI_TARGETS = [Gtk.TargetEntry.new("text/uri-list", 0, 0)]
@@ -238,6 +239,13 @@ class Fence(GlassWindow):
     def shape_size(self, kind):
         cw, ch = self.cell()
         cols, rows = (2 if kind == "small" else 4), (4 if kind == "large" else 2)
+        # Compute presets before rounding each grid cell to device pixels.
+        if getattr(self.S, "desktop_factor", 1.0) != 1.0:
+            scale = self.T.scale / self.S.desktop_factor
+            ip = {"small": 32, "medium": 44, "large": 60}.get(self.opt.get("icon", "medium"), 44)
+            return tuple(display_scale.to_screen(self.S, [
+                round((cols * max(84, ip + 36) + 24) * scale),
+                round((self.TITLE + 18 + rows * (ip + 44)) * scale)]))
         return int(cols * cw + 2 * self.T.s(10) + self.T.s(4)), int(self.T.s(self.TITLE + 18) + rows * ch)
 
     def shape_now(self):
@@ -257,7 +265,7 @@ class Fence(GlassWindow):
             x = max(a.x, a.x + a.width - w)
         if y + h > a.y + a.height:
             y = max(a.y, a.y + a.height - h)
-        self.S["positions"][self.key] = [x, y, w, h]
+        self.S["positions"][self.key] = display_scale.to_layout(self.S, [x, y, w, h])
         self.S.save()
         self.apply_size()
         self.place(x, y)

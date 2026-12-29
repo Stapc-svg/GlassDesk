@@ -1,5 +1,16 @@
 # Changelog
 
+## Linux 3.3.2
+
+Most of these fixes were found and written by [ChrisJAtlas](https://github.com/ChrisJAtlas). Thank you!
+
+- **No more title bars and frames around widgets** on KDE Plasma Wayland (#74).
+- **Fixed a crash** when you copy something. With the Clipboard widget off, GlassDesk doesn't look at the clipboard at all anymore (#75).
+- **Starting at login keeps working** after you replace the AppImage with a newer one (#76).
+- **Monitors with different scaling** on KDE: widgets keep their size and place (#77), also on rotated monitors.
+- **No flashing widgets** when you unplug a monitor (#78).
+- **The Snap Store version starts again.**
+
 ## 3.7.1
 
 - **The installer works again.** The one of 3.7.0 stopped with error 2229 on every PC. Nothing else changed.
