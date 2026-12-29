@@ -1343,9 +1343,6 @@ menu separator {{ background-color: {line}; margin: 4px 6px; }}
 
 def main():
     os.environ.setdefault("NO_AT_BRIDGE", "1")
-    # GlassDesk places windows itself, which Wayland doesn't allow - run through XWayland.
-    if os.environ.get("XDG_SESSION_TYPE") == "wayland" and not os.environ.get("GLASSDESK_NATIVE_WAYLAND"):
-        os.environ["GDK_BACKEND"] = "x11"
     if "--preview" in sys.argv:
         os.environ["GLASSDESK_PREVIEW"] = "1"
         core.PREVIEW = True
