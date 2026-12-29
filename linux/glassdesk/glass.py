@@ -198,6 +198,9 @@ class GlassWindow(Gtk.Window):
         self._hover_on = False
         self._hover_id = 0
         self._fade_id = 0
+        self._map_fade_id = 0
+        self._panel_alpha = 1.0
+        self.sync_opacity()
         self.connect("map-event", lambda *a: self.fade_in())
         self.apply_size()
 
@@ -263,6 +266,8 @@ class GlassWindow(Gtk.Window):
 
     # ---- drawing
     def _on_draw(self, _w, cr):
+        if not self._fake_alloc:
+            self.app._pending_draws.discard(self)
         cr.set_operator(cairo.OPERATOR_SOURCE)
         cr.set_source_rgba(0, 0, 0, 0)
         cr.paint()
@@ -691,12 +696,40 @@ class GlassWindow(Gtk.Window):
     def _smooth(self):
         return not core.PREVIEW and self.get_screen().is_composited()
 
+    def sync_opacity(self):
+        # While KWin is hiding this window, paint its complete final frame.
+        scale = 1.0 if self in self.app._compositor_hidden else self.app.layout_alpha
+        self.set_opacity(self._panel_alpha * scale)
+
+    def _panel_opacity(self, alpha):
+        self._panel_alpha = alpha
+        self.sync_opacity()
+
     def fade_in(self):
+        if self._map_fade_id:
+            GLib.source_remove(self._map_fade_id)
+            self._map_fade_id = 0
+        if (self.app.layout_alpha < 1.0 or
+                GLib.get_monotonic_time() < self.app._ignore_repeat_until):
+            # The shared transition owns visibility during monitor changes.
+            if not getattr(self.app, "_fading", False):
+                if self._fade_id:
+                    GLib.source_remove(self._fade_id)
+                    self._fade_id = 0
+                self._panel_opacity(1.0)
+            return False
         if not self._smooth():
             return False
         delay = (abs(hash(self.key)) % 6) * 30      # one after another, not all at once
-        self.set_opacity(0.0)
-        GLib.timeout_add(max(1, delay), lambda: (self.fade_to(1.0, 0.26), False)[1])
+        self._panel_opacity(0.0)
+        def begin():
+            self._map_fade_id = 0
+            if self.app.layout_alpha < 1.0:
+                self._panel_opacity(1.0)
+            else:
+                self.fade_to(1.0, 0.26)
+            return False
+        self._map_fade_id = GLib.timeout_add(max(1, delay), begin)
         return False
 
     def fade_to(self, target, secs, done=None):
@@ -704,16 +737,16 @@ class GlassWindow(Gtk.Window):
             GLib.source_remove(self._fade_id)
             self._fade_id = 0
         if not self._smooth():
-            self.set_opacity(target)
+            self._panel_opacity(target)
             if done:
                 done()
             return
-        start, t0 = self.get_opacity(), GLib.get_monotonic_time()
+        start, t0 = self._panel_alpha, GLib.get_monotonic_time()
 
         def step():
             t = min(1.0, (GLib.get_monotonic_time() - t0) / 1e6 / max(0.01, secs))
             e = 1 - (1 - t) ** 4 if target > start else t * t
-            self.set_opacity(start + (target - start) * e)
+            self._panel_opacity(start + (target - start) * e)
             if t >= 1:
                 self._fade_id = 0
                 if done:

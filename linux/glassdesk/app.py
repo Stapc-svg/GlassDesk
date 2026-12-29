@@ -5,6 +5,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
 
 from . import core
 from . import display_scale
+from . import panel_mask
 from .core import Settings, Theme
 from .glass import Backdrop, popup
 from .fences import Organizer, Fence
@@ -92,6 +93,15 @@ class GlassDeskApp(Gtk.Application):
         super().__init__(application_id=core.APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE | (Gio.ApplicationFlags.NON_UNIQUE if SNAP else Gio.ApplicationFlags.FLAGS_NONE))
         self.settings = None
         self.windows = {}
+        self.widgets = {}
+        self.layout_alpha = 1.0
+        self._masked_panels = set()
+        self._compositor_hidden = set()
+        self._before_count = None
+        self._pending_draws = set()
+        self._ignore_repeat_until = 0
+        self._reveal_id = 0
+        self._restore_id = 0
         self.fences = {}
         self.visible_all = True
         self.paused = False
@@ -215,8 +225,12 @@ class GlassDeskApp(Gtk.Application):
             import traceback
             core.log("mac desktop: " + traceback.format_exc())
         scr = Gdk.Screen.get_default()
+        disp = Gdk.Display.get_default()
+        disp.connect("monitor-added", self._screen_changed)
+        disp.connect("monitor-removed", self._screen_changed)
         scr.connect("size-changed", self._screen_changed)
         scr.connect("monitors-changed", self._screen_changed)
+        self._watch_hotplug()
         if not self.settings.get("_first_run_done"):
             self.settings["_first_run_done"] = True
             core.set_autostart(self.settings["start_at_login"])
@@ -278,21 +292,240 @@ class GlassDeskApp(Gtk.Application):
         self.settings.desktop_factor, self._logical = detected or (1.0, actual)
         return detected is not None
 
-    def _screen_changed(self, *a):
+    def _layout_opacity(self, value):
+        # Keep mapped windows in place. A separate multiplier lets normal
+        # show/hide animations finish while the layout is concealed.
+        self.layout_alpha = value
+        for w in self.all_windows():
+            w.sync_opacity()
+
+    def _mask_panels(self):
+        # A zero-opacity X window can still have a composited edge while
+        # KWin rescales it. Remove its entire bounding region temporarily.
+        if not Gdk.Display.get_default().supports_shapes():
+            return
+        for panel in self.all_windows():
+            window = panel.get_window()
+            if panel.get_mapped() and window and panel not in self._masked_panels:
+                try:
+                    panel_mask.set_mask(window, True)
+                except (OSError, AttributeError, RuntimeError) as exc:
+                    core.log("Using opacity only: %s" % exc)
+                    return
+                self._masked_panels.add(panel)
+
+    def _unmask_panels(self):
+        for panel in self._masked_panels:
+            window = panel.get_window()
+            if window and not window.is_destroyed():
+                panel_mask.set_mask(window, False)
+                panel.queue_draw()
+        self._masked_panels.clear()
+
+    def _compositor_opacity(self, alpha):
+        for panel in self._compositor_hidden:
+            window = panel.get_window()
+            if window and not window.is_destroyed():
+                window.set_opacity(alpha)
+
+    def _release_compositor(self):
+        self._compositor_opacity(1.0)
+        self._compositor_hidden.clear()
+        Gdk.Display.get_default().flush()
+
+    def _prepare_reveal(self):
+        # Restore shapes at zero opacity, then wait for every mapped panel
+        # to draw at its final dimensions. Never block on an occluded panel.
+        self._pending_draws = {w for w in self.all_windows() if w.get_mapped()}
+        disconnect = self._before_count is not None and len(self._actual) < self._before_count
+        if disconnect:
+            # GTK widget opacity is painted into the X buffer. Hide the
+            # actual X window before restoring its shape, so even the first
+            # expose and the slowest redraw are invisible to KWin.
+            for panel in self._pending_draws:
+                panel.get_window().set_opacity(0.0)
+                self._compositor_hidden.add(panel)
+                panel.sync_opacity()
+            Gdk.Display.get_default().sync()
+        self._unmask_panels()
+        for panel in self._pending_draws:
+            panel.queue_draw()
+        # KWin can reapply the old minimum size before the new GTK size
+        # hints arrive. Check actual geometry while the panels are hidden.
+        targets = {}
+        if disconnect:
+            for panel in self._pending_draws:
+                width, height = panel.get_size_request()
+                if width > 0 and height > 0:
+                    targets[panel] = (*panel._pos, width, height)
+        retries = 0
+        next_check = 0
+        deadline = GLib.get_monotonic_time() + 450000
+        quiet_since = None
+        quiet_us = 100_000
+
+        def ready():
+            nonlocal quiet_since, retries, next_check
+            now = GLib.get_monotonic_time()
+            if targets and retries < 3 and now >= next_check and now < deadline:
+                next_check = now + 80000
+                corrected = False
+                for panel, target in targets.items():
+                    window = panel.get_window()
+                    if not window or not panel.get_mapped():
+                        continue
+                    current = (*panel.get_position(), window.get_width(), window.get_height())
+                    if current != target:
+                        window.move_resize(*target)
+                        panel.queue_draw()
+                        self._pending_draws.add(panel)
+                        corrected = True
+                if corrected:
+                    retries += 1
+                    quiet_since = None
+                    return True
+            if self._pending_draws and now < deadline:
+                return True
+            if quiet_since is None:
+                self._pending_draws.clear()
+                Gdk.Display.get_default().flush()
+                quiet_since = now
+            if now - quiet_since < quiet_us:
+                return True
+            return self._reveal_panels()
+
+        self._settle_id = GLib.timeout_add(16, ready)
+
+    def _restore_panels(self):
+        self._before_count = None
+        self._pending_draws.clear()
+        self._restore_id = 0
+        for name in ("_screen_id", "_settle_id", "_reveal_id"):
+            source = getattr(self, name)
+            if source:
+                GLib.source_remove(source)
+                setattr(self, name, 0)
+        self._unmask_panels()
+        self._layout_opacity(1.0)
+        self._release_compositor()
+        return False
+
+    def _reveal_panels(self):
+        self._settle_id = 0
+        start = GLib.get_monotonic_time()
+        self._ignore_repeat_until = start + 600000
+        disconnected = self._before_count is not None and len(self._actual) < self._before_count
+        self._before_count = None
+        if disconnected:
+            # Finish the native repaint behind the mask before beginning
+            # the animation. Keep the GTK surfaces fully painted throughout.
+            Gdk.Display.get_default().sync()
+            start = GLib.get_monotonic_time()
+        elif self._compositor_hidden:
+            # A rapid reconnect interrupted an earlier disconnect.
+            for panel in self._compositor_hidden:
+                panel.set_opacity(0.0)
+            self._release_compositor()
+
+        def frame():
+            t = min(1.0, (GLib.get_monotonic_time() - start) / 200000)
+            alpha = t * t * (3 - 2 * t)
+            self._layout_opacity(alpha)
+            if disconnected:
+                self._compositor_opacity(alpha)
+                if t >= 1:
+                    self._compositor_hidden.clear()
+            Gdk.Display.get_default().flush()
+            if t >= 1:
+                self._reveal_id = 0
+                if self._restore_id:
+                    GLib.source_remove(self._restore_id)
+                    self._restore_id = 0
+                return False
+            return True
+
+        self._reveal_id = GLib.timeout_add(16, frame)
+        return False
+
+    def _watch_hotplug(self):
+        # Kernel DRM notifications can precede KWin's first XWayland resize.
+        # Process them on the GTK thread ahead of queued window events.
+        try:
+            import pyudev
+            monitor = pyudev.Monitor.from_netlink(pyudev.Context(), source="kernel")
+            monitor.filter_by("drm")
+            monitor.start()
+            self._drm_monitor = monitor
+            self._drm_watch = GLib.io_add_watch(
+                monitor.fileno(), GLib.PRIORITY_HIGH,
+                GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self._hotplug_ready)
+        except Exception as exc:
+            core.log("Using GTK display notifications only: %s" % exc)
+
+    def _hotplug_ready(self, source, condition):
+        if condition & (GLib.IO_HUP | GLib.IO_ERR | GLib.IO_NVAL):
+            return False
+        try:
+            while True:
+                event = self._drm_monitor.poll(timeout=0)
+                if event is None:
+                    break
+                if (event.subsystem == "drm" and event.action == "change"
+                        and event.properties.get("HOTPLUG") == "1"):
+                    self._screen_changed(early=True)
+                    break
+        except Exception as exc:
+            core.log("Display hotplug monitor disabled: %s" % exc)
+            return False
+        return True
+
+    def _screen_changed(self, *a, early=False):
+        if (not early and not self._screen_id and not self._settle_id
+                and GLib.get_monotonic_time() < self._ignore_repeat_until
+                and display_scale.rectangles(Gdk.Display.get_default()) == self._actual):
+            return
+        # Preserve the original count across repeated notifications.
+        if self._before_count is None:
+            self._before_count = len(self._actual)
+        self._pending_draws.clear()
+        if self._reveal_id:
+            GLib.source_remove(self._reveal_id)
+            self._reveal_id = 0
+        if self._restore_id:
+            GLib.source_remove(self._restore_id)
+        # Recover even if the compositor or a widget fails during placement.
+        self._restore_id = GLib.timeout_add(6500, self._restore_panels)
+        if self._compositor_hidden:
+            self._compositor_opacity(0.0)
+        self._layout_opacity(0.0)
+        display = Gdk.Display.get_default()
+        # On this setup the third display raises the XWayland scale.
+        # At the kernel event GTK may still report the old monitor count.
+        if ((early and self.settings.desktop_factor > 1.0)
+                or display.get_n_monitors() < len(self._actual)):
+            self._mask_panels()
+        display.flush()
         if self._screen_id:
             GLib.source_remove(self._screen_id)
         if self._settle_id:
             GLib.source_remove(self._settle_id)
             self._settle_id = 0
         attempts = 0
+        # A real GTK change supersedes this timer. Give slower monitors
+        # time to negotiate before trying to reflow the old geometry.
+        wait_until = GLib.get_monotonic_time() + 1800000 if early else 0
 
         def finish():
-            self.place_all()
             self._settle_id = 0
+            self.place_all()
+            self._prepare_reveal()
             return False
 
         def go():
             nonlocal attempts
+            if (GLib.get_monotonic_time() < wait_until
+                    and display_scale.rectangles(Gdk.Display.get_default()) == self._actual):
+                return True
             attempts += 1
             previous = self.settings.desktop_factor
             if not self._read_displays() and attempts < 5:
