@@ -7,6 +7,7 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Pango, PangoCairo
 
 from . import liquid
 from . import core
+from . import display_scale
 
 
 # ------------------------------------------------------------------ drawing helpers
@@ -222,7 +223,7 @@ class GlassWindow(Gtk.Window):
     def panel_size(self):
         saved = self.S["positions"].get(self.key)
         if self.resizable_panel and saved and len(saved) == 4 and saved[2] > 40:
-            return saved[2], saved[3]
+            return tuple(display_scale.to_screen(self.S, saved[2:4]))
         return int(self.T.s(self.base_w)), int(self.T.s(self.base_h))
 
     def apply_size(self):
@@ -766,8 +767,24 @@ class GlassWindow(Gtk.Window):
         if (e.x, e.y) != self._pos:
             self._pos = (e.x, e.y)
             self.queue_draw()           # the wallpaper behind us changed
+        # KWin may resize windows before GTK announces a monitor change.
+        # Wait for that notification before persisting any automatic moves.
+        if getattr(self, "_geometry_timer", 0):
+            GLib.source_remove(self._geometry_timer)
+            self._geometry_timer = 0
+        if not self.get_mapped() or self.app.layout_changing():
+            return False
+        from types import SimpleNamespace
+        geometry = SimpleNamespace(x=e.x, y=e.y, width=e.width, height=e.height)
+        self._geometry_timer = GLib.timeout_add(450, self._commit_geometry, geometry)
+        return False
+
+    def _commit_geometry(self, e):
+        self._geometry_timer = 0
+        if not self.get_mapped() or self.app.layout_changing():
+            return False
         m = self.m()
-        if self.zoomable and self.get_mapped():
+        if self.zoomable:
             # resized from the corner: zoom everything inside to fit the new width
             base = self.app.theme.s(self.base_w)
             z = round(max(0.6, min(2.2, (e.width - 2 * m) / base)) / 0.02) * 0.02 if base else 1.0
@@ -786,6 +803,7 @@ class GlassWindow(Gtk.Window):
         old = self.S["positions"].get(self.key)
         nw, nh = e.width - 2 * m, e.height - 2 * m
         new = [e.x + m, e.y + m] + ([nw, nh] if self.resizable_panel else [])
+        new = display_scale.to_layout(self.S, new)
         if self.resizable_panel and old and len(old) == 4 and self.collapsed_height_override():
             new[3] = old[3]
         if old != new and self.get_mapped():

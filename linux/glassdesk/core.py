@@ -267,7 +267,7 @@ class Theme:
     def __init__(self, s, zoom=1.0):
         mode = s["theme"]
         self.dark = mode == "dark" or (mode == "auto" and system_prefers_dark())
-        self.base_scale = max(0.6, min(2.0, s["ui_scale"] / 100.0))
+        self.base_scale = max(0.6, min(2.0, s["ui_scale"] / 100.0)) * getattr(s, "desktop_factor", 1.0)
         self.scale = self.base_scale * zoom
         self.accent = hex_rgb(s["accent"])
         self.accent2 = mix(self.accent, (0.69, 0.42, 1.0), 0.45)

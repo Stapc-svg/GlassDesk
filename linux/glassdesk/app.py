@@ -4,6 +4,7 @@ import cairo
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf
 
 from . import core
+from . import display_scale
 from .core import Settings, Theme
 from .glass import Backdrop, popup
 from .fences import Organizer, Fence
@@ -101,6 +102,7 @@ class GlassDeskApp(Gtk.Application):
         self._hold = False
         self._fixed_now = None
         self._screen_id = 0
+        self._settle_id = 0
         self.live_groups = {}
         self._drop_target = None
         self._css = None
@@ -187,7 +189,11 @@ class GlassDeskApp(Gtk.Application):
                 if ":" in part:
                     k, v = part.split(":", 1)
                     self.settings["wsizes"]["w:" + k] = v
-        self.switch_display_layout()
+        if not self._read_displays() and not core.PREVIEW:
+            # KScreen may not be ready at login.
+            self._screen_changed()
+        else:
+            self.switch_display_layout()
         self.pick_wallpaper_accent()
         self.theme = Theme(self.settings)
         self.apply_css()
@@ -263,18 +269,55 @@ class GlassDeskApp(Gtk.Application):
                         getattr(wd, fn)()
 
     # ------------------------------------------------------------ layout
+    def _read_displays(self):
+        actual = display_scale.rectangles(Gdk.Display.get_default())
+        self._actual = actual
+        desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":")
+        kde_x11 = "kde" in desktop and type(Gdk.Display.get_default()).__name__ == "X11Display"
+        detected = display_scale.read(actual) if kde_x11 and not core.PREVIEW else (1.0, actual)
+        self.settings.desktop_factor, self._logical = detected or (1.0, actual)
+        return detected is not None
+
     def _screen_changed(self, *a):
-        """Resolution changed or a monitor was plugged in/out: put every panel back on screen."""
         if self._screen_id:
             GLib.source_remove(self._screen_id)
-        def go():
-            self._screen_id = 0
-            self.switch_display_layout()
+        if self._settle_id:
+            GLib.source_remove(self._settle_id)
+            self._settle_id = 0
+        attempts = 0
+
+        def finish():
             self.place_all()
+            self._settle_id = 0
+            return False
+
+        def go():
+            nonlocal attempts
+            attempts += 1
+            previous = self.settings.desktop_factor
+            if not self._read_displays() and attempts < 5:
+                self.settings.desktop_factor = previous
+                return True
+            self._screen_id = 0
+            self._settle_id = GLib.timeout_add(900, finish)
+            self.switch_display_layout()
+            self.theme = Theme(self.settings)
             for w in self.all_windows():
-                w.queue_draw()
+                if getattr(w, "_snap_id", 0):
+                    GLib.source_remove(w._snap_id)
+                    w._snap_id = 0
+                w.apply_size()
+            self.place_all()
             return False
         self._screen_id = GLib.timeout_add(600, go)
+
+    def layout_changing(self):
+        if self._screen_id or self._settle_id:
+            return True
+        if display_scale.rectangles(Gdk.Display.get_default()) != self._actual:
+            self._screen_changed()
+            return True
+        return False
 
     def _on_screen(self, x, y, pw, ph):
         """Moves a saved position back onto a monitor if it is no longer on any screen,
@@ -348,7 +391,7 @@ class GlassDeskApp(Gtk.Application):
         # fences: columns from the left
         x, y, colw = wa.x + gap, wa.y + gap, 0
         for fid, f in self.fences.items():
-            pos = self.settings["positions"].get(f.key)
+            pos = display_scale.to_screen(self.settings, self.settings["positions"].get(f.key))
             pw, ph = f.panel_size()
             if pos:
                 f.place(*self._on_screen(pos[0], pos[1], pw, ph))
@@ -375,7 +418,7 @@ class GlassDeskApp(Gtk.Application):
             wd = self.widgets[key]
             if not wd.wanted:
                 continue
-            pos = self.settings["positions"].get(wd.key)
+            pos = display_scale.to_screen(self.settings, self.settings["positions"].get(wd.key))
             pw, ph = wd.panel_size()
             ph = wd.content_height(ph)
             if pos:
@@ -1085,11 +1128,7 @@ menu separator {{ background-color: {line}; margin: 4px 6px; }}
 
     # ------------------------------------------------------------ a layout for each monitor setup
     def display_key(self):
-        disp = Gdk.Display.get_default()
-        parts = []
-        for i in range(disp.get_n_monitors()):
-            g = disp.get_monitor(i).get_geometry()
-            parts.append("%d_%d_%d_%d" % (g.x, g.y, g.width, g.height))
+        parts = ["%d_%d_%d_%d" % g for g in self._logical]
         import hashlib
         return "d" + hashlib.md5("|".join(sorted(parts)).encode()).hexdigest()[:8]
 
@@ -1199,7 +1238,7 @@ menu separator {{ background-color: {line}; margin: 4px 6px; }}
             g = [target.key]
             self.settings["groups"].append(g)
         g.insert(0, win.key)                  # the one you dropped shows, in the other one's spot
-        tp = self.settings["positions"].get(target.key) or list(target.panel_origin())
+        tp = self.settings["positions"].get(target.key) or display_scale.to_layout(self.settings, target.panel_origin())
         if isinstance(win, Fence):
             self.settings["positions"][win.key] = list(tp)
         else:
