@@ -515,6 +515,52 @@ def launcher_command():
     return "python3 -m glassdesk"
 
 
+def repair_appimage_autostart():
+    """Update only a missing, versioned sibling of the current AppImage."""
+    import re
+    import tempfile
+    from pathlib import Path
+    current = os.environ.get("APPIMAGE", "")
+    entry = Path(AUTOSTART)
+    if not current or not entry.is_file() or entry.is_symlink():
+        return
+    image = Path(current)
+    # Limit automatic migration to simple, unquoted Exec paths.
+    pattern = r"GlassDesk-[0-9.]+-([A-Za-z0-9_]+)\.AppImage"
+    match = re.fullmatch(pattern, image.name)
+    if not (match and re.fullmatch(r"/[A-Za-z0-9_./+-]+", current)
+            and image.is_file() and os.access(image, os.X_OK)):
+        return
+    tmp = None
+    try:
+        text = entry.read_text(encoding="utf-8")
+        if "X-GNOME-Autostart-enabled=false" in text or "Hidden=true" in text:
+            return
+        lines = re.findall(r"^Exec=.*$", text, re.M)
+        if len(lines) != 1:
+            return
+        command = re.fullmatch(r"(Exec=(?:env PATH=[A-Za-z0-9_./:+-]+ )?)(/[^\s]+) --startup", lines[0])
+        if not command:
+            return
+        old = Path(command[2])
+        previous = re.fullmatch(pattern, old.name)
+        if (not previous or previous[1] != match[1] or old.parent != image.parent
+                or os.path.lexists(old)):
+            return
+        updated = text.replace(lines[0], command[1] + current + " --startup", 1)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8",
+                                         dir=entry.parent, delete=False) as f:
+            tmp = Path(f.name)
+            f.write(updated)
+        tmp.chmod(entry.stat().st_mode & 0o777)
+        tmp.replace(entry)
+    except (OSError, UnicodeError) as e:
+        log("autostart migration: %s" % e)
+    finally:
+        if tmp and tmp.exists():
+            tmp.unlink(missing_ok=True)
+
+
 def set_autostart(on):
     try:
         if on:

@@ -215,6 +215,8 @@ class GlassDeskApp(Gtk.Application):
             self.settings["_first_run_done"] = True
             core.set_autostart(self.settings["start_at_login"])
             self.settings.save()
+        elif self.settings.get("start_at_login"):
+            core.repair_appimage_autostart()
         # the welcome screen shows once ever; after an update, people who already used GlassDesk see what's new
         from .forms import parse_version
         shown = str(self.settings.get("_welcome_shown") or "")
