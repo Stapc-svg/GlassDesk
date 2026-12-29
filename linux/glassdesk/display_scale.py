@@ -1,5 +1,6 @@
 """Translate KDE logical coordinates to GTK3 XWayland coordinates."""
 import json
+import shutil
 import subprocess
 from statistics import median
 
@@ -12,7 +13,7 @@ def rectangles(display):
     return sorted(result)
 
 
-def infer(actual, outputs):
+def infer(actual, outputs, turned=False):
     logical = []
     for o in outputs:
         if not o.get("enabled"):
@@ -21,9 +22,10 @@ def infer(actual, outputs):
         if not factor or factor <= 0:
             return None
         # KScreen JSON mixes logical origins with physical pixel sizes.
-        logical.append((o["pos"]["x"], o["pos"]["y"],
-                        round(o["size"]["width"] / factor),
-                        round(o["size"]["height"] / factor)))
+        width, height = o["size"]["width"], o["size"]["height"]
+        if turned and o.get("rotation") in (2, 8):      # left, right
+            width, height = height, width
+        logical.append((o["pos"]["x"], o["pos"]["y"], round(width / factor), round(height / factor)))
     logical.sort()
     if not logical or len(actual) != len(logical):
         return None
@@ -41,10 +43,16 @@ def infer(actual, outputs):
 
 
 def read(actual):
+    """(ratio, logical rectangles), or None when KScreen can't be read right now or doesn't match."""
+    tool = shutil.which('kscreen-doctor')
+    if not tool:
+        return 1.0, actual          # it never will: don't keep the panels waiting
     try:
-        data = subprocess.check_output(['/usr/bin/kscreen-doctor', '-j'], timeout=1.5,
+        data = subprocess.check_output([tool, '-j'], timeout=1.5,
                                        stderr=subprocess.DEVNULL)
-        return infer(actual, json.loads(data)['outputs'])
+        outputs = json.loads(data)['outputs']
+        # some versions give the size of a rotated monitor before turning it, some after
+        return infer(actual, outputs) or infer(actual, outputs, True)
     except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError):
         return None
 

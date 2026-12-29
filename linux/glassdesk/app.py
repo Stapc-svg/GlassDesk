@@ -290,6 +290,7 @@ class GlassDeskApp(Gtk.Application):
         kde_x11 = "kde" in desktop and type(Gdk.Display.get_default()).__name__ == "X11Display"
         detected = display_scale.read(actual) if kde_x11 and not core.PREVIEW else (1.0, actual)
         self.settings.desktop_factor, self._logical = detected or (1.0, actual)
+        self._displays_known = detected is not None
         return detected is not None
 
     def _layout_opacity(self, value):
@@ -1360,13 +1361,38 @@ menu separator {{ background-color: {line}; margin: 4px 6px; }}
             core.log("wallpaper accent: %s" % e)
 
     # ------------------------------------------------------------ a layout for each monitor setup
-    def display_key(self):
-        parts = ["%d_%d_%d_%d" % g for g in self._logical]
+    def display_key(self, rects=None):
+        parts = ["%d_%d_%d_%d" % tuple(g) for g in (rects or self._logical)]
         import hashlib
         return "d" + hashlib.md5("|".join(sorted(parts)).encode()).hexdigest()[:8]
 
+    def _to_logical_layouts(self):
+        """Up to 3.3.1 places were saved in screen pixels, now in logical ones. On a scaled KDE screen, turn the saved
+        places over once, so that everything stays where it was."""
+        S = self.settings
+        if S.get("logical_layouts") or not self._displays_known:
+            return
+        S["logical_layouts"] = True
+        f, old = getattr(S, "desktop_factor", 1.0), self.display_key(self._actual)
+        if f == 1.0 or not (S.get("display_key") or S["positions"]):
+            return
+        def turn(d):
+            return {k: display_scale.to_layout(S, v) for k, v in d.items() if v}
+        if S["display_key"] == old or not S.get("per_display"):
+            S["positions"] = turn(S["positions"])
+            if S["display_key"] == old:
+                S["display_key"] = self.display_key()
+            if not [k for k in S["layouts"] if k != old]:
+                # always on this scaled screen: keep the size of everything too
+                S["ui_scale"] = max(60, round(S["ui_scale"] / f))
+        elif old in S["layouts"]:
+            S["layouts"][self.display_key()] = turn(S["layouts"][old])
+        S["layouts"].pop(old, None)
+
     def switch_display_layout(self):
         S = self.settings
+        if not core.PREVIEW:
+            self._to_logical_layouts()
         if core.PREVIEW or not S.get("per_display"):
             return
         key = self.display_key()

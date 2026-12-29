@@ -31,6 +31,8 @@ apps:
     # the app writes this file when "start at login" is on, and snapd reads it
     autostart: glassdesk.desktop
     environment:
+      # GlassDesk places its windows itself, which Wayland doesn't allow: run through XWayland
+      DISABLE_WAYLAND: "1"
       PYTHONPATH: $SNAP/lib/glassdesk:$SNAP/usr/lib/python3/dist-packages
     plugs:
       - home
