@@ -251,6 +251,8 @@ class GlassDeskApp(Gtk.Application):
         self.refresh_fences()
         for key, wd in self.widgets.items():
             wd.wanted = bool(S.get(key))
+            if key == "show_clip" and not core.PREVIEW:
+                wd.set_monitoring(wd.wanted)
         in_dock = self.dock_fence_ids()
         for fid, f in self.fences.items():
             f.wanted = fid not in in_dock
