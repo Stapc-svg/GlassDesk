@@ -22,7 +22,19 @@ class ClipWidget(Widget):
         self.flash = -1
         if not core.PREVIEW:
             self.cb = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
-            self.cb.connect("owner-change", lambda *a: self._check())
+            self._handler = None
+            self._generation = 0
+
+    def set_monitoring(self, enabled):
+        if enabled and self._handler is None:
+            self._handler = self.cb.connect("owner-change", lambda *a: self._check())
+        elif not enabled and self._handler is not None:
+            self.cb.disconnect(self._handler)
+            self._handler = None
+            self._generation += 1
+            self.items.clear()
+            self.last = None
+            self.rows.clear()
 
     def sample(self):
         now = self.app.now()
@@ -31,18 +43,27 @@ class ClipWidget(Widget):
             self.items.append((s, now - datetime.timedelta(minutes=i * 7 + 1)))
 
     def _check(self):
-        if self.paused or self.app.paused:
-            return
-        # password managers mark private copies; skip those
-        def got_targets(_cb, atoms, *_):
-            names = [a.name() for a in (atoms or [])]
+        self._generation += 1
+        generation = self._generation
+
+        def active():
+            return (generation == self._generation and self._handler is not None
+                    and self.app.settings.get("show_clip") and not self.paused and not self.app.paused)
+
+        def got_targets(_cb, data, *_):
+            if not active():
+                return
+            ok, atoms = data.get_targets()
+            if not ok or not atoms:
+                return
+            names = {a.name() for a in atoms}
             if "x-kde-passwordManagerHint" in names or "ExcludeClipboardContentFromMonitorProcessing" in names:
                 return
-            self.cb.request_text(lambda _c, s, *_: self._add(s))
-        try:
-            self.cb.request_targets(got_targets)
-        except Exception:
-            pass
+            self.cb.request_text(lambda _c, s, *_: self._add(s) if active() else None)
+
+        if active():
+            # Avoid PyGObject's crashing request_targets array callback.
+            self.cb.request_contents(Gdk.Atom.intern("TARGETS", False), got_targets)
 
     def _add(self, s):
         if not s or s == self.last:
