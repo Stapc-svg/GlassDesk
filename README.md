@@ -120,8 +120,4 @@ Press **Win + Space** and type. Apps, files, settings, even sums.
 
 <p align="center">Made by one person in their free time. If you like it, <b><a href="../../stargazers">give it a star ⭐</a></b></p>
 
-<p align="center">
-<a href="https://www.gappsy.com/tools/glassdesk/?utm_source=gappsy_badge&utm_medium=referral&utm_campaign=listed" target="_blank" rel="noopener" title="Find GlassDesk on Gappsy"><img src="https://www.gappsy.com/badges/gappsy-find-us-dark.svg" alt="Find GlassDesk on Gappsy" width="136" height="52" style="display:inline-block;width:136px;height:52px;border:0;" /></a>
-</p>
-
 <p align="center"><sub>The pictures are real: GlassDesk 3.7 running on Windows Server 2025, with sample files. Only the version text Windows writes in the corner was taken out. MIT license.</sub></p>
