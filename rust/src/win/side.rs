@@ -27,7 +27,7 @@ impl App {
     }
     /// Pictures of all of them, for the panel.
     pub(super) fn side_feed(&mut self) {
-        if !self.side_open() { self.side.clear(); return } self.side_fill(); let now = Instant::now(); let mut w = self.world(); w.cfg["same"] = true.into(); let look = self.look.clone(); let mut out = vec![]; let s = self.over.as_ref().map_or(1.0, |o| o.scale());
+        if !self.side_open() { self.side.clear(); return } self.side_fill(); let now = Instant::now(); let mut w = self.world(); w.still = true; w.cfg["same"] = true.into(); let look = self.look.clone(); let mut out = vec![]; let s = self.over.as_ref().map_or(1.0, |o| o.scale());
         for id in self.side_list() {
             // on the panel's own glass a widget is a light card, whatever it is on the desktop. A clock on a photo and the photos keep their picture
             let card = |x: &mut Widget| x.glass.replace(crate::code::Glassy { back: None, look: look.clone(), same: true, on: true });
@@ -39,8 +39,10 @@ impl App {
     }
     /// A click on a widget in the panel. It answers with what the widget wants to do.
     pub(super) fn side_click(&mut self, id: &str, x: f32, y: f32) -> Vec<(String, String)> {
-        let w = self.world(); let at = |q: &Widget| Some((x / fit(q.d.w), y / fit(q.d.w)));
-        let acts = if let Some(i) = self.wins.iter().position(|q| q.id == id && !q.roll) { let a = if let Body::Widget(q) = &mut self.wins[i].body { let p = at(q); q.run(&w, p); std::mem::take(&mut *q.acts.borrow_mut()) } else { vec![] }; self.draw(i); a } else if let Some(q) = self.side.iter_mut().find(|q| q.0 == id) { let p = at(&q.1); q.1.run(&w, p); q.2 = Instant::now(); std::mem::take(&mut *q.1.acts.borrow_mut()) } else { vec![] };
+        let mut w = self.world(); w.still = true; let at = |q: &Widget| (x / fit(q.d.w), y / fit(q.d.w));
+        // a slider or something else to pull: a click puts it there
+        let go = |q: &mut Widget, w: &World| { let p = at(q); if q.grabs(p.0, p.1) { q.go(Some(w), code::Did::Grab(p.0, p.1)); q.go(Some(w), code::Did::Drop(p.0, p.1)) } else { q.run(w, Some(p)) } motion::vet(id, q.ours, std::mem::take(&mut *q.acts.borrow_mut())) };
+        let acts = if let Some(i) = self.wins.iter().position(|q| q.id == id && !q.roll) { let a = if let Body::Widget(q) = &mut self.wins[i].body { go(q, &w) } else { vec![] }; self.paint(i); a } else if let Some(q) = self.side.iter_mut().find(|q| q.0 == id) { q.2 = Instant::now(); go(&mut q.1, &w) } else { vec![] };
         self.save_side(); self.side_feed(); acts
     }
     fn save_side(&mut self) { for (id, x, _) in &self.side { if x.store_dirty.replace(false) { let j: serde_json::Map<String, Value> = x.store.borrow().iter().filter_map(|(k, v)| Some((k.clone(), serde_json::from_str(v).ok()?))).collect(); let _ = fs::create_dir_all(self.home.join("widgets")); let _ = fs::write(self.data(id), Value::Object(j).to_string()); } } }

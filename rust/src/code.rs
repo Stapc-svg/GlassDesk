@@ -79,7 +79,7 @@ impl Design {
     }
     /// Reads what the code says about itself at the top: widget({ name, size, … }).
     pub fn inspect(code: &str) -> Result<Design, String> {
-        let mut w = Widget::new(Design { w: 360.0, h: 170.0, code: code.into(), ..Default::default() }, Rc::new(NoNet)); let env = w.env(&World::sample(true)); let e = w.start(&env)?; e.stop.set(Some(Instant::now() + Duration::from_millis(1000)));
+        let mut w = Widget::new(Design { w: 360.0, h: 170.0, code: code.into(), ..Default::default() }, Rc::new(NoNet)); let env = w.env(&World::sample(true)); let e = w.start(&env, true)?; e.stop.set(Some(Instant::now() + Duration::from_millis(1000)));
         let t: String = e.ctx.with(|c| { let f: Function = c.globals().get("__meta").map_err(|e| e.to_string())?; f.call::<_, String>((code,)).catch(&c).map_err(|e| plain(e, code)) })?;
         let m: Value = serde_json::from_str(&t).map_err(|e| e.to_string())?; let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); let l = |k: &str| m[k].as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
         Ok(Design { name: s("name"), about: s("about"), author: s("author"), category: s("category"), w: f(&m["w"]), h: f(&m["h"]), refresh: f(&m["refresh"]), sites: l("sites"), uses: l("uses"), code: code.into(), ..Default::default() })
@@ -110,15 +110,15 @@ impl Design {
 
 /// What widgets can know about the PC. The app fills it in; pictures for the store use `sample`.
 #[derive(Clone)]
-pub struct World { pub dark: bool, pub clock24: bool, pub sample: bool, pub now: Option<i64>, pub system: Value, pub weather: Value, pub music: Value, pub cfg: Value }
+pub struct World { pub dark: bool, pub clock24: bool, pub sample: bool, /** nothing moves: battery saver, or animations are off in Windows */ pub still: bool, pub now: Option<i64>, pub system: Value, pub weather: Value, pub music: Value, pub cfg: Value }
 impl World {
     pub fn sample(dark: bool) -> World {
-        World { dark, clock24: false, sample: true, now: None, system: json!({ "cpu": 0.34, "memory": 0.58, "disk": 0.63, "battery": 0.82, "charging": false }),
+        World { dark, clock24: false, sample: true, still: true, now: None, system: json!({ "cpu": 0.34, "memory": 0.58, "disk": 0.63, "battery": 0.82, "charging": false }),
             weather: json!({ "temp": 21, "high": 24, "low": 15, "city": "Lisbon", "text": "Partly cloudy", "code": 1, "day": true }), music: json!({ "title": "Neon Avenue", "artist": "Glass Echoes", "playing": true }), cfg: Value::Null }
     }
 }
 /// Gets data from the internet for widgets, later. `load` answers with what is there now.
-pub trait Net { fn load(&self, url: &str, seconds: f32) -> Option<String>; fn error(&self, url: &str) -> Option<String>; }
+pub trait Net { fn load(&self, url: &str, seconds: f32) -> Option<String>; fn error(&self, url: &str) -> Option<String>; fn picture(&self, _: &str, _: f32) -> Option<Rc<tiny_skia::Pixmap>> { None } }
 pub struct NoNet;
 impl Net for NoNet { fn load(&self, _: &str, _: f32) -> Option<String> { None } fn error(&self, _: &str) -> Option<String> { None } }
 
@@ -132,19 +132,30 @@ pub type Store = Rc<RefCell<BTreeMap<String, String>>>;
 /// Things a click can ask for: open a page, pause the music, or a command of one of our own widgets.
 pub type Acts = Rc<RefCell<Vec<(String, String)>>>;
 
+/// What just happened to a widget. `Grab`, `Pull` and `Drop`: something is dragged. Places are in points.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Did<'a> { Nothing, Tap(f32, f32), Grab(f32, f32), Pull(f32, f32), Drop(f32, f32), Wheel(f32, f32, f32), Answer(&'a str) }
+/// Where the mouse is, where its button went down, and whether it still is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mouse { pub at: (f32, f32), pub from: (f32, f32), pub down: bool }
+/// A change that isn't shown at once: from the old picture to the new one. `fade`: after a click, everything melts. Otherwise only rings, bars and lines glide.
+struct Tween { old: Value, from: f64, ms: f32, fade: bool, pic: RefCell<Option<tiny_skia::Pixmap>> }
+
 struct Engine { ctx: Context, _rt: Runtime, stop: Rc<Cell<Option<Instant>>> }
-pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value, /** the last run gave another picture than the one before */ pub changed: bool, /** pictures our own widgets show: a photo, an album cover */ pub pics: std::collections::HashMap<String, Rc<tiny_skia::Pixmap>>, /** glass instead of a card */ pub glass: Option<Glassy> }
+pub struct Widget { pub d: Design, pub store: Store, pub store_dirty: Rc<Cell<bool>>, pub acts: Acts, pub error: Option<String>, pub taps: Vec<[f32; 4]>, pub ours: bool, net: Rc<dyn Net>, engine: Option<Engine>, seen: Option<(bool, bool)>, last: Value, /** the last run gave another picture than the one before */ pub changed: bool, /** pictures our own widgets show: a photo, an album cover */ pub pics: std::collections::HashMap<String, Rc<tiny_skia::Pixmap>>, /** glass instead of a card */ pub glass: Option<Glassy>,
+    /** the mouse, while it's over the widget */ pub mouse: Option<Mouse>, /** which one is on top, for every place to click */ layers: Vec<f32>, /** places to drag, and to turn the wheel over */ pub drags: Vec<[f32; 5]>, pub wheels: Vec<[f32; 5]>, /** places that look different when the mouse is there */ areas: Vec<[f32; 4]>, /** 0: the mouse doesn't matter, 1: only over those places, 2: always */ looks: u8,
+    /** in how many milliseconds it wants the next picture */ next: Option<f32>, /** the code moves things itself */ own: bool, still: bool, tween: Option<Tween>, born: Instant, /** a clock for tests */ pub clock: Option<f64>, /** what print() said */ pub log: Vec<String>, scenes: RefCell<std::collections::HashMap<String, crate::bay::Scene>>, /** the empty card or glass, kept while something on it moves */ plate: RefCell<Option<(String, tiny_skia::Pixmap)>> }
 /// The glass under a widget: what lies behind it, and the color over that.
 pub struct Glassy { pub back: Option<crate::glass::Back>, pub look: crate::fence::Look, /** it looks like the panels: their color, their corners */ pub same: bool, /** it lies on glass already (the widget panel): only a light card */ pub on: bool }
 
 impl Widget {
-    pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true, pics: Default::default(), glass: None } }
+    pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true, pics: Default::default(), glass: None, mouse: None, layers: vec![], drags: vec![], wheels: vec![], areas: vec![], looks: 0, next: None, own: false, still: true, tween: None, born: Instant::now(), clock: None, log: vec![], scenes: Default::default(), plate: Default::default() } }
 
     fn env(&self, w: &World) -> String {
         let names = crate::lang::names().filter(|_| !w.sample).map(|n| json!([n.days, n.months, n.short_days, n.short_months]));
-        json!({ "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "now": w.now, "uses": self.d.uses, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.ours { &w.cfg } else { &Value::Null } }).to_string()
+        json!({ "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": self.d.uses, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.ours { &w.cfg } else { &Value::Null } }).to_string()
     }
-    fn start(&mut self, env: &str) -> Result<Engine, String> {
+    fn start(&mut self, env: &str, dark: bool) -> Result<Engine, String> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;
         rt.set_memory_limit(64 << 20);
         rt.set_max_stack_size(256 << 10);
@@ -158,6 +169,7 @@ impl Widget {
                 let n = Object::new(c.clone())?;
                 n.set("width", Function::new(c.clone(), |s: String, size: f32, w: String| text_width(&s, size, Face::pick(size, &w)))?)?;
                 n.set("icon", Function::new(c.clone(), |s: String| ICONS.contains(&s.as_str()) || matches!(s.as_str(), "wifi" | "bt"))?)?;
+                n.set("color", Function::new(c.clone(), move |s: String| color(&Value::String(s), "text", dark).to_vec())?)?;
                 n.set("zone", Function::new(c.clone(), |city: String, ms: f64| zone(&city, ms as i64))?)?;
                 let st = store.clone();
                 n.set("get", Function::new(c.clone(), move |k: String| st.borrow().get(&k).cloned())?)?;
@@ -174,9 +186,10 @@ impl Widget {
                     Ok(())
                 })?)?;
                 n.set("act", Function::new(c.clone(), move |k: String, v: String| acts.borrow_mut().push((k, v)))?)?;
-                let (n2, all) = (net.clone(), sites.clone());
+                let (n2, all) = (net.clone(), sites.clone()); let not = |u: &str| format!("Add the site to sites: [\"…\"] in widget({{ … }}) first, and use https. ({})", u.chars().take(80).collect::<String>());
+                let (n3, all3) = (net.clone(), sites.clone()); n.set("image", Function::new(c.clone(), move |cc: rquickjs::Ctx, u: String, s: f32| -> rquickjs::Result<bool> { if !site_allowed(&u, &all3) { return Err(rquickjs::Exception::throw_message(&cc, &not(&u))) } Ok(n3.picture(&u, s).is_some()) })?)?;
                 n.set("load", Function::new(c.clone(), move |cc: rquickjs::Ctx, u: String, s: f32| -> rquickjs::Result<Option<String>> {
-                    if !site_allowed(&u, &all) { return Err(rquickjs::Exception::throw_message(&cc, &format!("Add the site to sites: [\"…\"] in widget({{ … }}) first, and use https. ({})", u.chars().take(80).collect::<String>()))) }
+                    if !site_allowed(&u, &all) { return Err(rquickjs::Exception::throw_message(&cc, &not(&u))) }
                     Ok(n2.load(&u, s))
                 })?)?;
                 n.set("loadError", Function::new(c.clone(), move |u: String| net.error(&u))?)?;
@@ -191,38 +204,72 @@ impl Widget {
         Ok(Engine { ctx, _rt: rt, stop })
     }
     /// Runs the code once. With a point, that's where someone clicked.
-    pub fn run(&mut self, w: &World, click: Option<(f32, f32)>) {
+    pub fn run(&mut self, w: &World, click: Option<(f32, f32)>) { self.go(Some(w), click.map_or(Did::Nothing, |p| Did::Tap(p.0, p.1))) }
+    /// The next picture of something that moves. What the widget knows about the PC stays the same.
+    pub fn frame(&mut self) { self.go(None, Did::Nothing) }
+    fn time(&self) -> f64 { self.clock.unwrap_or_else(|| self.born.elapsed().as_secs_f64() * 1000.0) }
+    /// Tells the widget what happened and lets it draw again. Without a world it knows what it knew before.
+    pub fn go(&mut self, w: Option<&World>, did: Did) {
         self.changed = true;
         if self.d.code.is_empty() {
             // a widget made of blocks: its buttons, and the music
             let l: Vec<&Block> = self.d.blocks.iter().filter(|b| b.kind == "music" || b.kind == "button" && !b.target.is_empty()).collect(); self.taps = l.iter().map(|b| b.r).collect();
-            if let Some((x, y)) = click { if let Some(b) = l.iter().rev().find(|b| x >= b.r[0] && y >= b.r[1] && x < b.r[0] + b.r[2] && y < b.r[1] + b.r[3]) { self.acts.borrow_mut().push(if b.kind == "music" { ("playPause".into(), String::new()) } else { ("go".into(), b.target.clone()) }) } }
+            if let Did::Tap(x, y) = did { if let Some(b) = l.iter().rev().find(|b| x >= b.r[0] && y >= b.r[1] && x < b.r[0] + b.r[2] && y < b.r[1] + b.r[3]) { self.acts.borrow_mut().push(if b.kind == "music" { ("playPause".into(), String::new()) } else { ("go".into(), b.target.clone()) }) } }
             return
         }
-        let env = self.env(w);
-        if self.engine.is_none() || self.seen != Some((w.dark, w.sample)) {
-            self.seen = Some((w.dark, w.sample));
-            match self.start(&env) { Ok(e) => self.engine = Some(e), Err(e) => { self.error = Some(e); self.engine = None; return } }
-        }
-        let e = self.engine.as_ref().unwrap();
-        // the first picture may take longer; after that a quarter of a second
-        e.stop.set(Some(Instant::now() + Duration::from_millis(if self.last.is_null() { 1500 } else { 250 })));
-        let r = e.ctx.with(|c| {
-            let f: Function = c.globals().get("__run").map_err(|e| e.to_string())?;
-            let r: rquickjs::Result<String> = match click { Some((x, y)) => f.call((env.as_str(), x, y)), None => f.call((env.as_str(),)) };
-            r.catch(&c).map_err(|e| plain(e, &self.d.code))
-        });
-        let late = e.stop.get().is_some_and(|t| Instant::now() > t);
-        match r.and_then(|s| serde_json::from_str::<Value>(&s).map_err(|e| e.to_string())) {
-            Ok(v) => {
-                self.changed = self.error.is_some() || v != self.last;
-                self.error = None;
-                self.taps = v["taps"].as_array().map(|l| l.iter().map(|t| [f(&t[0]), f(&t[1]), f(&t[2]), f(&t[3])]).collect()).unwrap_or_default();
-                self.last = v;
+        let dark = w.map_or_else(|| self.seen.is_none_or(|s| s.0), |w| w.dark); let env = w.map(|w| self.env(w)); if let Some(w) = w { self.still = w.still || w.sample }
+        self.mood(true); let r = self.ask(w, env.as_deref(), did, dark); self.mood(false); let late = r.is_err() && self.engine.as_ref().is_some_and(|e| e.stop.get().is_some_and(|t| Instant::now() > t));
+        match r {
+            Ok(Some(mut v)) => {
+                let boxes = |k: &str| -> Vec<[f32; 5]> { v[k].as_array().map(|l| l.iter().map(|t| std::array::from_fn(|i| f(&t[i]))).collect()).unwrap_or_default() }; let four = |l: &[[f32; 5]]| l.iter().map(|t| [t[0], t[1], t[2], t[3]]).collect::<Vec<_>>();
+                let t = boxes("taps"); self.taps = four(&t); self.layers = t.iter().map(|t| t[4]).collect(); self.drags = boxes("drags"); self.wheels = boxes("wheels"); self.areas = four(&boxes("areas")); self.looks = f(&v["looks"]) as u8; self.next = v["next"].as_f64().map(|n| n as f32); let own = v["own"] == true;
+                self.log = v["logs"].as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default(); if let Some(o) = v.as_object_mut() { o.retain(|k, _| k == "back" || k == "cmds") }
+                let wrong = self.error.take().is_some(); self.changed = wrong || v != self.last; let new = self.last.is_null(); let old = std::mem::replace(&mut self.last, v);
+                // code that doesn't move anything itself still changes softly
+                if self.changed && !wrong && !new && !self.still {
+                    let from = self.time(); let click = !matches!(did, Did::Nothing | Did::Pull(..)); let mine = own || self.own;
+                    if click && !mine { self.tween = Some(Tween { old, from, ms: 210.0, fade: true, pic: Default::default() }) } else if !click && w.is_some() && self.next.is_none() && glides(&old, &self.last) { self.tween = Some(Tween { old, from, ms: 420.0, fade: false, pic: Default::default() }) }
+                }
+                self.own = own
             }
-            Err(e) => { self.error = Some(if late { "This widget takes too long.".into() } else { e }); if late { self.engine = None } }
+            Ok(None) => {}
+            Err(e) => { self.next = None; self.tween = None; self.error = Some(if late { "This widget takes too long.".into() } else { e }); if late { self.engine = None } }
         }
     }
+    fn ask(&mut self, w: Option<&World>, env: Option<&str>, did: Did, dark: bool) -> Result<Option<Value>, String> {
+        if self.engine.is_none() || w.is_some_and(|w| self.seen != Some((w.dark, w.sample))) {
+            let (Some(w), Some(env)) = (w, env) else { return Ok(None) }; self.seen = Some((w.dark, w.sample)); self.engine = None; self.tween = None; self.engine = Some(self.start(env, dark)?)
+        }
+        let t = self.time(); let e = self.engine.as_ref().unwrap(); let m = self.mouse.unwrap_or(Mouse { at: (-9999.0, -9999.0), from: (0.0, 0.0), down: false });
+        // the first picture may take longer; after that a quarter of a second
+        e.stop.set(Some(Instant::now() + Duration::from_millis(if self.last.is_null() { 1500 } else { 250 })));
+        let (what, x, y, more) = match did { Did::Nothing => (0, 0.0, 0.0, Value::Null), Did::Tap(x, y) => (1, x, y, Value::Null), Did::Grab(x, y) => (2, x, y, Value::Null), Did::Pull(x, y) => (3, x, y, Value::Null), Did::Drop(x, y) => (4, x, y, Value::Null), Did::Wheel(x, y, by) => (5, x, y, json!(by)), Did::Answer(s) => (6, 0.0, 0.0, json!(s)) };
+        let r = e.ctx.with(|c| {
+            let g: Function = c.globals().get("__run").map_err(|e| e.to_string())?; let mut a = rquickjs::function::Args::new(c.clone(), 11);
+            let go = |a: &mut rquickjs::function::Args| -> rquickjs::Result<()> { a.push_arg(env.unwrap_or(""))?; a.push_arg(t)?; for v in [m.at.0, m.at.1, m.from.0, m.from.1] { a.push_arg(v)? } a.push_arg(m.down)?; a.push_arg(what)?; a.push_arg(x)?; a.push_arg(y)?; match &more { Value::String(s) => a.push_arg(s.as_str())?, v => a.push_arg(f(v))? } Ok(()) };
+            go(&mut a).map_err(|e| e.to_string())?; let r: rquickjs::Result<String> = g.call_arg(a); r.catch(&c).map_err(|e| plain(e, &self.d.code))
+        })?;
+        serde_json::from_str::<Value>(&r).map(Some).map_err(|e| e.to_string())
+    }
+    /// Colors depend on the glass and the theme while the widget runs and draws.
+    fn mood(&self, on: bool) {
+        if !on { ON_GLASS.with(|g| g.set(false)); THEME.with(|t| t.set(None)); return }
+        let same = self.glass.as_ref().filter(|g| g.same); ON_GLASS.with(|g| g.set(self.glass.is_some())); THEME.with(|t| t.set(same.map(|g| (g.look.accent, g.look.text()))))
+    }
+    /// In how many milliseconds it needs another picture. None: only when something happens.
+    pub fn wants(&self) -> Option<f32> { if self.fading() { return Some(if self.tween.as_ref().is_some_and(|t| t.fade) { 0.0 } else { 38.0 }) } self.next }
+    fn fading(&self) -> bool { self.tween.as_ref().is_some_and(|t| self.time() - t.from < t.ms as f64) }
+    /// Only an old picture melts into the new one: there's no need to run the code for that.
+    pub fn only_fades(&self) -> bool { self.fading() && self.next.is_none() }
+    /// The mouse went from one place to another. Does the widget look different now?
+    pub fn cares(&self, a: Option<(f32, f32)>, b: Option<(f32, f32)>) -> bool { match self.looks { 0 => false, 1 => { let l = |p: Option<(f32, f32)>| self.areas.iter().map(move |t| p.is_some_and(|(x, y)| x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3])); l(a).ne(l(b)) } _ => a != b } }
+    /// Is there something to drag here? What was drawn last lies on top.
+    pub fn grabs(&self, x: f32, y: f32) -> bool { let z = |l: &mut dyn Iterator<Item = ([f32; 4], f32)>| l.filter(|(t, _)| x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]).map(|t| t.1).fold(-1.0, f32::max); let d = z(&mut self.drags.iter().map(|t| ([t[0], t[1], t[2], t[3]], t[4]))); d >= 0.0 && d > z(&mut self.taps.iter().copied().zip(self.layers.iter().copied())) }
+    /// Is there something to drag here at all, maybe under a button? A list is dragged by the things in it.
+    pub fn grabs_under(&self, x: f32, y: f32) -> bool { self.drags.iter().any(|t| x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]) }
+    /// Keeps what it looks like now, so the next picture melts into it: for things the code doesn't know about, like a new photo.
+    pub fn melt(&mut self, w: &World, s: f32, ms: f32) { if self.still || self.last.is_null() { return } let mut c = Canvas::new(self.d.w, self.d.h, s); self.mood(true); self.face(&mut c, &self.last, None, w); self.mood(false); self.tween = Some(Tween { old: self.last.clone(), from: self.time(), ms, fade: true, pic: RefCell::new(Some(c.px)) }) }
+    pub fn rolls(&self, x: f32, y: f32) -> bool { self.wheels.iter().any(|t| x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]) }
     /// The thing to click at a place: the last one, as in the widget itself.
     pub fn tap_at(&self, x: f32, y: f32) -> Option<usize> { self.taps.iter().rposition(|t| x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3]) }
     /// A slider is a row of many small places to click. From where to where it goes.
@@ -235,23 +282,46 @@ impl Widget {
 
     /// Draws the card and everything on it, at the canvas's own place.
     pub fn draw(&self, c: &mut Canvas, w: &World) {
-        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark); let same = self.glass.as_ref().filter(|g| g.same); let r = self.round(); ON_GLASS.with(|g| g.set(self.glass.is_some())); THEME.with(|t| t.set(same.map(|g| (g.look.accent, g.look.text())))); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
-        let (a, b) = if dark { ([44.0, 44.0, 47.0, 1.0], [28.0, 28.0, 30.0, 1.0]) } else { ([255.0, 255.0, 255.0, 1.0], [247.0, 247.0, 250.0, 1.0]) };
-        if self.glass.as_ref().is_some_and(|g| g.on) { c.rect(0.0, 0.0, ww, hh, r, &[255.0, 255.0, 255.0, if dark { 0.09 } else { 0.42 }].into()) } else if let Some(g) = &self.glass { g.look.fill(c, [0.0, 0.0, ww, hh], r, g.back.as_ref(), None) } else { c.rect(0.0, 0.0, ww, hh, r, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh)) }
-        // a colored card keeps some of its color when it's made of glass, and most of it when someone else chose the colors on it
-        if !self.last["back"].is_null() {
-            if self.glass.is_some() { let mut t = Canvas::new(ww, hh, c.s); t.rect(0.0, 0.0, ww, hh, r, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)); c.px.draw_pixmap((c.ox * c.s) as i32, (c.oy * c.s) as i32, t.px.as_ref(), &tiny_skia::PixmapPaint { opacity: if same.is_some() && !self.ours { 0.85 } else { 0.55 }, ..Default::default() }, tiny_skia::Transform::identity(), None) }
-            else { c.rect(0.0, 0.0, ww, hh, r, &brush(&self.last["back"], 0.0, 0.0, ww, hh, "clear", dark)) }
+        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark); let r = self.round(); self.mood(true); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
+        match self.tween.as_ref().filter(|_| self.fading()) {
+            Some(t) if t.fade => {
+                // the old picture stays the same while it goes, so it's painted once
+                let k = ((self.time() - t.from) as f32 / t.ms).clamp(0.0, 1.0); let k = k * k * (3.0 - 2.0 * k); let mut old = t.pic.borrow_mut(); if old.as_ref().is_none_or(|p| (p.width(), p.height()) != (c.px.width(), c.px.height())) { let mut o = Canvas { px: tiny_skia::Pixmap::new(c.px.width(), c.px.height()).expect("picture size"), s: c.s, ox: c.ox, oy: c.oy }; self.face(&mut o, &t.old, None, w); *old = Some(o.px) }
+                self.face(c, &self.last, None, w); let k = (k * 256.0) as u32; if let Some(o) = old.as_ref() { for (d, s) in c.px.data_mut().iter_mut().zip(o.data()) { *d = ((*d as u32 * k + *s as u32 * (256 - k) + 128) >> 8) as u8 } }
+            }
+            Some(t) => { let k = ((self.time() - t.from) as f32 / t.ms).clamp(0.0, 1.0); self.face(c, &self.last, Some((&t.old, 1.0 - (1.0 - k).powi(3))), w) }
+            None => self.face(c, &self.last, None, w),
         }
-        if self.d.code.is_empty() { for b in &self.d.blocks { block(c, b, w) } } else if let Some(l) = self.last["cmds"].as_array() { for m in l { if m[0] == "P" { if let Some(p) = self.pics.get(m[1].as_str().unwrap_or("")) { c.image(p, f(&m[2]), f(&m[3]), f(&m[4]), f(&m[5]), f(&m[6]), false, 1.0) } } else { command(c, m, ww, hh, dark) } } }
         if let Some(e) = &self.error {
-            c.rect(0.0, 0.0, ww, hh, r, &a.into());
+            c.rect(0.0, 0.0, ww, hh, r, &if dark { [44.0, 44.0, 47.0, 1.0] } else { WHITE }.into());
             c.text("This widget has a mistake", 18.0, 16.0, ww - 36.0, 20.0, Put::new(14.0, Face::TextBold), &sys("orange", dark).into());
             c.text(e, 18.0, 38.0, ww - 36.0, hh - 50.0, Put::new(12.5, Face::Text).wrap(), &sys("text", dark).into());
         }
         c.clip(0.0, 0.0, ww, hh, r);
-        ON_GLASS.with(|g| g.set(false)); THEME.with(|t| t.set(None)); crate::lang::quiet(false);
+        self.mood(false); crate::lang::quiet(false);
         match &self.glass { Some(g) if !g.on => g.look.edge(c, [0.0, 0.0, ww, hh], r), _ => c.frame(0.5, 0.5, ww - 1.0, hh - 1.0, r - 0.5, &(if dark { [255.0, 255.0, 255.0, 0.14] } else { [0.0, 0.0, 0.0, 0.07] }).into(), 1.0) }
+    }
+    /// The card or the glass, with the color the code chose for it.
+    fn card(&self, c: &mut Canvas, back: &Value, dark: bool) {
+        let (ww, hh) = (self.d.w, self.d.h); let r = self.round(); let same = self.glass.as_ref().is_some_and(|g| g.same);
+        if self.glass.as_ref().is_some_and(|g| g.on) { c.rect(0.0, 0.0, ww, hh, r, &[255.0, 255.0, 255.0, if dark { 0.09 } else { 0.42 }].into()) } else if let Some(g) = &self.glass { g.look.fill(c, [0.0, 0.0, ww, hh], r, g.back.as_ref(), None) } else { let (a, b) = if dark { ([44.0, 44.0, 47.0, 1.0], [28.0, 28.0, 30.0, 1.0]) } else { (WHITE, [247.0, 247.0, 250.0, 1.0]) }; c.rect(0.0, 0.0, ww, hh, r, &Brush::across(vec![a, b], 90.0, 0.0, 0.0, ww, hh)) }
+        // a colored card keeps some of its color when it's made of glass, and most of it when someone else chose the colors on it
+        if !back.is_null() {
+            if self.glass.is_some() { let mut t = Canvas::new(ww, hh, c.s); t.rect(0.0, 0.0, ww, hh, r, &brush(back, 0.0, 0.0, ww, hh, "clear", dark)); c.px.draw_pixmap((c.ox * c.s) as i32, (c.oy * c.s) as i32, t.px.as_ref(), &tiny_skia::PixmapPaint { opacity: if same && !self.ours { 0.85 } else { 0.55 }, ..Default::default() }, tiny_skia::Transform::identity(), None) }
+            else { c.rect(0.0, 0.0, ww, hh, r, &brush(back, 0.0, 0.0, ww, hh, "clear", dark)) }
+        }
+    }
+    /// The card or the glass, and what the code drew on it. `from`: what it looked like before, and how far it is on the way to `what`.
+    fn face(&self, c: &mut Canvas, what: &Value, from: Option<(&Value, f32)>, w: &World) {
+        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark);
+        if self.wants().is_some() && c.ox == 0.0 && c.oy == 0.0 {
+            // while something moves, the card under it stays the same: it's painted once and then copied
+            let g = self.glass.as_ref().map(|g| (g.back.as_ref().map(|b| Rc::as_ptr(&b.pic) as usize), g.same, g.on, g.look.accent.map(|v| v as i32), g.look.radius)); let key = format!("{}x{} {dark} {g:?} {}", c.px.width(), c.px.height(), what["back"]); let mut kept = self.plate.borrow_mut();
+            if kept.as_ref().is_none_or(|k| k.0 != key) { let mut t = Canvas::new(ww, hh, c.s); self.card(&mut t, &what["back"], dark); *kept = Some((key, t.px)) } c.px.data_mut().copy_from_slice(kept.as_ref().unwrap().1.data())
+        } else { self.plate.take(); self.card(c, &what["back"], dark) }
+        if self.d.code.is_empty() { for b in &self.d.blocks { block(c, b, w) } return }
+        let Some(l) = what["cmds"].as_array() else { return }; let st = Stage { ww, hh, dark, w: self };
+        match from.and_then(|(o, k)| Some((o["cmds"].as_array()?, k))) { Some((o, k)) => { let l: Vec<Value> = l.iter().enumerate().map(|(i, m)| o.get(i).and_then(|a| between(a, m, k)).unwrap_or_else(|| m.clone())).collect(); st.play(c, &l) } None => st.play(c, l) }
     }
     /// How round its corners are.
     pub fn round(&self) -> f32 { self.glass.as_ref().filter(|g| g.same).map_or(24.0, |g| g.look.radius) }
@@ -313,7 +383,82 @@ fn f(v: &Value) -> f32 { v.as_f64().unwrap_or(0.0) as f32 }
 /// A color the way blocks write it: "auto", "sub", "accent" or "#RRGGBB".
 pub fn color_of(s: &str, dark: bool) -> Rgba { color(&Value::String(match s { "auto" | "" => "text", "sub" => "secondary", s => s }.into()), "text", dark) }
 
+// ---------- from one picture to the next ----------
+/// The kinds that glide: rings, bars, boxes, circles and shapes, when only their numbers changed.
+fn between(a: &Value, b: &Value, k: f32) -> Option<Value> {
+    if !matches!(b[0].as_str(), Some("o" | "b" | "r" | "c" | "p")) || a == b { return None } let (a, b) = (a.as_array()?, b.as_array()?); if a.len() != b.len() || a[0] != b[0] { return None }
+    fn mix(a: &Value, b: &Value, k: f32) -> Option<Value> { match (a, b) { (Value::Number(_), Value::Number(_)) => { let (a, b) = (f(a), f(b)); Some(json!(a + (b - a) * k)) } (Value::Array(a), Value::Array(b)) if a.len() == b.len() => a.iter().zip(b).map(|(a, b)| mix(a, b, k)).collect::<Option<Vec<_>>>().map(Value::Array), _ => (a == b).then(|| b.clone()) } }
+    a.iter().zip(b).map(|(a, b)| mix(a, b, k)).collect::<Option<Vec<_>>>().map(Value::Array)
+}
+/// Is there anything that glides? Both pictures have to be made of the same pieces.
+fn glides(a: &Value, b: &Value) -> bool { let (Some(a), Some(b)) = (a["cmds"].as_array(), b["cmds"].as_array()) else { return false }; a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a[0] == b[0]) && a.iter().zip(b).any(|(a, b)| between(a, b, 0.5).is_some_and(|_| { !matches!(a[0].as_str(), Some("o" | "b")) || (f(&a[4]) - f(&b[4])).abs() > 0.012 })) }
+
 // ---------- drawing what the code asked for ----------
+/// Everything one command needs to know about the widget it's in.
+struct Stage<'a> { ww: f32, hh: f32, dark: bool, w: &'a Widget }
+impl Stage<'_> {
+    fn play(&self, c: &mut Canvas, l: &[Value]) {
+        let mut i = 0; while let Some(m) = l.get(i) { if m[0] == "(" { let n = (f(&m[1]) as usize).min(l.len() - i - 1); self.group(c, m, &l[i + 1..i + 1 + n]); i += n + 1 } else { if m[0] != ")" { self.one(c, m) } i += 1 } }
+    }
+    /// group(): moved, bigger, turned, see-through, cut off, or as pixel art.
+    fn group(&self, c: &mut Canvas, m: &Value, l: &[Value]) {
+        let (x, y, z, turn, a, px) = (f(&m[2]), f(&m[3]), f(&m[4]).max(0.001), f(&m[5]), f(&m[6]), f(&m[8])); if a < 0.004 || l.is_empty() { return } let clip: Option<Vec<f32>> = m[7].as_array().filter(|l| l.len() > 3).map(|l| l.iter().map(f).collect());
+        let keep = (c.s, c.ox, c.oy); c.s *= z; c.ox = (keep.1 + x) / z; c.oy = (keep.2 + y) / z;
+        if turn == 0.0 && a > 0.996 && clip.is_none() && px == 0.0 { self.play(c, l); (c.s, c.ox, c.oy) = keep; return }
+        // a picture of its own, as big as what's in it
+        let mut b = self.extent(l); if let Some(q) = &clip { b = [b[0].max(q[0]), b[1].max(q[1]), b[2].min(q[0] + q[2]), b[3].min(q[1] + q[3])] }
+        if turn == 0.0 { let (w, h) = (c.px.width() as f32 / c.s, c.px.height() as f32 / c.s); b = [b[0].max(-c.ox), b[1].max(-c.oy), b[2].min(w - c.ox), b[3].min(h - c.oy)] } else { b = [b[0].max(-3000.0 / c.s), b[1].max(-3000.0 / c.s), b[2].min(3000.0 / c.s), b[3].min(3000.0 / c.s)] }
+        if b[2] - b[0] > 0.0 && b[3] - b[1] > 0.0 {
+            let (left, top) = if turn == 0.0 { (((b[0] + c.ox) * c.s).floor(), ((b[1] + c.oy) * c.s).floor()) } else { ((b[0] * c.s).floor(), (b[1] * c.s).floor()) }; let (ox, oy) = if turn == 0.0 { (c.ox - left / c.s, c.oy - top / c.s) } else { (-left / c.s, -top / c.s) };
+            let mut t = Canvas::new((b[2] - b[0]) + 2.0 / c.s, (b[3] - b[1]) + 2.0 / c.s, c.s); t.ox = ox; t.oy = oy;
+            if px > 0.0 {
+                let (gx, gy) = ((b[0] / px).floor(), (b[1] / px).floor()); let (gw, gh) = (((b[2] / px).ceil() - gx).clamp(1.0, 1500.0), ((b[3] / px).ceil() - gy).clamp(1.0, 1500.0)); let mut q = Canvas { px: tiny_skia::Pixmap::new(gw as u32, gh as u32).expect("picture size"), s: 1.0 / px, ox: -gx * px, oy: -gy * px };
+                let was = crisp(true); self.play(&mut q, l); crisp(was); t.cells(&q.px, gx * px, gy * px, px, 1.0)
+            } else { self.play(&mut t, l) }
+            if let Some(q) = &clip { t.clip(q[0], q[1], q[2], q[3], q.get(4).copied().unwrap_or(0.0)) }
+            let how = tiny_skia::PixmapPaint { opacity: a, quality: if turn == 0.0 { tiny_skia::FilterQuality::Nearest } else { tiny_skia::FilterQuality::Bilinear }, ..Default::default() };
+            if turn == 0.0 { c.px.draw_pixmap(left as i32, top as i32, t.px.as_ref(), &how, Default::default(), None) } else { c.px.draw_pixmap(0, 0, t.px.as_ref(), &how, tiny_skia::Transform::from_translate(left, top).post_rotate(turn).post_translate(c.ox * c.s, c.oy * c.s), None) }
+        }
+        (c.s, c.ox, c.oy) = keep
+    }
+    /// The box around some commands: left, top, right, bottom.
+    fn extent(&self, l: &[Value]) -> [f32; 4] {
+        let mut o = [f32::MAX, f32::MAX, f32::MIN, f32::MIN]; let mut i = 0;
+        while let Some(m) = l.get(i) {
+            let n = |i: usize| f(&m[i]); let q = match m[0].as_str().unwrap_or("") {
+                "t" => { let (s, size) = (m[1].as_str().unwrap_or(""), n(6)); let face = Face::pick(size, m[7].as_str().unwrap_or("")); let h = if n(5) > 0.0 { n(5) } else if n(4) > 0.0 && m[9] == true { text_lines(s, size, face, n(4)) as f32 * size * 1.25 } else { size * 1.4 * s.split('\n').count() as f32 }; if n(4) > 0.0 { [n(2), n(3), n(2) + n(4), n(3) + h] } else { let w = s.split('\n').map(|s| text_width(s, size, face)).fold(0.0, f32::max) + 4.0; let x = n(2) - match m[8].as_str() { Some("center") => w / 2.0, Some("right") => w, _ => 2.0 }; [x, n(3), x + w, n(3) + h] } }
+                "r" => { let e = n(8).max(0.0) / 2.0; [n(1) - e, n(2) - e, n(1) + n(3) + e, n(2) + n(4) + e] } "c" => { let r = n(3) + n(6) / 2.0; [n(1) - r, n(2) - r, n(1) + r, n(2) + r] }
+                "l" => { let e = n(6); [n(1).min(n(3)) - e, n(2).min(n(4)) - e, n(1).max(n(3)) + e, n(2).max(n(4)) + e] }
+                "p" => { let e = n(4) + if m[5] == true { 6.0 } else { 0.0 }; let mut q = [f32::MAX, f32::MAX, f32::MIN, f32::MIN]; if let Some(p) = m[1].as_array() { for p in p.chunks_exact(2) { let (x, y) = (f(&p[0]), f(&p[1])); q = [q[0].min(x - e), q[1].min(y - e), q[2].max(x + e), q[3].max(y + e)] } } q }
+                "o" => { let r = n(3); [n(1) - r, n(2) - r, n(1) + r, n(2) + r] } "b" => [n(1), n(2), n(1) + n(3), n(2) + n(5)], "i" => [n(2) - 1.0, n(3) - 1.0, n(2) + n(4) + 1.0, n(3) + n(4) + 1.0], "w" => { let s = n(3); [n(1) - s * 0.07, n(2) - s * 0.07, n(1) + s * 1.07, n(2) + s * 1.07] }
+                "B" | "P" | "I" => [n(2), n(3), n(2) + n(4), n(3) + n(5)], "S" => [n(1), n(2), n(1) + n(3), n(2) + n(4)], "s" => { let t = m[4].as_str().unwrap_or(""); let w = t.split('\n').map(|l| l.chars().count()).max().unwrap_or(0) as f32; [n(1), n(2), n(1) + w * n(3), n(2) + t.split('\n').count() as f32 * n(3)] }
+                "(" => { let k = (n(1) as usize).min(l.len() - i - 1); let q = self.extent(&l[i + 1..i + 1 + k]); i += k; let q = match m[7].as_array().filter(|l| l.len() > 3) { Some(c) => [q[0].max(f(&c[0])), q[1].max(f(&c[1])), q[2].min(f(&c[0]) + f(&c[2])), q[3].min(f(&c[1]) + f(&c[3]))], None => q }; if q[2] <= q[0] || q[3] <= q[1] { [f32::MAX, f32::MAX, f32::MIN, f32::MIN] } else { let (s, k) = n(5).to_radians().sin_cos(); let (s, k) = (s * n(4), k * n(4)); let p = [(q[0], q[1]), (q[2], q[1]), (q[0], q[3]), (q[2], q[3])].map(|(x, y)| (n(2) + x * k - y * s, n(3) + x * s + y * k)); let e = n(8); [p.iter().map(|p| p.0).fold(f32::MAX, f32::min) - e, p.iter().map(|p| p.1).fold(f32::MAX, f32::min) - e, p.iter().map(|p| p.0).fold(f32::MIN, f32::max) + e, p.iter().map(|p| p.1).fold(f32::MIN, f32::max) + e] } }
+                _ => { i += 1; continue }
+            };
+            o = [o[0].min(q[0]), o[1].min(q[1]), o[2].max(q[2]), o[3].max(q[3])]; i += 1
+        }
+        o
+    }
+    fn one(&self, c: &mut Canvas, m: &Value) {
+        let n = |i: usize| f(&m[i]);
+        match m[0].as_str().unwrap_or("") {
+            "P" => if let Some(p) = self.w.pics.get(m[1].as_str().unwrap_or("")) { c.image(p, n(2), n(3), n(4), n(5), n(6), false, m[7].as_f64().unwrap_or(1.0) as f32) },
+            "I" => if let Some(p) = self.w.net.picture(m[1].as_str().unwrap_or(""), 86400.0) { c.image(&p, n(2), n(3), n(4), n(5), n(6), m[7] == true, n(8)) },
+            // a picture made of letters
+            "s" => {
+                let rows: Vec<Vec<char>> = m[4].as_str().unwrap_or("").split('\n').map(|r| r.chars().collect()).collect(); let w = rows.iter().map(|r| r.len()).max().unwrap_or(0); let Some(mut p) = tiny_skia::Pixmap::new(w as u32, rows.len() as u32) else { return };
+                let ink: Vec<(char, tiny_skia::PremultipliedColorU8)> = m[5].as_array().map(|l| l.iter().filter_map(|k| { let v = color(&k[1], "text", self.dark); Some((k[0].as_str()?.chars().next()?, tiny_skia::ColorU8::from_rgba(v[0] as u8, v[1] as u8, v[2] as u8, (v[3] * 255.0) as u8).premultiply())) }).collect()).unwrap_or_default();
+                let d = p.pixels_mut(); for (j, r) in rows.iter().enumerate() { for (i, q) in r.iter().enumerate() { if let Some(k) = ink.iter().find(|k| k.0 == *q) { d[j * w + if m[6] == true { w - 1 - i } else { i }] = k.1 } } } c.cells(&p, n(1), n(2), n(3), 1.0)
+            }
+            "S" => {
+                let (x, y, w, h, r, place, dot) = (n(1), n(2), n(3), n(4), n(5), m[6].as_str().unwrap_or("bay"), n(8)); if w < 4.0 || h < 4.0 { return } let cw = (w / dot).round().clamp(16.0, 700.0); let size = w / cw; let ch = (h / size - 0.01).ceil().clamp(16.0, 700.0); let v: Vec<f32> = m[9].as_array().map(|l| l.iter().map(f).collect()).unwrap_or_default();
+                let mut all = self.w.scenes.borrow_mut(); if all.len() > 4 { all.clear() } let q = all.entry(format!("{place} {cw} {ch}")).or_insert_with(|| crate::bay::Scene::new(place, cw as usize, ch as usize)); let p = q.paint(&v, n(7));
+                if r < 0.5 && ch * size <= h + 0.05 { c.cells(p, x, y, size, 1.0) } else { let (dx, dy) = (((x + c.ox) * c.s).round(), ((y + c.oy) * c.s).round()); let mut t = Canvas::new(w, h, c.s); t.cells(p, 0.0, 0.0, size, 1.0); if r >= 0.5 { t.clip(0.0, 0.0, w, h, r) } c.px.draw_pixmap(dx as i32, dy as i32, t.px.as_ref(), &Default::default(), Default::default(), None) }
+            }
+            _ => command(c, m, self.ww, self.hh, self.dark),
+        }
+    }
+}
 fn command(c: &mut Canvas, m: &Value, ww: f32, hh: f32, dark: bool) {
     let n = |i: usize| f(&m[i]);
     let t = |i: usize| m[i].as_str().unwrap_or("");
@@ -344,14 +489,16 @@ fn command(c: &mut Canvas, m: &Value, ww: f32, hh: f32, dark: bool) {
         "b" => { let (x, y, w, v, h) = (n(1), n(2), n(3), n(4), n(5)); c.rect(x, y, w, h, h / 2.0, &b(7, x, y, w, h, "track")); if v > 0.003 { c.rect(x, y, h.max(w * v), h, h / 2.0, &b(6, x, y, w, h, "accent")) } }
         "i" if matches!(t(1), "wifi" | "bt") => { let s = n(4); crate::views::glyph(c, t(1), n(2) + s / 2.0, n(3) + s / 2.0, color(&m[5], "text", dark)) }
         "i" => { let (x, y, s) = (n(2), n(3), n(4)); c.icon(t(1), x, y, s, &b(5, x, y, s, s, "text")); }
-        "w" => c.weather(n(4) as i32, m[5] == true, n(1), n(2), n(3)),
+        "w" => { let a = m[6].as_f64().unwrap_or(1.0) as f32; if a > 0.996 { c.weather(n(4) as i32, m[5] == true, n(1), n(2), n(3)) } else if a > 0.004 && n(3) > 0.5 { let s = n(3); let (x, y) = (((n(1) - s * 0.08 + c.ox) * c.s).round(), ((n(2) - s * 0.08 + c.oy) * c.s).round()); let mut t = Canvas::new(s * 1.16 + 1.0, s * 1.16 + 1.0, c.s); t.weather(n(4) as i32, m[5] == true, s * 0.08, s * 0.08, s); c.px.draw_pixmap(x as i32, y as i32, t.px.as_ref(), &tiny_skia::PixmapPaint { opacity: a, ..Default::default() }, Default::default(), None) } }
         "B" => {
-            let (s, x, y, w, h, style, ic, size) = (t(1), n(2), n(3), n(4), n(5), t(6), t(7), n(8));
+            let (s, x, y, w, h, style, ic, size) = (t(1), n(2), n(3), n(4), n(5), t(6), t(7), n(8)); let (hot, down) = (n(13), n(14));
             let (r, face) = (n(9).min(w / 2.0).min(h / 2.0), Face::pick(size, t(10)));
             let k = color(&m[11], "accent", dark);
             let ink = if m[12] == 0 { if style == "filled" { WHITE } else { k } } else { color(&m[12], "text", dark) };
-            if style == "filled" { c.rect(x, y, w, h, r, &b(11, x, y, w, h, "accent")) } else if style != "plain" { c.rect(x, y, w, h, r, &[k[0], k[1], k[2], if dark { 56.0 } else { 34.0 } / 255.0].into()) }
-            label(c, s, ic, x, y, w, h, size, face, ink);
+            // under the mouse it's brighter, and it gives way a little when you press it
+            let keep = (c.s, c.ox, c.oy); if down.abs() > 0.002 { let z = 1.0 - down * (3.0 / w.max(h)).min(0.07); let (mx, my) = (x + w / 2.0, y + h / 2.0); c.s *= z; c.ox = (keep.1 + mx) / z - mx; c.oy = (keep.2 + my) / z - my }
+            let more = hot * 0.09 + down * 0.07; if style == "filled" { c.rect(x, y, w, h, r, &b(11, x, y, w, h, "accent")); if more > 0.002 { c.rect(x, y, w, h, r, &[255.0, 255.0, 255.0, more * 1.4].into()) } } else { let a = (if style == "plain" { 0.0 } else if dark { 0.22 } else { 0.133 }) + more.max(0.0); if a > 0.002 { c.rect(x, y, w, h, r, &[k[0], k[1], k[2], a].into()) } }
+            label(c, s, ic, x, y, w, h, size, face, ink); (c.s, c.ox, c.oy) = keep
         }
         _ => {}
     }

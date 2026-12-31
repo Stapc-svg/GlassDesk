@@ -586,6 +586,14 @@ pub fn own_cpu() -> f64 {
     unsafe { let (mut a, mut b, mut k, mut u) = (zeroed(), zeroed(), zeroed(), zeroed()); let _ = GetProcessTimes(GetCurrentProcess(), &mut a, &mut b, &mut k, &mut u); (t(k) + t(u)) / std::thread::available_parallelism().map_or(1.0, |n| n.get() as f64) }
 }
 /// Off when someone turned animations off in Windows.
+/// Is it running on its battery, and is Windows' battery saver on?
+pub fn power() -> (bool, bool) { let mut p = windows::Win32::System::Power::SYSTEM_POWER_STATUS::default(); unsafe { let _ = windows::Win32::System::Power::GetSystemPowerStatus(&mut p); } (p.ACLineStatus == 0, p.SystemStatusFlag == 1) }
+/// Plays a small sound from memory. A new one ends the one before.
+pub fn sound(wav: Vec<u8>) {
+    use windows::Win32::Media::Audio::*; static NOW: Mutex<Vec<u8>> = Mutex::new(vec![]);
+    // Windows reads it while it plays, so the old one may only go when the new one has taken its place
+    let mut now = NOW.lock().unwrap(); unsafe { let _ = PlaySoundW(None, None, SND_ASYNC); } *now = wav; unsafe { let _ = PlaySoundW(PCWSTR(now.as_ptr() as *const u16), None, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+}
 pub fn animations() -> bool { let mut b = BOOL(1); unsafe { let _ = SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some(&mut b as *mut _ as *mut c_void), Default::default()); } b.as_bool() }
 pub fn pick_folder(owner: HWND) -> Option<String> {
     unsafe {

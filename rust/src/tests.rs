@@ -274,3 +274,17 @@ fn an_icon_hops_once_when_the_mouse_comes() {
     // white glass gets dark words, also in dark mode
     c.set("DockColor", "#FAFAFC"); assert!(!crate::dock::Style::from(&c, true).dark); c.set("DockColor", "#1C1C20"); assert!(crate::dock::Style::from(&c, false).dark);
 }
+/// cargo test --profile fast -- --ignored --nocapture painting
+#[test] #[ignore]
+fn painting() {
+    let mut s = crate::bay::Scene::new("bay", 216, 204); let mut v = vec![15.0f32, 61.0, 73.0, 28.0, 127.0, 156.0, 134.0, 207.0, 193.0, 255.0, 246.0, 221.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.16, 0.0, 0.0, 0.0, 0.0, 0.0, 140.0, 60.0, 1.0];
+    for (n, l) in [("day", 1.0), ("night", 0.0)] { v[15] = l; let t = Instant::now(); for i in 0..100 { s.paint(&v, i as f32 * 0.1); } println!("{n}: {:.2} ms", t.elapsed().as_secs_f64() * 10.0); }
+    let p = s.paint(&v, 1.0).clone(); let mut c = gfx::Canvas::new(324.0, 393.0, 1.5); let t = Instant::now(); for _ in 0..100 { c.cells(&p, 0.0, 0.0, 1.5, 1.0) } println!("cells {:.2} ms", t.elapsed().as_secs_f64() * 10.0);
+    let t = Instant::now(); for _ in 0..100 { c.clip(0.0, 0.0, 324.0, 393.0, 24.0) } println!("clip {:.2} ms", t.elapsed().as_secs_f64() * 10.0);
+    let t = Instant::now(); for _ in 0..100 { c.rect(0.0, 0.0, 324.0, 393.0, 24.0, &gfx::Brush::across(vec![gfx::WHITE, [0.0, 0.0, 0.0, 1.0]], 90.0, 0.0, 0.0, 324.0, 393.0)) } println!("card {:.2} ms", t.elapsed().as_secs_f64() * 10.0);
+    let t = Instant::now(); for _ in 0..100 { c.frame(0.5, 0.5, 323.0, 392.0, 24.0, &gfx::WHITE.into(), 1.0) } println!("frame {:.2} ms", t.elapsed().as_secs_f64() * 10.0);
+    let t = Instant::now(); for _ in 0..100 { c.text("Weather by Open-Meteo", 18.0, 300.0, 200.0, 20.0, gfx::Put::new(10.0, gfx::Face::Text), &gfx::WHITE.into()) } println!("text {:.3} ms", t.elapsed().as_secs_f64() * 10.0);
+    let t = Instant::now(); for _ in 0..100 { let _ = gfx::Canvas::new(324.0, 393.0, 1.5); } println!("new {:.3} ms", t.elapsed().as_secs_f64() * 10.0);
+}
+#[test] #[ignore]
+fn writing() { let mut c = gfx::Canvas::new(324.0, 393.0, 1.5); for i in 0..2 { let t = Instant::now(); for _ in 0..200 { c.text("Weather by Open-Meteo", 18.0, 300.0, 200.0, 20.0, gfx::Put::new(10.0, gfx::Face::Text), &gfx::WHITE.into()) } println!("text {i} {:.3} ms", t.elapsed().as_secs_f64() * 5.0); } }

@@ -9,7 +9,7 @@ static TOLD: Mutex<Vec<(isize, String, String)>> = Mutex::new(vec![]);
 fn later_tell(h: isize, k: String, v: String) { TOLD.lock().unwrap().push((h, k, v)); unsafe { let _ = PostMessageW(Some(HWND(h as *mut _)), WM_TOLD, WPARAM(0), LPARAM(0)); } }
 /// The internet for a widget you're writing: its own list of sites is checked before it comes here.
 struct Free(Rc<WinNet>);
-impl Net for Free { fn load(&self, u: &str, s: f32) -> Option<String> { let host = u.strip_prefix("https://")?.split(['/', '?', '#']).next()?.to_lowercase(); Sites { net: self.0.clone(), sites: vec![host] }.load(u, s) } fn error(&self, u: &str) -> Option<String> { Sites { net: self.0.clone(), sites: vec![] }.error(u) } }
+impl Net for Free { fn load(&self, u: &str, s: f32) -> Option<String> { let host = u.strip_prefix("https://")?.split(['/', '?', '#']).next()?.to_lowercase(); Sites { net: self.0.clone(), sites: vec![host] }.load(u, s) } fn error(&self, u: &str) -> Option<String> { Sites { net: self.0.clone(), sites: vec![] }.error(u) } fn picture(&self, u: &str, s: f32) -> Option<Rc<Pixmap>> { let host = u.strip_prefix("https://")?.split(['/', '?', '#']).next()?.to_lowercase(); self.0.picture(u, s, &[host]) } }
 fn scale(h: HWND) -> f32 { (unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(h) } as f32 / 96.0).clamp(0.5, 5.0) }
 
 /// Opens a window, or brings the one of this kind to the front.

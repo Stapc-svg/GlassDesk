@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod bar; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod glass; mod info; mod lang; mod maker; mod market; mod menu; mod news; mod scenes; mod sheet; mod tidy; mod ui; mod themes;
+mod bar; mod bay; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod glass; mod info; mod lang; mod maker; mod market; mod menu; mod news; mod scenes; mod sheet; mod sound; mod tidy; mod ui; mod themes;
 mod views; mod when;
 #[cfg(test)] mod tests;
 #[cfg(windows)] mod os;
@@ -22,6 +22,9 @@ fn main() {
             x.run(&w, None); x.draw(&mut c, &w); println!("{} {}", a[1], x.error.clone().unwrap_or("ok".into()));
             c.save(&a[2]);
         }
+        // glassdesk --pack CODE.js OUT.glasswidget: a widget's file from its code
+        Some("--pack") => { let t = std::fs::read_to_string(&a[1]).unwrap().replace('\r', ""); let d = code::Design::inspect(&t).unwrap_or_else(|e| panic!("{}: {e}", a[1])); std::fs::write(&a[2], code::Design { code: t, ..d }.write()).unwrap() }
+        Some("--film") => film(&a, dark),
         Some("--desk") => desk(&a, &w),
         Some("--sizes") => sizes(&a, dark),
         Some("--dock") => dock(&a, dark),
@@ -56,6 +59,36 @@ fn start() {
     let moved = win::move_in(&home, test.is_none().then(|| data.join("GlassDesk Rust")).as_deref());
     if moved && test.is_none() { os::old_startup() }
     win::run(home, !quiet && test.is_none(), moved);
+}
+/// The internet for test pictures: a file with { "a part of the address": the answer }.
+struct Canned(serde_json::Value);
+impl code::Net for Canned { fn load(&self, u: &str, _: f32) -> Option<String> { self.0.as_object()?.iter().find(|(k, _)| u.contains(k.as_str())).map(|(_, v)| v.to_string()) } fn error(&self, _: &str) -> Option<String> { None } fn picture(&self, _: &str, _: f32) -> Option<Rc<tiny_skia::Pixmap>> { scenes::photo("sunset").map(Rc::new) } }
+/// glassdesk --film FILE OUT.raw SCALE FPS STEPS… [net=FILE] [light]: a widget that moves, picture by picture, for tests. FILE: .glasswidget, .js, or the name of a built-in one.
+/// Steps: wait:MS  over:X,Y  move:X,Y,MS (the mouse glides there)  click:X,Y  drag:X,Y,X,Y,MS  wheel:X,Y,BY  say:WORDS (the answer to ask()).
+fn film(a: &[String], dark: bool) {
+    use code::{Did, Mouse}; use std::io::Write;
+    let ours = info::builtin().into_iter().find(|d| d.0 == a[1]); let own = ours.is_some(); let d = match ours { Some(d) => d.2, None => { let t = std::fs::read_to_string(&a[1]).unwrap(); if a[1].ends_with(".js") { let i = code::Design::inspect(&t).unwrap(); code::Design { code: t, ..i } } else { code::Design::parse(&t).unwrap() } } };
+    let (s, fps): (f32, f64) = (a[3].parse().unwrap(), a[4].parse().unwrap()); let net = a.iter().find_map(|x| x.strip_prefix("net=")).map(|f| serde_json::from_str(&std::fs::read_to_string(f).unwrap()).unwrap()).unwrap_or(serde_json::Value::Null);
+    let now = a.iter().find_map(|x| x.strip_prefix("now=")).and_then(|x| x.parse().ok()).unwrap_or(1792662060000); let mut w = code::World { sample: false, still: false, now: Some(now), cfg: info::sample(), clock24: a.iter().any(|x| x == "h24"), ..code::World::sample(dark) }; if own { w.cfg["same"] = false.into(); } for l in a { if let Some((k, v)) = l.strip_prefix("cfg.").and_then(|l| l.split_once('=')) { w.cfg[k] = serde_json::from_str(v).unwrap_or(v.into()) } } let mut d = d; if let Some((id, k)) = own.then(|| a.iter().find_map(|x| x.strip_prefix("size="))).flatten().map(|k| (a[1].clone(), k)) { if let Some((ww, hh)) = info::size(&id, k) { d.w = ww; d.h = hh } } let mut x = code::Widget::new(d, Rc::new(Canned(net))); x.ours = own;
+    let mut track = std::io::BufWriter::new(std::fs::File::create(format!("{}.mouse", a[2])).unwrap()); let mut code_ms = 0f32; let (mut t, mut film, mut n, mut cost, mut most, mut runs) = (0f64, std::io::BufWriter::new(std::fs::File::create(&a[2]).unwrap()), 0, 0f32, 0f32, 0); let step = 1000.0 / fps; x.clock = Some(0.0); let c0 = std::time::Instant::now(); x.run(&w, None); println!("first {:.1} ms", c0.elapsed().as_secs_f32() * 1000.0); let mut due = x.wants().map(|d| d as f64); let mut every = 1000.0f64;
+    let mut shot = |x: &mut code::Widget, w: &mut code::World, t: &mut f64, did: Option<Did>| {
+        x.clock = Some(*t); let c0 = std::time::Instant::now(); let mut new = false;
+        if let Some(d) = did { x.go(None, d); new = true } else if *t >= every { every += 1000.0 * x.d.refresh.max(1.0) as f64; let mut w = w.clone(); w.now = Some(now + *t as i64); x.run(&w, None); new = true } else if due.is_some_and(|d| *t >= d - 1.0) { if !x.only_fades() { x.frame() } new = true } if new { due = x.wants().map(|d| *t + d as f64) }
+        let c1 = c0.elapsed().as_secs_f32() * 1000.0; if new { code_ms += c1 } let mut c = gfx::Canvas::new(x.d.w, x.d.h, s); x.draw(&mut c, w); let q = c0.elapsed().as_secs_f32() * 1000.0; if new { cost += q; most = most.max(q); runs += 1 } film.write_all(c.px.data()).unwrap(); { let m = x.mouse.map_or((-99.0, -99.0, 0), |m| (m.at.0, m.at.1, m.down as i32)); writeln!(track, "{:.1} {:.1} {}", m.0 * s, m.1 * s, m.2).unwrap(); } if n == 0 { println!("size {}x{}", c.px.width(), c.px.height()) } n += 1; *t += step;
+        for l in &x.log { println!("{:.0}: {l}", *t) } if let Some(e) = &x.error { println!("{:.0}: {e}", *t) } let acts = std::mem::take(&mut *x.acts.borrow_mut()); if !acts.is_empty() { println!("{:.0}: {acts:?}", *t) } for (k, v) in acts { if k == "todo" { w.cfg[k] = v.into(); x.run(w, None); due = x.wants().map(|d| *t + d as f64) } }
+    };
+    for q in &a[5..] {
+        let p: Vec<f32> = q.split_once(':').map(|x| x.1.split(',').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+        match q.split(':').next().unwrap_or("") {
+            "wait" => { let end = t + p[0] as f64; while t < end { shot(&mut x, &mut w, &mut t, None) } }
+            "over" => { let old = x.mouse.map(|m| m.at); x.mouse = (p[0] >= 0.0).then_some(Mouse { at: (p[0], p[1]), from: (-1.0, -1.0), down: false }); let go = x.cares(old, x.mouse.map(|m| m.at)); shot(&mut x, &mut w, &mut t, go.then_some(Did::Nothing)) }
+            "move" => { let from = x.mouse.map_or((x.d.w + 40.0, x.d.h + 40.0), |m| m.at); let n = (p[2] as f64 / step).ceil() as i32; for i in 1..=n { let k = i as f32 / n as f32; let k = k * k * (3.0 - 2.0 * k); let at = (from.0 + (p[0] - from.0) * k, from.1 + (p[1] - from.1) * k); let old = x.mouse.map(|m| m.at); x.mouse = Some(Mouse { at, from: (-1.0, -1.0), down: false }); let go = x.cares(old, Some(at)); shot(&mut x, &mut w, &mut t, go.then_some(Did::Nothing)) } }
+            "click" => { let at = (p[0], p[1]); x.mouse = Some(Mouse { at, from: at, down: true }); for i in 0..5 { shot(&mut x, &mut w, &mut t, (i == 0).then_some(Did::Nothing)) } let drag = x.grabs(at.0, at.1); if drag { shot(&mut x, &mut w, &mut t, Some(Did::Grab(at.0, at.1))) } x.mouse = Some(Mouse { at, from: at, down: false }); shot(&mut x, &mut w, &mut t, Some(if drag { Did::Drop(at.0, at.1) } else { Did::Tap(at.0, at.1) })) }
+            "drag" => { let (from, to) = ((p[0], p[1]), (p[2], p[3])); x.mouse = Some(Mouse { at: from, from, down: true }); println!("grabs: {}", x.grabs(from.0, from.1)); shot(&mut x, &mut w, &mut t, Some(Did::Grab(from.0, from.1))); let n = (p[4] as f64 / step).ceil() as i32; for i in 1..=n { let k = i as f32 / n as f32; let k = k * k * (3.0 - 2.0 * k); let at = (from.0 + (to.0 - from.0) * k, from.1 + (to.1 - from.1) * k); x.mouse = Some(Mouse { at, from, down: true }); shot(&mut x, &mut w, &mut t, Some(Did::Pull(at.0, at.1))) } x.mouse = Some(Mouse { at: to, from, down: false }); shot(&mut x, &mut w, &mut t, Some(Did::Drop(to.0, to.1))) }
+            "wheel" => shot(&mut x, &mut w, &mut t, Some(Did::Wheel(p[0], p[1], p[2]))), "say" => shot(&mut x, &mut w, &mut t, Some(Did::Answer(&q[4..]))), _ => {}
+        }
+    }
+    println!("{n} pictures, {runs} new ones: {:.2} ms each ({:.2} for the code), {most:.2} at most", cost / runs.max(1) as f32, code_ms / runs.max(1) as f32);
 }
 /// glassdesk --sizes WALLPAPER OUT.png [light]: the clock, the calendar and the weather in every size, and on glass, for tests.
 fn sizes(a: &[String], dark: bool) {

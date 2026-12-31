@@ -75,8 +75,8 @@ impl App {
         let game = on(self, "game"); GPU_ON.store(game, Ordering::Relaxed); if game { gpu_thread() }
         if on(self, "quick") && self.ticks % 15 == 1 { sys::ask("look:", self.main.0 as isize, WM_SYS) }
         if on(self, "photos") && Instant::now() >= self.photo_next { self.photo(false) }
-        if let Some((_, p)) = PHOTO.lock().unwrap().take() { self.photo.0 = p.map(Rc::new); if let Some(i) = self.by("photos") { if let Body::Widget(w) = &mut self.wins[i].body { match &self.photo.0 { Some(p) => { w.pics.insert("photo".into(), p.clone()); } None => { w.pics.remove("photo"); } } } self.paint(i) } }
-        if on(self, "music") && os::COVER_NEW.swap(false, Ordering::Relaxed) { let p = os::COVER.lock().unwrap().take().map(Rc::new); if let Some(i) = self.by("music") { if let Body::Widget(w) = &mut self.wins[i].body { match p { Some(p) => { w.pics.insert("cover".into(), p); } None => { w.pics.remove("cover"); } } } self.paint(i) } }
+        if let Some((_, p)) = PHOTO.lock().unwrap().take() { self.photo.0 = p.map(Rc::new); if let Some(i) = self.by("photos") { let (z, s) = (self.world_for(i), self.wins[i].s); if let Body::Widget(w) = &mut self.wins[i].body { w.melt(&z, s, 700.0) } if let Body::Widget(w) = &mut self.wins[i].body { match &self.photo.0 { Some(p) => { w.pics.insert("photo".into(), p.clone()); } None => { w.pics.remove("photo"); } } } self.paint(i) } }
+        if on(self, "music") && os::COVER_NEW.swap(false, Ordering::Relaxed) { let p = os::COVER.lock().unwrap().take().map(Rc::new); if let Some(i) = self.by("music") { let (z, s) = (self.world_for(i), self.wins[i].s); if let Body::Widget(w) = &mut self.wins[i].body { w.melt(&z, s, 400.0) } if let Body::Widget(w) = &mut self.wins[i].body { match p { Some(p) => { w.pics.insert("cover".into(), p); } None => { w.pics.remove("cover"); } } } self.paint(i) } }
         if (on(self, "calendar") || on(self, "pop")) && Instant::now() >= self.events_next { self.calendars() }
     }
     /// Takes another picture from your folder. It's made smaller on another thread.
@@ -133,6 +133,8 @@ impl App {
         let p = Rc::new(p); self.scenes.retain(|s| s.0 != id); self.scenes.push((id.into(), sign, p.clone())); Some(p)
     }
 pub(super) fn wants_sharp(&self) -> bool { self.look.glass != Glass::Frosted || self.cfg.on("DockOn", false) && ["DockLook", "MenuBarLook"].iter().any(|k| self.cfg.get(k).is_some_and(|l| l.trim() == "clear")) || self.designs.iter().any(|d| self.widget_on(&d.0) && self.look_of(&d.0) == "mac") }
+    /// The glass of a widget without anything behind it: enough to know its colors.
+    pub(super) fn plain_glass(&self, i: usize) -> Option<Glassy> { let id = &self.wins[i].id; let pop = id == "pop"; let same = pop || self.look_of(id) == "same"; if pop { Some(self.look_for(i)) } else { self.look_glass(id) }.map(|look| Glassy { back: None, look, same, on: false }) }
     pub(super) fn dress(&mut self, i: usize) {
         let (r, s) = (self.wins[i].rect(), self.wins[i].s); let id = self.wins[i].id.clone(); let pop = id == "pop"; let same = pop || self.look_of(&id) == "same";
         let new = if pop { Some(self.look_for(i)) } else { self.look_glass(&id) }.map(|l| {

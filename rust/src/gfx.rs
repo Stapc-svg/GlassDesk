@@ -17,6 +17,11 @@ pub const WHITE: Rgba = [255.0, 255.0, 255.0, 1.0];
 pub fn alpha(c: Rgba, a: f32) -> Rgba { [c[0], c[1], c[2], c[3] * a] }
 fn sk(c: Rgba) -> Color { Color::from_rgba(c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, c[3].clamp(0.0, 1.0)).unwrap_or(Color::TRANSPARENT) }
 
+thread_local! { /** pixel art: no soft edges, and gradients become a pattern of dots */ static CRISP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+/// Turns pixel art on or off, and says what it was before.
+pub fn crisp(on: bool) -> bool { CRISP.with(|c| c.replace(on)) }
+fn is_crisp() -> bool { CRISP.with(|c| c.get()) }
+
 /// One color, or colors that run from one point to another.
 #[derive(Clone, Debug)]
 pub enum Brush { Solid(Rgba), Line { a: (f32, f32), b: (f32, f32), stops: Vec<Rgba> } }
@@ -51,7 +56,14 @@ impl Brush {
                 LinearGradient::new(Point::from_xy(a.0, a.1), Point::from_xy(b.0, b.1), st, SpreadMode::Pad, Transform::identity()).unwrap_or(Shader::SolidColor(sk(stops[0])))
             }
         };
-        Paint { shader, anti_alias: true, ..Default::default() }
+        Paint { shader, anti_alias: !is_crisp(), ..Default::default() }
+    }
+    /// The same colors as a pattern of dots: only the colors of the list, and no others in between.
+    fn dots(&self, w: u32, h: u32, t: Transform) -> Option<Pixmap> {
+        let Brush::Line { a, b, stops } = self else { return None }; let i = t.invert()?; let mut p = Pixmap::new(w, h)?; let (dx, dy) = (b.0 - a.0, b.1 - a.1); let n = (dx * dx + dy * dy).max(1e-6); let last = stops.len() - 1;
+        let c: Vec<PremultipliedColorU8> = stops.iter().map(|c| sk(*c).premultiply().to_color_u8()).collect();
+        for (k, q) in p.pixels_mut().iter_mut().enumerate() { let (x, y) = (k % w as usize, k / w as usize); let (u, v) = ((x as f32 + 0.5) * i.sx + i.tx, (y as f32 + 0.5) * i.sy + i.ty); let f = (((u - a.0) * dx + (v - a.1) * dy) / n).clamp(0.0, 1.0) * last as f32; *q = c[((f + crate::bay::dot(x, y)) as usize).min(last)] }
+        Some(p)
     }
 }
 
@@ -81,7 +93,9 @@ impl Face {
 const UP: f32 = 0.969; // where the letters stand, as a part of the size
 const LINE: f32 = 1.21;
 
-struct Fonts { sys: FontSystem, cache: SwashCache }
+/// Text that was laid out before: working out where every letter goes takes longer than drawing them.
+type Laid = std::collections::HashMap<(String, u32, Face, u32), (u32, std::rc::Rc<Buffer>)>;
+struct Fonts { sys: FontSystem, cache: SwashCache, laid: Laid, turn: u32 }
 thread_local! { static FONTS: RefCell<Fonts> = RefCell::new(Fonts::new()); static SHEET: Pixmap = icon_sheet(); }
 impl Fonts {
     fn new() -> Fonts {
@@ -93,15 +107,18 @@ impl Fonts {
         db.set_sans_serif_family("GlassDesk Sans");
         if let Some(m) = ["Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono"].iter().find(|n| db.faces().any(|f| f.families.iter().any(|x| x.0 == **n))) { db.set_monospace_family(*m) }
         let lang = std::env::var("LANG").ok().and_then(|l| l.split('.').next().map(|s| s.replace('_', "-"))).filter(|l| l.len() > 1).unwrap_or("en-US".into());
-        Fonts { sys: FontSystem::new_with_locale_and_db(lang, db), cache: SwashCache::new() }
+        Fonts { sys: FontSystem::new_with_locale_and_db(lang, db), cache: SwashCache::new(), laid: Laid::new(), turn: 0 }
     }
-    fn lay(&mut self, s: &str, size: f32, face: Face, width: Option<f32>) -> Buffer {
+    fn lay(&mut self, s: &str, size: f32, face: Face, width: Option<f32>) -> std::rc::Rc<Buffer> {
+        self.turn = self.turn.wrapping_add(1); let key = (s.to_string(), size.to_bits(), face, width.map_or(u32::MAX, f32::to_bits)); if let Some(k) = self.laid.get_mut(&key) { k.0 = self.turn; return k.1.clone() }
         let mut b = Buffer::new(&mut self.sys, Metrics::new(size.max(1.0), size.max(1.0) * LINE));
         b.set_wrap(&mut self.sys, if width.is_some() { Wrap::WordOrGlyph } else { Wrap::None });
         b.set_size(&mut self.sys, width, None);
         b.set_text(&mut self.sys, s, &face.attrs(), Shaping::Advanced);
         b.shape_until_scroll(&mut self.sys, false);
-        b
+        // the ones that weren't needed for the longest time make room
+        if self.laid.len() >= 700 { let mut l: Vec<u32> = self.laid.values().map(|k| self.turn.wrapping_sub(k.0)).collect(); let m = l.len() / 2; let half = *l.select_nth_unstable(m).1; let t = self.turn; self.laid.retain(|_, k| t.wrapping_sub(k.0) < half) }
+        let b = std::rc::Rc::new(b); self.laid.insert(key, (self.turn, b.clone())); b
     }
     fn width(&mut self, s: &str, size: f32, face: Face) -> f32 { self.lay(s, size, face, None).layout_runs().map(|r| r.line_w).fold(0.0, f32::max) }
     fn cut(&mut self, s: &str, size: f32, face: Face, w: f32) -> String {
@@ -140,7 +157,11 @@ impl Canvas {
         Canvas { px: Pixmap::new(((w * s).round() as u32).max(1), ((h * s).round() as u32).max(1)).expect("picture size"), s, ox: 0.0, oy: 0.0 }
     }
     fn tf(&self) -> Transform { Transform::from_row(self.s, 0.0, 0.0, self.s, self.ox * self.s, self.oy * self.s) }
-    pub fn fill(&mut self, p: &Path, b: &Brush) { let t = self.tf(); self.px.fill_path(p, &b.paint(), FillRule::EvenOdd, t, None); }
+    pub fn fill(&mut self, p: &Path, b: &Brush) {
+        let t = self.tf();
+        if is_crisp() { if let Some(d) = b.dots(self.px.width(), self.px.height(), t) { let paint = Paint { shader: Pattern::new(d.as_ref(), SpreadMode::Pad, FilterQuality::Nearest, 1.0, t.invert().unwrap_or_default()), anti_alias: false, ..Default::default() }; self.px.fill_path(p, &paint, FillRule::EvenOdd, t, None); return } }
+        self.px.fill_path(p, &b.paint(), FillRule::EvenOdd, t, None);
+    }
     pub fn stroke(&mut self, p: &Path, b: &Brush, width: f32, dash: bool) {
         let st = Stroke { width, line_cap: LineCap::Round, line_join: LineJoin::Round, dash: if dash { StrokeDash::new(vec![width * 3.0, width * 3.0], 0.0) } else { None }, ..Default::default() };
         let t = self.tf();
@@ -203,7 +224,7 @@ impl Canvas {
                 }
             }
             let top = (y + oy) * sc + if p.middle { (h * sc - lh * n as f32) / 2.0 } else { 0.0 };
-            let (pw, ph) = (self.px.width() as i32, self.px.height() as i32);
+            let (pw, ph) = (self.px.width() as i32, self.px.height() as i32); let hard = is_crisp();
             let data = self.px.data_mut();
             for (i, run) in buf.layout_runs().enumerate() {
                 let left = run.glyphs.iter().map(|g| g.x).fold(f32::MAX, f32::min);
@@ -224,8 +245,8 @@ impl Canvas {
                                 let q = &im.data[i * 4..i * 4 + 4];
                                 [q[0] as f32, q[1] as f32, q[2] as f32, q[3] as f32 / 255.0]
                             } else {
-                                if im.data[i] == 0 { continue }
-                                alpha(b.at((px as f32 + 0.5) / sc - ox, (py as f32 + 0.5) / sc - oy), im.data[i] as f32 / 255.0)
+                                if im.data[i] == 0 || hard && im.data[i] < 110 { continue }
+                                alpha(b.at((px as f32 + 0.5) / sc - ox, (py as f32 + 0.5) / sc - oy), if hard { 1.0 } else { im.data[i] as f32 / 255.0 })
                             };
                             over(&mut data[((py * pw + px) * 4) as usize..][..4], src);
                         }
@@ -251,9 +272,9 @@ impl Canvas {
         let (dx, dy) = (((x - p + self.ox) * self.s).round() as i32, ((y - p + self.oy) * self.s).round() as i32);
         let d = ((size + 2.0 * p) * self.s).round().max(1.0) as u32;
         let small = SHEET.with(|s| shrink(s, (n % 9 * 72) as u32, (n / 9 * 72) as u32, 72, 72, d, d));
-        let (s, ox, oy) = (self.s, self.ox, self.oy);
+        let (s, ox, oy) = (self.s, self.ox, self.oy); let hard = is_crisp();
         self.blend(&small, dx, dy, |q, px, py| match c {
-            Some(b) => alpha(b.at((px as f32 + 0.5) / s - ox, (py as f32 + 0.5) / s - oy), q[3] as f32 / 255.0),
+            Some(b) => alpha(b.at((px as f32 + 0.5) / s - ox, (py as f32 + 0.5) / s - oy), if hard { (q[3] > 110) as u8 as f32 } else { q[3] as f32 / 255.0 }),
             None => unmul(q),
         });
     }
@@ -284,6 +305,29 @@ impl Canvas {
         let paint = Paint { shader: Pattern::new(small.as_ref(), SpreadMode::Pad, FilterQuality::Nearest, opacity, Transform::from_row(1.0 / self.s, 0.0, 0.0, 1.0 / self.s, dx, dy)), anti_alias: true, ..Default::default() };
         let t = self.tf();
         self.px.fill_path(&p, &paint, FillRule::Winding, t, None);
+    }
+    /// A small picture with every dot of it as a square of `size` points. The squares stay sharp, also when they don't fit the pixels of the screen.
+    pub fn cells(&mut self, src: &Pixmap, x: f32, y: f32, size: f32, opacity: f32) {
+        let k = size * self.s; let (sw, sh, pw, ph) = (src.width() as i32, src.height() as i32, self.px.width() as i32, self.px.height() as i32); let (x0, y0) = ((x + self.ox) * self.s, (y + self.oy) * self.s); if !(k > 0.01) { return }
+        // when a place is nearly a whole pixel it is one: then nothing has to be mixed
+        let snap = |v: f32| if (v - v.round()).abs() < 0.04 { v.round() } else { v }; let (x0, y0) = (snap(x0), snap(y0));
+        if k < 1.0 { let (tw, th) = (((sw as f32 * k).round() as u32).max(1), ((sh as f32 * k).round() as u32).max(1)); let p = shrink(src, 0, 0, sw as u32, sh as u32, tw, th); self.px.draw_pixmap(x0.round() as i32, y0.round() as i32, p.as_ref(), &PixmapPaint { opacity, ..Default::default() }, Transform::identity(), None); return }
+        // for every pixel of the screen: the two dots it lies on, and how much of the second one
+        let line = |o: f32, n: i32, most: i32| -> (i32, Vec<(i32, i32, u32)>) { let (a, b) = ((o.floor() as i32).max(0), ((o + n as f32 * k).ceil() as i32).min(most)); (a, (a..b).map(|p| { let (f, t) = ((p as f32 - o) / k, (p as f32 + 1.0 - o) / k); let i = (f + 1e-4).floor(); let j = (t - 1e-4).floor(); (i as i32, j as i32, if j > i { ((t - j) / (t - f) * 256.0).round() as u32 } else { 0 }) }).collect()) };
+        let ((ax, cols), (ay, rows)) = (line(x0, sw, pw), line(y0, sh, ph)); if cols.is_empty() || rows.is_empty() { return } let (from, op) = (src.data(), (opacity.clamp(0.0, 1.0) * 256.0).round() as u32); let n = cols.len() * 4;
+        // one line of dots, as wide as it will be. Outside of the picture there's nothing
+        let wide = |j: i32, o: &mut Vec<u8>| {
+            o.clear(); if j < 0 || j >= sh { o.resize(n, 0); return } let l = &from[(j * sw * 4) as usize..][..(sw * 4) as usize]; let get = |i: i32| -> [u8; 4] { if i < 0 || i >= sw { [0; 4] } else { let i = i as usize * 4; [l[i], l[i + 1], l[i + 2], l[i + 3]] } };
+            for (a, b, f) in &cols { let q = get(*a); if *f == 0 { o.extend_from_slice(&q) } else { let r = get(*b); for c in 0..4 { o.push(((q[c] as u32 * (256 - f) + r[c] as u32 * f + 128) >> 8) as u8) } } } if op < 256 { for v in o.iter_mut() { *v = ((*v as u32 * op) >> 8) as u8 } }
+        };
+        let solid = |l: &[u8]| l.chunks_exact(4).all(|q| q[3] == 255); let (mut a, mut b, mut m) = (Vec::with_capacity(n), Vec::with_capacity(n), vec![0u8; n]); let (mut ja, mut jb) = (i32::MIN, i32::MIN); let mut full = false; let data = self.px.data_mut();
+        for (r, (j0, j1, fy)) in rows.iter().enumerate() {
+            let start = (((ay + r as i32) * pw + ax) * 4) as usize; let Some(out) = data.get_mut(start..start + n) else { continue };
+            if ja != *j0 { if jb == *j0 { std::mem::swap(&mut a, &mut b); std::mem::swap(&mut ja, &mut jb) } else { wide(*j0, &mut a); ja = *j0 } full = solid(&a) }
+            let l: &[u8] = if *fy == 0 { &a } else { if jb != *j1 { wide(*j1, &mut b); jb = *j1 } for ((m, a), b) in m.iter_mut().zip(&a).zip(&b) { *m = ((*a as u32 * (256 - fy) + *b as u32 * fy + 128) >> 8) as u8 } &m };
+            if full && *fy == 0 { out.copy_from_slice(l); continue }
+            for (d, q) in out.chunks_exact_mut(4).zip(l.chunks_exact(4)) { let a = q[3] as u32; if a == 255 { d.copy_from_slice(q) } else if a > 0 { for c in 0..4 { d[c] = (q[c] as u32 + (d[c] as u32 * (255 - a) + 127) / 255).min(255) as u8 } } }
+        }
     }
     /// A soft shadow around a rounded box. Only the ring outside of it is drawn: the box covers the rest.
     pub fn shadow(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32, spread: f32, strength: f32) {
@@ -329,6 +373,16 @@ impl Canvas {
     }
     /// Cuts everything outside a rounded box away.
     pub fn clip(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32) {
+        let (pw, ph) = (self.px.width() as usize, self.px.height() as usize); let whole = |o: f32, d: f32, n: usize| (o * self.s).abs() < 0.02 && (d * self.s - n as f32).abs() <= 0.51; let k = (r.min(w.min(h) / 2.0) * 1.53 * self.s).ceil() as usize + 1;
+        if whole(x + self.ox, w, pw) && whole(y + self.oy, h, ph) && k * 2 < pw.min(ph) {
+            if r <= 0.5 { return } thread_local! { static KEPT: RefCell<Vec<((u32, u32), Vec<u8>)>> = const { RefCell::new(vec![]) }; }
+            return KEPT.with(|l| {
+                let mut l = l.borrow_mut(); let key = (r.min(w.min(h) / 2.0).to_bits(), self.s.to_bits());
+                if !l.iter().any(|q| q.0 == key) { let n = k as u32; let mut m = Mask::new(n, n).unwrap(); if let Some(p) = round(0.0, 0.0, k as f32 * 4.0 / self.s, k as f32 * 4.0 / self.s, r) { m.fill_path(&p, FillRule::Winding, true, Transform::from_scale(self.s, self.s)); } if l.len() > 7 { l.remove(0); } l.push((key, m.data().to_vec())) }
+                let m = &l.iter().find(|q| q.0 == key).unwrap().1; let d = self.px.data_mut();
+                for y in 0..k { for x in 0..k { let a = m[y * k + x] as u32; if a == 255 { continue } for (px, py) in [(x, y), (pw - 1 - x, y), (x, ph - 1 - y), (pw - 1 - x, ph - 1 - y)] { for c in &mut d[(py * pw + px) * 4..][..4] { *c = ((*c as u32 * a + 127) / 255) as u8 } } } }
+            })
+        }
         let (Some(p), Some(mut m)) = (round(x, y, w, h, r), Mask::new(self.px.width(), self.px.height())) else { return };
         m.fill_path(&p, FillRule::Winding, true, self.tf());
         self.px.apply_mask(&m);
