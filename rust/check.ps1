@@ -101,7 +101,17 @@ function Moving {
   Start-Process msiexec -ArgumentList "/i", "`"$new`"", "/passive" -Wait; Start-Sleep 12; Shot "m4-from-test"
   & $note "notes: $((Select-String -Path "$data\settings.ini" -Pattern '^NotesText=(.*)').Matches[0].Groups[1].Value), its widget: $(Test-Path "$data\widgets\wmine2.glasswidget"), the C# one's widget: $(Test-Path "$data\widgets\wmine1.glasswidget"), old shortcut: $(Test-Path (Join-Path ([Environment]::GetFolderPath("Startup")) "GlassDesk Rust.lnk")), shortcut: $(Test-Path $lnk)"
   if (Test-Path "$data\error.log") { Get-Content "$data\error.log"; & $wrong "There is an error log." }
-  Start-Process msiexec -ArgumentList "/x", "`"$new`"", "/qn" -Wait; Remove-Item out\x.exe; $env:GLASSDESK_HOME = $keephome
+  Start-Process msiexec -ArgumentList "/x", "`"$new`"", "/qn" -Wait; Remove-Item out\x.exe
+  # from the first Rust version: everything stays, and a window shows what's new, once
+  & $note "--- from 3.7.1"; Get-Process GlassDesk* -ErrorAction SilentlyContinue | Stop-Process -Force; Remove-Item -Recurse -Force $data, old -ErrorAction SilentlyContinue; gh release download v3.7_Windows -R Stapc-svg/GlassDesk --pattern "GlassDesk-Setup-3.7.1.msi" --dir old --clobber
+  Start-Process msiexec -ArgumentList "/i", "`"$((Get-ChildItem old\*.msi | Select-Object -First 1).FullName)`"", "/qn" -Wait; Start-Sleep 8; [System.Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep 1; Start-Process $exe -ArgumentList "--exit" -Wait; Start-Sleep 2
+  New-Item -ItemType Directory -Force "$data\widgets" | Out-Null; Copy-Item ..\marketplace\widgets\water.glasswidget "$data\widgets\wmine1.glasswidget"; [IO.File]::WriteAllText("$data\widgets\wmine1.data", '{"n":5}'); $l = @(& $read "$data\settings.ini") | Where-Object { $_ -notmatch "^(ShowNotes|NotesText|mywidget)" }; & $put "$data\settings.ini" ($l + "ShowNotes=1" + "NotesText=Still here" + "mywidget.wmine1=1")
+  Start-Process $exe; Start-Sleep 9; Shot "m5-with-3.7.1"; $before = @(& $read "$data\settings.ini"); $m = Start-Process msiexec -ArgumentList "/i", "`"$new`"", "/passive", "/norestart" -Wait -PassThru; Start-Sleep 14; $p = @(Get-Process GlassDesk -ErrorAction SilentlyContinue)
+  & $note "code $($m.ExitCode), program $((Get-Item $exe).VersionInfo.FileVersion), running: $($p.Count), listed: $((& $listed) -join ', ')"; if ($p.Count -ne 1 -or @(& $listed).Count -ne 1) { & $wrong "The update from 3.7.1 didn't end with one new GlassDesk." }; Shot "m6-new"
+  $w = [U]::Windows($p[0].Id); $w | Write-Host; if (-not ($w | Where-Object { $_ -like "What's new|*" })) { & $wrong "No window with what's new." }; if (-not ($w | Where-Object { $_ -like "Water|*" })) { & $wrong "The own widget is gone." }
+  $after = @{}; (& $read "$data\settings.ini") | ForEach-Object { $k, $v = $_.Split("=", 2); $after[$k] = $v }; foreach ($l in $before) { $k, $v = $l.Split("=", 2); if ($after[$k] -ne $v) { & $note "  changed: $k was '$v', is '$($after[$k])'" } }; & $note "the widget remembers: $(Get-Content "$data\widgets\wmine1.data" -Raw)"
+  Start-Process $exe -ArgumentList "--exit" -Wait; Start-Sleep 1; Start-Process $exe; Start-Sleep 7; if ([U]::Windows((Get-Process GlassDesk).Id) | Where-Object { $_ -like "What's new|*" }) { & $wrong "The window with what's new comes back." }
+  if (Test-Path "$data\error.log") { Get-Content "$data\error.log"; & $wrong "There is an error log." }; Start-Process msiexec -ArgumentList "/x", "`"$new`"", "/qn" -Wait; $env:GLASSDESK_HOME = $keephome
 }
 if ((git log -1 --format=%s) -like "*move test*") { Moving; exit 0 }
 
@@ -158,6 +168,7 @@ function Daily {
 if ((git log -1 --format=%s) -like "*daily test*") { Daily; exit 0 }
 # the pictures in the README
 if ((git log -1 --format=%s) -like "*readme photos*") { . .\photos.ps1; exit 0 }
+if ((git log -1 --format=%s) -like "*live photos*") { . .\live.ps1; exit 0 }
 
 # only the Windows key, in a few ways
 if ((git log -1 --format=%s) -like "*start test*") {

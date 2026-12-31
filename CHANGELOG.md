@@ -1,5 +1,38 @@
 # Changelog
 
+## 3.8.0
+
+**Widgets are alive.** They move smoothly, answer your mouse, and you can pull, tick and play with them.
+
+- **All built-in widgets move now.** Pull the hours of the weather and see the sky change, slide from month to month, tick off a to-do, and numbers roll over instead of jumping.
+- **Pixel weather, new:** pull the sun over the sky or slide along the hours. Click the sky to watch the whole day go by, and the city to choose another one.
+- **More live widgets in the marketplace:** Fish tank, Piano, Bricks, Bubble wrap, Dice, Water and Stopwatch. You can try a widget on its page before you add it.
+- **Widget settings:** right-click a widget › **Widget settings…** to change its colors, how many fish it has, and so on.
+- **Easy on your PC:** widgets rest when you can't see them, in games and in low power mode. You can turn the movement and the sounds off in Settings › Widgets.
+
+**Widget Studio** (no code)
+
+- **17 new blocks:** checklist, counter, switch, slider, timer, stopwatch, city time, live graph, note, habit, search, landscape, pixel pet, snow and rain, water, quotes and a wheel that decides.
+- **Everything can move:** float, jump, swing, spin, glow… and grow, lift or turn when the mouse is on it. A click can open something, play music, turn on dark mode or throw confetti.
+- **Try it:** use your widget right in the Studio before you put it on the desktop.
+- **Colors for the card**, more designs to start from, and **Turn it into code…** to see how your widget is written.
+
+**Code editor**
+
+- **31 new functions** to move, drag, scroll, play sounds, draw pixel art and more. Read [the guide](docs/WIDGET-CODE.md).
+- **Settings without extra code:** write `settings: { color: "blue", fish: 5 }`, and GlassDesk makes the window.
+- **Suggestions while you type**, find and replace, 15 examples, a list of all functions, and an **Output** page for `print()`.
+- **Pull a number** with Ctrl and watch the widget change. Ctrl + click on a color opens the colors.
+- The widget next to your code is alive too.
+
+**Also**
+
+- A window shows what's new, once after the update. Later you find it in Settings › About.
+- Fixed: the focus timer only told you that the time was up when you clicked something.
+- Fixed: widgets from the Studio with a second hand or CPU numbers only changed once a minute.
+- Widgets made with something new from 3.8 say so in their file. Older versions of GlassDesk can't show them.
+- The new words are in all languages, except the list of functions in the code editor.
+
 ## Linux 3.3.2
 
 Most of these fixes were found and written by [ChrisJAtlas](https://github.com/ChrisJAtlas). Thank you!
