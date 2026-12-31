@@ -1,7 +1,5 @@
 //! Small sounds for widgets, made from numbers: a pop, a tick, a bell, or a note. No Windows code.
 const RATE: f32 = 22050.0;
-/// The sounds sound() knows.
-pub const NAMES: [&str; 6] = ["pop", "tick", "ding", "win", "no", "whoosh"];
 /// A sound as a .wav file in memory. `note`: how high it is, for "note".
 pub fn wav(name: &str, note: f32, ms: f32) -> Vec<u8> {
     use std::f32::consts::TAU; let long = match name { "pop" => 0.09, "tick" => 0.03, "ding" => 0.7, "win" => 0.75, "no" => 0.28, "whoosh" => 0.3, _ => ms / 1000.0 + 0.12 }; let n = (long * RATE) as usize; let mut turn = 0f32; let mut r = 7u32; let mut low = 0f32;

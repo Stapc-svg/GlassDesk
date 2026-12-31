@@ -110,7 +110,7 @@ enum Later { Nothing, Stack(String, String), Turn(String, usize), Open(String), 
 /// Gives Windows its desktop icons and its taskbar back, whatever happened.
 pub fn restore(home: &std::path::Path) { os::desktop_icons(true); dockwin::give_back(home) }
 pub fn run(home: PathBuf, hello: bool, moved: bool) {
-    let hello = hello && !home.join("settings.ini").exists();
+    let seen = hello; let hello = hello && !home.join("settings.ini").exists();
     unsafe {
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = OleInitialize(None);
@@ -132,7 +132,9 @@ pub fn run(home: PathBuf, hello: bool, moved: bool) {
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
         if moved { app(|a| a.settle()); }
-        if hello || moved { app(|a| a.todo.push(if moved { "gd:moved" } else { "gd:welcome" }.into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
+        // the first time, after the C# version, or once after an update with something big. Not while Windows starts
+        let news = seen && app(|a| { let n = a.cfg.text("News") != crate::news::ABOUT; if n { a.cfg.set_text("News", crate::news::ABOUT) } n }) == Some(true);
+        if hello || moved || news { app(|a| a.todo.push(if moved { "gd:moved" } else if hello { "gd:welcome" } else { "gd:news" }.into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
         // tests can ask for something to open right away
         if std::env::var_os("GLASSDESK_HOME").is_some_and(|h| !h.is_empty()) { if let Ok(d) = std::env::var("GLASSDESK_DO") { app(|a| a.todo.extend(d.split(';').filter(|x| !x.is_empty()).map(str::to_string))); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); } }
         let mut m = MSG::default();
@@ -806,6 +808,7 @@ fn new_panel() -> Option<String> {
 fn add_widget(main: HWND, r: std::result::Result<(Design, String), String>) {
     match r {
         Err(e) => os::message(main, "GlassDesk", &e),
+        Ok((d, _)) if d.newer().is_some() => os::message(main, "GlassDesk", &crate::lang::f(crate::market::NEWER, &d.asks)),
         Ok((d, text)) => {
             let more = if d.sites.is_empty() { String::new() } else { format!("\n\nIt gets data from: {}", d.sites.join(", ")) };
             let who = if d.author.is_empty() { "someone".into() } else { d.author.clone() }; let more = format!("{more}\n\nWhat it can do:\n{}", d.rights().iter().map(|r| format!("•  {}", r.1)).collect::<Vec<_>>().join("\n"));

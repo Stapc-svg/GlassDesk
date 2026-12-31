@@ -6,7 +6,6 @@ use tiny_skia::Pixmap;
 
 /// The picture is made for this size. Other sizes show more or less of the water in the middle.
 const W: f32 = 216.0; const H: f32 = 204.0; const SEA: f32 = 122.0; const SHORE: f32 = 127.0; const PANEL: f32 = 198.0;
-pub const PLACES: [(&str, &str); 3] = [("bay", "Lighthouse"), ("mountains", "Mountain lake"), ("city", "City")];
 
 fn lerp(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 fn step(a: f32, b: f32, v: f32) -> f32 { let v = ((v - a) / (b - a)).clamp(0.0, 1.0); v * v * (3.0 - 2.0 * v) }

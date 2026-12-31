@@ -1,6 +1,6 @@
 # GlassDesk: words that aren't in ../assets/lang/es.txt. English<TAB>translation. \n = new line.
 GlassDesk is now made in Rust	GlassDesk ahora está hecho en Rust
-The same app, written again from the start. This is version 3.7.	La misma aplicación, escrita de nuevo desde cero. Esta es la versión 3.7.
+The same app, written again from the start. This is version {0}.	La misma aplicación, escrita de nuevo desde cero. Esta es la versión {0}.
 {0} panels and {1} widgets are here, with your settings	{0} paneles y {1} widgets están aquí, con tus ajustes
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} de tus widgets no se pudieron abrir. Sus archivos están a salvo en la copia
 Your things moved with you	Tus cosas vinieron contigo
@@ -163,3 +163,15 @@ Tacos	Tacos
 What do we eat?	¿Qué comemos?
 My day	Mi día
 added {0}	añadido {0}
+This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.	Este widget necesita GlassDesk {0} o posterior. Actualiza GlassDesk y vuelve a intentarlo.
+Widgets are alive now	Los widgets cobran vida
+This is GlassDesk {0}. Try it: pull the sun over the sky.	Esto es GlassDesk {0}. Pruébalo: arrastra el sol por el cielo.
+They move and answer your mouse	Se mueven y responden al ratón
+Weather, music, to-do and all the others. They rest when you can't see them.	El tiempo, la música, las tareas y todos los demás. Descansan cuando no los ves.
+Widget Studio: 17 new blocks	Widget Studio: 17 bloques nuevos
+Lists, timers, switches, a pixel pet… No code, and everything can move.	Listas, temporizadores, interruptores, una mascota de píxeles… Sin código, y todo puede moverse.
+Code editor: 31 new functions	Editor de código: 31 funciones nuevas
+Suggestions while you type, examples, and settings for your own widgets.	Sugerencias mientras escribes, ejemplos y ajustes para tus propios widgets.
+Put it on my desktop	Ponerlo en mi escritorio
+More live widgets	Más widgets animados
+Everything that's new	Todas las novedades

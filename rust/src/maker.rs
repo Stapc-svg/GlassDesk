@@ -50,7 +50,6 @@ pub fn start(id: &str) -> Design {
     d.refresh = d.pulse(); d
 }
 /// The Studio with one block on the card, chosen. For pictures, tests and translating.
-#[cfg(not(windows))]
 pub fn with(kind: &str) -> Maker { let mut b = block(kind, 20.0, 20.0, 120.0, 60.0); b.go = "float".into(); if matches!(kind, "water" | "shape") { b.shape = "round".into(); b.source = "own".into() } let mut m = Maker::new(Design { name: "My widget".into(), w: 360.0, h: 170.0, blocks: vec![b], ..Default::default() }, ""); m.sel = Some(0); m }
 /// Every word of the lists to choose from.
 #[cfg(not(windows))]

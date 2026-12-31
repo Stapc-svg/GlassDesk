@@ -1,6 +1,6 @@
 # GlassDesk: words that aren't in ../assets/lang/zh.txt. English<TAB>translation. \n = new line.
 GlassDesk is now made in Rust	GlassDesk 现在用 Rust 编写
-The same app, written again from the start. This is version 3.7.	同一个应用，从头重新编写。这是 3.7 版。
+The same app, written again from the start. This is version {0}.	同一个应用，从头重新编写。这是 {0} 版。
 {0} panels and {1} widgets are here, with your settings	{0} 个面板和 {1} 个小组件都在这里，设置也在
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	你的 {0} 个自制小组件无法打开。它们的文件安全地保存在副本中
 Your things moved with you	你的内容已一起搬过来
@@ -163,3 +163,15 @@ Tacos	塔可
 What do we eat?	吃什么？
 My day	我的一天
 added {0}	添加于 {0}
+This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.	此小组件需要 GlassDesk {0} 或更高版本。请先更新 GlassDesk，然后重试。
+Widgets are alive now	小组件活起来了
+This is GlassDesk {0}. Try it: pull the sun over the sky.	这是 GlassDesk {0}。试一试：拖动天上的太阳。
+They move and answer your mouse	它们会动，也会回应你的鼠标
+Weather, music, to-do and all the others. They rest when you can't see them.	天气、音乐、待办等全部小组件。看不到时会休息。
+Widget Studio: 17 new blocks	Widget Studio：17 个新模块
+Lists, timers, switches, a pixel pet… No code, and everything can move.	清单、计时器、开关、像素宠物……无需代码，一切都能动。
+Code editor: 31 new functions	代码编辑器：31 个新函数
+Suggestions while you type, examples, and settings for your own widgets.	输入时的建议、示例，以及你自己小组件的设置。
+Put it on my desktop	放到我的桌面
+More live widgets	更多动态小组件
+Everything that's new	全部新功能

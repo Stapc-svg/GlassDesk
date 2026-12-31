@@ -26,12 +26,13 @@ pub fn packed(name: &str) -> Option<String> {
     let mut t = String::new(); flate2::read::DeflateDecoder::new(&include_bytes!(concat!(env!("OUT_DIR"), "/market.bin"))[..]).read_to_string(&mut t).ok()?;
     t.split("\u{1}").find_map(|p| p.split_once('\u{2}').filter(|x| x.0 == name).map(|x| x.1.to_string()))
 }
+pub const NEWER: &str = "This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.";
 pub fn sum(t: &str) -> String { use sha2::Digest; sha2::Sha256::digest(t.as_bytes()).iter().map(|b| format!("{b:02x}")).collect() }
 impl Item {
     pub fn address(&self) -> String { format!("{}{}", if self.people { PEOPLE } else { SITE }, self.file()) }
     pub fn file(&self) -> String { format!("{}/{}.glasswidget", if self.live { "live" } else { "widgets" }, self.id) }
     /// Only a file with exactly the right checksum is used.
-    pub fn take(&mut self, t: &str) { if sum(t) != self.sum { self.problem = Some("This widget's file isn't the one that was checked, so it wasn't used".into()); return } match Design::parse(t) { Ok(mut d) => { d.store = (self.id.clone(), self.sum.clone()); d.author = self.author.clone(); self.design = Some(Rc::new((d, t.into()))); self.problem = None } Err(e) => self.problem = Some(e) } }
+    pub fn take(&mut self, t: &str) { if sum(t) != self.sum { self.problem = Some("This widget's file isn't the one that was checked, so it wasn't used".into()); return } match Design::parse(t) { Ok(d) if d.newer().is_some() => self.problem = Some(crate::lang::f(NEWER, &d.asks)), Ok(mut d) => { d.store = (self.id.clone(), self.sum.clone()); d.author = self.author.clone(); self.design = Some(Rc::new((d, t.into()))); self.problem = None } Err(e) => self.problem = Some(e) } }
 }
 #[derive(Default, Clone)]
 pub struct Mine { pub id: String, pub store: String, pub sum: String, pub on: bool }
@@ -42,7 +43,6 @@ impl Market {
         Market { k: Kit::default(), all, page: "discover".into(), open: None, find: String::new(), typing: false, scroll: 0.0, tall: 0.0, body: [0.0; 4], pics: HashMap::new(), todo: vec![], mine: vec![], agreed, ask: None, toast: None, live: None, state: 0, people: 0, started: false }
     }
     pub fn show(&mut self, id: &str) { self.open = Some(id.into()); self.scroll = 0.0 }
-    pub fn agree(&mut self) { self.agreed = true }
     fn item(&self, id: &str) -> Option<&Item> { self.all.iter().find(|i| i.id == id) }
     fn have(&self, i: &Item) -> Option<&Mine> { self.mine.iter().find(|m| m.store == i.id) }
     fn word(&self, i: &Item) -> (&'static str, bool) { match self.have(i) { None => ("Add", true), Some(m) if m.sum != i.sum => ("Update", true), Some(m) => (if m.on { "Hide" } else { "Show" }, false) } }
@@ -76,9 +76,9 @@ impl Market {
     fn pic(&mut self, i: &Item, dark: bool, z: f32) -> Option<Rc<Pixmap>> { let key = (i.id.clone(), dark, (z * 64.0) as u32); if let Some(p) = self.pics.get(&key) { return p.clone() } i.design.as_ref()?; if !self.todo.iter().any(|t| t.0 == i.id && t.2 == z) { self.todo.push((i.id.clone(), dark, z)) } None }
 }
 /// What a widget sees while you try it: made-up data, and nothing of yours.
-fn trial(e: &Host) -> World { World { still: e.world.still, clock24: e.world.clock24, ..World::sample(e.dark) } }
+pub fn trial(e: &Host) -> World { World { still: e.world.still, clock24: e.world.clock24, ..World::sample(e.dark) } }
 /// The widget's file, with a note of where it came from.
-fn stored(d: &Design, t: &str) -> String { let mut o = String::new(); for (n, l) in t.lines().enumerate() { o.push_str(l.trim_end_matches('\r')); o.push_str("\r\n"); if n == 0 { o.push_str(&format!("Store={}\r\nStoreHash={}\r\n", d.store.0, d.store.1)) } } o }
+pub fn stored(d: &Design, t: &str) -> String { let mut o = String::new(); for (n, l) in t.lines().enumerate() { o.push_str(l.trim_end_matches('\r')); o.push_str("\r\n"); if n == 0 { o.push_str(&format!("Store={}\r\nStoreHash={}\r\n", d.store.0, d.store.1)) } } o }
 const PAIRS: [[&str; 2]; 6] = [["#5E5CE6", "#BF5AF2"], ["#FF7A4A", "#EC3468"], ["#0A84FF", "#64D2FF"], ["#1FA97C", "#8FD14F"], ["#3A3F5C", "#7A86B8"], ["#F7A531", "#F26B5E"]];
 fn seed(s: &str) -> usize { s.bytes().fold(7usize, |h, b| h.wrapping_mul(31).wrapping_add(b as usize)) }
 fn scene(c: &mut Canvas, r: [f32; 4], n: usize) { let p = PAIRS[n % 6]; c.rect(r[0], r[1], r[2], r[3], 18.0, &Brush::across(vec![hex(p[0]).unwrap(), hex(p[1]).unwrap()], 50.0, r[0], r[1], r[2], r[3])) }

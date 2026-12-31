@@ -1,6 +1,6 @@
 # GlassDesk: words that aren't in ../assets/lang/fr.txt. English<TAB>translation. \n = new line.
 GlassDesk is now made in Rust	GlassDesk est maintenant écrit en Rust
-The same app, written again from the start. This is version 3.7.	La même application, réécrite depuis le début. Voici la version 3.7.
+The same app, written again from the start. This is version {0}.	La même application, réécrite depuis le début. Voici la version {0}.
 {0} panels and {1} widgets are here, with your settings	{0} panneaux et {1} widgets sont ici, avec vos réglages
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} de vos widgets n'ont pas pu être ouverts. Leurs fichiers sont en sécurité dans la copie
 Your things moved with you	Vos affaires vous ont suivi
@@ -163,3 +163,15 @@ Tacos	Tacos
 What do we eat?	On mange quoi ?
 My day	Ma journée
 added {0}	ajouté {0}
+This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.	Ce widget a besoin de GlassDesk {0} ou plus récent. Mets d'abord GlassDesk à jour, puis réessaie.
+Widgets are alive now	Les widgets prennent vie
+This is GlassDesk {0}. Try it: pull the sun over the sky.	Voici GlassDesk {0}. Essaie : fais glisser le soleil dans le ciel.
+They move and answer your mouse	Ils bougent et répondent à la souris
+Weather, music, to-do and all the others. They rest when you can't see them.	Météo, musique, tâches et tous les autres. Ils se reposent quand on ne les voit pas.
+Widget Studio: 17 new blocks	Widget Studio : 17 nouveaux blocs
+Lists, timers, switches, a pixel pet… No code, and everything can move.	Listes, minuteurs, interrupteurs, un animal en pixels… Sans code, et tout peut bouger.
+Code editor: 31 new functions	Éditeur de code : 31 nouvelles fonctions
+Suggestions while you type, examples, and settings for your own widgets.	Suggestions pendant la saisie, exemples et réglages pour tes propres widgets.
+Put it on my desktop	Le mettre sur mon bureau
+More live widgets	Plus de widgets animés
+Everything that's new	Toutes les nouveautés

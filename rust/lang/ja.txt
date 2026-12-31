@@ -1,6 +1,6 @@
 # GlassDesk: words that aren't in ../assets/lang/ja.txt. English<TAB>translation. \n = new line.
 GlassDesk is now made in Rust	GlassDesk は Rust 製になりました
-The same app, written again from the start. This is version 3.7.	同じアプリを一から書き直しました。これはバージョン 3.7 です。
+The same app, written again from the start. This is version {0}.	同じアプリを一から書き直しました。これはバージョン {0} です。
 {0} panels and {1} widgets are here, with your settings	パネル {0} 個とウィジェット {1} 個が、設定と一緒にここにあります
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	自作ウィジェット {0} 個を開けませんでした。ファイルはコピーの中に安全に残っています
 Your things moved with you	あなたのものも一緒に移りました
@@ -163,3 +163,15 @@ Tacos	タコス
 What do we eat?	何を食べる？
 My day	今日
 added {0}	{0} に追加
+This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.	このウィジェットには GlassDesk {0} 以降が必要です。GlassDesk を更新してからもう一度お試しください。
+Widgets are alive now	ウィジェットが動き出しました
+This is GlassDesk {0}. Try it: pull the sun over the sky.	GlassDesk {0} です。試してみましょう：太陽を空で動かせます。
+They move and answer your mouse	動いて、マウスに反応します
+Weather, music, to-do and all the others. They rest when you can't see them.	天気、音楽、ToDo など全部です。見えないときは休みます。
+Widget Studio: 17 new blocks	Widget Studio：新しいブロック17個
+Lists, timers, switches, a pixel pet… No code, and everything can move.	リスト、タイマー、スイッチ、ピクセルペット…コードなしで、何でも動かせます。
+Code editor: 31 new functions	コードエディター：新しい関数31個
+Suggestions while you type, examples, and settings for your own widgets.	入力中の候補、サンプル、自作ウィジェットの設定。
+Put it on my desktop	デスクトップに置く
+More live widgets	動くウィジェットをもっと見る
+Everything that's new	新機能をすべて見る

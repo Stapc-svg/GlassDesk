@@ -70,7 +70,6 @@ impl Kit {
             _ => (false, None),
         }
     }
-    pub fn holds(&self) -> Option<&str> { self.held.as_deref() }
 
     // ---------- drawing ----------
     pub fn say(&self, c: &mut Canvas, s: &str, size: f32, face: Face, ink: Rgba, x: f32, y: f32, w: f32) { c.text(crate::lang::t(s), x, y, w, size * 1.4, Put::new(size, face).middle(), &ink.into()) }

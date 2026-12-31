@@ -19,7 +19,7 @@ impl Block {
 pub const KEPT: &str = "\u{2699}";
 
 #[derive(Clone, Default)]
-pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block>, /** someone else made it */ pub strange: bool, /** where it came from: its name in the marketplace, and the checksum of that file */ pub store: (String, String), /** the color of the card, for widgets from the Studio: "#112233" or "#112233,#445566" */ pub back: String, /** what people can change in it */ pub settings: Value }
+pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block>, /** someone else made it */ pub strange: bool, /** where it came from: its name in the marketplace, and the checksum of that file */ pub store: (String, String), /** the color of the card, for widgets from the Studio: "#112233" or "#112233,#445566" */ pub back: String, /** what people can change in it */ pub settings: Value, /** the GlassDesk its file asks for (see newer) */ pub asks: String }
 
 pub fn unescape(s: &str) -> String {
     let (mut o, mut it) = (String::with_capacity(s.len()), s.chars());
@@ -27,6 +27,28 @@ pub fn unescape(s: &str) -> String {
     o
 }
 pub fn escape(s: &str) -> String { s.replace('\\', "\\\\").replace('\r', "").replace('\n', "\\n") }
+
+/// The blocks from before 3.8, and the functions that came with 3.8.
+const OLD: &str = "text time date analog value ring bar countdown weather music icon shape image button";
+pub const NEW: &str = "animate live every after mix group confetti hover tip mouse drag scroll toggle check slider scrollArea chart path sprite image scene ask choose notify sound random noise clamp settings language print";
+/// Whether a code calls one of these functions. Words, comments and functions of its own with the same name don't count.
+fn calls(code: &str, names: &str) -> bool {
+    let (c, mut i, mut own, mut used) = (code.chars().collect::<Vec<_>>(), 0, vec![], vec![]); let word = |x: char| x.is_alphanumeric() || x == '_' || x == '$'; let mut before = String::new();
+    while i < c.len() {
+        match c[i] {
+            '/' if c.get(i + 1) == Some(&'/') => while i < c.len() && c[i] != '\n' { i += 1 },
+            '/' if c.get(i + 1) == Some(&'*') => { i += 2; while i + 1 < c.len() && !(c[i] == '*' && c[i + 1] == '/') { i += 1 } i += 2 }
+            q @ ('"' | '\'') => { i += 1; while i < c.len() && c[i] != q && c[i] != '\n' { if c[i] == '\\' { i += 1 } i += 1 } i += 1 }
+            x if word(x) => {
+                let a = i; while i < c.len() && word(c[i]) { i += 1 } let w: String = c[a..i].iter().collect(); let mut n = i; while n < c.len() && c[n].is_whitespace() { n += 1 }
+                if matches!(before.as_str(), "function" | "const" | "let" | "var") { own.push(w.clone()) } else if c.get(n) == Some(&'(') && (a == 0 || c[a - 1] != '.' || a > 2 && c[a - 2] == '.') && names.split(' ').any(|k| k == w) { used.push(w.clone()) }
+                before = w
+            }
+            x => { if !x.is_whitespace() { before.clear() } i += 1 }
+        }
+    }
+    used.iter().any(|w| !own.contains(w))
+}
 
 impl Design {
     /// Reads a .glasswidget file. The same lines as in GlassDesk 3.4 and later.
@@ -59,7 +81,7 @@ impl Design {
             match k {
                 "GlassWidget" => ok = true, "Name" => d.name = v, "Author" => d.author = v, "About" => d.about = v, "Category" => d.category = v, "Imported" => d.strange = v == "1", "Store" => { d.strange = !v.is_empty(); d.store.0 = v } "StoreHash" => d.store.1 = v, "Refresh" => d.refresh = num(&v, 1.0, 86400.0, 60.0),
                 "Size" => { let p: Vec<f32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect(); if let [w, h] = p[..] { d.w = w.clamp(80.0, 1200.0); d.h = h.clamp(50.0, 1200.0) } }
-                "Sites" => d.sites = list(&v), "Uses" => d.uses = list(&v), "Code" => d.code = v.chars().take(200_000).collect(), "Back" => d.back = v.chars().take(100).collect(), "Settings" => d.settings = serde_json::from_str(&v).unwrap_or_default(), _ => {}
+                "Sites" => d.sites = list(&v), "Uses" => d.uses = list(&v), "Code" => d.code = v.chars().take(200_000).collect(), "Back" => d.back = v.chars().take(100).collect(), "Settings" => d.settings = serde_json::from_str(&v).unwrap_or_default(), "Needs" => d.asks = v.chars().take(12).collect(), _ => {}
             }
         }
         if let Some(b) = block { d.blocks.push(b) }
@@ -68,6 +90,12 @@ impl Design {
         if d.code.is_empty() { d.refresh = d.pulse() }
         Ok(d)
     }
+    /// The first GlassDesk that can show this widget, or "" when every one can. The file says it, so older ones and the website know.
+    pub fn needs(&self) -> &'static str {
+        let new = if self.code.is_empty() { !self.back.is_empty() || self.blocks.iter().any(|b| !OLD.split(' ').any(|k| k == b.kind) || !b.go.is_empty() || !b.hover.is_empty() || !b.click.is_empty()) } else { calls(&self.code, NEW) }; if new { "3.8" } else { "" }
+    }
+    /// It was made with a newer GlassDesk than this one: which one it needs.
+    pub fn newer(&self) -> Option<&str> { let n = |s: &str| { let mut p = s.split('.').map(|x| x.trim().parse::<u32>().unwrap_or(0)); [p.next().unwrap_or(0), p.next().unwrap_or(0), p.next().unwrap_or(0)] }; (n(&self.asks) > n(env!("CARGO_PKG_VERSION"))).then_some(self.asks.as_str()) }
     pub fn shows_pc(&self) -> bool { self.blocks.iter().any(|b| matches!(b.kind.as_str(), "switch" | "slider") && !matches!(b.source.as_str(), "" | "own")) }
     /// How often a widget from the Studio needs to look again, in seconds.
     pub fn pulse(&self) -> f32 {
@@ -78,7 +106,7 @@ impl Design {
         let mut o = String::new(); let mut w = |k: &str, v: &str| { o.push_str(k); o.push('='); o.push_str(&escape(v)); o.push_str("\r\n") };
         let n = |v: f32| { let s = format!("{v:.2}"); s.trim_end_matches('0').trim_end_matches('.').to_string() };
         w("GlassWidget", "1"); w("Name", &self.name); if self.strange { w("Imported", "1") } w("Size", &format!("{},{}", n(self.w), n(self.h)));
-        for (k, v) in [("Author", &self.author), ("About", &self.about), ("Category", &self.category), ("Store", &self.store.0), ("StoreHash", &self.store.1)] { if !v.is_empty() { w(k, v) } }
+        for (k, v) in [("Author", &self.author), ("About", &self.about), ("Category", &self.category), ("Store", &self.store.0), ("StoreHash", &self.store.1), ("Needs", &self.needs().to_string())] { if !v.is_empty() { w(k, v) } }
         if !self.code.is_empty() { w("Refresh", &n(self.refresh)); if !self.sites.is_empty() { w("Sites", &self.sites.join("|")) } if !self.uses.is_empty() { w("Uses", &self.uses.join("|")) } if self.settings.as_array().is_some_and(|l| !l.is_empty()) { w("Settings", &self.settings.to_string()) } w("Code", &self.code); return o }
         if !self.back.is_empty() { w("Back", &self.back) }
         for b in &self.blocks {

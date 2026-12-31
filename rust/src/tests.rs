@@ -379,3 +379,15 @@ fn live_widgets_replace_the_older_ones() {
     let l = read(&t, false).unwrap(); assert_eq!(l.iter().map(|i| (i.name.as_str(), i.live)).collect::<Vec<_>>(), [("New", true), ("Fish", true), ("Moon", false)]); assert!(l[0].address().ends_with("live/dice.glasswidget")); assert!(l[2].address().ends_with("widgets/moon.glasswidget")); assert!(!read(&t, true).unwrap().iter().any(|i| i.live), "the community can't put widgets in that list");
     let l = read(&crate::market::packed("index.json").unwrap(), false).unwrap(); for i in &l { let t = crate::market::packed(&i.file()).unwrap_or_else(|| panic!("{}", i.id)); assert_eq!(crate::market::sum(&t), i.sum, "{}", i.id); let mut w = Widget::new(Design::parse(&t).unwrap(), Rc::new(NoNet)); w.clock = Some(0.0); let e = World { still: false, ..World::sample(true) }; w.run(&e, None); w.clock = Some(300.0); w.frame(); assert_eq!(w.error, None, "{}", i.id) } assert!(l.iter().filter(|i| i.live).count() >= 8);
 }
+
+/// Files say which GlassDesk they need, so older ones and the website can tell.
+#[test]
+fn files_say_what_they_need() {
+    let c = |code: &str| Design { code: code.into(), w: 170.0, h: 170.0, refresh: 60.0, ..Default::default() }.needs();
+    assert_eq!(c("function draw() { text(\"live(30) and mix(1)\", 1, 1) } // animate(\"x\", 1)\n/* hover(1) */"), ""); assert_eq!(c("function mix(a, b) { return a }\nfunction draw() { text(mix(1, 2), 1, 1) }"), ""); assert_eq!(c("const o = { check: 1 }; function draw() { o.check(); text(1, 1, 1) }"), "");
+    assert_eq!(c("function draw() { rect(0, 0, animate(\"w\", 20), 5) }"), "3.8"); assert_eq!(c("function draw() { text(`${language({ en: \"a\" })}`, 1, 1) }"), "3.8"); assert_eq!(c("function draw() { const l = [...random([1, 2])]; print (l) }"), "3.8");
+    // all the old ones work in every version, all the new ones say it
+    let l = crate::market::read(&crate::market::packed("index.json").unwrap(), false).unwrap(); for i in &l { let d = Design::parse(&crate::market::packed(&i.file()).unwrap()).unwrap(); assert_eq!(d.needs(), if i.live { "3.8" } else { "" }, "{}", i.id); assert!(d.newer().is_none()) }
+    assert_eq!(crate::maker::start("clock").needs(), ""); assert_eq!(crate::maker::start("today").needs(), "3.8");
+    let d = Design::parse("GlassWidget=1\nName=T\nNeeds=99.1\nCode=function draw() { }").unwrap(); assert_eq!(d.newer(), Some("99.1")); assert!(!d.write().contains("99.1"));
+}

@@ -1,6 +1,6 @@
 widget({
   name: "Pixel weather", size: [324, 393], refresh: 60, category: "Weather", author: "GlassDesk",
-  about: "Today's weather as a living pixel picture of a lighthouse bay. Pull the sun over the sky or slide along the hours, and click the sky to watch the whole day go by. Click the temperature for °C or °F. Weather by Open-Meteo.",
+  about: "Today's weather as a living pixel picture of a lighthouse bay. Pull the sun over the sky or slide along the hours, and click the sky to watch the whole day go by. Click the city to change it, and the temperature for °C or °F. Weather by Open-Meteo.",
   uses: ["weather"], sites: ["geocoding-api.open-meteo.com", "api.open-meteo.com"]
 })
 
@@ -25,15 +25,16 @@ let pick = null, until = 0, pulled = null, movie = null, last = 12
 const X = 18, W = 12, FLOOR = 366 // the hours: where they start, how wide one is, and what they stand on
 
 function draw() {
-  const w = weather(), city = w?.city ?? "", find = "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(city)
-  const spot = city ? load(find, 86400, town)?.results?.[0] : null
+  // your own city, or the one of the Weather widget
+  const own = store.get("city", ""), city = own || (weather()?.city ?? ""), find = "https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(city)
+  const found = city ? load(find, 86400, town) : null, spot = found?.results?.[0]
   const url = spot ? "https://api.open-meteo.com/v1/forecast?latitude=" + spot.latitude.toFixed(2) + "&longitude=" + spot.longitude.toFixed(2) + "&hourly=temperature_2m,weather_code&daily=sunrise,sunset&timezone=auto&forecast_days=1" : ""
   const data = url ? load(url, 1800, sample) : null, ok = data?.hourly?.temperature_2m?.length >= 24
   let rise = ok ? hourOf(data.daily.sunrise[0]) : 6.4, set = ok ? hourOf(data.daily.sunset[0]) : 19.8
   if (!(set > rise + 1)) { rise = 6; set = 18 }
 
-  // which hour the picture shows
-  const t = now(), ms = t.getTime(), inside = hover(0, 0, width, height), s = live(movie != null || inside ? 30 : 10)
+  // which hour the picture shows. It starts with the time in that city
+  const here = now(), ms = here.getTime(), t = data?.utc_offset_seconds == null ? here : new Date(ms + (data.utc_offset_seconds + here.getTimezoneOffset() * 60) * 1000), inside = hover(0, 0, width, height), s = live(movie != null || inside ? 30 : 10)
   if (pick != null && ms > until && pulled == null) pick = null
   if (movie != null && s - movie > 11) movie = null
   const goal = pulled ?? pick ?? t.getHours(), run = movie != null, way = animate("hour", goal, { time: pulled != null ? 300 : 700 + Math.abs(goal - last) * 90 }), at = run ? (goal + (s - movie) / 11 * 24) % 24 : way
@@ -52,10 +53,13 @@ function draw() {
 
   // words
   const near = x => Math.abs(at - x) <= 0.6
-  const words = !w ? "Pick one in the Weather widget" : !ok ? loadError(url || find) ?? "Loading…" : kind != "clear" ? names[kind] : near(rise) ? "Sunrise " + clock(rise) : near(set) ? "Sunset " + clock(set) : at > rise && at < set ? "Sunny" : "Clear night"
+  const words = !city ? "Click to choose a city" : found && !spot ? "I can't find this place" : !ok ? loadError(url || find) ?? "Loading…" : kind != "clear" ? names[kind] : near(rise) ? "Sunrise " + clock(rise) : near(set) ? "Sunset " + clock(set) : at > rise && at < set ? "Sunny" : "Clear night"
   const label = (words, x, y, o) => { text(words, x + 1.5, y + 1.5, { ...o, color: ink[0], swap: o.swap + "0" }); text(words, x, y, o) }
-  label(city || "No city yet", 18, 14, { size: 20, width: 170, color: ink[3], swap: "city" })
+  const place = animate("place", hover(8, 8, 180, 56) ? 1 : 0, 180), wide = Math.min(170, Math.max(textWidth(city || "Where are you?", { size: 20 }), textWidth(words, { size: 13.5 }))) + 20
+  if (place > .01) rect(8, 8, wide, 56, { radius: 12, color: alpha(ink[0], .3 * place) })
+  label(city || "Where are you?", 18, 14, { size: 20, width: 170, color: ink[3], swap: "city" })
   label(words, 18, 40, { size: 13.5, width: 190, color: ink[3], swap: "words" })
+  tap(8, 8, 180, 56, () => ask("Which city? Leave it empty for the one in the Weather widget.", own, v => store.set("city", v.trim().slice(0, 60))))
   if (!ok) return
 
   // the temperature counts along

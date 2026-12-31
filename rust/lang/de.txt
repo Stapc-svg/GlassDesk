@@ -1,6 +1,6 @@
 # GlassDesk: words that aren't in ../assets/lang/de.txt. English<TAB>translation. \n = new line.
 GlassDesk is now made in Rust	GlassDesk ist jetzt in Rust geschrieben
-The same app, written again from the start. This is version 3.7.	Dieselbe App, von Grund auf neu geschrieben. Das ist Version 3.7.
+The same app, written again from the start. This is version {0}.	Dieselbe App, von Grund auf neu geschrieben. Das ist Version {0}.
 {0} panels and {1} widgets are here, with your settings	{0} Felder und {1} Widgets sind hier, mit deinen Einstellungen
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} deiner eigenen Widgets konnten nicht geöffnet werden. Ihre Dateien sind sicher in der Kopie
 Your things moved with you	Deine Sachen sind mit umgezogen
@@ -163,3 +163,15 @@ Tacos	Tacos
 What do we eat?	Was essen wir?
 My day	Mein Tag
 added {0}	hinzugefügt {0}
+This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.	Dieses Widget braucht GlassDesk {0} oder neuer. Aktualisiere zuerst GlassDesk und versuche es dann noch einmal.
+Widgets are alive now	Die Widgets sind lebendig
+This is GlassDesk {0}. Try it: pull the sun over the sky.	Das ist GlassDesk {0}. Probier es aus: Zieh die Sonne über den Himmel.
+They move and answer your mouse	Sie bewegen sich und reagieren auf die Maus
+Weather, music, to-do and all the others. They rest when you can't see them.	Wetter, Musik, Aufgaben und alle anderen. Sie ruhen, wenn man sie nicht sieht.
+Widget Studio: 17 new blocks	Widget Studio: 17 neue Bausteine
+Lists, timers, switches, a pixel pet… No code, and everything can move.	Listen, Timer, Schalter, ein Pixel-Haustier… Ohne Code, und alles kann sich bewegen.
+Code editor: 31 new functions	Code-Editor: 31 neue Funktionen
+Suggestions while you type, examples, and settings for your own widgets.	Vorschläge beim Tippen, Beispiele und Einstellungen für deine eigenen Widgets.
+Put it on my desktop	Auf meinen Desktop
+More live widgets	Mehr lebendige Widgets
+Everything that's new	Alles Neue

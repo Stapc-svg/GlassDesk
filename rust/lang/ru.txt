@@ -1,6 +1,6 @@
 # GlassDesk: words that aren't in ../assets/lang/ru.txt. English<TAB>translation. \n = new line.
 GlassDesk is now made in Rust	GlassDesk теперь написан на Rust
-The same app, written again from the start. This is version 3.7.	То же приложение, написанное заново с нуля. Это версия 3.7.
+The same app, written again from the start. This is version {0}.	То же приложение, написанное заново с нуля. Это версия {0}.
 {0} panels and {1} widgets are here, with your settings	Панели: {0}, виджеты: {1}. Всё на месте, вместе с настройками
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	Не удалось открыть ваши виджеты: {0}. Их файлы сохранены в копии
 Your things moved with you	Ваши вещи переехали с вами
@@ -163,3 +163,15 @@ Tacos	Тако
 What do we eat?	Что поедим?
 My day	Мой день
 added {0}	добавлен {0}
+This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.	Этому виджету нужен GlassDesk {0} или новее. Сначала обновите GlassDesk и попробуйте снова.
+Widgets are alive now	Виджеты ожили
+This is GlassDesk {0}. Try it: pull the sun over the sky.	Это GlassDesk {0}. Попробуйте: потяните солнце по небу.
+They move and answer your mouse	Они двигаются и отвечают мыши
+Weather, music, to-do and all the others. They rest when you can't see them.	Погода, музыка, дела и все остальные. Когда их не видно, они отдыхают.
+Widget Studio: 17 new blocks	Widget Studio: 17 новых блоков
+Lists, timers, switches, a pixel pet… No code, and everything can move.	Списки, таймеры, переключатели, пиксельный питомец… Без кода, и всё может двигаться.
+Code editor: 31 new functions	Редактор кода: 31 новая функция
+Suggestions while you type, examples, and settings for your own widgets.	Подсказки при вводе, примеры и настройки для ваших виджетов.
+Put it on my desktop	Поставить на рабочий стол
+More live widgets	Ещё живые виджеты
+Everything that's new	Все новинки

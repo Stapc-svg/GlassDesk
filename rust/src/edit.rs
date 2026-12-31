@@ -22,6 +22,7 @@ impl Edit {
     pub fn new(s: &str) -> Edit { let mut e = Edit::default(); e.fill(s); e }
     fn fill(&mut self, s: &str) { self.rows = s.replace('\r', "").replace('\t', "  ").split('\n').map(|l| l.chars().collect()).collect(); }
     pub fn text(&self) -> String { self.rows.iter().map(|r| r.iter().collect::<String>()).collect::<Vec<_>>().join("\n") }
+    #[cfg(test)]
     pub fn set(&mut self, s: &str) { *self = Edit { size: self.size, turn: self.turn + 1, ..Edit::new(s) } }
     pub fn changed(&self) -> bool { !self.undo.is_empty() }
     fn keep(&mut self, typing: bool) { if !(typing && self.typing) { self.undo.push((self.text(), self.at)); if self.undo.len() > 200 { self.undo.remove(0); } } self.redo.clear(); self.typing = typing; self.turn += 1 }

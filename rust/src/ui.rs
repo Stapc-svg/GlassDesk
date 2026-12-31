@@ -232,7 +232,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
                 row("Pause for games and films", "Nothing is updated while something fills the screen", vec![flip("PauseFullscreen", true)]), row("A word when a game starts", "So you know GlassDesk stopped", vec![flip("GameBanner", true)])]) ] },
         Page { name: "About", icon: "about", tile: ["#9A9DA8", "#6E7280"], about: "A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.", parts: vec![
             ("GlassDesk", vec![
-                row(&say("Version {0}", env!("CARGO_PKG_VERSION")), "Made in Rust. Every change is on GitHub", vec![button("GitHub", "github")]),
+                row(&say("Version {0}", env!("CARGO_PKG_VERSION")), "Made in Rust. Every change is on GitHub", vec![button("What's new", "whatsnew"), button("GitHub", "github")]),
                 row("Settings folder", "Your settings, and the widgets you added", vec![button("Open folder", "folder")]), row("From the older GlassDesk", "Your settings and widgets as they were before 3.7", vec![button("Open copy", "oldcopy")])]),
             ("Good to know", vec![
                 row("Keys and tricks", "Every key and trick on one page", vec![button("Open", "keys")]),
