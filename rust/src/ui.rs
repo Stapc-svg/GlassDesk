@@ -190,6 +190,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
         Page { name: "Widgets", icon: "widgets", tile: ["#7B7BFF", "#5A55E0"], about: "Small cards that live on your desktop.", parts: vec![
             ("Your own widgets", own), ("Built in", widgets(false)),
             ("How they look", vec![row("Style", "For all widgets. Right-click one to give it its own", vec![pick("WidgetLook")])]),
+            ("How they act", vec![row("Live widgets", "They move smoothly and react to your mouse. They rest when you can't see them, in games and in low power mode", vec![flip("LiveWidgets", true)]), row("Sounds", "A small sound when you click something in a widget that has one", vec![flip("WidgetSounds", true)])]),
             ("Photos", vec![row("A new picture every", "", vec![slide("PhotoMinutes", 1.0, 120.0, 1.0, 10.0, " min")])]),
             ("Clock and weather", vec![
                 row("Behind the time", "Puts the clock on glass. The photos change with the time of day", vec![pick("ClockStyle")]), row("My clock photos", &if c.text("ClockPhotos").is_empty() { "A folder with your own pictures. Another one every 30 minutes".to_string() } else { file_name(&c.text("ClockPhotos")) }, vec![button("Choose…", "myphotos")]),
@@ -227,7 +228,7 @@ fn all_pages(f: &Facts, c: &Cfg) -> Vec<Page> {
         Page { name: "Energy", icon: "bolt", tile: ["#4CD964", "#1FA83E"], about: "GlassDesk only draws something when it changes.", parts: vec![
             ("Right now", vec![row("Memory", "What GlassDesk uses for itself", vec![Ctl::Button("", todo("memory"), false)]), row("Processor", "Of all your processor's power, in the last seconds", vec![Ctl::Button("", todo("cpu"), false)])]),
             ("Save power", vec![
-                row("Low power mode", "Live numbers change every 5 seconds instead of every 1 or 2", vec![flip("LowPower", false)]),
+                row("Low power mode", "Live numbers change every 5 seconds instead of every 1 or 2, and widgets stand still", vec![flip("LowPower", false)]),
                 row("Pause for games and films", "Nothing is updated while something fills the screen", vec![flip("PauseFullscreen", true)]), row("A word when a game starts", "So you know GlassDesk stopped", vec![flip("GameBanner", true)])]) ] },
         Page { name: "About", icon: "about", tile: ["#9A9DA8", "#6E7280"], about: "A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.", parts: vec![
             ("GlassDesk", vec![

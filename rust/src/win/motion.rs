@@ -25,11 +25,11 @@ impl App {
     }
     /// Decides when a widget gets its next picture.
     pub(super) fn pace(&mut self, i: usize) {
-        let hidden = self.hidden; let w = &mut self.wins[i]; let Body::Widget(x) = &w.body else { return }; let g = &mut w.go;
+        let hidden = self.hidden; let many = self.wins.iter().filter(|w| !w.go.asleep && matches!(&w.body, Body::Widget(x) if x.wants().is_some_and(|m| m < 500.0))).count().max(1) as f32; let w = &mut self.wins[i]; let Body::Widget(x) = &w.body else { return }; let g = &mut w.go;
         let wants = if g.soon || g.pull.is_some() { Some(0.0) } else if ON.load(Ordering::Relaxed) { x.wants() } else { None }; let wants = wants.filter(|_| !hidden && !g.asleep && !w.roll);
         let Some(ms) = wants else { if g.clock { g.clock = false; frames::stop(w.hwnd) } if g.timer { g.timer = false; unsafe { let _ = KillTimer(Some(w.hwnd), TIMER); } } return };
-        // something that moves all by itself may only take a small part of one processor core. What you do yourself gets what it needs
-        let share = if ms <= 0.0 || x.mouse.is_some() { 2.2 } else if BATTERY.load(Ordering::Relaxed) { 36.0 } else { 14.0 }; let gap = ms.max(13.0).max(g.cost * share); g.due = g.began + Duration::from_secs_f32(gap / 1000.0); let left = g.due.saturating_duration_since(Instant::now()).as_millis() as u32;
+        // everything that moves all by itself may only take a small part of one processor core together. What you do yourself gets what it needs
+        let share = if ms <= 0.0 || x.mouse.is_some() { 2.2 } else { (9.0 + 4.0 * (many - 1.0)) * if BATTERY.load(Ordering::Relaxed) { 2.5 } else { 1.0 } }; let gap = ms.max(13.0).max(g.cost * share); g.due = g.began + Duration::from_secs_f32(gap / 1000.0); let left = g.due.saturating_duration_since(Instant::now()).as_millis() as u32;
         if left < 45 { if g.timer { g.timer = false; unsafe { let _ = KillTimer(Some(w.hwnd), TIMER); } } if !g.clock { g.clock = true; frames::start(w.hwnd) } }
         else { if g.clock { g.clock = false; frames::stop(w.hwnd) } g.timer = true; unsafe { SetTimer(Some(w.hwnd), TIMER, left, None); } }
     }

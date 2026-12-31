@@ -759,6 +759,7 @@ fn menu(id: &str, tile: Option<usize>) {
         if custom { m.add("Delete this panel (files stay on the desktop)", "delete", false).icon("x"); }
         if folder { m.add("Take this folder off the desktop", "unfolder", false).icon("x"); }
     } else {
+        if app(|a| a.has_options(id)) == Some(true) { m.add("Widget settings…", "options", false).icon("gear").line(); }
         let kind = app(|a| a.cfg.get(&format!("wsize.{id}")).map(|k| k.trim().to_string())).flatten().unwrap_or(if id == "clock" { "medium" } else { "large" }.into());
         let mut s = os::Menu::new(); if info::size(id, "small").is_some() { for (k, n) in [("small", "Small"), ("medium", "Medium"), ("large", "Large")] { s.add(n, &format!("wsize:{k}"), kind == k); } s.line(); } for z in [75, 100, 125, 150, 200] { s.add(&format!("{z} %"), &format!("zoom:{z}"), zoom == z); } m.sub("Size", s).icon("up");
         let mut s = os::Menu::new(); for (k, n) in [("same", "Same as the panels"), ("card", "Card"), ("mac", "Liquid glass"), ("glass", "Glass")] { s.add(n, &format!("style:{k}"), look == k); } m.sub("Style", s).icon("drop");
@@ -775,7 +776,7 @@ fn menu(id: &str, tile: Option<usize>) {
     match k.as_str() {
         "title" => rename_panel(id), "settings" => settings::open(Some(if fence { 3 } else { 2 })),
         "new" => { new_panel(); }
-        "trash" => delete_widget(main, id), "editmine" => sheets::edit_mine(id), "sharemine" => sheets::share(id), "store" => sheets::marketplace(None), "act" => act(&v, ""), "roll" => { app(|a| a.roll(id)); } "next" => { app(|a| if let Some((l, n)) = a.stack_of(id) { a.turn(id, (n + 1) % l.len()) }); } "unstack" => { app(|a| a.leave_stack(id)); }
+        "trash" => delete_widget(main, id), "editmine" => sheets::edit_mine(id), "options" => sheets::options(id), "sharemine" => sheets::share(id), "store" => sheets::marketplace(None), "act" => act(&v, ""), "roll" => { app(|a| a.roll(id)); } "next" => { app(|a| if let Some((l, n)) = a.stack_of(id) { a.turn(id, (n + 1) % l.len()) }); } "unstack" => { app(|a| a.leave_stack(id)); }
         "style" => { app(|a| { a.cfg.set(&format!("wstyle.{id}"), &v); a.sync() }); }
         "wsize" => { app(|a| { a.cfg.set(&format!("wsize.{id}"), &v); a.again(id) }); } "scene" => { app(|a| { a.cfg.set("ClockStyle", &v); a.cfg.set("wstyle.clock", "glass"); a.sync() }); } "myphotos" => my_photos(main), "auto" => { app(|a| { a.cfg.set_on(&format!("fauto.{id}"), !auto); if auto { a.cfg.remove(&format!("fauto.{id}")) } a.sync(); a.redraw() }); }
         _ => { app(|a| {

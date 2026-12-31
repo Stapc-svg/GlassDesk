@@ -177,7 +177,7 @@ impl Widget {
     pub fn shows_pc(&self) -> bool { self.d.shows_pc() }
     fn env(&self, w: &World) -> String {
         let names = crate::lang::names().filter(|_| !w.sample).map(|n| json!([n.days, n.months, n.short_days, n.short_months]));
-        json!({ "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": if self.plays() { json!(["music", "weather", "notify"]) } else { json!(self.d.uses) }, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.plays() { json!({ "blocks": self.d.blocks.iter().enumerate().map(|(i, b)| b.json(i)).collect::<Vec<_>>(), "back": self.d.back, "sys": w.cfg["sys"], "sample": w.sample }) } else if self.ours { w.cfg.clone() } else { Value::Null } }).to_string()
+        json!({ "t": self.time(), "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": if self.plays() { json!(["music", "weather", "notify"]) } else { json!(self.d.uses) }, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.plays() { json!({ "blocks": self.d.blocks.iter().enumerate().map(|(i, b)| b.json(i)).collect::<Vec<_>>(), "back": self.d.back, "sys": w.cfg["sys"], "sample": w.sample }) } else if self.ours { w.cfg.clone() } else { Value::Null } }).to_string()
     }
     fn start(&mut self, env: &str, dark: bool) -> Result<Engine, String> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;
@@ -419,24 +419,28 @@ impl Stage<'_> {
     }
     /// group(): moved, bigger, turned, see-through, cut off, or as pixel art.
     fn group(&self, c: &mut Canvas, m: &Value, l: &[Value]) {
-        let (x, y, z, turn, a, px) = (f(&m[2]), f(&m[3]), f(&m[4]).max(0.001), f(&m[5]), f(&m[6]), f(&m[8])); if a < 0.004 || l.is_empty() { return } let clip: Option<Vec<f32>> = m[7].as_array().filter(|l| l.len() > 3).map(|l| l.iter().map(f).collect());
-        let keep = (c.s, c.ox, c.oy); c.s *= z; c.ox = (keep.1 + x) / z; c.oy = (keep.2 + y) / z;
-        if turn == 0.0 && a > 0.996 && clip.is_none() && px == 0.0 { self.play(c, l); (c.s, c.ox, c.oy) = keep; return }
-        // a picture of its own, as big as what's in it
-        let mut b = self.extent(l); if let Some(q) = &clip { b = [b[0].max(q[0]), b[1].max(q[1]), b[2].min(q[0] + q[2]), b[3].min(q[1] + q[3])] }
-        if turn == 0.0 { let (w, h) = (c.px.width() as f32 / c.s, c.px.height() as f32 / c.s); b = [b[0].max(-c.ox), b[1].max(-c.oy), b[2].min(w - c.ox), b[3].min(h - c.oy)] } else { b = [b[0].max(-3000.0 / c.s), b[1].max(-3000.0 / c.s), b[2].min(3000.0 / c.s), b[3].min(3000.0 / c.s)] }
+        let (x, y, z, angle, a, px) = (f(&m[2]), f(&m[3]), f(&m[4]).max(0.001), f(&m[5]), f(&m[6]), f(&m[8])); if a < 0.004 || l.is_empty() { return } let clip: Option<Vec<f32>> = m[7].as_array().filter(|l| l.len() > 3).map(|l| l.iter().map(f).collect());
+        let keep = (c.s, c.ox, c.oy); c.s *= z; c.ox = (keep.1 + x) / z; c.oy = (keep.2 + y) / z; let was = turning();
+        // it turns around its own middle, and then the way the group around it is turned
+        if angle != 0.0 { let (px, py) = (c.ox * c.s, c.oy * c.s); let t = tiny_skia::Transform::from_translate(-px, -py).post_rotate(angle).post_translate(px, py); turn(Some(match was { Some(w) => t.post_concat(w), None => t })); }
+        if a > 0.996 && clip.is_none() && px == 0.0 { self.play(c, l) } else { self.apart(c, l, clip, a, px) } turn(was); (c.s, c.ox, c.oy) = keep
+    }
+    /// Draws some commands on a picture of their own, as big as what's in it, and puts that on the canvas.
+    fn apart(&self, c: &mut Canvas, l: &[Value], clip: Option<Vec<f32>>, a: f32, px: f32) {
+        let mut b = self.extent(l); if let Some(q) = &clip { b = [b[0].max(q[0]), b[1].max(q[1]), b[2].min(q[0] + q[2]), b[3].min(q[1] + q[3])] } let to = turn(None);
+        if to.is_none() { let (w, h) = (c.px.width() as f32 / c.s, c.px.height() as f32 / c.s); b = [b[0].max(-c.ox), b[1].max(-c.oy), b[2].min(w - c.ox), b[3].min(h - c.oy)] } else { let (x, y, m) = ((b[0] + b[2]) / 2.0, (b[1] + b[3]) / 2.0, 1500.0 / c.s); b = [b[0].max(x - m), b[1].max(y - m), b[2].min(x + m), b[3].min(y + m)] }
         if b[2] - b[0] > 0.0 && b[3] - b[1] > 0.0 {
-            let (left, top) = if turn == 0.0 { (((b[0] + c.ox) * c.s).floor(), ((b[1] + c.oy) * c.s).floor()) } else { ((b[0] * c.s).floor(), (b[1] * c.s).floor()) }; let (ox, oy) = if turn == 0.0 { (c.ox - left / c.s, c.oy - top / c.s) } else { (-left / c.s, -top / c.s) };
-            let mut t = Canvas::new((b[2] - b[0]) + 2.0 / c.s, (b[3] - b[1]) + 2.0 / c.s, c.s); t.ox = ox; t.oy = oy;
+            // turned pictures get a pixel of nothing around them, so their edges are smooth
+            let e = if to.is_some() { 1.0 } else { 0.0 }; let (left, top) = (((b[0] + c.ox) * c.s).floor() - e, ((b[1] + c.oy) * c.s).floor() - e); let mut t = Canvas::new((b[2] - b[0]) + (2.0 + 2.0 * e) / c.s, (b[3] - b[1]) + (2.0 + 2.0 * e) / c.s, c.s); t.ox = c.ox - left / c.s; t.oy = c.oy - top / c.s;
             if px > 0.0 {
                 let (gx, gy) = ((b[0] / px).floor(), (b[1] / px).floor()); let (gw, gh) = (((b[2] / px).ceil() - gx).clamp(1.0, 1500.0), ((b[3] / px).ceil() - gy).clamp(1.0, 1500.0)); let mut q = Canvas { px: tiny_skia::Pixmap::new(gw as u32, gh as u32).expect("picture size"), s: 1.0 / px, ox: -gx * px, oy: -gy * px };
                 let was = crisp(true); self.play(&mut q, l); crisp(was); t.cells(&q.px, gx * px, gy * px, px, 1.0)
             } else { self.play(&mut t, l) }
             if let Some(q) = &clip { t.clip(q[0], q[1], q[2], q[3], q.get(4).copied().unwrap_or(0.0)) }
-            let how = tiny_skia::PixmapPaint { opacity: a, quality: if turn == 0.0 { tiny_skia::FilterQuality::Nearest } else { tiny_skia::FilterQuality::Bilinear }, ..Default::default() };
-            if turn == 0.0 { c.px.draw_pixmap(left as i32, top as i32, t.px.as_ref(), &how, Default::default(), None) } else { c.px.draw_pixmap(0, 0, t.px.as_ref(), &how, tiny_skia::Transform::from_translate(left, top).post_rotate(turn).post_translate(c.ox * c.s, c.oy * c.s), None) }
+            let how = tiny_skia::PixmapPaint { opacity: a, quality: if to.is_some() { tiny_skia::FilterQuality::Bilinear } else { tiny_skia::FilterQuality::Nearest }, ..Default::default() };
+            match to { None => c.px.draw_pixmap(left as i32, top as i32, t.px.as_ref(), &how, Default::default(), None), Some(r) => c.px.draw_pixmap(0, 0, t.px.as_ref(), &how, tiny_skia::Transform::from_translate(left, top).post_concat(r), None) }
         }
-        (c.s, c.ox, c.oy) = keep
+        turn(to);
     }
     /// The box around some commands: left, top, right, bottom.
     fn extent(&self, l: &[Value]) -> [f32; 4] {
@@ -458,7 +462,7 @@ impl Stage<'_> {
         o
     }
     fn one(&self, c: &mut Canvas, m: &Value) {
-        let n = |i: usize| f(&m[i]);
+        let n = |i: usize| f(&m[i]); if turning().is_some() && !matches!(m[0].as_str(), Some("r" | "c" | "l" | "p" | "o" | "b" | "v")) { return self.apart(c, std::slice::from_ref(m), None, 1.0, 0.0) }
         match m[0].as_str().unwrap_or("") {
             "P" => if let Some(p) = self.w.pics.get(m[1].as_str().unwrap_or("")) { c.image(p, n(2), n(3), n(4), n(5), n(6), false, m[7].as_f64().unwrap_or(1.0) as f32) },
             "I" => if let Some(p) = self.w.net.picture(m[1].as_str().unwrap_or(""), 86400.0) { c.image(&p, n(2), n(3), n(4), n(5), n(6), m[7] == true, n(8)) },

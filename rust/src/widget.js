@@ -271,7 +271,7 @@ function sky(o) {
   const s = moment(h, up, down, kindOf(o.weather)), soft = glide(n, s.slice(0, 23), 700); return { s: [...soft, ...s.slice(23)].map(v => num(v, 0)), up, down }
 }
 globalThis.__start = (code, json, more) => {
-  env = JSON.parse(json); if (more) { api.app = (k, v) => more(k, v === undefined ? "" : String(v)); api.cfg = () => env.cfg; api.picture = (k, x, y, w, h, o) => add("P", String(k), x, y, w, h, on(opt(o), "radius", 0, 0, 500)); api.piece = (i, v, hot, down) => { own = true; add("K", i, none(v) ? null : num(v), num(hot, 0), num(down, 0)) }; api.pushed = (x, y, w, h) => pressed(place(x, y, w, h)) }
+  env = JSON.parse(json); still = !!env.still; T = told = env.t ?? 0; if (more) { api.app = (k, v) => more(k, v === undefined ? "" : String(v)); api.cfg = () => env.cfg; api.picture = (k, x, y, w, h, o) => add("P", String(k), x, y, w, h, on(opt(o), "radius", 0, 0, 500)); api.piece = (i, v, hot, down) => { own = true; add("K", i, none(v) ? null : num(v), num(hot, 0), num(down, 0)) }; api.pushed = (x, y, w, h) => pressed(place(x, y, w, h)) }
   const names = Object.keys(api), dims = [env.width, env.height, env.dark]
   draw = new Function(...names, "width", "height", "dark", "return (function () {\n" + code + "\n;return typeof draw === 'function' ? draw : null }).call({})")(...names.map(n => api[n]), ...dims)
   if (!draw) fail("The widget needs a draw() function.")

@@ -69,7 +69,7 @@ function fader(b, pc) {
 // A timer. Click it to start and to stop. When the time is up, Windows tells you
 function timer(b) {
   const whole = Math.max(.1, b.goal || 10) * 60, t = now().getTime() / 1000; let s = store.get(b.id, null); if (!s || s.whole !== whole) s = { whole, left: whole, end: 0 }
-  let left = s.end ? s.end - t : s.left; if (s.end) live(20); if (s.end && left <= 0) { s = { whole, left: whole, end: 0 }; left = whole; store.set(b.id, s); notify(b.text || "Timer", "The time is up"); confetti(b.x + b.w / 2, b.y + b.h / 2) }
+  let left = s.end ? s.end - t : s.left; if (s.end) live(whole < 90 ? 20 : 6); if (s.end && left <= 0) { s = { whole, left: whole, end: 0 }; left = whole; store.set(b.id, s); notify(b.text || "Timer", "The time is up"); confetti(b.x + b.w / 2, b.y + b.h / 2) }
   const d = Math.min(b.w, b.h), wide = b.w > b.h * 1.75, cx = wide ? b.x + d / 2 : b.x + b.w / 2, cy = b.y + b.h / 2, c = hue(b.color), n = Math.ceil(left), clock = Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"), hot = animate(b.id + "hot", hover(cx - d / 2, cy - d / 2, d, d) ? 1 : 0, 180), go = () => store.set(b.id, s.end ? { whole, left, end: 0 } : { whole, left, end: t + left })
   circle(cx, cy, d / 2 - 1, { color: alpha(c, .1 * hot) }); ring(cx, cy, d / 2, animate(b.id, left / whole, s.end ? 60 : 500), { color: c, line: Math.max(4, d * .075) }); tap(cx - d / 2, cy - d / 2, d, d, go)
   if (wide) { const x = b.x + d + 14, z = Math.min(b.h * .42, 44); icon(s.end ? "pause" : "play", cx - d * .16, cy - d * .16, d * .32, { color: c, swap: b.id }); text(b.text, x, cy - z * .78 - 9, { size: 13, weight: "semibold", color: "secondary", width: b.x + b.w - x }); steady(clock, x, cy - z * .5, { size: z, weight: "light" }); if (left < whole) button("Again", x, cy + z * .56, 62, 22, () => store.set(b.id, { whole, left: whole, end: 0 }), { size: 11.5, color: "secondary" }) }
@@ -105,7 +105,7 @@ function landscape(b) {
 }
 // Water that rises with a number. When it counts by itself, a click fills it a little
 function water(b) {
-  const own = b.source === "own", goal = b.goal || 8, s = own ? store.get(b.id, null) : null, n = own ? !s || b.daily && s.day !== today() ? 0 : s.n : 0, v = own ? n / goal : amount(b.source), k = animate(b.id, clamp(v, .02, 1), 1100), t = live(24), c = hue(b.color), r = b.shape === "circle" ? Math.min(b.w, b.h) / 2 : b.radius, [x, w] = b.shape === "circle" ? [b.x + b.w / 2 - r, r * 2] : [b.x, b.w], [y, h] = b.shape === "circle" ? [b.y + b.h / 2 - r, r * 2] : [b.y, b.h]
+  const own = b.source === "own", goal = b.goal || 8, s = own ? store.get(b.id, null) : null, n = own ? !s || b.daily && s.day !== today() ? 0 : s.n : 0, v = own ? n / goal : amount(b.source), k = animate(b.id, clamp(v, .02, 1), 1100), t = live(20), c = hue(b.color), r = b.shape === "circle" ? Math.min(b.w, b.h) / 2 : b.radius, [x, w] = b.shape === "circle" ? [b.x + b.w / 2 - r, r * 2] : [b.x, b.w], [y, h] = b.shape === "circle" ? [b.y + b.h / 2 - r, r * 2] : [b.y, b.h]
   const wave = (speed, up, seed, a) => shape([...Array(15)].map((_, i) => [x + w * (i - 1) / 12, y + h * (1 - k) + up + Math.sin(i * .95 + t * speed + seed) * Math.min(4, h * .035)]).concat([[x + w * 1.1, y + h + 20], [x - w * .1, y + h + 20]]), { fill: alpha(c, a), smooth: true, closed: true })
   group({ clip: [x, y, w, h, r] }, () => { rect(x, y, w, h, { color: alpha(c, .13) }); wave(1.5, -2.5, 2, .38); wave(-2.1, 0, 0, .82); for (let i = 0; i < 5; i++) { const q = (noise(i, 7) + t * (.12 + noise(i, 9) * .1)) % 1, a = y + h - q * h * k; if (k > .1) circle(x + w * (.15 + noise(i, 2) * .7) + Math.sin(t * 2 + i) * 2, a, 1.2 + noise(i, 4) * 1.6, { color: alpha("white", .4 * (1 - q)) }) } })
   const z = Math.min(b.size, h * .4), on = k > .55 ? "white" : "text"; text(own ? format(n) : Math.round(v * 100) + "%", x + w / 2, y + h / 2 - z * (b.text ? .95 : .7), { size: z, weight: "bold", align: "center", color: on, swap: b.id }); if (b.text) text(b.text, x + w / 2, y + h / 2 + z * .42, { size: 12, align: "center", color: alpha(on, .8) })
@@ -121,7 +121,7 @@ function words(b) {
 }
 // Snow, rain, stars and other things that float over the widget
 function effect(b) {
-  const t = live(30), n = Math.round((b.goal || 30) * Math.min(1.5, b.w * b.h / 40000 + .3)), c = b.color && b.color !== "auto" ? hue(b.color) : null, r = (i, k) => noise(i, k), { x, y, w, h } = b, kind = b.format
+  const t = live(24), n = Math.round((b.goal || 30) * Math.min(1.5, b.w * b.h / 40000 + .3)), c = b.color && b.color !== "auto" ? hue(b.color) : null, r = (i, k) => noise(i, k), { x, y, w, h } = b, kind = b.format
   group({ clip: [x, y, w, h, b.radius] }, () => { for (let i = 0; i < n; i++) {
     const v = r(i, 1), a = r(i, 2), z = r(i, 3)
     if (kind === "rain") { const p = (a + t * (1 + v * .7)) % 1, q = x + r(i, 4) * (w + 20) - p * 14; line(q, y + p * (h + 18) - 16, q - 2.6, y + p * (h + 18) - 3, { color: alpha(c ?? "#8fc7ff", .25 + z * .4), line: 1.3 }) }
@@ -176,9 +176,9 @@ const PETS = {
 }
 const alive = {}
 function pet(b) {
-  const P = PETS[b.format] ?? PETS.cat, t = live(16), q = alive[b.id] ??= { x: .3, to: .3, next: t + 2, left: false, jump: -9, say: "", said: -9 }, h = now().getHours(), night = P.sleep && !b.daily && (h >= 23 || h < 6) && t - q.said > 12, size = Math.max(1, Math.min(b.h / 19, b.w / 18)), wide = b.w - 16 * size
+  const P = PETS[b.format] ?? PETS.cat, t = live(5), q = alive[b.id] ??= { x: .3, to: .3, next: t + 2, left: false, jump: -9, say: "", said: -9 }, h = now().getHours(), night = P.sleep && !b.daily && (h >= 23 || h < 6) && t - q.said > 12, size = Math.max(1, Math.min(b.h / 19, b.w / 18)), wide = b.w - 16 * size
   // where it goes next: sometimes it walks, sometimes it just sits there
-  if (!night && t > q.next) { if (Math.abs(q.x - q.to) < .01) { q.to = random() < .65 ? .02 + random() * .96 : q.x; q.next = t + 2 + random() * 5 } else q.next = t + .5 } const dt = Math.min(.2, t - (q.t ?? t)); q.t = t; const step = dt * 26 * size / 3 / Math.max(1, wide), d = q.to - q.x, walks = Math.abs(d) > .004 && !night && wide > 4; if (walks) { q.x += Math.sign(d) * Math.min(Math.abs(d), step); q.left = d < 0 }
+  if (!night && t > q.next) { if (Math.abs(q.x - q.to) < .01) { q.to = random() < .65 ? .02 + random() * .96 : q.x; q.next = t + 2 + random() * 5 } else q.next = t + .5 } const dt = Math.min(.2, t - (q.t ?? t)); q.t = t; const step = dt * 26 * size / 3 / Math.max(1, wide), d = q.to - q.x, walks = Math.abs(d) > .004 && !night && wide > 4; if (walks || P.floats || t - q.said < 3) live(18); if (walks) { q.x += Math.sign(d) * Math.min(Math.abs(d), step); q.left = d < 0 }
   const j = clamp((t - q.jump) / .55), up = j < 1 ? Math.sin(j * Math.PI) * 5 * size : P.floats ? (Math.sin(t * 2) + 1) * size : 0, x = b.x + wide * q.x, y = b.y + b.h - 13 * size - (P.floats ? size * 2 : 0) - up, blink = Math.sin(t * .9) > .985, c = b.color && b.color !== "auto" ? hue(b.color) : null
   const colors = { k: "#2b2233", a: c ?? P.c[0], b: c ? mix(c, "black", .3) : P.c[1], l: c ? mix(c, "white", .6) : P.c[2], e: "#221a2a", n: "#e8607a", p: "#ffb3c4", o: "#ff8a2a", w: "#ffffff", r: "#ff453a" }, asleep = night, rows = asleep ? P.sleep : [...P.body, ...P.legs[walks ? Math.floor(t * 6) % 2 : 0]].map(r => blink || j < 1 && !P.floats ? r.replace(/e/g, "k") : r)
   rect(x + 2.5 * size, b.y + b.h - size * .8, 11 * size, size * 1.1, { radius: size, color: alpha("black", up > size ? .12 : .22) }); sprite(rows, x, y - (asleep ? size : 0), { size, colors, flip: q.left && !asleep })

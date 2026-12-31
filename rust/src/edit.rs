@@ -41,10 +41,10 @@ impl Edit {
     }
     pub fn letter(&mut self, c: char) -> bool {
         if c.is_control() { return false }
-        self.keep(c.is_alphanumeric()); let (r, x) = self.at; let next = self.rows[r].get(x).copied(); let free = next.is_none_or(|n| n == ' ' || matches!(n, ')' | ']' | '}' | ',' | ';')); let shut = match c { '(' => ')', '[' => ']', '{' => '}', '"' | '\'' | '`' => c, _ => '\0' };
-        if shut != '\0' && self.at != self.from { let t = self.picked(); self.put(&format!("{c}{t}{shut}")); self.at.1 -= 1; self.from = self.at; self.pop = None; self.show(); return true }
         // what closes is there already: go over it
-        if self.at == self.from && next == Some(c) && matches!(c, ')' | ']' | '}' | '"' | '\'' | '`') { self.at.1 += 1; self.from = self.at; self.pop = None; return true }
+        let (r, x) = self.at; let next = self.rows[r].get(x).copied(); if self.at == self.from && next == Some(c) && matches!(c, ')' | ']' | '}' | '"' | '\'' | '`') { self.at.1 += 1; self.from = self.at; self.pop = None; return true }
+        self.keep(c.is_alphanumeric()); let free = next.is_none_or(|n| n == ' ' || matches!(n, ')' | ']' | '}' | ',' | ';')); let shut = match c { '(' => ')', '[' => ']', '{' => '}', '"' | '\'' | '`' => c, _ => '\0' };
+        if shut != '\0' && self.at != self.from { let t = self.picked(); self.put(&format!("{c}{t}{shut}")); self.at.1 -= 1; self.from = self.at; self.pop = None; self.show(); return true }
         let quote = matches!(c, '"' | '\'' | '`'); if shut != '\0' && free && self.at == self.from && !(quote && x > 0 && (self.rows[r][x - 1].is_alphanumeric() || self.rows[r][x - 1] == c)) && self.inside().is_none() { self.put(&format!("{c}{shut}")); self.at.1 -= 1; self.from = self.at; self.pop = None; self.show(); return true }
         // a closing bracket on an empty line goes back one step
         let r = self.at.0; if matches!(c, '}' | ')' | ']') && self.at == self.from && self.at.1 >= 2 && self.rows[r][..self.at.1].iter().all(|x| *x == ' ') { self.from = (r, self.at.1 - 2) }

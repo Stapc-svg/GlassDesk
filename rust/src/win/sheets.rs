@@ -74,6 +74,13 @@ pub(super) fn edit(text: Option<&str>, id: &str) {
 }
 pub(super) fn edit_mine(id: &str) { if let Some(Some(t)) = app(|a| fs::read_to_string(a.home.join("widgets").join(format!("{id}.glasswidget"))).ok()) { edit(Some(&t), id) } }
 pub(super) fn studio(start: &str) { if !drop_unsaved("make") { return } open("make", || Box::new(Maker::new(maker::start(start), ""))); }
+/// The settings a widget has, from widget({ settings: … }) in its code.
+pub(super) fn options(id: &str) { let Some(Some((d, k))) = app(|a| { let i = a.by(id)?; let Body::Widget(x) = &a.wins[i].body else { return None }; Some((x.d.clone(), crate::options::kept(&x.store))) }) else { return }; open(&format!("options {id}"), || Box::new(crate::options::Options::new(d, id, k))); }
+impl App {
+    pub(super) fn has_options(&self, id: &str) -> bool { self.designs.iter().any(|d| d.0 == id && d.2.settings.as_array().is_some_and(|l| !l.is_empty())) }
+    /// Someone changed a setting: the widget shows it at once.
+    fn set_options(&mut self, id: &str, v: &str) -> Later { let Some(i) = self.by(id) else { return Later::Nothing }; if let Body::Widget(x) = &mut self.wins[i].body { x.store.borrow_mut().insert(code::KEPT.into(), v.into()); x.store_dirty.set(true) } self.happen(i, code::Did::Nothing) }
+}
 /// An open editor makes room for another widget. False: you want to keep what's in it.
 fn drop_unsaved(kind: &str) -> bool {
     let Some((h, q)) = app(|a| a.sheets.iter().find(|s| s.kind == kind).map(|s| (s.hwnd, s.sheet.as_ref().and_then(|s| s.unsaved())))).flatten() else { return true };
@@ -108,6 +115,7 @@ fn perform(h: HWND, c: &str) {
         "save" => { let Some(Some((id, d))) = app(|a| a.with_sheet(h, |s, _| s.doc())) else { return }; let Some((id, d)) = d.map(|d| (id, d)) else { return }; match app(|a| a.store_widget(&id, &d, v == "show")).flatten() { Some(id) => { tell(h, if v == "show" { "shown" } else { "saved" }, &id); let m = app(|a| a.mine()).unwrap_or_default(); tell_kind("market", "mine", &m) } None => os::message(h, "GlassDesk", "The widget couldn't be saved.") } }
         "ask" => { let p: Vec<&str> = v.split('\u{1}').collect(); if let [key, title, label, old, many] = p[..] { if let Some(t) = os::ask(title, label, old, many == "many") { if t != old { tell(h, key, &t) } } } }
         "pick" => { let p: Vec<&str> = v.split('\u{3}').collect(); if let [key, now, l] = p[..] { let mut m = os::Menu::new(); for o in l.split('\u{1}') { if let Some((id, t)) = o.split_once('\u{2}') { m.add(t, id, id == now); } } if let Some(x) = m.show(h) { tell(h, key, &x) } } }
+        "options" => { if let Some((id, v)) = v.split_once('|') { if let Some(l) = app(|a| a.set_options(id, v)) { later(l) } } }
         "tint" => { let (key, now) = v.split_once(':').unwrap_or((v, "")); if let Some(c) = os::pick_color(h, crate::code::color_of(now, true)) { tell(h, key, &format!("#{c}")) } }
         "color" => if let Some(c) = os::pick_color(h, crate::code::color_of(v, true)) { tell(h, "color", &format!("#{c}")) },
         "picture" => if let Some(p) = os::pick(h, "Pictures\0*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.gif\0") { match fs::read(&p).ok().and_then(|b| gfx::small_picture(&b, 900)) { Some(b) => tell(h, "picture", &base64::engine::general_purpose::STANDARD.encode(b)), None => os::message(h, "GlassDesk", "This picture can't be opened.") } },

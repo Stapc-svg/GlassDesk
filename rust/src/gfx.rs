@@ -62,7 +62,7 @@ impl Brush {
     fn dots(&self, w: u32, h: u32, t: Transform) -> Option<Pixmap> {
         let Brush::Line { a, b, stops } = self else { return None }; let i = t.invert()?; let mut p = Pixmap::new(w, h)?; let (dx, dy) = (b.0 - a.0, b.1 - a.1); let n = (dx * dx + dy * dy).max(1e-6); let last = stops.len() - 1;
         let c: Vec<PremultipliedColorU8> = stops.iter().map(|c| sk(*c).premultiply().to_color_u8()).collect();
-        for (k, q) in p.pixels_mut().iter_mut().enumerate() { let (x, y) = (k % w as usize, k / w as usize); let (u, v) = ((x as f32 + 0.5) * i.sx + i.tx, (y as f32 + 0.5) * i.sy + i.ty); let f = (((u - a.0) * dx + (v - a.1) * dy) / n).clamp(0.0, 1.0) * last as f32; *q = c[((f + crate::bay::dot(x, y)) as usize).min(last)] }
+        for (k, q) in p.pixels_mut().iter_mut().enumerate() { let (x, y) = (k % w as usize, k / w as usize); let (x1, y1) = (x as f32 + 0.5, y as f32 + 0.5); let (u, v) = (x1 * i.sx + y1 * i.kx + i.tx, x1 * i.ky + y1 * i.sy + i.ty); let f = (((u - a.0) * dx + (v - a.1) * dy) / n).clamp(0.0, 1.0) * last as f32; *q = c[((f + crate::bay::dot(x, y)) as usize).min(last)] }
         Some(p)
     }
 }
@@ -150,13 +150,17 @@ impl Put {
     pub fn wrap(self) -> Put { Put { wrap: true, ..self } }
 }
 
+thread_local! { static TURN: std::cell::Cell<Option<Transform>> = const { std::cell::Cell::new(None) }; }
+/// Shapes are turned while this is set: in pixels, after everything else. Letters and pictures can't do that themselves.
+pub fn turning() -> Option<Transform> { TURN.with(|t| t.get()) }
+pub fn turn(t: Option<Transform>) -> Option<Transform> { TURN.with(|c| c.replace(t)) }
 /// A picture to draw on. Everything is given in points; `s` turns them into pixels (1.5 on a screen at 150 %).
 pub struct Canvas { pub px: Pixmap, pub s: f32, pub ox: f32, pub oy: f32 }
 impl Canvas {
     pub fn new(w: f32, h: f32, s: f32) -> Canvas {
         Canvas { px: Pixmap::new(((w * s).round() as u32).max(1), ((h * s).round() as u32).max(1)).expect("picture size"), s, ox: 0.0, oy: 0.0 }
     }
-    fn tf(&self) -> Transform { Transform::from_row(self.s, 0.0, 0.0, self.s, self.ox * self.s, self.oy * self.s) }
+    fn tf(&self) -> Transform { let t = Transform::from_row(self.s, 0.0, 0.0, self.s, self.ox * self.s, self.oy * self.s); match turning() { Some(r) => t.post_concat(r), None => t } }
     pub fn fill(&mut self, p: &Path, b: &Brush) {
         let t = self.tf();
         if is_crisp() { if let Some(d) = b.dots(self.px.width(), self.px.height(), t) { let paint = Paint { shader: Pattern::new(d.as_ref(), SpreadMode::Pad, FilterQuality::Nearest, 1.0, t.invert().unwrap_or_default()), anti_alias: false, ..Default::default() }; self.px.fill_path(p, &paint, FillRule::EvenOdd, t, None); return } }
