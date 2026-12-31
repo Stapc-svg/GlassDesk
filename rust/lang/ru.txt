@@ -176,3 +176,8 @@ Put it on my desktop	Поставить на рабочий стол
 More live widgets	Ещё живые виджеты
 Everything that's new	Все новинки
 Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	Анимация в Windows отключена, поэтому виджеты неподвижны. Включите, если хотите, чтобы они всё равно двигались
+This widget takes too long.	Этот виджет работает слишком долго.
+This widget froze GlassDesk, so it was stopped. Change its code, or turn it off and on, to try again.	Этот виджет подвесил GlassDesk, поэтому он остановлен. Измените его код или выключите и включите его, чтобы попробовать снова.
+This wasn't saved yet. GlassDesk kept it for you	Это ещё не было сохранено. GlassDesk сберёг это для вас
+A widget froze GlassDesk, so it started again without it.	Виджет подвесил GlassDesk, поэтому программа запустилась заново без него.
+Something went wrong, so GlassDesk started again.	Что-то пошло не так, поэтому GlassDesk запустился заново.

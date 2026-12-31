@@ -176,3 +176,8 @@ Put it on my desktop	デスクトップに置く
 More live widgets	動くウィジェットをもっと見る
 Everything that's new	新機能をすべて見る
 Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	Windows のアニメーションがオフなので、ウィジェットは動きません。それでも動かしたい場合はオンにしてください
+This widget takes too long.	このウィジェットは時間がかかりすぎています。
+This widget froze GlassDesk, so it was stopped. Change its code, or turn it off and on, to try again.	このウィジェットで GlassDesk が固まったため、停止しました。コードを変えるか、オフにしてからオンにすると、もう一度試せます。
+This wasn't saved yet. GlassDesk kept it for you	まだ保存されていませんでした。GlassDesk が残しておきました
+A widget froze GlassDesk, so it started again without it.	ウィジェットで GlassDesk が固まったため、それを外して起動し直しました。
+Something went wrong, so GlassDesk started again.	問題が起きたため、GlassDesk を起動し直しました。

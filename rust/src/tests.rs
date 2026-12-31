@@ -401,3 +401,35 @@ fn a_look_of_its_own() {
     // the widget itself knows it too
     let mut w = Widget::new(Design::parse(&format!("GlassWidget=1\nName=T\nSize=170,170\nLook=light\nCode={}", escape("function draw() { print(dark) }"))).unwrap(), Rc::new(NoNet)); w.run(&World::sample(true), None); assert_eq!((w.error.clone(), w.log.clone()), (None, vec!["false".to_string()]));
 }
+
+/// The widgets of GlassDesk that people have already become the ones that move, with everything they remember.
+#[test]
+fn old_widgets_come_alive() {
+    use crate::market::{newer, packed}; let old = |id: &str| { let t = packed(&format!("widgets/{id}.glasswidget")).unwrap(); let mut d = Design::parse(&t).unwrap(); d.store = (id.into(), crate::market::sum(&t)); d };
+    for id in ["pixel-weather", "water", "dice", "stopwatch"] { let d = old(id); let t = newer(&d).unwrap_or_else(|| panic!("{id}")); let n = Design::parse(&t).unwrap(); assert_eq!((n.store.0.as_str(), n.needs(), n.name.clone()), (id, "3.8", d.name.clone())); assert!(newer(&n).is_none(), "only once: {id}") }
+    // water still knows how many glasses it were
+    let n = Design::parse(&newer(&old("water")).unwrap()).unwrap(); let mut w = Widget::new(n, Rc::new(NoNet)); w.clock = Some(0.0); let e = World { sample: false, now: Some(1_792_662_060_000), ..World::sample(true) }; let day = crate::when::format(&chrono::DateTime::from_timestamp_millis(1_792_662_060_000).unwrap().with_timezone(&chrono::Local), "yyyy-MM-dd"); w.store.borrow_mut().insert("water".into(), format!("{{\"day\":\"{day}\",\"glasses\":3}}")); w.run(&e, None); assert_eq!(w.error, None); w.run(&e, Some((60.0, 90.0))); assert!(w.store.borrow()["water"].contains("4"), "{:?}", w.store.borrow());
+    // someone else's widget with the same name, or an old one that could do less, stays as it is
+    let mut d = old("water"); d.author = "Someone".into(); assert!(newer(&d).is_none()); let mut d = old("pixel-weather"); d.sites.clear(); assert!(newer(&d).is_none()); assert!(newer(&old("moon")).is_none());
+}
+
+/// Text that changes its size all the time doesn't fill the memory, and only what can be seen is drawn: things as big as a house don't take longer.
+#[test]
+fn drawing_stays_small() {
+    use gfx::{Canvas, Face, Put, WHITE}; let mut c = Canvas::new(100.0, 60.0, 1.5); for i in 0..5000 { c.text("Beat 123", 0.0, 10.0, 100.0, 40.0, Put::new(14.0 + i as f32 * 0.003, Face::Text), &WHITE.into()) }
+    let n = gfx::letters(); assert!(n > 500_000 && n < 7 << 20, "{n} bytes of letters");
+    let mut w = widget("function draw() { live(60); const all = z => { icon('star', -50, -50, 100, { color: 'red' }); text('Hello', -50, -50, { size: 90 }); weatherIcon(-40, -40, 80, 3, 12) }; group({ x: 80, y: 80, scale: 5000, rotate: 30, alpha: .5 }, all); group({ x: 80, y: 80, scale: 900 }, all); group({ x: 80, y: 80, scale: 40, rotate: 200 }, all); line(0, 0, 1e9, 1e9, { width: .001, dash: true }) }", "");
+    let e = World { still: false, ..World::sample(true) }; w.run(&e, None); assert_eq!(w.error, None); let t = Instant::now(); for _ in 0..5 { let mut c = Canvas::new(170.0, 170.0, 2.0); w.draw(&mut c, &e); } assert!(t.elapsed().as_millis() < 3000, "{:?}", t.elapsed());
+}
+
+/// Code that froze GlassDesk doesn't run again until it's changed, and what isn't saved in the editors comes back.
+#[test]
+fn frozen_code_and_kept_work() {
+    use crate::{editor::Editor, maker::{self, Maker}, sheet::*}; let code = "widget({ name: \"Ice\" })\nfunction draw() { print(\"it ran\") }"; let d = Design { code: code.into(), w: 170.0, h: 170.0, refresh: 60.0, ..Default::default() }; FROZEN.lock().unwrap().push(d.mark());
+    let mut w = Widget::new(d.clone(), Rc::new(NoNet)); w.run(&World::sample(true), None); assert_eq!((w.error.as_deref(), w.log.len()), (Some(FROZE), 0)); assert_eq!(Design::inspect(code).err().as_deref(), Some(FROZE));
+    let mut w = Widget::new(Design { code: code.replace("ran", "runs"), ..d }, Rc::new(NoNet)); w.run(&World::sample(true), None); assert_eq!((w.error.clone(), w.log.clone()), (None, vec!["it runs".to_string()]));
+    let (cfg, world) = (Cfg::blank(), World::sample(true)); let look = fence::Look::from(&cfg, true); let h = Host { dark: true, accent: look.accent, look: &look, behind: None, cfg: &cfg, icon: &|_| None, wall: None, net: Rc::new(NoNet), world: &world };
+    let mut e = Editor::fresh("hello"); assert!(e.draft().is_none()); e.on(Ev::Letter('q'), &h); let t = e.draft().expect("something was typed"); let d = Design::parse(&t).unwrap(); assert!(d.code.starts_with('q'), "{}", &d.code[..20]);
+    let mut b = Editor::back(d, ""); assert!(b.draft().is_some() && b.unsaved().is_some(), "it still isn't saved"); b.tell("saved", "w1", &h); assert!(b.draft().is_none() && b.unsaved().is_none());
+    let m = Maker::new(maker::start("today"), ""); assert!(m.draft().is_none()); let mut m = Maker::back(maker::start("today"), ""); let d = Design::parse(&m.draft().unwrap()).unwrap(); assert_eq!(d.blocks.len(), maker::start("today").blocks.len()); m.tell("shown", "w2", &h); assert!(m.draft().is_none());
+}

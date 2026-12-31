@@ -77,6 +77,11 @@ impl Market {
 }
 /// What a widget sees while you try it: made-up data, and nothing of yours.
 pub fn trial(e: &Host) -> World { World { still: e.world.still, clock24: e.world.clock24, ..World::sample(e.dark) } }
+/// A living version of one of GlassDesk's own widgets, if this version came with one, and if it asks for nothing more than the old one. The file is ready to be kept.
+pub fn newer(old: &Design) -> Option<String> {
+    let i = read(&packed("index.json")?, false)?.into_iter().find(|i| i.live && i.id == old.store.0 && i.sum != old.store.1 && i.author == old.author)?; let t = packed(&i.file()).filter(|t| sum(t) == i.sum)?; let mut d = Design::parse(&t).ok()?;
+    if d.sites.iter().any(|s| !old.sites.contains(s)) || d.uses.iter().any(|u| !old.uses.contains(u)) || (d.w, d.h) != (old.w, old.h) { return None } d.store = (i.id, i.sum); Some(stored(&d, &t))
+}
 /// The widget's file, with a note of where it came from.
 pub fn stored(d: &Design, t: &str) -> String { let mut o = String::new(); for (n, l) in t.lines().enumerate() { o.push_str(l.trim_end_matches('\r')); o.push_str("\r\n"); if n == 0 { o.push_str(&format!("Store={}\r\nStoreHash={}\r\n", d.store.0, d.store.1)) } } o }
 const PAIRS: [[&str; 2]; 6] = [["#5E5CE6", "#BF5AF2"], ["#FF7A4A", "#EC3468"], ["#0A84FF", "#64D2FF"], ["#1FA97C", "#8FD14F"], ["#3A3F5C", "#7A86B8"], ["#F7A531", "#F26B5E"]];

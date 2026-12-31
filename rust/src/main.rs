@@ -43,10 +43,12 @@ fn start() { println!("GlassDesk runs on Windows for now. For tests: --draw and 
 fn start() {
     let test = std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty()).map(std::path::PathBuf::from);
     let user = std::env::var("USERNAME").unwrap_or_default();
-    let quiet = std::env::args().any(|a| a == "--startup"); let has = |w: &str| std::env::args().any(|a| a == w); let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
+    let has = |w: &str| std::env::args().any(|a| a == w); let again = if has("--again") { if has("frozen") { "frozen" } else { "crash" } } else { "" }; let quiet = has("--startup") || !again.is_empty(); let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
     let home = test.clone().unwrap_or(data.join("GlassDesk")); let wait = |name: &str| { for _ in 0..80 { if !os::there(name) { return true } std::thread::sleep(std::time::Duration::from_millis(100)) } false }; let close = || os::tell("GlassDeskRust", windows::Win32::UI::WindowsAndMessaging::WM_CLOSE);
     // the installer closes the app before it changes it, and puts the taskbar and the desktop icons back when it goes
     if has("--exit") || has("--restore") { close(); wait("GlassDesk_Main"); if has("--restore") { let _ = os::startup_set(false); win::restore(&home) } return }
+    // it started itself again: the old one is just closing
+    if !again.is_empty() { wait("GlassDesk_Main"); }
     // started a second time: the first one opens its settings
     if !os::alone("GlassDesk_Main") { if !quiet { os::tell("GlassDeskRust", win::WM_SETTINGS) } return }
     // an older GlassDesk is still open: a test version, or the C# one. It closes, and this one takes over
@@ -59,7 +61,7 @@ fn start() {
     // everything people had in the C# version, or in a test version
     let moved = win::move_in(&home, test.is_none().then(|| data.join("GlassDesk Rust")).as_deref());
     if moved && test.is_none() { os::old_startup() }
-    win::run(home, !quiet && test.is_none(), moved);
+    win::run(home, !quiet && test.is_none(), moved, again);
 }
 /// The internet for test pictures: a file with { "a part of the address": the answer }.
 struct Canned(serde_json::Value);

@@ -176,3 +176,8 @@ Put it on my desktop	放到我的桌面
 More live widgets	更多动态小组件
 Everything that's new	全部新功能
 Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	Windows 的动画已关闭，因此小组件静止不动。如果仍想让它们动起来，请打开此项
+This widget takes too long.	这个小组件用时太长。
+This widget froze GlassDesk, so it was stopped. Change its code, or turn it off and on, to try again.	这个小组件让 GlassDesk 卡死了，所以已被停止。修改它的代码，或把它关掉再打开，即可重试。
+This wasn't saved yet. GlassDesk kept it for you	这些内容还没有保存。GlassDesk 替你保留了下来
+A widget froze GlassDesk, so it started again without it.	有个小组件让 GlassDesk 卡死了，所以它已重新启动，并停用了该小组件。
+Something went wrong, so GlassDesk started again.	出了点问题，所以 GlassDesk 已重新启动。

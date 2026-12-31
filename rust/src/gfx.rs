@@ -92,10 +92,11 @@ impl Face {
 }
 const UP: f32 = 0.969; // where the letters stand, as a part of the size
 const LINE: f32 = 1.21;
+const SHELF: usize = 3 << 20; // bytes of letters before the ones that aren't used make room
 
 /// Text that was laid out before: working out where every letter goes takes longer than drawing them.
 type Laid = std::collections::HashMap<(String, u32, Face, u32), (u32, std::rc::Rc<Buffer>)>;
-struct Fonts { sys: FontSystem, cache: SwashCache, laid: Laid, turn: u32 }
+struct Fonts { sys: FontSystem, cache: SwashCache, old: SwashCache, bytes: usize, laid: Laid, turn: u32 }
 thread_local! { static FONTS: RefCell<Fonts> = RefCell::new(Fonts::new()); static SHEET: Pixmap = icon_sheet(); }
 impl Fonts {
     fn new() -> Fonts {
@@ -107,7 +108,7 @@ impl Fonts {
         db.set_sans_serif_family("GlassDesk Sans");
         if let Some(m) = ["Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono"].iter().find(|n| db.faces().any(|f| f.families.iter().any(|x| x.0 == **n))) { db.set_monospace_family(*m) }
         let lang = std::env::var("LANG").ok().and_then(|l| l.split('.').next().map(|s| s.replace('_', "-"))).filter(|l| l.len() > 1).unwrap_or("en-US".into());
-        Fonts { sys: FontSystem::new_with_locale_and_db(lang, db), cache: SwashCache::new(), laid: Laid::new(), turn: 0 }
+        Fonts { sys: FontSystem::new_with_locale_and_db(lang, db), cache: SwashCache::new(), old: SwashCache::new(), bytes: 0, laid: Laid::new(), turn: 0 }
     }
     fn lay(&mut self, s: &str, size: f32, face: Face, width: Option<f32>) -> std::rc::Rc<Buffer> {
         self.turn = self.turn.wrapping_add(1); let key = (s.to_string(), size.to_bits(), face, width.map_or(u32::MAX, f32::to_bits)); if let Some(k) = self.laid.get_mut(&key) { k.0 = self.turn; return k.1.clone() }
@@ -119,6 +120,16 @@ impl Fonts {
         // the ones that weren't needed for the longest time make room
         if self.laid.len() >= 700 { let mut l: Vec<u32> = self.laid.values().map(|k| self.turn.wrapping_sub(k.0)).collect(); let m = l.len() / 2; let half = *l.select_nth_unstable(m).1; let t = self.turn; self.laid.retain(|_, k| t.wrapping_sub(k.0) < half) }
         let b = std::rc::Rc::new(b); self.laid.insert(key, (self.turn, b.clone())); b
+    }
+    /// The picture of a letter. There are two shelves for them: a full one becomes the old one, what's still used moves to the new one, and the rest goes.
+    /// Text that grows and shrinks all the time needs new pictures all the time, so without this the memory would fill up.
+    fn letter(&mut self, key: cosmic_text::CacheKey) -> Option<&cosmic_text::SwashImage> {
+        if !self.cache.image_cache.contains_key(&key) {
+            let had = self.old.image_cache.remove(&key); if self.bytes > SHELF { std::mem::swap(&mut self.old.image_cache, &mut self.cache.image_cache); self.cache.image_cache.clear(); self.bytes = 0 }
+            match had { Some(i) => { self.cache.image_cache.insert(key, i); } None => { self.cache.get_image(&mut self.sys, key); } }
+            self.bytes += 160 + self.cache.image_cache[&key].as_ref().map_or(0, |i| i.data.len());
+        }
+        self.cache.image_cache[&key].as_ref()
     }
     fn width(&mut self, s: &str, size: f32, face: Face) -> f32 { self.lay(s, size, face, None).layout_runs().map(|r| r.line_w).fold(0.0, f32::max) }
     fn cut(&mut self, s: &str, size: f32, face: Face, w: f32) -> String {
@@ -133,6 +144,8 @@ impl Fonts {
         c[..a].iter().collect::<String>().trim_end().to_string() + "…"
     }
 }
+/// How many bytes the pictures of letters take, for a test.
+#[cfg(test)] pub fn letters() -> usize { FONTS.with(|f| { let f = f.borrow(); [&f.cache, &f.old].iter().flat_map(|c| c.image_cache.values()).map(|i| 160 + i.as_ref().map_or(0, |i| i.data.len())).sum() }) }
 /// How many lines a text needs in a box this wide.
 pub fn text_lines(s: &str, size: f32, face: Face, w: f32) -> usize { let s = say(s, face); FONTS.with(|f| f.borrow_mut().lay(s, size, face, Some(w.max(20.0))).layout_runs().count()) }
 /// Every word on the screen goes through here, so it shows in your language. Code stays as it is.
@@ -167,7 +180,7 @@ impl Canvas {
         self.px.fill_path(p, &b.paint(), FillRule::EvenOdd, t, None);
     }
     pub fn stroke(&mut self, p: &Path, b: &Brush, width: f32, dash: bool) {
-        let st = Stroke { width, line_cap: LineCap::Round, line_join: LineJoin::Round, dash: if dash { StrokeDash::new(vec![width * 3.0, width * 3.0], 0.0) } else { None }, ..Default::default() };
+        let st = Stroke { width, line_cap: LineCap::Round, line_join: LineJoin::Round, dash: if dash && p.bounds().width() + p.bounds().height() < width * 12000.0 { StrokeDash::new(vec![width * 3.0, width * 3.0], 0.0) } else { None }, ..Default::default() };
         let t = self.tf();
         self.px.stroke_path(p, &b.paint(), &st, t, None);
     }
@@ -209,7 +222,7 @@ impl Canvas {
         let (sc, ox, oy) = (self.s, self.ox, self.oy);
         FONTS.with(|f| {
             let f = &mut *f.borrow_mut();
-            let (size, wpx) = (p.size * sc, w * sc);
+            let (size, wpx) = (p.size * sc, w * sc); if size.is_nan() || size > 2600.0 { return } // one letter would be bigger than any screen
             let lh = size * LINE;
             let mut s: String = s.replace('\r', "");
             if !p.wrap { s = s.split('\n').map(|l| f.cut(l, size, p.face, wpx)).collect::<Vec<_>>().join("\n") }
@@ -234,10 +247,11 @@ impl Canvas {
                 let left = run.glyphs.iter().map(|g| g.x).fold(f32::MAX, f32::min);
                 if left == f32::MAX { continue }
                 let x0 = (x + ox) * sc - left + match p.align { Align::Left => 0.0, Align::Center => (wpx - run.line_w) / 2.0, Align::Right => wpx - run.line_w };
-                let base = (top + i as f32 * lh + size * UP).round();
+                let base = (top + i as f32 * lh + size * UP).round(); if base - size * 1.5 > ph as f32 || base + size < 0.0 { continue }
                 for g in run.glyphs {
+                    if x0 + g.x > pw as f32 + size || x0 + g.x + g.w < -size { continue }
                     let at = g.physical((x0, base), 1.0);
-                    let Some(im) = f.cache.get_image(&mut f.sys, at.cache_key) else { continue };
+                    let Some(im) = f.letter(at.cache_key) else { continue };
                     let (gx, gy, gw) = (at.x + im.placement.left, at.y - im.placement.top, im.placement.width as i32);
                     let color = im.content == SwashContent::Color;
                     for yy in 0..im.placement.height as i32 {
@@ -275,7 +289,8 @@ impl Canvas {
         let p = size / 16.0;
         let (dx, dy) = (((x - p + self.ox) * self.s).round() as i32, ((y - p + self.oy) * self.s).round() as i32);
         let d = ((size + 2.0 * p) * self.s).round().max(1.0) as u32;
-        let small = SHEET.with(|s| shrink(s, (n % 9 * 72) as u32, (n / 9 * 72) as u32, 72, 72, d, d));
+        let (Some(a), Some(b)) = (seen(dx, d, self.px.width()), seen(dy, d, self.px.height())) else { return };
+        let small = SHEET.with(|s| shrink_part(s, [(n % 9 * 72) as u32, (n / 9 * 72) as u32, 72, 72], (d, d), a, b)); let (dx, dy) = (dx.saturating_add(a.0 as i32), dy.saturating_add(b.0 as i32));
         let (s, ox, oy) = (self.s, self.ox, self.oy); let hard = is_crisp();
         self.blend(&small, dx, dy, |q, px, py| match c {
             Some(b) => alpha(b.at((px as f32 + 0.5) / s - ox, (py as f32 + 0.5) / s - oy), if hard { (q[3] > 110) as u8 as f32 } else { q[3] as f32 / 255.0 }),
@@ -304,9 +319,11 @@ impl Canvas {
         let (cw, ch) = ((dw / k).max(1.0), (dh / k).max(1.0));
         // already the right size: glass, mostly
         let same = (tw, th) == (src.width(), src.height()) && (iw - cw).abs() < 1.5 && (ih - ch).abs() < 1.5;
-        let made = (!same).then(|| shrink(src, ((iw - cw) / 2.0) as u32, ((ih - ch) / 2.0) as u32, cw as u32, ch as u32, tw, th)); let small = made.as_ref().unwrap_or(src);
+        // only the part that can be seen is made
+        let (a, b) = if same || turning().is_some() { ((0, tw.min(4096)), (0, th.min(4096))) } else { let (Some(a), Some(b)) = (seen(((dx + self.ox) * self.s).floor() as i32, tw, self.px.width()), seen(((dy + self.oy) * self.s).floor() as i32, th, self.px.height())) else { return }; (a, b) };
+        let made = (!same).then(|| shrink_part(src, [((iw - cw) / 2.0) as u32, ((ih - ch) / 2.0) as u32, cw as u32, ch as u32], (tw, th), a, b)); let small = made.as_ref().unwrap_or(src);
         let Some(p) = round(dx, dy, dw, dh, r) else { return };
-        let paint = Paint { shader: Pattern::new(small.as_ref(), SpreadMode::Pad, FilterQuality::Nearest, opacity, Transform::from_row(1.0 / self.s, 0.0, 0.0, 1.0 / self.s, dx, dy)), anti_alias: true, ..Default::default() };
+        let paint = Paint { shader: Pattern::new(small.as_ref(), SpreadMode::Pad, FilterQuality::Nearest, opacity, Transform::from_row(1.0 / self.s, 0.0, 0.0, 1.0 / self.s, dx + a.0 as f32 / self.s, dy + b.0 as f32 / self.s)), anti_alias: true, ..Default::default() };
         let t = self.tf();
         self.px.fill_path(&p, &paint, FillRule::Winding, t, None);
     }
@@ -379,6 +396,11 @@ impl Canvas {
                 row[..k].copy_from_slice(&f[..k]); row[k..w - k].fill(f[k]); row[w - k..].copy_from_slice(&f[k + 1..]);
             }
         })
+    }
+    /// An empty picture for a box on this one, only as big as what can be seen of it, and the pixel where it belongs. Drawing on it works with the same places.
+    pub fn part(&self, x: f32, y: f32, w: f32, h: f32) -> Option<(Canvas, i32, i32)> {
+        let k = |v: f32, o: f32, n: u32| ((v + o) * self.s).clamp(0.0, n as f32); let (pw, ph) = (self.px.width(), self.px.height()); let (a, b, c, d) = (k(x, self.ox, pw).floor(), k(y, self.oy, ph).floor(), k(x + w, self.ox, pw).ceil(), k(y + h, self.oy, ph).ceil());
+        if !(c > a && d > b) { return None } Some((Canvas { px: Pixmap::new((c - a) as u32, (d - b) as u32)?, s: self.s, ox: self.ox - a / self.s, oy: self.oy - b / self.s }, a as i32, b as i32))
     }
     /// Cuts everything outside a rounded box away.
     pub fn clip(&mut self, x: f32, y: f32, w: f32, h: f32, r: f32) {
@@ -478,13 +500,15 @@ pub const ICONS: [&str; 43] = ["heart", "star", "sun", "moon", "cloud", "bolt", 
 fn icon_sheet() -> Pixmap { Pixmap::decode_png(include_bytes!("../assets/icons.png")).expect("icons") }
 
 /// Makes a part of a picture bigger or smaller. Smaller: the average of all pixels, so nothing flickers. Bigger: smooth.
-pub fn shrink(src: &Pixmap, sx: u32, sy: u32, sw: u32, sh: u32, tw: u32, th: u32) -> Pixmap {
+pub fn shrink(src: &Pixmap, sx: u32, sy: u32, sw: u32, sh: u32, tw: u32, th: u32) -> Pixmap { let (tw, th) = (tw.max(1), th.max(1)); shrink_part(src, [sx, sy, sw, sh], (tw, th), (0, tw), (0, th)) }
+/// Only some columns and rows of the picture that `shrink` makes.
+fn shrink_part(src: &Pixmap, [sx, sy, sw, sh]: [u32; 4], (tw, th): (u32, u32), across: (u32, u32), down: (u32, u32)) -> Pixmap {
     let (sw, sh) = (sw.min(src.width() - sx).max(1), sh.min(src.height() - sy).max(1));
-    let mut out = Pixmap::new(tw.max(1), th.max(1)).expect("picture size");
+    let mut out = Pixmap::new(across.1 - across.0, down.1 - down.0).expect("picture size");
     // the source pixels and their parts for every target pixel, for one direction
-    let weights = |s: u32, t: u32| -> Vec<Vec<(usize, f32)>> {
+    let weights = |s: u32, t: u32, part: (u32, u32)| -> Vec<Vec<(usize, f32)>> {
         let k = s as f32 / t as f32;
-        (0..t).map(|i| {
+        (part.0..part.1).map(|i| {
             if k <= 1.0 {
                 let c = ((i as f32 + 0.5) * k - 0.5).clamp(0.0, s as f32 - 1.0);
                 let a = c as usize;
@@ -494,7 +518,7 @@ pub fn shrink(src: &Pixmap, sx: u32, sy: u32, sw: u32, sh: u32, tw: u32, th: u32
             (a as usize..(z.ceil() as usize).min(s as usize)).map(|j| (j, ((j as f32 + 1.0).min(z) - (j as f32).max(a)) / k)).collect()
         }).collect()
     };
-    let (wx, wy) = (weights(sw, tw.max(1)), weights(sh, th.max(1)));
+    let (wx, wy) = (weights(sw, tw, across), weights(sh, th, down));
     let line = src.width() as usize * 4;
     let mut rows: Vec<Vec<f32>> = Vec::with_capacity(sh as usize);
     for y in 0..sh as usize {
@@ -509,6 +533,9 @@ pub fn shrink(src: &Pixmap, sx: u32, sy: u32, sw: u32, sh: u32, tw: u32, th: u32
     }
     out
 }
+
+/// The pixels of something `n` long at `at` that lie between 0 and `most`, and two more on each side. Nothing, if there are none.
+fn seen(at: i32, n: u32, most: u32) -> Option<(u32, u32)> { let (at, n) = (at as i64, n as i64); let (a, z) = ((-at - 2).clamp(0, n), (most as i64 - at + 2).clamp(0, n)); (a < z).then_some((a as u32, z as u32)) }
 
 /// Blurs a picture (three box blurs, which look like a real Gaussian one).
 pub fn blur(p: &mut Pixmap, r: usize) {

@@ -24,6 +24,8 @@ pub trait Sheet {
     fn unsaved(&self) -> Option<String> { None }
     /// For the editors: the widget's file name (empty: a new one) and the file, if nothing is wrong with it.
     fn doc(&self) -> (String, Option<String>) { (String::new(), None) }
+    /// Unsaved work, as a file: it's kept every moment, so it comes back when GlassDesk or Windows closed without asking.
+    fn draft(&self) -> Option<String> { None }
     fn entries(&self) -> Vec<crate::tidy::Entry> { vec![] }
     /// How often it wants to be woken up, in milliseconds.
     fn every(&self) -> u32 { 0 }

@@ -12,17 +12,19 @@ enum To { None, Code, Find, With, Help }
 
 pub struct Editor {
     k: Kit, pub box_: Edit, pub doc: Design, /** its file name; empty: a new one */ pub id: String, run: Option<Player>, wrong: Option<(String, usize)>, seen: u32, quiet: u8, saved: String, light: bool, to: To, down: u8, toast: Option<(String, u8)>,
-    tab: usize, scroll: [f32; 4], tall: f32, view: [f32; 4], docs: [f32; 4], ticks: u32, /** the bar to look for something */ bar: bool, with: String, count: (usize, usize), /** what's looked for in the functions */ help: String, kept: Value, held: Option<String>, new: bool,
+    tab: usize, scroll: [f32; 4], tall: f32, view: [f32; 4], docs: [f32; 4], ticks: u32, /** the bar to look for something */ bar: bool, with: String, count: (usize, usize), /** what's looked for in the functions */ help: String, kept: Value, held: Option<String>, new: bool, /** it came back after GlassDesk closed, and was never saved */ loose: bool,
 }
 impl Editor {
     pub fn new(doc: Design, id: &str) -> Editor {
         let code = doc.code.clone();
-        Editor { k: Kit::default(), box_: Edit::new(&code), saved: if id.is_empty() { String::new() } else { code }, doc, id: id.into(), run: None, wrong: None, seen: u32::MAX, quiet: 0, light: false, to: To::Code, down: 0, toast: None, tab: 0, scroll: [0.0; 4], tall: 0.0, view: [0.0; 4], docs: [0.0; 4], ticks: 0, bar: false, with: String::new(), count: (0, 0), help: String::new(), kept: json!({}), held: None, new: false }
+        Editor { k: Kit::default(), box_: Edit::new(&code), saved: if id.is_empty() { String::new() } else { code }, doc, id: id.into(), run: None, wrong: None, seen: u32::MAX, quiet: 0, light: false, to: To::Code, down: 0, toast: None, tab: 0, scroll: [0.0; 4], tall: 0.0, view: [0.0; 4], docs: [0.0; 4], ticks: 0, bar: false, with: String::new(), count: (0, 0), help: String::new(), kept: json!({}), held: None, new: false, loose: false }
     }
     pub fn fresh(start: &str) -> Editor { let s = STARTS.iter().find(|s| s.0 == start).unwrap_or(&STARTS[0]); Editor::new(Design { name: "My widget".into(), code: s.3.replace('\r', ""), w: 360.0, h: 170.0, refresh: 60.0, ..Default::default() }, "") }
     /// Shows one of the four parts under the widget. For pictures and tests.
     pub fn show(&mut self, tab: usize) { self.tab = tab.min(3) }
-    fn dirty(&self) -> bool { if self.id.is_empty() { self.box_.changed() } else { self.box_.text() != self.saved } }
+    /// What wasn't saved when GlassDesk closed.
+    pub fn back(doc: Design, id: &str) -> Editor { let mut e = Editor::new(doc, id); e.loose = true; e.toast = Some((BACK.into(), 30)); e }
+    fn dirty(&self) -> bool { if self.loose { true } else if self.id.is_empty() { self.box_.changed() } else { self.box_.text() != self.saved } }
     fn world(&self, e: &Host) -> crate::code::World { let mut w = e.world.clone(); w.dark = !self.light; w }
     /// Reads the code. If it's fine it runs; if not, the last good one goes on and the mistake is explained.
     fn check(&mut self, e: &Host) {
@@ -80,6 +82,8 @@ impl Editor {
         k.pill_at(c, "Change all", [x, r[1] + 45.0, w - fw - 24.0, 30.0], Pill::Plain, if self.count.1 > 0 { "swap" } else { "" })
     }
 }
+/// What both editors say when they come back with something that wasn't saved.
+pub const BACK: &str = "This wasn't saved yet. GlassDesk kept it for you";
 /// "Something is wrong (line 12)" → ("Something is wrong", 12)
 fn line_of(m: String) -> (String, usize) { if let Some((a, b)) = m.rsplit_once(" (line ") { if let Ok(n) = b.trim_end_matches(')').parse() { return (a.into(), n) } } (m, 0) }
 
@@ -88,6 +92,7 @@ impl Sheet for Editor {
     fn size(&self) -> [f32; 4] { [1240.0, 800.0, 860.0, 520.0] }
     fn every(&self) -> u32 { 350 }
     fn doc(&self) -> (String, Option<String>) { let mut d = self.doc.clone(); d.code = self.box_.text(); d.blocks.clear(); (self.id.clone(), (self.box_.bad == 0).then(|| d.write())) }
+    fn draft(&self) -> Option<String> { self.dirty().then(|| { let mut d = self.doc.clone(); d.code = self.box_.text(); d.blocks.clear(); d.write() }) }
     fn unsaved(&self) -> Option<String> { self.dirty().then(|| format!("Close “{}” without saving the changes?", self.doc.name)) }
     fn cursor(&self) -> u8 { let (x, y) = self.k.mouse; if self.box_.pulls() { return 4 } if self.k.hand() { return 1 } if y > HEAD && x < self.view[0] && x > GUTTER && y < self.docs[1] + self.docs[3] - FOOT && self.k.at(x, y).is_none() { return 2 } u8::from(self.run.as_ref().is_some_and(|r| r.hand(x, y))) }
     fn wants(&self) -> Option<f32> { self.run.as_ref()?.wants() }
@@ -96,7 +101,7 @@ impl Sheet for Editor {
     fn tell(&mut self, k: &str, v: &str, e: &Host) {
         match k {
             "paste" => match self.to { To::Find => { self.box_.find.push_str(v.lines().next().unwrap_or("")); self.search(false, true) } To::With => self.with.push_str(v.lines().next().unwrap_or("")), To::Help => self.help.push_str(v.lines().next().unwrap_or("")), _ => self.box_.paste(v) },
-            "say" => self.say(v), "saved" => { self.id = v.into(); self.saved = self.box_.text(); self.say("Saved") } "shown" => { self.id = v.into(); self.saved = self.box_.text(); self.say("It's on your desktop") }
+            "say" => self.say(v), "saved" | "shown" => { self.id = v.into(); self.saved = self.box_.text(); self.loose = false; self.say(if k == "saved" { "Saved" } else { "It's on your desktop" }) }
             "answer" => { let w = self.world(e); if let Some(r) = &mut self.run { r.answer(v, &w) } self.look() } "code" => { self.box_.recolor(v) } "go" => if let Ok(n) = v.trim().parse() { self.box_.go(n); self.to = To::Code },
             _ => if options::change(&self.doc.settings, &mut self.kept, &format!("{k}={v}")) { self.settle(e) }
         }

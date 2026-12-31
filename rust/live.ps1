@@ -15,13 +15,21 @@ function Kept($id) { $f = "$data\$id.data"; if (Test-Path $f) { Get-Content $f -
 # 1. everything at once
 Open-It ($live + $base + $full + "Theme=Dark") "" 24; [U]::Windows($p.Id) | Write-Host; Snap "live-desktop"; Work "12 widgets, 6 of them moving"
 $np = Start-Process notepad -PassThru; Start-Sleep 4; $np.Refresh(); [U]::ShowWindow($np.MainWindowHandle, 3) | Out-Null; [U]::SetForegroundWindow($np.MainWindowHandle) | Out-Null; Start-Sleep 3; Work "the same behind a large window"; Stop-Process -Id $np.Id; Start-Sleep 3; Frames "how it moved"
-# 2. the sun: a film of someone who pulls it
-$w = Place "Pixel weather"; [Rec2]::Clean($p.Id); $x = $w[0] + 162; $y = $w[1] + 340; [Rec2]::Go($w[0] + 160, $w[1] + 480); Start-Sleep 1; [Rec]::Start($w[0] - 30, $w[1] - 30, ($w[2] - $w[0] + 60), ($w[3] - $w[1] + 60), 25); Start-Sleep -Milliseconds 500
-Glide ($w[0] + 160) ($w[1] + 480) ($w[0] + 90) $y 500; [U]::Down(); Glide ($w[0] + 90) $y ($w[0] + 292) $y 3200; Glide ($w[0] + 292) $y ($w[0] + 190) $y 1500; [U]::Up(); Start-Sleep -Milliseconds 900; Film "sun"; Frames "the sun"
-# 3. the fish: they come to the mouse and eat
-$w = Place "Fish tank"; $x = $w[0]; $y = $w[1]; [Rec2]::Go($x + 40, $y + 300); Start-Sleep 1; [Rec]::Start($x - 30, $y - 30, ($w[2] - $x + 60), ($w[3] - $y + 60), 25); Start-Sleep -Milliseconds 300; Glide ($x + 40) ($y + 300) ($x + 90) ($y + 110) 600; Start-Sleep -Milliseconds 900; Glide ($x + 90) ($y + 110) ($x + 270) ($y + 60) 700; [U]::Down(); [U]::Up(); Start-Sleep -Milliseconds 2600; Film "fish"; Frames "the fish"
+# 2. one film for the README: pull the sun, feed the fish, play a few notes, roll the dice, drink some water
+$scene = ($live | Where-Object { $_ -notmatch "^(pos\.|mywidget\.wbricks)" }) + "pos.wpixelweather=60,60,324,393", "pos.wfishtank=434,60,360,230", "pos.wpiano=404,310,420,190", "pos.wdice=844,60,170,170", "pos.wwater=844,310,170,170", "ShowClock=0", "ShowCalendar=0", "ShowWeather=0", "ShowTodo=0", "ShowSystem=0", "ShowCountdown=0", "HideDesktopIcons=1", "WidgetSounds=0"
+Open-It ($scene + $base + "Theme=Dark") "" 20; [U]::HideIcons(); $s = Place "Pixel weather"; $f = Place "Fish tank"; $k = Place "Piano"; $d = Place "Dice"; $g = Place "Water"; & $note "places: sun $($s -join ',') fish $($f -join ',') piano $($k -join ',') dice $($d -join ',') water $($g -join ',')"
+$tap = { [U]::Down(); [U]::Up() }; $y = $s[1] + 340; [Rec2]::Clean($p.Id); [Rec2]::Go($s[0] + 200, $s[1] + 330); Start-Sleep 1; [Rec]::Start(40, 40, 994, 480, 20); Start-Sleep -Milliseconds 400
+Glide ($s[0] + 200) ($s[1] + 330) ($s[0] + 60) $y 500; [U]::Down(); Glide ($s[0] + 60) $y ($s[0] + 285) $y 3400; Glide ($s[0] + 285) $y ($s[0] + 210) $y 900; [U]::Up(); Start-Sleep -Milliseconds 250
+Glide ($s[0] + 210) $y ($f[0] + 120) ($f[1] + 120) 650; & $tap; Start-Sleep -Milliseconds 800; Glide ($f[0] + 120) ($f[1] + 120) ($f[0] + 260) ($f[1] + 80) 450; & $tap; Start-Sleep -Milliseconds 900
+$x0 = $f[0] + 260; $y0 = $f[1] + 80; foreach ($n in 0, 0, 4, 4, 5, 5, 4) { $x1 = $k[0] + 30 + $n * 40; $y1 = $k[1] + 155; Glide $x0 $y0 $x1 $y1 $(if ($y0 -lt $k[1]) { 500 } else { 90 }); & $tap; $x0 = $x1; $y0 = $y1 }; Start-Sleep -Milliseconds 200
+Glide $x0 $y0 ($g[0] + 85) ($g[1] + 100) 500; foreach ($n in 1..3) { & $tap; Start-Sleep -Milliseconds 230 }; Start-Sleep -Milliseconds 400
+Glide ($g[0] + 85) ($g[1] + 100) ($d[0] + 85) ($d[1] + 70) 500; & $tap; Start-Sleep -Milliseconds 1500; Film "live"; Frames "the film"
+# 3. the whole desktop, with what's in the README about memory and processor time
+$hero = $base + $full + "Theme=Dark", "LiveWidgets=1", "News=3.8", "WidgetSounds=0"
+Open-It $hero "" 60; Work "the desktop of the README" 60; Frames "that desktop"
+Open-It ($hero + ($live -match "wpixelweather|wfishtank" -notmatch "^pos") + "pos.wpixelweather=430,48,324,393", "pos.wfishtank=780,48,360,230") "" 30; Work "the same with Pixel weather and Fish tank" 30; [Rec2]::Go(877, 1040); Start-Sleep 2; Snap "desktop"
 # 4. clicks that are remembered
-$w = Place "Water"; $old = Kept "wwater"; foreach ($k in 1..3) { [U]::Click([int](($w[0] + $w[2]) / 2), [int](($w[1] + $w[3]) / 2)) }; Start-Sleep 7; & $note "water before: $old after: $(Kept "wwater")"; if ((Kept "wwater") -eq $old) { & $wrong "Clicks in Water aren't kept." }
+Open-It ($live + $base + $full + "Theme=Dark") "" 16; $w = Place "Water"; $old = Kept "wwater"; foreach ($k in 1..3) { [U]::Click([int](($w[0] + $w[2]) / 2), [int](($w[1] + $w[3]) / 2)) }; Start-Sleep 7; & $note "water before: $old after: $(Kept "wwater")"; if ((Kept "wwater") -eq $old) { & $wrong "Clicks in Water aren't kept." }
 $w = Place "Weather"; [U]::Move($w[0] + 160, $w[1] + 250); Start-Sleep 1; foreach ($k in 1..3) { [U]::Wheel(-120); Start-Sleep -Milliseconds 200 }; Start-Sleep 1; Snap "live-weather"; Frames "the weather"
 # 5. the windows
 Open-It ($plain + $base + "Theme=Dark") "gd:news" 12; Snap "news"
@@ -30,4 +38,10 @@ Open-It ($plain + $base + "Theme=Dark") "gd:studio today" 12; $w = Place "GlassD
 Glide ($x + 624) ($y + 88) ($x + 342) ($y + 341) 600; [U]::Down(); [U]::Up(); Start-Sleep -Milliseconds 500; Glide ($x + 342) ($y + 341) ($x + 813) ($y + 384) 600; foreach ($k in 1..3) { [U]::Down(); [U]::Up(); Start-Sleep -Milliseconds 250 }; Glide ($x + 813) ($y + 384) ($x + 734) ($y + 530) 500; [U]::Down(); [U]::Up(); Start-Sleep -Milliseconds 1500; Film "studio"; Snap "studio"
 Open-It ($plain + $base + "Theme=Dark") "gd:code" 12; [System.Windows.Forms.SendKeys]::SendWait("^{END}ani"); Start-Sleep 1; Snap "code"
 Open-It ($plain + $base + "Theme=Dark") "gd:market" 20; Snap "market"
-if ($p.HasExited) { & $wrong "It closed by itself with code $($p.ExitCode)." } else { Stop-Process -Id $p.Id }; if (Test-Path "$env:GLASSDESK_HOME\error.log") { Get-Content "$env:GLASSDESK_HOME\error.log" | ForEach-Object { & $wrong $_ } }
+# 6. a widget that freezes everything: GlassDesk starts again without it, and what wasn't saved in the editor is still there
+if ($p.HasExited) { & $wrong "It closed by itself with code $($p.ExitCode)." }; Remove-Item "$env:GLASSDESK_HOME\error.log", "$env:GLASSDESK_HOME\unsaved-*.txt" -ErrorAction SilentlyContinue
+[IO.File]::WriteAllText("$data\ice.glasswidget", "GlassWidget=1`r`nName=Ice`r`nSize=170,170`r`nRefresh=3`r`nCode=widget({ name: 'Ice', size: 'small', refresh: 3 })\nfunction draw() { let n = store.get('n', 0) + 1; store.set('n', n); text('run ' + n, 20, 20); if (n > 5) [1].concat(new Array(4e9 - 1)) }`r`n")
+Open-It ($plain + $base + "Theme=Dark" + "mywidget.ice=1" + "pos.ice=60,60,170,170") "gd:code" 8; $first = $p.Id; [System.Windows.Forms.SendKeys]::SendWait("^{END}// my own work"); Start-Sleep 32
+$q = @(Get-Process glassdesk -ErrorAction SilentlyContinue); & $note "frozen: the first one $(if ($p.HasExited) { "ended" } else { "is still there" }), now running: $($q.Id -join ','), frozen.txt: $(Get-Content "$env:GLASSDESK_HOME\frozen.txt" -ErrorAction SilentlyContinue)"
+if ($q.Count -ne 1 -or $q[0].Id -eq $first) { & $wrong "GlassDesk didn't start again." } else { $l = [U]::Windows($q[0].Id); $l | Write-Host; if (-not ($l -match "code editor")) { & $wrong "The editor didn't come back." }; if (-not ((Get-Content "$env:GLASSDESK_HOME\unsaved-code.txt" -Raw -ErrorAction SilentlyContinue) -match "my own work")) { & $wrong "The unsaved work is gone." }; $script:p = $q[0]; Snap "frozen"; Stop-Process -Id $q[0].Id }
+if ((Get-Content "$env:GLASSDESK_HOME\error.log" -Raw -ErrorAction SilentlyContinue) -notmatch "froze") { & $wrong "error.log says something else." }

@@ -424,6 +424,10 @@ GlassDesk sorts the icons on your desktop into frosted-glass **fences**, such as
 - **Clipboard:** the last things you copied; click one to copy it again (memory only, never saved).
 - **Today:** four rings for the day, week, month and year.
 - **Widget stacks:** drag a widget onto another to stack them. Click a tab to switch.
+- **They are alive (3.8):** pull the hours of the weather, slide from month to month, tick off a to-do. Everything moves smoothly, and only while you can see it.
+- **Marketplace:** more widgets for free, like Pixel weather, Fish tank, Piano and a game of Bricks. Try one on its page before you add it, or [on the web](https://glassdesk-community.glassdeskmarketplace.workers.dev).
+- **Widget Studio:** make your own from 31 blocks, without code: checklists, timers, switches, a live graph, a pixel pet. Every block can move, and do something when you click it.
+- **Code editor:** or write one in a few lines of JavaScript, with suggestions, 15 examples and a settings window that makes itself. [The guide](WIDGET-CODE.md)
 
 ### Looks
 - **26 themes:** GlassDesk, Clean, Midnight, Ocean, Sunset, Forest, Rose, Aurora, Frost, Ember, Lavender, Mint, Neon, Graphite, Paper and Classic, plus 10 **Windows themes** (Mica material, Acrylic material, Mica Alt, Windows Light, Windows Dark, Bloom, Glow, Sunrise, Flow, Captured Motion). Each one has its own glass colors in dark and light, and some add a soft glow, a neon edge, or solid flat panels. Pick one in **Settings → Appearance**, then fine-tune it.
@@ -441,7 +445,7 @@ GlassDesk sorts the icons on your desktop into frosted-glass **fences**, such as
 - Choose an accent color.
 
 ### Light on your PC
-- Panels are redrawn only when something changes. Nothing animates in the background.
+- Panels are redrawn only when something changes. Widgets move only while you can see them, and together they use a small part of one processor core.
 - File changes are detected by Windows events, without polling.
 - Updates pause while you play full-screen games or watch videos.
 - Memory goes back to Windows when idle.

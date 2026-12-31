@@ -779,3 +779,8 @@ Put it on my desktop	לשים אותו בשולחן העבודה שלי
 More live widgets	עוד ווידג'טים חיים
 Everything that's new	כל החידושים
 Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	ההנפשות כבויות ב-Windows, ולכן הווידג'טים עומדים במקום. מפעילים כאן כדי שיזוזו בכל זאת
+This widget takes too long.	הווידג'ט הזה לוקח יותר מדי זמן.
+This widget froze GlassDesk, so it was stopped. Change its code, or turn it off and on, to try again.	הווידג'ט הזה הקפיא את GlassDesk, ולכן הוא נעצר. כדי לנסות שוב, משנים את הקוד שלו, או מכבים ומפעילים אותו.
+This wasn't saved yet. GlassDesk kept it for you	זה עדיין לא נשמר. GlassDesk שמר את זה בשבילך
+A widget froze GlassDesk, so it started again without it.	ווידג'ט הקפיא את GlassDesk, ולכן הוא הופעל מחדש בלעדיו.
+Something went wrong, so GlassDesk started again.	משהו השתבש, ולכן GlassDesk הופעל מחדש.

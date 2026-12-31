@@ -8,6 +8,7 @@ use windows::{core::*, Win32::{Foundation::*, Graphics::Gdi::*, System::{Com::ID
 mod bar;
 mod dockwin;
 mod extra;
+mod guard;
 mod live;
 mod more;
 mod moving;
@@ -109,7 +110,8 @@ enum Later { Nothing, Stack(String, String), Turn(String, usize), Open(String), 
 
 /// Gives Windows its desktop icons and its taskbar back, whatever happened.
 pub fn restore(home: &std::path::Path) { os::desktop_icons(true); dockwin::give_back(home) }
-pub fn run(home: PathBuf, hello: bool, moved: bool) {
+/// `again`: why it had to start again by itself, or nothing.
+pub fn run(home: PathBuf, hello: bool, moved: bool, again: &str) {
     let seen = hello; let hello = hello && !home.join("settings.ini").exists();
     unsafe {
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -122,8 +124,9 @@ pub fn run(home: PathBuf, hello: bool, moved: bool) {
         let Ok(main) = CreateWindowExW(WS_EX_TOOLWINDOW, w!("GlassDeskRust"), w!("GlassDesk"), WS_POPUP, 0, 0, 0, 0, None, None, Some(me), None) else { return };
         // if anything goes wrong, Windows gets its desktop icons back
         let hook = std::panic::take_hook();
-        let (log, back) = (home.join("error.log"), home.clone());
-        std::panic::set_hook(Box::new(move |i| { let _ = fs::write(&log, format!("{i}")); os::desktop_icons(true); dockwin::give_back(&back); hook(i) }));
+        let (log, back) = (home.join("error.log"), home.clone()); let (me, born) = (std::thread::current().id(), Instant::now());
+        std::panic::set_hook(Box::new(move |i| { let _ = fs::write(&log, format!("{i}")); if std::thread::current().id() == me { os::desktop_icons(true); dockwin::give_back(&back); if born.elapsed().as_secs() > 30 { guard::again("crash"); } } hook(i) }));
+        guard::read(&home); guard::watch(home.clone(), main.0 as isize);
 
         let _ = os::OWN.set(popup::show); let a = App::new(home, main);
         APP.with(|x| *x.borrow_mut() = Some(a));
@@ -132,6 +135,9 @@ pub fn run(home: PathBuf, hello: bool, moved: bool) {
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
         if moved { app(|a| a.settle()); }
+        app(|a| a.enliven());
+        match again { "" => {} "frozen" => { app(|a| a.balloon("GlassDesk", "A widget froze GlassDesk, so it started again without it.")); } _ => { app(|a| a.balloon("GlassDesk", "Something went wrong, so GlassDesk started again.")); } }
+        sheets::drafts();
         // the first time, after the C# version, or once after an update with something big. Not while Windows starts
         let news = seen && app(|a| { let n = a.cfg.text("News") != crate::news::ABOUT; if n { a.cfg.set_text("News", crate::news::ABOUT) } n }) == Some(true);
         if hello || moved || news { app(|a| a.todo.push(if moved { "gd:moved" } else if hello { "gd:welcome" } else { "gd:news" }.into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
@@ -190,6 +196,7 @@ impl App {
     }
     fn show_widget(&mut self, id: &str, on: bool) {
         match extra::NAMES.iter().find(|n| n.0 == id) { Some(n) => self.cfg.set_on(n.1, on), None => self.cfg.set_on(&format!("mywidget.{id}"), on) }
+        if on { if let Some(d) = self.designs.iter().find(|d| d.0 == id) { guard::forgive(&self.home, &d.2) } }
         match id { "photos" => self.photo_next = Instant::now(), "music" => os::COVER_NEW.store(os::COVER.lock().unwrap().is_some(), Ordering::Relaxed), _ => {} }
         self.sync();
     }

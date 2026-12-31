@@ -58,6 +58,8 @@ enum Hand { None, Move { dx: f32, dy: f32, kept: bool, /** just put on the card 
 pub struct Maker { k: Kit, pub doc: Design, pub id: String, sel: Option<usize>, undo: Vec<Design>, redo: Vec<Design>, hand: Hand, p: Option<Player>, card: [f32; 3], area: [f32; 4], lines: Vec<(bool, f32)>, light: bool, /** the mouse uses the widget instead of moving its blocks */ play: bool, toast: Option<(String, u8)>, dirty: bool, scroll: f32, tall: f32, left: f32, left_tall: f32, size: (f32, f32), copy: Option<Block>, ticks: u32 }
 impl Maker {
     pub fn new(doc: Design, id: &str) -> Maker { let mut doc = doc; for b in &mut doc.blocks { if b.id.is_empty() { b.id = fresh(&b.kind) } } Maker { k: Kit::default(), doc, id: id.into(), sel: None, undo: vec![], redo: vec![], hand: Hand::None, p: None, card: [0.0, 0.0, 1.0], area: [0.0; 4], lines: vec![], light: false, play: false, toast: None, dirty: false, scroll: 0.0, tall: 0.0, left: 0.0, left_tall: 0.0, size: (0.0, 0.0), copy: None, ticks: 0 } }
+    /// What wasn't saved when GlassDesk closed.
+    pub fn back(doc: Design, id: &str) -> Maker { let mut m = Maker::new(doc, id); m.dirty = true; m.toast = Some((crate::editor::BACK.into(), 40)); m }
     fn keep(&mut self) { self.undo.push(self.doc.clone()); if self.undo.len() > 80 { self.undo.remove(0); } self.redo.clear(); self.dirty = true }
     fn say(&mut self, s: &str) { self.toast = Some((s.into(), 8)) }
     fn unit(&self, x: f32, y: f32) -> (f32, f32) { ((x - self.card[0]) / self.card[2], (y - self.card[1]) / self.card[2]) }
@@ -196,6 +198,7 @@ impl Sheet for Maker {
     fn step(&mut self) -> Option<[f32; 4]> { self.p.as_mut()?.step().then_some(self.area) }
     fn part(&mut self, c: &mut Canvas, e: &Host) { let mut k = std::mem::take(&mut self.k); k.again = true; self.stage(&mut k, c, e, false); k.again = false; self.k = k }
     fn doc(&self) -> (String, Option<String>) { (self.id.clone(), Some(self.doc.write())) }
+    fn draft(&self) -> Option<String> { self.dirty.then(|| self.doc.write()) }
     fn unsaved(&self) -> Option<String> { self.dirty.then(|| format!("Close “{}” without saving the changes?", self.doc.name)) }
     fn cursor(&self) -> u8 { let (x, y) = self.k.mouse; if self.k.hand() { return 1 } if !self.over_canvas(x, y) { return 0 } if self.play { return u8::from(self.p.as_ref().is_some_and(|p| p.hand(x, y))) } match self.grip(x, y) { Some((_, 0)) => 4, Some((0, _)) => 5, Some(_) => 6, None => if self.hit(x, y).is_some() { 3 } else { 0 } } }
     fn tell(&mut self, k: &str, v: &str, e: &Host) {

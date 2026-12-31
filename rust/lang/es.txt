@@ -176,3 +176,8 @@ Put it on my desktop	Ponerlo en mi escritorio
 More live widgets	Más widgets animados
 Everything that's new	Todas las novedades
 Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	Las animaciones están desactivadas en Windows, por eso los widgets están quietos. Activa esto si quieres que se muevan igualmente
+This widget takes too long.	Este widget tarda demasiado.
+This widget froze GlassDesk, so it was stopped. Change its code, or turn it off and on, to try again.	Este widget bloqueó GlassDesk, así que se detuvo. Cambia su código, o apágalo y enciéndelo, para volver a probar.
+This wasn't saved yet. GlassDesk kept it for you	Esto aún no estaba guardado. GlassDesk lo ha conservado para ti
+A widget froze GlassDesk, so it started again without it.	Un widget bloqueó GlassDesk, así que se reinició sin él.
+Something went wrong, so GlassDesk started again.	Algo salió mal, así que GlassDesk se reinició.

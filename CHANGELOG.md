@@ -7,6 +7,7 @@
 - **All built-in widgets move now.** Pull the hours of the weather and see the sky change, slide from month to month, tick off a to-do, and numbers roll over instead of jumping.
 - **Pixel weather, new:** pull the sun over the sky or slide along the hours. Click the sky to watch the whole day go by, and the city to choose another one.
 - **More live widgets in the marketplace:** Fish tank, Piano, Bricks, Bubble wrap, Dice, Water and Stopwatch. You can try a widget on its page before you add it.
+- **Pixel weather, Water, Dice and Stopwatch that you already have** become the new ones by themselves. They keep what they remember.
 - **Widget settings:** right-click a widget › **Widget settings…** to change its colors, how many fish it has, and so on.
 - **Easy on your PC:** widgets rest when you can't see them, in games and in low power mode. You can turn the movement and the sounds off in Settings › Widgets.
 
@@ -27,9 +28,12 @@
 
 **Also**
 
+- **Nothing you make gets lost:** what isn't saved yet in the Widget Studio or the code editor is kept every moment. If GlassDesk or Windows closes, it's there again the next time.
+- **A broken widget can't break GlassDesk.** If the code of a widget freezes everything, GlassDesk starts again by itself after a few seconds, without that widget, and tells you.
 - A window shows what's new, once after the update. Later you find it in Settings › About.
 - Fixed: the focus timer only told you that the time was up when you clicked something.
 - Fixed: widgets from the Studio with a second hand or CPU numbers only changed once a minute.
+- **The website** plays live widgets too. Try them before you add one.
 - Widgets made with something new from 3.8 say so in their file. Older versions of GlassDesk can't show them.
 - The new words are in all languages, except the list of functions in the code editor.
 

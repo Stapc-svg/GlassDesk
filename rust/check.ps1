@@ -30,6 +30,7 @@ public static class U {
   static IntPtr Icons() { IntPtr v = FindWindowEx(FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null), IntPtr.Zero, "SHELLDLL_DefView", null), w = IntPtr.Zero; while (v == IntPtr.Zero && (w = FindWindowEx(IntPtr.Zero, w, "WorkerW", null)) != IntPtr.Zero) v = FindWindowEx(w, IntPtr.Zero, "SHELLDLL_DefView", null); return FindWindowEx(v, IntPtr.Zero, "SysListView32", null); }
   public static bool IconsShown() { return IsWindowVisible(Icons()); }
   public static void ShowIcons() { ShowWindow(Icons(), 5); }
+  public static void HideIcons() { ShowWindow(Icons(), 0); }
   public static void Move(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(40); }
   public static void Wheel(int d) { mouse_event(0x800, 0, 0, d, IntPtr.Zero); System.Threading.Thread.Sleep(20); }
   public static void Down() { mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(80); }
