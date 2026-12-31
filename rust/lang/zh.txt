@@ -13,3 +13,153 @@ New features and fixes come to this version from now on	从现在起，新功能
 Open the copy	打开副本
 What do you want on your desktop?	你想在桌面上放什么？
 Almost everything moved with you	几乎所有内容都已搬过来
+Click and use	点击使用
+City time	世界时间
+Live graph	实时图表
+Checklist	清单
+Counter	计数器
+Switch	开关
+Slider	滑块
+Timer	计时器
+Stopwatch	秒表
+Note	便签
+Habit	习惯
+Landscape	风景
+Pixel pet	像素宠物
+Snow, rain	雪、雨
+Snow, rain and more	雪、雨等效果
+Water	水
+Quotes	语录
+Wheel	转盘
+Change it	编辑
+Color of the card	卡片颜色
+Turn it into code…	转换成代码…
+Opens a copy in the code editor, where you can change everything. This one stays as it is.	在代码编辑器中打开副本，可以修改一切。原来的保持不变。
+When you click it	点击时
+Open a page, an app or a folder	打开网页、应用或文件夹
+Play or pause the music	播放或暂停音乐
+Dark mode on or off	开关深色模式
+Sound on or off	开关声音
+Jump	跳一下
+Turn around once	转一圈
+Confetti	彩纸
+Moves	动作
+Stays still	静止
+Floats up and down	上下漂浮
+Beats like a heart	像心跳一样
+Jumps now and then	偶尔跳跃
+Wiggles now and then	偶尔晃动
+Swings	摇摆
+Turns around	旋转
+Goes left and right	左右移动
+Glows on and off	明暗闪烁
+How fast	速度
+Slow	慢
+Fast	快
+Under the mouse	鼠标悬停时
+Gets bigger	变大
+Goes up a little	稍微上移
+Turns a little	稍微转动
+Only then you see it	仅此时显示
+Things on the list	清单内容
+One thing on each line	每行一项
+One on each line	每行一个
+On your desktop you can tick things, add new ones and take them away.	在桌面上可以勾选、添加和删除。
+Counts	计数内容
+What you count	你要数什么
+Goal (0: none)	目标（0：无）
+Every click adds	每次点击增加
+Start again every day	每天重新开始
+Turns on and off	开关对象
+Nothing, it only remembers	无，只记住状态
+Mute	静音
+Changes	更改
+Brightness	亮度
+Minutes	分钟
+Click it to start and to pause. Windows tells you when the time is up. Make it wide to see the name and a bigger clock.	点击开始或暂停。时间到时 Windows 会通知你。拉宽后可显示名称和更大的时间。
+Another name for it	显示名称
+Like: Grandma	例如：奶奶
+Lighthouse	灯塔
+Lake	湖
+With the real weather	显示真实天气
+It has the light of now. On your desktop you can pull the sun over the sky.	光线与当前时间一致。在桌面上可以拖动太阳。
+Animal	动物
+Cat	猫
+Dog	狗
+Duck	鸭子
+Ghost	幽灵
+Robot	机器人
+What it says when you click it	点击时说的话
+Stays awake at night	晚上不睡觉
+Make its place wider and it walks further.	把它的区域拉宽，它就走得更远。
+My clicks	我的点击
+Clicks until it's full	点满所需次数
+Every 10 seconds	每 10 秒
+Every minute	每分钟
+Every hour	每小时
+Every day	每天
+Only when I click	仅在点击时
+In any order	随机顺序
+Stars	星星
+Bubbles	气泡
+Fireflies	萤火虫
+Hearts	爱心
+Leaves	落叶
+How many	数量
+Choices	选项
+Click it on your desktop and it decides for you.	在桌面上点击它，让它替你决定。
+Click it on your desktop to write on it.	在桌面上点击即可书写。
+Click a day when you did it. The flame counts the days in a row.	完成后点击当天。火焰显示连续天数。
+Searches with	搜索引擎
+Search the web	搜索网页
+Live	动态
+Live widgets	动态小组件
+They move smoothly and react to your mouse. They rest when you can't see them, in games and in low power mode	它们流畅地动起来，并对鼠标作出反应。看不到时、游戏时和低功耗模式下会休息
+How they act	行为
+Sounds	声音
+A small sound when you click something in a widget that has one	点击带声音的小组件时播放提示音
+Widget settings…	小组件设置…
+Back to how it was	恢复原样
+You can try it right here, before you add it	添加之前可以先在这里试用
+It's on your desktop. Right-click it for its settings	已添加到桌面。右键单击可打开设置
+My day: list, water and tea	我的一天：清单、喝水和茶
+Living landscape	动态风景
+Wheel that decides	决定转盘
+Sound and light	声音和亮度
+Asks you to type something when you click	点击时会要求输入内容
+Can show a message from Windows	可以显示 Windows 通知
+Changes things like the volume or dark mode when you click	点击时会更改音量或深色模式等
+Examples	示例
+Functions	函数
+Output	输出
+of {0}	/ {0}
+What do you want to add?	要添加什么？
+The time is up	时间到了
+Again	再来一次
+Yesterday	昨天
+{0} h	{0} 小时
+Click to write	点击书写
+Your note	你的便签
+Pack my bag	收拾书包
+Call a friend	给朋友打电话
+Water the plants	浇花
+Glasses of water	喝水杯数
+My switch	我的开关
+Tea	泡茶
+Sport	运动
+Hi!	嗨！
+Purr	呼噜
+Scratch my back	给我挠挠背
+You can do it	你能行
+Drink some water	喝点水
+Go outside for a bit	出去走走
+Small steps count	小步也算数
+Pizza	披萨
+Sushi	寿司
+Pasta	意面
+Burger	汉堡
+Salad	沙拉
+Tacos	塔可
+What do we eat?	吃什么？
+My day	我的一天
+added {0}	添加于 {0}

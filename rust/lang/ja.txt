@@ -13,3 +13,153 @@ New features and fixes come to this version from now on	新機能と修正は、
 Open the copy	コピーを開く
 What do you want on your desktop?	デスクトップに何を置きますか？
 Almost everything moved with you	ほとんどのものが一緒に移りました
+Click and use	クリックして使う
+City time	都市の時刻
+Live graph	ライブグラフ
+Checklist	チェックリスト
+Counter	カウンター
+Switch	スイッチ
+Slider	スライダー
+Timer	タイマー
+Stopwatch	ストップウォッチ
+Note	メモ
+Habit	習慣
+Landscape	風景
+Pixel pet	ピクセルペット
+Snow, rain	雪、雨
+Snow, rain and more	雪、雨など
+Water	水
+Quotes	ことば
+Wheel	ルーレット
+Change it	編集
+Color of the card	カードの色
+Turn it into code…	コードに変換…
+Opens a copy in the code editor, where you can change everything. This one stays as it is.	コードエディターでコピーを開き、すべて変更できます。元のものはそのままです。
+When you click it	クリックしたとき
+Open a page, an app or a folder	ページ、アプリ、フォルダーを開く
+Play or pause the music	音楽を再生/一時停止
+Dark mode on or off	ダークモードの切り替え
+Sound on or off	音のオン/オフ
+Jump	ジャンプ
+Turn around once	1回転
+Confetti	紙吹雪
+Moves	動き
+Stays still	動かない
+Floats up and down	上下にふわふわ
+Beats like a heart	鼓動する
+Jumps now and then	ときどき跳ねる
+Wiggles now and then	ときどき揺れる
+Swings	ゆらゆら揺れる
+Turns around	回転する
+Goes left and right	左右に動く
+Glows on and off	点滅する
+How fast	速さ
+Slow	ゆっくり
+Fast	速い
+Under the mouse	マウスを乗せたとき
+Gets bigger	大きくなる
+Goes up a little	少し上がる
+Turns a little	少し傾く
+Only then you see it	そのときだけ表示
+Things on the list	リストの内容
+One thing on each line	1行に1つ
+One on each line	1行に1つ
+On your desktop you can tick things, add new ones and take them away.	デスクトップでチェック、追加、削除ができます。
+Counts	数えるもの
+What you count	何を数えるか
+Goal (0: none)	目標（0：なし）
+Every click adds	1クリックで増える数
+Start again every day	毎日リセット
+Turns on and off	切り替えるもの
+Nothing, it only remembers	なし（状態だけ記憶）
+Mute	ミュート
+Changes	変えるもの
+Brightness	明るさ
+Minutes	分
+Click it to start and to pause. Windows tells you when the time is up. Make it wide to see the name and a bigger clock.	クリックで開始と一時停止。時間になると Windows が知らせます。横に広げると名前と大きな時計が出ます。
+Another name for it	別の名前
+Like: Grandma	例：おばあちゃん
+Lighthouse	灯台
+Lake	湖
+With the real weather	実際の天気に合わせる
+It has the light of now. On your desktop you can pull the sun over the sky.	今の時刻の明るさです。デスクトップでは太陽を動かせます。
+Animal	どうぶつ
+Cat	ネコ
+Dog	イヌ
+Duck	アヒル
+Ghost	おばけ
+Robot	ロボット
+What it says when you click it	クリックしたときのせりふ
+Stays awake at night	夜も起きている
+Make its place wider and it walks further.	場所を広げると、もっと遠くまで歩きます。
+My clicks	自分のクリック
+Clicks until it's full	いっぱいになるまでの回数
+Every 10 seconds	10秒ごと
+Every minute	1分ごと
+Every hour	1時間ごと
+Every day	毎日
+Only when I click	クリックしたときだけ
+In any order	順番はランダム
+Stars	星
+Bubbles	泡
+Fireflies	ホタル
+Hearts	ハート
+Leaves	落ち葉
+How many	数
+Choices	選択肢
+Click it on your desktop and it decides for you.	デスクトップでクリックすると決めてくれます。
+Click it on your desktop to write on it.	デスクトップでクリックすると書けます。
+Click a day when you did it. The flame counts the days in a row.	やった日をクリック。炎は連続日数です。
+Searches with	検索エンジン
+Search the web	ウェブを検索
+Live	ライブ
+Live widgets	動くウィジェット
+They move smoothly and react to your mouse. They rest when you can't see them, in games and in low power mode	なめらかに動き、マウスに反応します。見えないとき、ゲーム中、省電力モードでは休みます
+How they act	動作
+Sounds	音
+A small sound when you click something in a widget that has one	音のあるウィジェットをクリックすると小さく鳴ります
+Widget settings…	ウィジェットの設定…
+Back to how it was	元に戻す
+You can try it right here, before you add it	追加する前にここで試せます
+It's on your desktop. Right-click it for its settings	デスクトップに追加しました。右クリックで設定できます
+My day: list, water and tea	今日：リスト、水、お茶
+Living landscape	動く風景
+Wheel that decides	決めてくれるルーレット
+Sound and light	音と明るさ
+Asks you to type something when you click	クリックすると入力を求めます
+Can show a message from Windows	Windows の通知を出せます
+Changes things like the volume or dark mode when you click	クリックで音量やダークモードなどを変えます
+Examples	例
+Functions	関数
+Output	出力
+of {0}	/ {0}
+What do you want to add?	何を追加しますか？
+The time is up	時間です
+Again	もう一度
+Yesterday	昨日
+{0} h	{0} 時間
+Click to write	クリックして書く
+Your note	メモ
+Pack my bag	かばんの準備
+Call a friend	友だちに電話
+Water the plants	植物に水やり
+Glasses of water	水の杯数
+My switch	マイスイッチ
+Tea	お茶
+Sport	運動
+Hi!	やあ！
+Purr	ゴロゴロ
+Scratch my back	背中をかいて
+You can do it	きみならできる
+Drink some water	水を飲もう
+Go outside for a bit	少し外に出よう
+Small steps count	小さな一歩も大事
+Pizza	ピザ
+Sushi	すし
+Pasta	パスタ
+Burger	ハンバーガー
+Salad	サラダ
+Tacos	タコス
+What do we eat?	何を食べる？
+My day	今日
+added {0}	{0} に追加

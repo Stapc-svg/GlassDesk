@@ -17,7 +17,7 @@ pub const STARTS: [(&str, &str, &str, &str); 15] = [
     ("icons", "Your own icons", "path(): paste any SVG icon into your code", include_str!("../../assets/code/icons.js")),
 ];
 /// Part, how it's written, what it does, and what a click adds.
-pub const DOCS: [(&str, &str, &str, &str); 63] = [
+pub const DOCS: [(&str, &str, &str, &str); 64] = [
     ("Start here", "widget({ name, size, refresh })", "About your widget. size: small, medium, large or [w, h]", "widget({ name: \"My widget\", size: \"medium\", refresh: 60 })"),
     ("Start here", "function draw() { … }", "Draws the widget: every “refresh” seconds, after a click, and for as long as something moves", "function draw() {\n  text(\"Hello\", 20, 20)\n}"),
     ("Start here", "width, height, dark", "The widget's size, and whether it's on the dark look", "rect(0, 0, width, height, { color: dark ? \"#111\" : \"#eee\" })"),
@@ -69,6 +69,7 @@ pub const DOCS: [(&str, &str, &str, &str); 63] = [
     ("Time", "now()", "The time now, as a Date", "now()"),
     ("Time", "format(date, how)", "\"HH:mm\", \"dddd\", \"d MMMM\", \"HH:mm:ss\". Also for numbers: \"0.0\"", "format(now(), \"HH:mm\")"),
     ("Time", "timeIn(city)", "The time in another city: London, New York, Dubai, Sydney…", "timeIn(\"Tokyo\")"),
+    ("Time", "language(words)", "The language of GlassDesk, like \"en\" or \"he\". With a list of words it picks the right ones", "language({ en: \"Water\", he: \"מים\" })"),
     ("Your PC", "system()", "Numbers from 0 to 1: .cpu .memory .disk .battery (null without one)", "system().cpu"),
     ("Your PC", "weather()", "The weather where you are: .temp .text .code. Needs uses: [\"weather\"]", "weather()"),
     ("Your PC", "music()", "What's playing: .title .artist .playing. Needs uses: [\"music\"]. Also playPause() and nextSong()", "music()"),

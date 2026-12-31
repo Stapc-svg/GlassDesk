@@ -177,7 +177,7 @@ impl Widget {
     pub fn shows_pc(&self) -> bool { self.d.shows_pc() }
     fn env(&self, w: &World) -> String {
         let names = crate::lang::names().filter(|_| !w.sample).map(|n| json!([n.days, n.months, n.short_days, n.short_months]));
-        json!({ "t": self.time(), "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": if self.plays() { json!(["music", "weather", "notify"]) } else { json!(self.d.uses) }, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.plays() { json!({ "blocks": self.d.blocks.iter().enumerate().map(|(i, b)| b.json(i)).collect::<Vec<_>>(), "back": self.d.back, "sys": w.cfg["sys"], "sample": w.sample }) } else if self.ours { w.cfg.clone() } else { Value::Null } }).to_string()
+        json!({ "t": self.time(), "names": names, "lang": if w.sample { "en" } else { crate::lang::code() }, "words": if w.sample { Value::Null } else { crate::lang::said() }, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": if self.plays() { json!(["music", "weather", "notify"]) } else { json!(self.d.uses) }, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.plays() { json!({ "blocks": self.d.blocks.iter().enumerate().map(|(i, b)| b.json(i)).collect::<Vec<_>>(), "back": self.d.back, "sys": w.cfg["sys"], "sample": w.sample }) } else if self.ours { w.cfg.clone() } else { Value::Null } }).to_string()
     }
     fn start(&mut self, env: &str, dark: bool) -> Result<Engine, String> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;

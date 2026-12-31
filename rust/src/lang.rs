@@ -9,7 +9,7 @@ pub const ALL: [&str; 8] = ["zh", "es", "ru", "de", "fr", "pt", "ja", "he"];
 pub fn choose(c: &Cfg) {
     let want = c.get("Language").unwrap_or("auto").trim().to_string(); let want = if want == "auto" { system() } else { want }; let l = ALL.iter().find(|l| want.starts_with(**l));
     let p = l.map_or(std::ptr::null_mut(), |l| { thread_local! { static HAVE: std::cell::RefCell<HashMap<&'static str, usize>> = Default::default(); } HAVE.with(|h| *h.borrow_mut().entry(l).or_insert_with(|| Box::into_raw(Box::new(read(l))) as usize)) as *mut Words });
-    NOW.store(p, Ordering::Release); learn(l.copied());
+    NOW.store(p, Ordering::Release); *CODE.lock().unwrap() = l.copied().unwrap_or("en"); learn(l.copied());
 }
 fn read(l: &str) -> Words {
     use std::io::Read; let mut t = String::new(); let _ = flate2::read::DeflateDecoder::new(&include_bytes!(concat!(env!("OUT_DIR"), "/lang.bin"))[..]).read_to_string(&mut t);
@@ -27,6 +27,13 @@ thread_local! { static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::n
 /// Your own words are never translated, even when they look like ours.
 pub fn quiet(on: bool) { QUIET.with(|q| q.set(on)) }
 pub fn t(s: &str) -> &str { if QUIET.with(|q| q.get()) { return s } #[cfg(not(windows))] { let p = NOW.load(Ordering::Acquire); if !p.is_null() && !unsafe { &*p }.contains_key(s) { MISSING.lock().unwrap().insert(s.into()); } } let p = NOW.load(Ordering::Acquire); if p.is_null() { s } else { unsafe { &*p }.get(s).copied().unwrap_or(s) } }
+/// The same without the mark that says "this runs from right to left": for words that are kept, like the name of a new widget.
+pub fn plain(s: &str) -> &str { t(s).trim_start_matches('\u{200F}') }
+/// The language as a widget sees it, and the words the blocks of the Studio say.
+static CODE: std::sync::Mutex<&'static str> = std::sync::Mutex::new("en");
+pub fn code() -> &'static str { *CODE.lock().unwrap() }
+const SAID: [&str; 14] = ["Add", "of {0}", "What do you want to add?", "Timer", "The time is up", "Again", "Today", "Tomorrow", "Yesterday", "{0} h", "Now", "Click to write", "Your note", "Search"];
+pub fn said() -> serde_json::Value { if code() == "en" { return serde_json::Value::Null } SAID.iter().filter(|w| t(w) != **w).map(|w| (w.to_string(), serde_json::Value::from(t(w)))).collect::<serde_json::Map<_, _>>().into() }
 /// The same, with something in the place of {0}: f("{0} files", 12).
 pub fn f(s: &str, x: impl std::fmt::Display) -> String { t(s).replace("{0}", &x.to_string()) }
 /// The names of the days (Sunday first), the months, and both short, in the language you chose. Windows knows them.

@@ -155,7 +155,7 @@ impl Sheet for Editor {
         // the widget, live, on your wallpaper
         let vh = ((h - HEAD) * 0.46).round(); self.view = [lw, HEAD, w - lw, vh]; self.stage(&mut k, c, e);
         // what it may do
-        let d = &self.doc; let facts = format!("{:.0} × {:.0}   ·   {}   ·   {}{}", d.w, d.h, if d.refresh <= 1.0 { "every second".into() } else { format!("every {:.0} seconds", d.refresh) }, if d.sites.is_empty() { "no internet".into() } else { d.sites.join(", ") }, if d.uses.is_empty() { String::new() } else { format!("   ·   {}", d.uses.join(", ")) });
+        let d = &self.doc; let facts = format!("{:.0} × {:.0}   ·   {}   ·   {}{}", d.w, d.h, if d.refresh <= 1.0 { crate::lang::t("every second").into() } else { crate::lang::f("every {0} seconds", d.refresh.round()) }, if d.sites.is_empty() { crate::lang::t("no internet").into() } else { d.sites.join(", ") }, if d.uses.is_empty() { String::new() } else { format!("   ·   {}", d.uses.join(", ")) });
         k.say(c, &facts, 12.0, Face::Text, k.sub, lw + 20.0, HEAD + vh + 9.0, w - lw - 40.0);
         // four parts to choose from
         let ty = HEAD + vh + 36.0; let tw = (w - lw - 32.0) / 4.0; c.rect(lw + 16.0, ty, w - lw - 32.0, 30.0, 9.0, &k.fill.into());

@@ -13,3 +13,153 @@ New features and fixes come to this version from now on	Les nouveautés et corre
 Open the copy	Ouvrir la copie
 What do you want on your desktop?	Que voulez-vous sur votre bureau ?
 Almost everything moved with you	Presque tout vous a suivi
+Click and use	Cliquer et utiliser
+City time	Heure d'une ville
+Live graph	Graphique en direct
+Checklist	Liste à cocher
+Counter	Compteur
+Switch	Interrupteur
+Slider	Curseur
+Timer	Minuteur
+Stopwatch	Chronomètre
+Note	Note
+Habit	Habitude
+Landscape	Paysage
+Pixel pet	Animal en pixels
+Snow, rain	Neige, pluie
+Snow, rain and more	Neige, pluie et plus
+Water	Eau
+Quotes	Phrases
+Wheel	Roue
+Change it	Modifier
+Color of the card	Couleur de la carte
+Turn it into code…	Transformer en code…
+Opens a copy in the code editor, where you can change everything. This one stays as it is.	Ouvre une copie dans l'éditeur de code, où tu peux tout modifier. Celui-ci reste tel quel.
+When you click it	Quand on clique
+Open a page, an app or a folder	Ouvrir une page, une app ou un dossier
+Play or pause the music	Lire ou mettre en pause la musique
+Dark mode on or off	Activer ou non le mode sombre
+Sound on or off	Activer ou couper le son
+Jump	Sauter
+Turn around once	Faire un tour
+Confetti	Confettis
+Moves	Mouvement
+Stays still	Immobile
+Floats up and down	Flotte de haut en bas
+Beats like a heart	Bat comme un cœur
+Jumps now and then	Saute de temps en temps
+Wiggles now and then	Gigote de temps en temps
+Swings	Se balance
+Turns around	Tourne
+Goes left and right	Va de gauche à droite
+Glows on and off	S'allume et s'éteint
+How fast	Vitesse
+Slow	Lent
+Fast	Rapide
+Under the mouse	Sous la souris
+Gets bigger	Grandit
+Goes up a little	Monte un peu
+Turns a little	Tourne un peu
+Only then you see it	Visible seulement là
+Things on the list	Éléments de la liste
+One thing on each line	Un par ligne
+One on each line	Un par ligne
+On your desktop you can tick things, add new ones and take them away.	Sur le bureau, tu peux cocher, ajouter et retirer des éléments.
+Counts	Compte
+What you count	Ce que tu comptes
+Goal (0: none)	Objectif (0 : aucun)
+Every click adds	Chaque clic ajoute
+Start again every day	Recommencer chaque jour
+Turns on and off	Active et désactive
+Nothing, it only remembers	Rien, il retient seulement
+Mute	Muet
+Changes	Change
+Brightness	Luminosité
+Minutes	Minutes
+Click it to start and to pause. Windows tells you when the time is up. Make it wide to see the name and a bigger clock.	Clique pour démarrer et mettre en pause. Windows te prévient à la fin. Élargis-le pour voir le nom et une horloge plus grande.
+Another name for it	Autre nom
+Like: Grandma	Par exemple : Mamie
+Lighthouse	Phare
+Lake	Lac
+With the real weather	Avec la vraie météo
+It has the light of now. On your desktop you can pull the sun over the sky.	Il a la lumière du moment. Sur le bureau, tu peux déplacer le soleil dans le ciel.
+Animal	Animal
+Cat	Chat
+Dog	Chien
+Duck	Canard
+Ghost	Fantôme
+Robot	Robot
+What it says when you click it	Ce qu'il dit quand on clique
+Stays awake at night	Reste éveillé la nuit
+Make its place wider and it walks further.	Élargis sa place et il ira plus loin.
+My clicks	Mes clics
+Clicks until it's full	Clics pour le remplir
+Every 10 seconds	Toutes les 10 secondes
+Every minute	Chaque minute
+Every hour	Chaque heure
+Every day	Chaque jour
+Only when I click	Seulement au clic
+In any order	Dans n'importe quel ordre
+Stars	Étoiles
+Bubbles	Bulles
+Fireflies	Lucioles
+Hearts	Cœurs
+Leaves	Feuilles
+How many	Combien
+Choices	Choix
+Click it on your desktop and it decides for you.	Clique dessus sur le bureau et il décide pour toi.
+Click it on your desktop to write on it.	Clique dessus sur le bureau pour écrire.
+Click a day when you did it. The flame counts the days in a row.	Clique sur le jour où tu l'as fait. La flamme compte les jours d'affilée.
+Searches with	Cherche avec
+Search the web	Rechercher sur le web
+Live	Animé
+Live widgets	Widgets animés
+They move smoothly and react to your mouse. They rest when you can't see them, in games and in low power mode	Ils bougent en douceur et réagissent à la souris. Ils se reposent quand on ne les voit pas, dans les jeux et en mode économie
+How they act	Leur comportement
+Sounds	Sons
+A small sound when you click something in a widget that has one	Un petit son quand tu cliques dans un widget qui en a un
+Widget settings…	Réglages du widget…
+Back to how it was	Revenir comme avant
+You can try it right here, before you add it	Tu peux l'essayer ici avant de l'ajouter
+It's on your desktop. Right-click it for its settings	Il est sur ton bureau. Clic droit pour ses réglages
+My day: list, water and tea	Ma journée : liste, eau et thé
+Living landscape	Paysage vivant
+Wheel that decides	Roue qui décide
+Sound and light	Son et lumière
+Asks you to type something when you click	Te demande de taper quelque chose quand tu cliques
+Can show a message from Windows	Peut afficher une notification Windows
+Changes things like the volume or dark mode when you click	Change le volume, le mode sombre, etc. quand tu cliques
+Examples	Exemples
+Functions	Fonctions
+Output	Sortie
+of {0}	sur {0}
+What do you want to add?	Que veux-tu ajouter ?
+The time is up	C'est l'heure
+Again	Encore
+Yesterday	Hier
+{0} h	{0} h
+Click to write	Clique pour écrire
+Your note	Ta note
+Pack my bag	Préparer mon sac
+Call a friend	Appeler un ami
+Water the plants	Arroser les plantes
+Glasses of water	Verres d'eau
+My switch	Mon interrupteur
+Tea	Thé
+Sport	Sport
+Hi!	Salut !
+Purr	Ronron
+Scratch my back	Gratte-moi le dos
+You can do it	Tu peux le faire
+Drink some water	Bois un peu d'eau
+Go outside for a bit	Sors un moment
+Small steps count	Les petits pas comptent
+Pizza	Pizza
+Sushi	Sushi
+Pasta	Pâtes
+Burger	Burger
+Salad	Salade
+Tacos	Tacos
+What do we eat?	On mange quoi ?
+My day	Ma journée
+added {0}	ajouté {0}

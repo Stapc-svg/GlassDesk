@@ -41,8 +41,8 @@ function checklist(b) {
       if (hover(0, y, b.w, row)) { icon("x", b.w - 18, mid - 5.5, 11, { color: "secondary" }); tap(b.w - 28, y, 28, row, () => { l.items = l.items.filter(o => o !== q); keep() }) }
     })
     const y = animate(b.id + "add", l.items.length * row), hot = animate(b.id + "hot", hover(0, y, b.w, row) ? 1 : 0, 160), c = mix("secondary", hue(b.color), hot)
-    icon("plus", 1 + z * .3, y + row / 2 - z * .3, z * .7, { color: c }); text("Add", x, y + row / 2 - z * .7, { ...style, color: c })
-    tap(0, y, b.w, row, () => ask("What do you want to add?", "", s => { if (s.trim()) { l.items.push({ n: l.next++, words: s.trim().slice(0, 120), done: false }); keep() } }))
+    icon("plus", 1 + z * .3, y + row / 2 - z * .3, z * .7, { color: c }); text(language("Add"), x, y + row / 2 - z * .7, { ...style, color: c })
+    tap(0, y, b.w, row, () => ask(language("What do you want to add?"), "", s => { if (s.trim()) { l.items.push({ n: l.next++, words: s.trim().slice(0, 120), done: false }); keep() } }))
   })
 }
 // A number you count with. A goal fills a bar, and it can start again every day
@@ -50,7 +50,7 @@ function counter(b) {
   const s = store.get(b.id, null), n = !s || b.daily && s.day !== today() ? 0 : s.n, step = b.step || 1, c = hue(b.color), top = b.text ? 19 : 0, foot = b.goal ? 13 : 0, r = clamp(b.h * .21, 11, 19), mid = b.y + top + (b.h - top - foot) / 2
   const put = v => { v = Math.round(v * 1000) / 1000; if (b.goal && v >= b.goal && n < b.goal) { confetti(b.x + b.w / 2, b.y + b.h / 2); sound("win") } store.set(b.id, { n: v, day: today() }) }, style = { size: b.size, weight: "bold" }, words = format(n)
   if (b.text) text(b.text, b.x, b.y, { size: 13, weight: "semibold", color: "secondary", width: b.w })
-  text(words, b.x, mid - b.size * .7, { ...style, swap: b.id }); if (b.goal) text("of " + format(b.goal), b.x + textWidth(words, style) + 6, mid - b.size * .7 + b.size * .62, { size: Math.max(11, b.size * .42), color: "secondary" })
+  text(words, b.x, mid - b.size * .7, { ...style, swap: b.id }); if (b.goal) { const x = textWidth(words, style) + 6, small = { size: Math.max(11, b.size * .42), color: "secondary" }, of = language("of {0}").replace("{0}", format(b.goal)); text(textWidth(of, small) > b.w - r * 4 - 14 - x ? "/ " + format(b.goal) : of, b.x + x, mid - b.size * .08, small) }
   knob("minus", b.x + b.w - r * 3 - 8, mid, r, "secondary", () => put(n - step)); knob("plus", b.x + b.w - r, mid, r, c, () => put(n + step))
   if (b.goal) bar(b.x, b.y + b.h - 7, b.w, animate(b.id + "bar", clamp(n / b.goal), 420), { color: c, height: 7 })
 }
@@ -69,10 +69,10 @@ function fader(b, pc) {
 // A timer. Click it to start and to stop. When the time is up, Windows tells you
 function timer(b) {
   const whole = Math.max(.1, b.goal || 10) * 60, t = now().getTime() / 1000; let s = store.get(b.id, null); if (!s || s.whole !== whole) s = { whole, left: whole, end: 0 }
-  let left = s.end ? s.end - t : s.left; if (s.end) live(whole < 90 ? 20 : 6); if (s.end && left <= 0) { s = { whole, left: whole, end: 0 }; left = whole; store.set(b.id, s); notify(b.text || "Timer", "The time is up"); confetti(b.x + b.w / 2, b.y + b.h / 2) }
+  let left = s.end ? s.end - t : s.left; if (s.end) live(whole < 90 ? 20 : 6); if (s.end && left <= 0) { s = { whole, left: whole, end: 0 }; left = whole; store.set(b.id, s); notify(b.text || language("Timer"), language("The time is up")); confetti(b.x + b.w / 2, b.y + b.h / 2) }
   const d = Math.min(b.w, b.h), wide = b.w > b.h * 1.75, cx = wide ? b.x + d / 2 : b.x + b.w / 2, cy = b.y + b.h / 2, c = hue(b.color), n = Math.ceil(left), clock = Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"), hot = animate(b.id + "hot", hover(cx - d / 2, cy - d / 2, d, d) ? 1 : 0, 180), go = () => store.set(b.id, s.end ? { whole, left, end: 0 } : { whole, left, end: t + left })
   circle(cx, cy, d / 2 - 1, { color: alpha(c, .1 * hot) }); ring(cx, cy, d / 2, animate(b.id, left / whole, s.end ? 60 : 500), { color: c, line: Math.max(4, d * .075) }); tap(cx - d / 2, cy - d / 2, d, d, go)
-  if (wide) { const x = b.x + d + 14, z = Math.min(b.h * .42, 44); icon(s.end ? "pause" : "play", cx - d * .16, cy - d * .16, d * .32, { color: c, swap: b.id }); text(b.text, x, cy - z * .78 - 9, { size: 13, weight: "semibold", color: "secondary", width: b.x + b.w - x }); steady(clock, x, cy - z * .5, { size: z, weight: "light" }); if (left < whole) button("Again", x, cy + z * .56, 62, 22, () => store.set(b.id, { whole, left: whole, end: 0 }), { size: 11.5, color: "secondary" }) }
+  if (wide) { const x = b.x + d + 14, z = Math.min(b.h * .42, 44); icon(s.end ? "pause" : "play", cx - d * .16, cy - d * .16, d * .32, { color: c, swap: b.id }); text(b.text, x, cy - z * .78 - 9, { size: 13, weight: "semibold", color: "secondary", width: b.x + b.w - x }); steady(clock, x, cy - z * .5, { size: z, weight: "light" }); if (left < whole) button(language("Again"), x, cy + z * .56, 62, 22, () => store.set(b.id, { whole, left: whole, end: 0 }), { size: 11.5, color: "secondary" }) }
   else { steady(clock, cx, cy - d * .17, { size: d * .24, weight: "semibold", align: "center" }); icon(s.end ? "pause" : "play", cx - d * .065, cy + d * .16, d * .13, { color: c, swap: b.id }); if (left < whole && !s.end) { icon("refresh", cx - d * .055, cy - d * .32, d * .11, { color: "secondary" }); tap(cx - d * .12, cy - d * .38, d * .24, d * .2, () => store.set(b.id, { whole, left: whole, end: 0 })) } }
 }
 // A stopwatch
@@ -83,9 +83,11 @@ function stopwatch(b) {
 }
 // The time in another city, and how far away it is
 function citytime(b) {
-  const here = now(), t = timeIn(b.source), h = t.getHours() + t.getMinutes() / 60, day = h >= 6.5 && h < 19.5, far = Math.round((t - here) / 9e5) / 4, z = b.size, mid = b.y + b.h / 2, when = t.getDate() === here.getDate() ? "Today" : t > here ? "Tomorrow" : "Yesterday"
-  circle(b.x + 13, mid, 13, { color: day ? alpha("#ffb340", .22) : alpha("#7a86ff", .25) }); icon(day ? "sun" : "moon", b.x + 5.5, mid - 7.5, 15, { color: day ? "#ffb340" : "#a9b2ff", swap: b.id })
-  const time = format(t, clock24() ? "HH:mm" : "h:mm tt"), w = textWidth(time, { size: z, weight: "light" }) + 6; text(b.text || b.source, b.x + 36, mid - 17, { size: 14, weight: "semibold", color: ink(b.color), width: b.w - 40 - w }); text(when + (far ? `, ${far > 0 ? "+" : "−"}${format(Math.abs(far))} h` : ""), b.x + 36, mid + 1, { size: 11.5, color: "secondary", width: b.w - 40 - w })
+  const here = now(), t = timeIn(b.source), h = t.getHours() + t.getMinutes() / 60, day = h >= 6.5 && h < 19.5, far = Math.round((t - here) / 9e5) / 4, z = b.size, mid = b.y + b.h / 2, when = t.getDate() === here.getDate() ? "Today" : t > here ? "Tomorrow" : "Yesterday", name = b.text || b.source
+  const time = format(t, clock24() ? "HH:mm" : "h:mm tt"), w = textWidth(time, { size: z, weight: "light" }) + 6, sun = (x, y, r) => { circle(x, y, r, { color: day ? alpha("#ffb340", .22) : alpha("#7a86ff", .25) }); icon(day ? "sun" : "moon", x - r * .58, y - r * .58, r * 1.16, { color: day ? "#ffb340" : "#a9b2ff", swap: b.id }) }
+  // not much room: the name over the time
+  if (b.w < w + 84) { const q = Math.min(z, z * (b.w - 2) / (w - 6), Math.max(12, b.h - 26)); sun(b.x + 8, b.y + 9, 8); text(name, b.x + 22, b.y, { size: 13, weight: "semibold", color: ink(b.color), width: b.w - 22 }); return text(time, b.x, b.y + 19, { size: q, weight: "light", color: ink(b.color), swap: b.id }) }
+  sun(b.x + 13, mid, 13); text(name, b.x + 36, mid - 17, { size: 14, weight: "semibold", color: ink(b.color), width: b.w - 40 - w }); text(language(when) + (far ? ", " + language("{0} h").replace("{0}", (far > 0 ? "+" : "−") + format(Math.abs(far))) : ""), b.x + 36, mid + 1, { size: 11.5, color: "secondary", width: b.w - 40 - w })
   text(time, b.x + b.w, mid - z * .7, { size: z, weight: "light", align: "right", color: ink(b.color), swap: b.id })
 }
 // The last minute of something, as a line that moves along
@@ -95,7 +97,7 @@ function livegraph(b) {
   const top = b.y + (b.text ? 22 : 0), h = b.y + b.h - top, go = (t - l.t) / 2 * step, p = l.v.map((v, i) => [b.x + (i - 1) * step - go, top + h - 2 - v * (h - 5)])
   if (b.text) { text(b.text, b.x, b.y, { size: 13, weight: "semibold", width: b.w - 50 }); text(Math.round((b.example ? l.v[31] : v) * 100) + "%", b.x + b.w, b.y, { size: 13, align: "right", color: "secondary", swap: b.id }) }
   group({ clip: [b.x, top, b.w, h, 6] }, () => { for (let i = 1; i < 4; i++) line(b.x, top + h * i / 4, b.x + b.w, top + h * i / 4, { color: alpha("text", .08) }); shape([...p, [p[32][0], top + h + 4], [p[0][0], top + h + 4]], { fill: gradient([alpha(c, .42), alpha(c, .02)]), closed: true }); shape(p, { color: c, line: 2, smooth: true }) })
-  tip(b.x, top, b.w, h, `${b.text || "Now"}: ${Math.round(v * 100)}%`)
+  tip(b.x, top, b.w, h, `${b.text || language("Now")}: ${Math.round(v * 100)}%`)
 }
 // A living landscape. It has the light of now, and you can pull the sun
 const suns = {}
@@ -148,7 +150,7 @@ function wheel(b) {
 function sticky(b) {
   const t = store.get(b.id, b.text), c = !b.color || b.color === "auto" ? "#ffe066" : b.color === "sub" ? "#e5e5ea" : b.color, f = 16
   shape([[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h - f], [b.x + b.w - f, b.y + b.h], [b.x, b.y + b.h]], { fill: gradient([mix(c, "white", .16), c]), closed: true }); shape([[b.x + b.w, b.y + b.h - f], [b.x + b.w - f, b.y + b.h - f], [b.x + b.w - f, b.y + b.h]], { fill: mix(c, "black", .18), closed: true })
-  text(t || "Click to write", b.x + 12, b.y + 10, { size: b.size, weight: b.bold ? "semibold" : "regular", color: t ? "#2c2a20" : "#2c2a2080", width: b.w - 24, height: b.h - 24, wrap: true, swap: b.id }); tap(b.x, b.y, b.w, b.h, () => ask("Your note", t, s => store.set(b.id, s), { lines: true }))
+  text(t || language("Click to write"), b.x + 12, b.y + 10, { size: b.size, weight: b.bold ? "semibold" : "regular", color: t ? "#2c2a20" : "#2c2a2080", width: b.w - 24, height: b.h - 24, wrap: true, swap: b.id }); tap(b.x, b.y, b.w, b.h, () => ask(language("Your note"), t, s => store.set(b.id, s), { lines: true }))
 }
 // The days of this week, to see how often you did something
 function week(b) {
@@ -164,7 +166,7 @@ function week(b) {
 function search(b) {
   const P = { google: "https://www.google.com/search?q=", bing: "https://www.bing.com/search?q=", duck: "https://duckduckgo.com/?q=", youtube: "https://www.youtube.com/results?search_query=", wikipedia: "https://en.wikipedia.org/wiki/Special:Search?search=" }, hot = animate(b.id, hover(b.x, b.y, b.w, b.h) ? 1 : 0, 180), r = b.h / 2, x = b.x + r * 1.05, y = b.y + r, q = r * .3
   rect(b.x, b.y, b.w, b.h, { radius: r, color: alpha("text", .1 + hot * .05), stroke: alpha(hue(b.color), .25 + hot * .55), line: 1.3 }); circle(x, y - 1, q, { stroke: hue(b.color), line: 2 }); line(x + q * .72, y - 1 + q * .72, x + q * 1.5, y - 1 + q * 1.5, { color: hue(b.color), line: 2 })
-  text(b.text || "Search", x + q * 2 + 6, y - b.size * .7, { size: b.size, color: "secondary", width: b.w - r * 2.6 }); tap(b.x, b.y, b.w, b.h, () => ask(b.text || "Search", "", s => { if (s.trim()) open((P[b.format] ?? P.google) + encodeURIComponent(s.trim())) }))
+  text(b.text || language("Search"), x + q * 2 + 6, y - b.size * .7, { size: b.size, color: "secondary", width: b.w - r * 2.6 }); tap(b.x, b.y, b.w, b.h, () => ask(b.text || language("Search"), "", s => { if (s.trim()) open((P[b.format] ?? P.google) + encodeURIComponent(s.trim())) }))
 }
 // A little animal that walks around, sleeps at night and likes to be clicked
 const PETS = {

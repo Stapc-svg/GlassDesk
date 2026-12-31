@@ -13,3 +13,153 @@ New features and fixes come to this version from now on	Новые функци�
 Open the copy	Открыть копию
 What do you want on your desktop?	Что вы хотите видеть на рабочем столе?
 Almost everything moved with you	Почти всё переехало с вами
+Click and use	Нажимать
+City time	Время в городе
+Live graph	Живой график
+Checklist	Список дел
+Counter	Счётчик
+Switch	Переключатель
+Slider	Ползунок
+Timer	Таймер
+Stopwatch	Секундомер
+Note	Заметка
+Habit	Привычка
+Landscape	Пейзаж
+Pixel pet	Пиксельный питомец
+Snow, rain	Снег, дождь
+Snow, rain and more	Снег, дождь и другое
+Water	Вода
+Quotes	Фразы
+Wheel	Колесо
+Change it	Изменить
+Color of the card	Цвет карточки
+Turn it into code…	Превратить в код…
+Opens a copy in the code editor, where you can change everything. This one stays as it is.	Открывает копию в редакторе кода, где можно изменить всё. Этот останется как есть.
+When you click it	При нажатии
+Open a page, an app or a folder	Открыть страницу, приложение или папку
+Play or pause the music	Включить или остановить музыку
+Dark mode on or off	Тёмный режим вкл./выкл.
+Sound on or off	Звук вкл./выкл.
+Jump	Прыжок
+Turn around once	Один оборот
+Confetti	Конфетти
+Moves	Движение
+Stays still	Стоит на месте
+Floats up and down	Парит вверх и вниз
+Beats like a heart	Бьётся как сердце
+Jumps now and then	Иногда подпрыгивает
+Wiggles now and then	Иногда покачивается
+Swings	Качается
+Turns around	Вращается
+Goes left and right	Ходит влево и вправо
+Glows on and off	Мерцает
+How fast	Скорость
+Slow	Медленно
+Fast	Быстро
+Under the mouse	Под мышью
+Gets bigger	Становится больше
+Goes up a little	Немного поднимается
+Turns a little	Немного поворачивается
+Only then you see it	Видно только тогда
+Things on the list	Пункты списка
+One thing on each line	По одному на строке
+One on each line	По одному на строке
+On your desktop you can tick things, add new ones and take them away.	На рабочем столе можно отмечать пункты, добавлять новые и убирать.
+Counts	Считает
+What you count	Что считать
+Goal (0: none)	Цель (0: нет)
+Every click adds	Каждое нажатие добавляет
+Start again every day	Каждый день заново
+Turns on and off	Включает и выключает
+Nothing, it only remembers	Ничего, только запоминает
+Mute	Без звука
+Changes	Меняет
+Brightness	Яркость
+Minutes	Минуты
+Click it to start and to pause. Windows tells you when the time is up. Make it wide to see the name and a bigger clock.	Нажмите, чтобы начать или остановить. Windows сообщит, когда время выйдет. Сделайте шире, чтобы видеть название и крупные часы.
+Another name for it	Другое название
+Like: Grandma	Например: бабушка
+Lighthouse	Маяк
+Lake	Озеро
+With the real weather	С настоящей погодой
+It has the light of now. On your desktop you can pull the sun over the sky.	Освещение как сейчас. На рабочем столе можно тянуть солнце по небу.
+Animal	Животное
+Cat	Кот
+Dog	Собака
+Duck	Утка
+Ghost	Привидение
+Robot	Робот
+What it says when you click it	Что говорит при нажатии
+Stays awake at night	Не спит ночью
+Make its place wider and it walks further.	Сделайте место шире, и он будет ходить дальше.
+My clicks	Мои нажатия
+Clicks until it's full	Нажатий до полного
+Every 10 seconds	Каждые 10 секунд
+Every minute	Каждую минуту
+Every hour	Каждый час
+Every day	Каждый день
+Only when I click	Только при нажатии
+In any order	В любом порядке
+Stars	Звёзды
+Bubbles	Пузыри
+Fireflies	Светлячки
+Hearts	Сердечки
+Leaves	Листья
+How many	Сколько
+Choices	Варианты
+Click it on your desktop and it decides for you.	Нажмите на рабочем столе, и оно решит за вас.
+Click it on your desktop to write on it.	Нажмите на рабочем столе, чтобы писать.
+Click a day when you did it. The flame counts the days in a row.	Нажмите на день, когда вы это сделали. Огонёк считает дни подряд.
+Searches with	Поиск через
+Search the web	Поиск в интернете
+Live	Живой
+Live widgets	Живые виджеты
+They move smoothly and react to your mouse. They rest when you can't see them, in games and in low power mode	Они плавно двигаются и реагируют на мышь. Отдыхают, когда их не видно, в играх и в режиме экономии
+How they act	Как они себя ведут
+Sounds	Звуки
+A small sound when you click something in a widget that has one	Короткий звук при нажатии в виджетах, где он есть
+Widget settings…	Настройки виджета…
+Back to how it was	Вернуть как было
+You can try it right here, before you add it	Можно попробовать прямо здесь, прежде чем добавить
+It's on your desktop. Right-click it for its settings	Он на рабочем столе. Настройки — по правому клику
+My day: list, water and tea	Мой день: список, вода и чай
+Living landscape	Живой пейзаж
+Wheel that decides	Колесо решений
+Sound and light	Звук и свет
+Asks you to type something when you click	Просит что-то ввести при нажатии
+Can show a message from Windows	Может показать уведомление Windows
+Changes things like the volume or dark mode when you click	Меняет громкость, тёмный режим и другое при нажатии
+Examples	Примеры
+Functions	Функции
+Output	Вывод
+of {0}	из {0}
+What do you want to add?	Что добавить?
+The time is up	Время вышло
+Again	Ещё раз
+Yesterday	Вчера
+{0} h	{0} ч
+Click to write	Нажмите, чтобы написать
+Your note	Ваша заметка
+Pack my bag	Собрать сумку
+Call a friend	Позвонить другу
+Water the plants	Полить цветы
+Glasses of water	Стаканы воды
+My switch	Мой переключатель
+Tea	Чай
+Sport	Спорт
+Hi!	Привет!
+Purr	Мурр
+Scratch my back	Почеши спинку
+You can do it	У тебя получится
+Drink some water	Выпей воды
+Go outside for a bit	Выйди на улицу
+Small steps count	Маленькие шаги тоже важны
+Pizza	Пицца
+Sushi	Суши
+Pasta	Паста
+Burger	Бургер
+Salad	Салат
+Tacos	Тако
+What do we eat?	Что поедим?
+My day	Мой день
+added {0}	добавлен {0}

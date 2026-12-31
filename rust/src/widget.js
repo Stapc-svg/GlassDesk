@@ -164,6 +164,8 @@ const api = {
   format(v, f) { f = f === undefined ? null : String(f).slice(0, 60); return v instanceof Date ? date(v, f ?? "M/d/yyyy h:mm tt") : number(Number(v), f ?? "#,0.##") },
   timeIn(c) { const d = api.now(), z = native.zone(String(c), d.getTime()); if (none(z)) fail(`I don't know the time in “${c}”.`); return new Date(d.getTime() + (z + d.getTimezoneOffset()) * 60000) },
   clock24: () => env.clock24, system: () => ({ ...env.system }),
+  // the language of GlassDesk ("en", "he"…). With { en: "Water", he: "מים" } it picks the right words, and it knows a few of its own, like "Today"
+  language(l) { const c = env.lang ?? "en"; if (none(l)) return c; if (typeof l !== "object") return env.words?.[l] ?? String(l); return String(l[c] ?? l.en ?? Object.values(l)[0] ?? "") },
   weather() { need("weather"); return env.weather ? { ...env.weather } : null }, music() { need("music"); return env.music ? { ...env.music } : null },
   playPause() { clicked("playPause"); need("music"); native.act("playPause", "") }, nextSong() { clicked("nextSong"); need("music"); native.act("nextSong", "") },
   open(u) { clicked("open"); native.act("open", String(u).slice(0, 2000)) },
@@ -279,7 +281,7 @@ globalThis.__start = (code, json, more) => {
 // reads the widget({ … }) at the top of a code, without drawing
 const CATS = ["Time", "Productivity", "System", "Weather", "Finance", "News", "Health", "Fun", "Other"]
 globalThis.__meta = code => {
-  let o = {}; const keep = ["gradient", "alpha", "now", "format", "clock24", "timeIn", "textWidth", "mix", "random", "noise", "clamp"], list = {}; for (const k of Object.keys(api)) list[k] = keep.includes(k) ? api[k] : () => null
+  let o = {}; const keep = ["gradient", "alpha", "now", "format", "clock24", "language", "timeIn", "textWidth", "mix", "random", "noise", "clamp"], list = {}; for (const k of Object.keys(api)) list[k] = keep.includes(k) ? api[k] : () => null
   list.widget = v => { o = opt(v) }; list.settings = () => { const l = {}; for (const s of options(o.settings)) l[s.key] = s.start; return l }; list.store = { get: (k, d) => d, set() { }, remove() { } }; list.system = () => ({ cpu: 0, memory: 0, disk: 0, battery: null })
   const names = Object.keys(list); new Function(...names, "width", "height", "dark", "return (function () {\n" + code + "\n}).call({})")(...names.map(n => list[n]), 360, 170, true)
   const m = { w: 360, h: 170, sites: [], uses: [] }, z = o.size, str = (k, n) => typeof o[k] === "string" ? o[k].replace(/[\r\n]/g, " ").slice(0, n) : null
