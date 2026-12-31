@@ -46,5 +46,5 @@ The program is `target\release\glassdesk.exe`. On Linux, `win.sh` builds the Win
 | `dock.rs`, `bar.rs`, `views.rs` | The dock, the top bar, and what opens over everything |
 | `market.rs`, `editor.rs`, `help.rs`, `maker.rs`, `tidy.rs`, `news.rs` | The marketplace, the code editor with its examples and list of functions, the Widget Studio, tidying up, and the windows that say hello and what's new |
 | `cfg.rs`, `themes.rs`, `lang.rs`, `ui.rs` | Settings, themes, languages and the settings window |
-| `os.rs`, `shell.rs`, `sys.rs`, `win.rs`, `win/` | Everything that talks to Windows |
+| `os.rs`, `shell.rs`, `sys.rs`, `win.rs`, `win/` | Everything that talks to Windows. `win/guard.rs` starts GlassDesk again when a widget freezes it, without that widget |
 | `tests.rs`, `check.ps1`, `live.ps1` | Tests, also with widgets that try to misbehave, and checks on a real Windows PC at GitHub |

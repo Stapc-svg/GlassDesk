@@ -116,7 +116,8 @@ pub fn get_bytes(url: &str, allowed: &dyn Fn(&str) -> bool, most: usize) -> std:
 struct Handle(*mut c_void);
 impl Drop for Handle { fn drop(&mut self) { if !self.0.is_null() { unsafe { let _ = WinHttpCloseHandle(self.0); } } } }
 fn once(url: &str, send: Option<&[u8]>, most: usize) -> std::result::Result<(u32, Vec<u8>, Option<String>), String> {
-    let gone = || "The site can't be reached".to_string();
+    // tests write down why
+    let gone = || { let e = unsafe { GetLastError() }; if let Some(h) = std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty()) { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(std::path::Path::new(&h).join("net.txt")) { let _ = writeln!(f, "{} error {}", url.split('?').next().unwrap_or(url), e.0); } } "The site can't be reached".to_string() };
     let rest = url.strip_prefix("https://").ok_or("Only https addresses work")?;
     let (host, path) = match rest.find(['/', '?']) { Some(i) => (&rest[..i], if rest[i..].starts_with('?') { format!("/{}", &rest[i..]) } else { rest[i..].to_string() }), None => (rest, "/".into()) };
     let path = path.split('#').next().unwrap_or("/").replace(' ', "%20");

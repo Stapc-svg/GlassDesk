@@ -51,9 +51,11 @@ fn xy(lp: LPARAM) -> (i32, i32) { ((lp.0 & 0xffff) as i16 as i32, (lp.0 >> 16 & 
 enum Press { None, Move { id: String, dx: i32, dy: i32, from: (i32, i32), moved: bool }, Size { id: String, right: bool, bottom: bool }, Tile { id: String, i: usize, from: (i32, i32) }, Tap { id: String, x: f32, y: f32, from: (i32, i32) }, /** something in a widget is on the mouse */ Pull { id: String } }
 
 // ---------- data from the internet for widgets ----------
-struct Entry { data: Option<String>, error: Option<String>, at: Option<Instant>, busy: bool }
+struct Entry { data: Option<String>, error: Option<String>, at: Option<Instant>, busy: bool, fails: u32 }
+/// After how many seconds to try again when something can't be loaded. Soon at first: when Windows starts, Wi-Fi comes a moment later than GlassDesk. A site that says "too often" isn't answered by asking again every minute.
+fn wait_for(fails: u32, error: &str) -> f32 { if error.contains("403") || error.contains("429") { 900.0 } else { [5.0, 10.0, 20.0, 40.0, 60.0][fails.clamp(1, 5) as usize - 1] } }
 type Answers = Arc<Mutex<Vec<(String, std::result::Result<String, String>)>>>;
-struct Shot { pic: Option<Rc<Pixmap>>, at: Option<Instant>, busy: bool }
+struct Shot { pic: Option<Rc<Pixmap>>, at: Option<Instant>, busy: bool, fails: u32 }
 type Shots = Arc<Mutex<Vec<(String, Option<Pixmap>)>>>;
 struct WinNet { main: isize, all: RefCell<HashMap<String, Entry>>, answers: Answers, pics: RefCell<HashMap<String, Shot>>, shots: Shots }
 impl WinNet {
@@ -75,7 +77,7 @@ impl WinNet {
     }
     fn picture(&self, url: &str, seconds: f32, sites: &[String]) -> Option<Rc<Pixmap>> {
         let mut all = self.pics.borrow_mut(); if all.len() > 60 { all.retain(|_, e| e.busy || e.at.is_some_and(|t| t.elapsed().as_secs() < 600)) }
-        let e = all.entry(url.into()).or_insert(Shot { pic: None, at: None, busy: false }); let wait = if e.pic.is_none() { 60.0 } else { seconds.max(30.0) };
+        let e = all.entry(url.into()).or_insert(Shot { pic: None, at: None, busy: false, fails: 0 }); let wait = if e.fails > 0 { wait_for(e.fails, "") } else { seconds.max(30.0) };
         if !e.busy && e.at.is_none_or(|t| t.elapsed().as_secs_f32() >= wait) { e.busy = true; self.fetch_picture(url, sites.to_vec()) } e.pic.clone()
     }
 }
@@ -85,9 +87,8 @@ impl Net for Sites {
     fn load(&self, url: &str, seconds: f32) -> Option<String> {
         let mut all = self.net.all.borrow_mut();
         if all.len() > 300 { all.retain(|_, e| e.busy || e.at.is_some_and(|t| t.elapsed().as_secs() < 3600)) }
-        let e = all.entry(url.into()).or_insert(Entry { data: None, error: None, at: None, busy: false });
-        // "too often" isn't answered by asking again every minute
-        let wait = match &e.error { Some(x) if x.contains("403") || x.contains("429") => 900.0, Some(_) => 60.0, None => seconds.max(30.0) };
+        let e = all.entry(url.into()).or_insert(Entry { data: None, error: None, at: None, busy: false, fails: 0 });
+        let wait = match &e.error { Some(x) => wait_for(e.fails, x), None => seconds.max(30.0) };
         if !e.busy && e.at.is_none_or(|t| t.elapsed().as_secs_f32() >= wait) { e.busy = true; self.net.fetch(url, self.sites.clone(), false) }
         e.data.clone()
     }
@@ -98,8 +99,8 @@ impl Net for Sites {
 struct App {
     cfg: Cfg, home: PathBuf, main: HWND, wins: Vec<Win>, press: Press, look: Look, dark: bool, hidden: bool,
     icons: Icons, asked: HashSet<String>, icon_tx: mpsc::Sender<(String, i32)>, icon_rx: Arc<Mutex<Vec<(String, Option<Pixmap>)>>>,
-    wall: Wall, wall_key: (String, Option<SystemTime>), /** goes up with every new wallpaper */ wall_new: u32, backs: RefCell<Vec<(String, Instant, Back)>>, net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant, /** which way of writing the city it looks for now, and the place from before */ city_try: usize, city_old: Option<(String, String, String)>,
-    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, scenes: Vec<(String, String, Rc<Pixmap>)>, side: Vec<(String, Box<Widget>, Instant)>, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>, /** what widgets want to do without a click */ wishes: Vec<(String, String)>, /** when each widget sent its last message */ told: HashMap<String, Instant>,
+    wall: Wall, wall_key: (String, Option<SystemTime>), /** goes up with every new wallpaper */ wall_new: u32, backs: RefCell<Vec<(String, Instant, Back)>>, net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant, /** how often in a row the weather couldn't be loaded */ weather_fails: u32, /** which way of writing the city it looks for now, and the place from before */ city_try: usize, city_old: Option<(String, String, String)>,
+    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, calendar_fails: u32, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, scenes: Vec<(String, String, Rc<Pixmap>)>, side: Vec<(String, Box<Widget>, Instant)>, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>, /** what widgets want to do without a click */ wishes: Vec<(String, String)>, /** when each widget sent its last message */ told: HashMap<String, Instant>,
 }
 thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
 /// Everything goes through here. When Windows calls us in the middle of something, there's nothing to do (None).
@@ -163,7 +164,7 @@ impl App {
         });
         let desktops = [&FOLDERID_Desktop, &FOLDERID_PublicDesktop].iter().filter_map(|f| os::folder(f)).filter(|p| p.is_dir()).collect();
         let mut a = App { look: Look::from(&cfg, dark), cfg, home, main, wins: vec![], press: Press::None, dark, hidden: false, icons: HashMap::new(), asked: HashSet::new(), icon_tx: tx, icon_rx: out, wall: Wall::color([20.0, 24.0, 40.0, 1.0]), wall_key: Default::default(), wall_new: 0, backs: Default::default(),
-            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default(), pics: Default::default(), shots: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), city_try: 0, city_old: None, desktops, stamp: vec![], designs: vec![], ticks: 0, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![], wishes: vec![], told: HashMap::new() };
+            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default(), pics: Default::default(), shots: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), weather_fails: 0, city_try: 0, city_old: None, desktops, stamp: vec![], designs: vec![], ticks: 0, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, calendar_fails: 0, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![], wishes: vec![], told: HashMap::new() };
         a.used = fs::read_to_string(a.home.join("used.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         // the C# version looked for "Kiryat" when it didn't find "Kiryat Yam", and kept the wrong place: it's looked up once more
         if a.cfg.get("CityCheck").is_none() { a.cfg.set("CityCheck", "1"); let (x, y) = (a.cfg.text("WeatherLat"), a.cfg.text("WeatherLon")); if !x.is_empty() && a.cfg.text("WeatherCity").trim().contains([' ', '-', ',']) { a.city_old = Some((x, y, a.cfg.text("WeatherPlace"))); a.cfg.remove("WeatherLat"); a.cfg.remove("WeatherLon") } }
@@ -467,11 +468,15 @@ impl App {
         let url = if lat.is_finite() && lon.is_finite() { info::forecast_url(lat, lon, f) } else if !city.is_empty() { let l = info::city_tries(&city); let Some((n, _)) = l.get(self.city_try.min(l.len().saturating_sub(1))) else { return }; format!("https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name={}", encode(n)) } else { return };
         self.net.fetch(&url, vec!["open-meteo.com".into()], true);
     }
+    /// It couldn't be loaded: soon once more.
+    fn weather_again(&mut self) { self.weather_fails += 1; self.weather_next = Instant::now() + Duration::from_secs_f32(wait_for(self.weather_fails, "")) }
     fn answers(&mut self) {
-        let l = std::mem::take(&mut *self.net.answers.lock().unwrap()); for (u, p) in std::mem::take(&mut *self.net.shots.lock().unwrap()) { if let Some(e) = self.net.pics.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); if let Some(p) = p { e.pic = Some(Rc::new(p)) } } }
+        // what couldn't be loaded, and in how many seconds it's tried again
+        let mut again: Vec<(String, f32)> = vec![];
+        let l = std::mem::take(&mut *self.net.answers.lock().unwrap()); for (u, p) in std::mem::take(&mut *self.net.shots.lock().unwrap()) { if let Some(e) = self.net.pics.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); match p { Some(p) => { e.pic = Some(Rc::new(p)); e.fails = 0 } None => { e.fails += 1; again.push((u, wait_for(e.fails, ""))) } } } }
         for (u, r) in l {
             if self.calendar_in(&u, &r) { if let Some(i) = self.by("calendar") { self.paint(i) } continue }
-            if let Some(e) = self.net.all.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); match r { Ok(d) => { e.data = Some(d); e.error = None } Err(x) => e.error = Some(x) } continue }
+            if let Some(e) = self.net.all.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); match r { Ok(d) => { e.data = Some(d); e.error = None; e.fails = 0 } Err(x) => { e.fails += 1; again.push((u, wait_for(e.fails, &x))); e.error = Some(x) } } continue }
             let v: Value = r.as_ref().ok().and_then(|t| serde_json::from_str(t).ok()).unwrap_or(Value::Null);
             if u.contains("geocoding-api") {
                 let l = info::city_tries(&self.cfg.text("WeatherCity")); let p = l.get(self.city_try).and_then(|t| info::city_pick(&v, &t.1)).unwrap_or(Value::Null);
@@ -479,13 +484,14 @@ impl App {
                 else if r.is_ok() && self.city_try + 1 < l.len() { self.city_try += 1; self.ask_weather() }
                 // the place from before is better than none
                 else if let Some((a, b, n)) = self.city_old.take() { self.city_try = 0; self.cfg.set("WeatherLat", &a); self.cfg.set("WeatherLon", &b); self.cfg.set_text("WeatherPlace", &n); if r.is_err() { self.cfg.remove("CityCheck") } self.ask_weather() }
-                else { self.city_try = 0; self.weather_error = match r { Ok(_) => "Can't find this city. Try a bigger one nearby.".into(), Err(e) => { self.weather_next = Instant::now() + Duration::from_secs(120); e } } }
-            } else if let Some(w) = info::forecast(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_error.clear() }
-            else if let Some(w) = info::spare(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_error.clear() }
+                else { self.city_try = 0; self.weather_error = match r { Ok(_) => "Can't find this city. Try a bigger one nearby.".into(), Err(e) => { self.weather_again(); e } } }
+            } else if let Some(w) = info::forecast(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_fails = 0; self.weather_error.clear() }
+            else if let Some(w) = info::spare(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_fails = 0; self.weather_error.clear() }
             else if u.contains("api.open-meteo") { let (a, b) = (self.cfg.num("WeatherLat", 0.0), self.cfg.num("WeatherLon", 0.0)); self.net.fetch(&format!("https://wttr.in/{a:.3},{b:.3}?format=j1"), vec!["wttr.in".into()], true) }
-            else { self.weather_next = Instant::now() + Duration::from_secs(120); if self.forecast.is_null() { self.weather_error = r.err().unwrap_or("The weather can't be loaded right now.".into()) } }
+            else { self.weather_again(); if self.forecast.is_null() { self.weather_error = r.err().unwrap_or("The weather can't be loaded right now.".into()) } }
         }
         for i in 0..self.wins.len() { if matches!(&self.wins[i].body, Body::Widget(x) if !x.d.sites.is_empty() || self.wins[i].id == "weather" || x.d.uses.iter().any(|u| u == "weather")) { self.paint(i) } }
+        for (u, s) in again { for w in &mut self.wins { if matches!(&w.body, Body::Widget(x) if code::site_allowed(&u, &x.d.sites)) { w.next = w.next.min(Instant::now() + Duration::from_secs_f32(s + 0.1)) } } }
         for q in &mut self.side { q.2 = Instant::now() } self.side_feed()
     }
 

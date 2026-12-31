@@ -60,28 +60,32 @@ function draw() {
   label(city || "Where are you?", 18, 14, { size: 20, width: 170, color: ink[3], swap: "city" })
   label(words, 18, 40, { size: 13.5, width: 190, color: ink[3], swap: "words" })
   tap(8, 8, 180, 56, () => ask("Which city? Leave it empty for the one in the Weather widget.", own, v => store.set("city", v.trim().slice(0, 60))))
-  if (!ok) return
 
   // the temperature counts along
-  const F = store.get("fahrenheit", false), f = animate("unit", F ? 1 : 0, 700), temps = data.hourly.temperature_2m, a = Math.floor(at) % 24, now0 = temps[a] + (temps[(a + 1) % 24] - temps[a]) * (at % 1)
-  const deg = String(Math.round(now0 + (now0 * 0.8 + 32) * f)), x0 = 92 - deg.length * 12
-  for (const [d, color] of [[3, ink[0]], [0, ink[3]]]) {
-    deg.split("").forEach((c, i) => sprite(c == "-" ? minus : digit[c], (x0 + i * 12) * 3 + d, 18 + d, { color }))
-    sprite(degree, 279 + d, 18 + d, { color })
+  const temps = ok ? data.hourly.temperature_2m : []
+  if (ok) {
+    const F = store.get("fahrenheit", false), f = animate("unit", F ? 1 : 0, 700), a = Math.floor(at) % 24, now0 = temps[a] + (temps[(a + 1) % 24] - temps[a]) * (at % 1)
+    const deg = String(Math.round(now0 + (now0 * 0.8 + 32) * f)), x0 = 92 - deg.length * 12
+    for (const [d, color] of [[3, ink[0]], [0, ink[3]]]) {
+      deg.split("").forEach((c, i) => sprite(c == "-" ? minus : digit[c], (x0 + i * 12) * 3 + d, 18 + d, { color }))
+      sprite(degree, 279 + d, 18 + d, { color })
+    }
+    tap(x0 * 3, 12, (102 - x0) * 3, 60, () => store.set("fahrenheit", !F))
   }
-  tap(x0 * 3, 12, (102 - x0) * 3, 60, () => store.set("fahrenheit", !F))
 
-  // the hours. They make room for the sun, wherever it is
-  const low = Math.min(...temps), high = Math.max(...temps, low + 1)
-  temps.slice(0, 24).forEach((v, i) => {
-    const room = step(.35, 1.9, Math.abs(i - at)), tall = Math.round((8 + 32 * (v - low) / (high - low)) * room / 1.5) * 1.5 + 3, color = ink[i <= at + .02 ? 2 : 1], x = X + i * W, wet = ["rain", "storm", "snow"].includes(kinds(data.hourly.weather_code[i]))
+  // the hours. They make room for the sun, wherever it is. Without the weather they grow with the day, so there's always something to pull
+  const low = Math.min(...temps), high = Math.max(...temps, low + 1), grown = animate("grown", ok ? 1 : 0, 700)
+  for (let i = 0; i < 24; i++) {
+    const day = 4 + 10 * Math.sin(fit((i - rise) / (set - rise), 0, 1) * Math.PI), v = ok ? 8 + 32 * (temps[i] - low) / (high - low) : day
+    const room = step(.35, 1.9, Math.abs(i - at)), tall = Math.round((day + (v - day) * grown) * room / 1.5) * 1.5 + 3, color = ink[i <= at + .02 ? 2 : 1], x = X + i * W, wet = ok && ["rain", "storm", "snow"].includes(kinds(data.hourly.weather_code[i]))
     if (wet) group({ clip: [x, FLOOR - tall, 9, tall] }, () => sprite([...Array(Math.ceil(tall / 3))].map((_, r) => r % 2 ? "#.#" : ".#."), x, FLOOR - Math.ceil(tall / 3) * 3, { color })); else rect(x, FLOOR - tall, 9, tall, { color })
-  })
+  }
   drag(0, 306, 324, 87, (x, y, done) => choose(fit((x - X - 4.5) / W, 0, 23), done))
   const mark = X + at * W + 4.5, sign = kind == "clear" || kind == "partly" ? bay.sun ? "sun" : "moon" : kind == "fog" || kind == "cloudy" ? "cloud" : kind
   for (const k in signs) { const v = animate("sign " + k, k == sign ? 1 : 0, 420); if (v > .01) group({ clip: [0, 320, 324, FLOOR - 320] }, () => sprite(signs[k], mark - 13.5, 336 + (1 - v) * 32, { color: ink[3] })) }
   text(h == 12 && !clock24() ? "Noon" : clock(h), fit(mark, 30, 294), 308, { size: 14, align: "center", color: ink[3] })
   ;[0, 6, 12, 18].forEach(i => text(i == 12 && !clock24() ? "Noon" : clock(i), X + i * W, 371, { size: 11, color: ink[2] }))
+  if (!ok) return
   const left = animate("credit", at > 12 ? 1 : 0, 400)
   if (left > .02) text("Weather by Open-Meteo", 18, 309, { size: 10, color: alpha(ink[2], left) })
   if (left < .98) text("Weather by Open-Meteo", 306, 309, { size: 10, align: "right", color: alpha(ink[2], 1 - left) })

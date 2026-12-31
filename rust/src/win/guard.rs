@@ -16,15 +16,15 @@ pub(super) fn again(why: &str) -> bool {
 }
 
 /// Watches the code of widgets. The script engine stops code that takes too long, but it can't while it's in the middle of one huge step, and everything waits for it.
-/// After about seven seconds this writes down which code it was, starts GlassDesk again without it, and ends this one.
+/// After ten seconds this writes down which code it was, starts GlassDesk again without it, and ends this one.
 pub(super) fn watch(home: PathBuf, main: isize) {
     std::thread::spawn(move || {
         let (mut last, mut n) = (0, 0);
         loop {
-            std::thread::sleep(Duration::from_secs(1)); let r = code::RUNS.load(Ordering::Acquire); let who = code::WHOSE.load(Ordering::Relaxed); if r % 2 == 1 && r == last && who != 0 { n += 1 } else { n = 0 } last = r; if n < 7 { continue }
+            std::thread::sleep(Duration::from_secs(1)); let r = code::RUNS.load(Ordering::Acquire); let who = code::WHOSE.load(Ordering::Relaxed); if r % 2 == 1 && r == last && who != 0 { n += 1 } else { n = 0 } last = r; if n < 10 { continue }
             if let Ok(mut l) = code::FROZEN.try_lock() { if !l.contains(&who) { l.push(who); let k = l.len().saturating_sub(50); keep(&home, &l[k..]) } }
             let _ = fs::write(home.join("error.log"), format!("A widget froze GlassDesk ({who:016x})."));
-            if again("frozen") { let h = home.clone(); let t = std::thread::spawn(move || { restore(&h); let n = NOTIFYICONDATAW { cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: HWND(main as *mut _), uID: 1, ..Default::default() }; unsafe { let _ = Shell_NotifyIconW(NIM_DELETE, &n); } }); for _ in 0..20 { if t.is_finished() { break } std::thread::sleep(Duration::from_millis(100)) } }
+            let h = home.clone(); let t = std::thread::spawn(move || { restore(&h); let n = NOTIFYICONDATAW { cbSize: std::mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: HWND(main as *mut _), uID: 1, ..Default::default() }; unsafe { let _ = Shell_NotifyIconW(NIM_DELETE, &n); } }); for _ in 0..20 { if t.is_finished() { break } std::thread::sleep(Duration::from_millis(100)) } again("frozen");
             unsafe { let _ = windows::Win32::System::Threading::TerminateProcess(windows::Win32::System::Threading::GetCurrentProcess(), 1); }
         }
     });

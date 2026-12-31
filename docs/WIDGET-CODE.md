@@ -255,7 +255,7 @@ Cities for `timeIn()`: Los Angeles, Denver, Chicago, New York, São Paulo, Londo
 ## Good to know
 
 - **Something's wrong?** The line turns red and the reason is at the bottom. If the widget is on the desktop, it shows the same message.
-- **Limits:** a widget that takes too long, draws more than 3000 things or collects too much data is stopped. If your code freezes GlassDesk, it starts again without that widget after a few seconds. Change the code, and it runs again.
+- **Limits:** a widget that takes too long, draws more than 3000 things or collects too much data is stopped. If your code freezes GlassDesk, it starts again without that widget after ten seconds. Change the code, and it runs again.
 - **What you didn't save is kept.** If GlassDesk or Windows closes, the editor opens again with your code the next time.
 - **Light and dark:** use `"text"`, `"secondary"` and `"track"` for colors and your widget looks right in both. Try the sun and moon button in the preview.
 - **What a widget can't do:** see your files or other windows, start programs, read what you copied, or make a sound or open anything without a click.

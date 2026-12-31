@@ -5,7 +5,7 @@
 **Widgets are alive.** They move smoothly, answer your mouse, and you can pull, tick and play with them.
 
 - **All built-in widgets move now.** Pull the hours of the weather and see the sky change, slide from month to month, tick off a to-do, and numbers roll over instead of jumping.
-- **Pixel weather, new:** pull the sun over the sky or slide along the hours. Click the sky to watch the whole day go by, and the city to choose another one.
+- **Pixel weather, new:** pull the sun over the sky or slide along the hours. Click the sky to watch the whole day go by, and the city to choose another one. The sun moves even without the internet.
 - **More live widgets in the marketplace:** Fish tank, Piano, Bricks, Bubble wrap, Dice, Water and Stopwatch. You can try a widget on its page before you add it.
 - **Pixel weather, Water, Dice and Stopwatch that you already have** become the new ones by themselves. They keep what they remember.
 - **Widget settings:** right-click a widget › **Widget settings…** to change its colors, how many fish it has, and so on.
@@ -29,8 +29,9 @@
 **Also**
 
 - **Nothing you make gets lost:** what isn't saved yet in the Widget Studio or the code editor is kept every moment. If GlassDesk or Windows closes, it's there again the next time.
-- **A broken widget can't break GlassDesk.** If the code of a widget freezes everything, GlassDesk starts again by itself after a few seconds, without that widget, and tells you.
+- **A broken widget can't break GlassDesk.** If the code of a widget freezes everything, GlassDesk starts again by itself after ten seconds, without that widget, and tells you.
 - A window shows what's new, once after the update. Later you find it in Settings › About.
+- **Weather and other data come sooner:** when the internet isn't there yet, for example just after Windows starts, GlassDesk tries again after 5 seconds instead of a minute or more.
 - Fixed: the focus timer only told you that the time was up when you clicked something.
 - Fixed: widgets from the Studio with a second hand or CPU numbers only changed once a minute.
 - **The website** plays live widgets too. Try them before you add one.

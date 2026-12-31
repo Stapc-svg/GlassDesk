@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/banner-light.svg">
-  <img src="docs/banner-dark.svg" width="100%" alt="GlassDesk 3.7, made in Rust: make Windows feel like a Mac. A liquid glass dock, top bar, Launchpad, Spotlight, Control Center, widgets and self-sorting fences. Free and open source.">
+  <img src="docs/banner-dark.svg" width="100%" alt="GlassDesk 3.8, made in Rust: make Windows feel like a Mac. A liquid glass dock, top bar, Launchpad, Spotlight, Control Center, live widgets and self-sorting fences. Free and open source.">
 </picture>
 
 <h1 align="center">Your desktop, organized.</h1>
 
-<p align="center">Glass that <b>bends your wallpaper</b>, a <b>dock</b> that moves with your mouse, and icons that <b>sort themselves</b>.<br>
+<p align="center">Glass that <b>bends your wallpaper</b>, <b>widgets you can play with</b>, a <b>dock</b> that moves with your mouse,<br>and icons that <b>sort themselves</b>.<br>
 All in a <b>5 MB</b> download that uses about <b>28 MB</b> of memory. Free, with no account and no ads.</p>
 
 <p align="center">
@@ -20,8 +20,20 @@ All in a <b>5 MB</b> download that uses about <b>28 MB</b> of memory. Free, with
 <p align="center"><sub>Windows 10 and 11 · installs in seconds, no admin password · also for <a href="docs/HELP.md#linux">Linux</a> and <a href="docs/HELP.md#android">Android</a></sub></p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-3.7.jpg" width="100%" alt="A Windows desktop with GlassDesk: sorted files in glass panels on the left, weather, to-do, clock, calendar and countdown widgets on the right, and the dock at the bottom with Paint under the mouse">
+  <img src="docs/screenshots/desktop-3.8.jpg" width="100%" alt="A Windows desktop with GlassDesk: sorted files in glass panels on the left, a pixel art landscape with the weather and a fish tank in the middle, weather, to-do, clock, calendar and countdown widgets on the right, and the dock at the bottom with Paint under the mouse">
 </p>
+
+## 🎮 Widgets you can play with
+
+Pull the sun across the sky and watch the day go by. Feed the fish. Play the piano. Everything moves smoothly, answers your mouse, and rests when you can't see it.
+
+<p align="center">
+  <img src="docs/screenshots/live-3.8.webp" width="100%" alt="Moving picture: the mouse pulls the hours of a pixel art landscape and the sun rises and sets, feeds the fish in a tank, plays a few notes on a piano, fills a glass of water and rolls two dice">
+</p>
+
+The weather, calendar, to-do, focus timer and the others that are built in move too. These five are free in the marketplace.
+
+<sub>Live widgets are in GlassDesk for Windows, since 3.8.</sub>
 
 ## 💧 Real liquid glass
 
@@ -41,11 +53,11 @@ One look for everything: panels, widgets, dock, top bar, menus and settings. In 
 
 ## 🪶 Small and light
 
-GlassDesk 3.7 was written again from the start in **Rust**. Same app, a lot lighter.
+GlassDesk is made in **Rust**: one small program, and nothing else to install.
 
 | | |
 |---|---|
-| 📦 **Download** | **5 MB**, and nothing else to install |
+| 📦 **Download** | **5 MB** |
 | 💾 **Memory** | about **28 MB** with everything in the picture at the top turned on |
 | 🧠 **Processor** | about **0.2%** when you're not touching it |
 | 🦀 **Compared with 3.6** | **less than half** the memory: 25 MB instead of 63 MB on the same desktop |
@@ -65,14 +77,20 @@ Icons grow under your mouse. Click a folder and your files fan out.
 
 Documents, pictures, folders and apps each get their own glass panel. **Your files stay where they are.** Add your own panels and rules, or leave it all to GlassDesk.
 
-## 🧩 Widgets, and as many more as you like
+## 🧩 Make your own widget
 
-Weather, calendar, to-do, notes, music, focus timer and more are built in. Find others in the free marketplace, or make your own: with blocks, or with a few lines of code.
+**No code:** drag blocks into the Widget Studio. A checklist, a timer, switches, a live graph, even a pixel cat that walks around. Then try it right there.
+
+<p align="center">
+  <img src="docs/screenshots/studio-3.8.webp" width="100%" alt="Moving picture: a pixel cat is dragged into a widget in the Widget Studio, then the widget is tried: a task is ticked off, the water counter goes up, the timer starts and the cat walks">
+</p>
+
+**Or a few lines of code**, with suggestions while you type. **Or just add one** from the free marketplace.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/marketplace-3.7.jpg" alt="The marketplace with habits, world clock, a small game, crypto prices and dice"><p align="center"><sub><b>The marketplace</b>: add one with a click</sub></p></td>
-    <td width="50%"><img src="docs/screenshots/code-editor-3.7.jpg" alt="The code editor: a short script on the left and the finished widget on the right"><p align="center"><sub><b>The code editor</b>: it changes as you type</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/code-editor-3.8.jpg" alt="The code editor: a short script on the left and the finished widget on the right"><p align="center"><sub><b>The code editor</b>: the widget changes as you type</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/marketplace-3.8.jpg" alt="The marketplace with live widgets: pixel weather, fish tank, piano, bricks and more"><p align="center"><sub><b>The marketplace</b>: try a widget, then add it with a click</sub></p></td>
   </tr>
 </table>
 
@@ -120,4 +138,4 @@ Press **Win + Space** and type. Apps, files, settings, even sums.
 
 <p align="center">Made by one person in their free time. If you like it, <b><a href="../../stargazers">give it a star ⭐</a></b></p>
 
-<p align="center"><sub>The pictures are real: GlassDesk 3.7 running on Windows Server 2025, with sample files. Only the version text Windows writes in the corner was taken out. MIT license.</sub></p>
+<p align="center"><sub>The pictures are real: GlassDesk 3.8 running on Windows Server 2025, with sample files. Only the version text Windows writes in the corner was taken out. MIT license.</sub></p>

@@ -103,7 +103,7 @@ impl App {
     /// A calendar came in. True when this address was one of them.
     pub(super) fn calendar_in(&mut self, u: &str, r: &std::result::Result<String, String>) -> bool {
         let Some(f) = self.feeds.iter_mut().find(|f| f.0 == u) else { return false };
-        match r.as_ref().ok().and_then(|t| info::events(t, chrono::Local::now().date_naive())) { Some(l) => { f.1 = l; self.events = self.feeds.iter().flat_map(|f| f.1.iter().cloned()).collect(); self.events.sort_by(|a, b| a.at.cmp(&b.at)); self.calendar_error = false } None => { self.calendar_error = true; self.events_next = Instant::now() + Duration::from_secs(300) } }
+        match r.as_ref().ok().and_then(|t| info::events(t, chrono::Local::now().date_naive())) { Some(l) => { f.1 = l; self.events = self.feeds.iter().flat_map(|f| f.1.iter().cloned()).collect(); self.events.sort_by(|a, b| a.at.cmp(&b.at)); self.calendar_error = false; self.calendar_fails = 0 } None => { self.calendar_error = true; self.calendar_fails += 1; self.events_next = Instant::now() + Duration::from_secs_f32(r.as_ref().err().map_or(300.0, |e| wait_for(self.calendar_fails, e))) } }
         self.touch(); true
     }
 
