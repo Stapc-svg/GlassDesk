@@ -778,3 +778,4 @@ Suggestions while you type, examples, and settings for your own widgets.	הצע�
 Put it on my desktop	לשים אותו בשולחן העבודה שלי
 More live widgets	עוד ווידג'טים חיים
 Everything that's new	כל החידושים
+Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	ההנפשות כבויות ב-Windows, ולכן הווידג'טים עומדים במקום. מפעילים כאן כדי שיזוזו בכל זאת

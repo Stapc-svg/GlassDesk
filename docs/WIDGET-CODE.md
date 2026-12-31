@@ -28,6 +28,7 @@ It isn't a browser. There's no `window`, `document`, `fetch` or `setTimeout` (us
 | `name` | What it's called |
 | `size` | `"small"` (170 × 170), `"medium"` (360 × 170), `"large"` (360 × 360) or `[width, height]` |
 | `refresh` | Draw again every this many seconds, from 1 to 86400. Use the biggest number that still looks right, because it saves battery. Things that move don't need it |
+| `look` | `"dark"` or `"light"`: it always looks like that. Leave it out, and it goes with Windows |
 | `settings` | What people can change with a right click. [More about that](#settings) |
 | `sites` | Sites `load()` and `image()` may use, like `["api.example.com"]`. Up to 5 |
 | `uses` | `["weather"]`, `["music"]` and `["notify"]`, if you need them |

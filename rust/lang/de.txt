@@ -175,3 +175,4 @@ Suggestions while you type, examples, and settings for your own widgets.	Vorschl
 Put it on my desktop	Auf meinen Desktop
 More live widgets	Mehr lebendige Widgets
 Everything that's new	Alles Neue
+Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	In Windows sind Animationen aus, darum stehen die Widgets still. Schalte das ein, wenn sie sich trotzdem bewegen sollen

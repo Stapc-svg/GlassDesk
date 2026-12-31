@@ -15,7 +15,7 @@ pub fn read(t: &str, people: bool) -> Option<Vec<Item>> {
     // the live ones come first, so they take the place of the older ones with the same name
     for (live, w) in more.iter().map(|w| (true, w)).chain(v["widgets"].as_array()?.iter().map(|w| (false, w))) {
         let s = |k: &str, n: usize| w[k].as_str().unwrap_or("").replace(['\r', '\n'], " ").chars().take(n).collect::<String>(); let n = |k: &str, a: f64, b: f64| w[k].as_f64().unwrap_or(a).clamp(a, b) as f32;
-        let mut i = Item { id: s("id", 50), name: s("name", 60), author: s("author", 40), about: s("about", 300), kind: s("category", 20), sum: s("sha256", 64).to_lowercase(), added: s("added", 10), featured: !people && w["featured"] == true, checked: !people || w["verified"] == true, people, live, w: n("w", 80.0, 1200.0), h: n("h", 50.0, 1200.0), ..Default::default() };
+        let mut i = Item { id: s("id", 50), name: s("name", 60), author: s("author", 40), about: s("about", 300), kind: s("category", 20), sum: s("sha256", 64).to_lowercase(), added: s("added", 10), featured: !people && w["featured"] == true, checked: !people || w["verified"] == true, people, live: live || people && w["live"] == true, w: n("w", 80.0, 1200.0), h: n("h", 50.0, 1200.0), ..Default::default() };
         if i.id.is_empty() || !i.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') || i.sum.len() != 64 || i.name.is_empty() || l.iter().any(|x| x.id == i.id) { continue }
         if !KINDS.iter().any(|k| k.0 == i.kind) { i.kind = "Other".into() } l.push(i)
     }
@@ -30,7 +30,7 @@ pub const NEWER: &str = "This widget needs GlassDesk {0} or newer. Update GlassD
 pub fn sum(t: &str) -> String { use sha2::Digest; sha2::Sha256::digest(t.as_bytes()).iter().map(|b| format!("{b:02x}")).collect() }
 impl Item {
     pub fn address(&self) -> String { format!("{}{}", if self.people { PEOPLE } else { SITE }, self.file()) }
-    pub fn file(&self) -> String { format!("{}/{}.glasswidget", if self.live { "live" } else { "widgets" }, self.id) }
+    pub fn file(&self) -> String { format!("{}/{}.glasswidget", if self.live && !self.people { "live" } else { "widgets" }, self.id) }
     /// Only a file with exactly the right checksum is used.
     pub fn take(&mut self, t: &str) { if sum(t) != self.sum { self.problem = Some("This widget's file isn't the one that was checked, so it wasn't used".into()); return } match Design::parse(t) { Ok(d) if d.newer().is_some() => self.problem = Some(crate::lang::f(NEWER, &d.asks)), Ok(mut d) => { d.store = (self.id.clone(), self.sum.clone()); d.author = self.author.clone(); self.design = Some(Rc::new((d, t.into()))); self.problem = None } Err(e) => self.problem = Some(e) } }
 }
@@ -94,7 +94,10 @@ impl Sheet for Market {
     fn tell(&mut self, k: &str, v: &str, _e: &Host) {
         match k.split_once(':').unwrap_or((k, "")) {
             ("mine", _) => { let j: Value = serde_json::from_str(v).unwrap_or(Value::Null); self.mine = j.as_array().map(|l| l.iter().map(|m| { let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); Mine { id: s("id"), store: s("store"), sum: s("sum"), on: m["on"] == true } }).collect()).unwrap_or_default() }
-            ("list", "site") => { self.state = if v.is_empty() { 2 } else { 1 }; if let Some(l) = read(v, false) { let old = std::mem::take(&mut self.all); self.all = l.into_iter().map(|mut i| { if let Some(o) = old.iter().find(|o| o.id == i.id && o.sum == i.sum) { i.design = o.design.clone(); i.asked = o.asked } i }).chain(old.iter().filter(|o| o.people).cloned()).collect() } }
+            ("list", "site") => { self.state = if v.is_empty() { 2 } else { 1 }; if let Some(mut l) = read(v, false) {
+                // a list from before the live widgets: the ones that came with this version stay
+                if !l.iter().any(|i| i.live) { let mut own = packed("index.json").and_then(|t| read(&t, false)).unwrap_or_default(); own.retain(|i| i.live); l.retain(|i| !own.iter().any(|o| o.id == i.id)); own.append(&mut l); l = own }
+                let old = std::mem::take(&mut self.all); self.all = l.into_iter().map(|mut i| { if let Some(o) = old.iter().find(|o| o.id == i.id && o.sum == i.sum) { i.design = o.design.clone(); i.asked = o.asked } i }).chain(old.iter().filter(|o| o.people).cloned()).collect() } }
             ("list", "people") => { self.people = if v.is_empty() { 2 } else { 1 }; if let Some(l) = read(v, true) { self.all.retain(|i| !i.people); let have: Vec<String> = self.all.iter().map(|i| i.id.clone()).collect(); self.all.extend(l.into_iter().filter(|i| !have.contains(&i.id))) } }
             ("file", id) => if let Some(i) = self.all.iter_mut().find(|i| i.id == id) { if v.is_empty() { i.problem = Some("Can't be loaded right now".into()); } else { i.take(v) } },
             ("say", _) => self.say(v), ("open", _) => self.show(v), _ => {}

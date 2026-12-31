@@ -376,7 +376,7 @@ fn icons_from_the_web() {
 #[test]
 fn live_widgets_replace_the_older_ones() {
     use crate::market::read; let w = |id: &str, n: &str| format!("{{\"id\":\"{id}\",\"name\":\"{n}\",\"sha256\":\"{}\"}}", "a".repeat(64)); let t = format!("{{\"widgets\":[{},{}],\"live\":[{},{}]}}", w("dice", "Old"), w("moon", "Moon"), w("dice", "New"), w("fish", "Fish"));
-    let l = read(&t, false).unwrap(); assert_eq!(l.iter().map(|i| (i.name.as_str(), i.live)).collect::<Vec<_>>(), [("New", true), ("Fish", true), ("Moon", false)]); assert!(l[0].address().ends_with("live/dice.glasswidget")); assert!(l[2].address().ends_with("widgets/moon.glasswidget")); assert!(!read(&t, true).unwrap().iter().any(|i| i.live), "the community can't put widgets in that list");
+    let l = read(&t, false).unwrap(); assert_eq!(l.iter().map(|i| (i.name.as_str(), i.live)).collect::<Vec<_>>(), [("New", true), ("Fish", true), ("Moon", false)]); assert!(l[0].address().ends_with("live/dice.glasswidget")); assert!(l[2].address().ends_with("widgets/moon.glasswidget")); assert!(!read(&t, true).unwrap().iter().any(|i| i.live), "the community can't put widgets in that list"); let l = read(&t.replace("\"name\":\"Moon\"", "\"name\":\"Moon\",\"live\":true"), true).unwrap(); assert!(l.iter().any(|i| i.name == "Moon" && i.live && i.address().ends_with("widgets/moon.glasswidget")), "one of the community that moves");
     let l = read(&crate::market::packed("index.json").unwrap(), false).unwrap(); for i in &l { let t = crate::market::packed(&i.file()).unwrap_or_else(|| panic!("{}", i.id)); assert_eq!(crate::market::sum(&t), i.sum, "{}", i.id); let mut w = Widget::new(Design::parse(&t).unwrap(), Rc::new(NoNet)); w.clock = Some(0.0); let e = World { still: false, ..World::sample(true) }; w.run(&e, None); w.clock = Some(300.0); w.frame(); assert_eq!(w.error, None, "{}", i.id) } assert!(l.iter().filter(|i| i.live).count() >= 8);
 }
 
@@ -390,4 +390,14 @@ fn files_say_what_they_need() {
     let l = crate::market::read(&crate::market::packed("index.json").unwrap(), false).unwrap(); for i in &l { let d = Design::parse(&crate::market::packed(&i.file()).unwrap()).unwrap(); assert_eq!(d.needs(), if i.live { "3.8" } else { "" }, "{}", i.id); assert!(d.newer().is_none()) }
     assert_eq!(crate::maker::start("clock").needs(), ""); assert_eq!(crate::maker::start("today").needs(), "3.8");
     let d = Design::parse("GlassWidget=1\nName=T\nNeeds=99.1\nCode=function draw() { }").unwrap(); assert_eq!(d.newer(), Some("99.1")); assert!(!d.write().contains("99.1"));
+}
+
+/// Words can always be read: a card with a color of its own decides whether they are white or black, and code can choose a look.
+#[test]
+fn a_look_of_its_own() {
+    let d = |b: &str| { let mut d = crate::maker::start("today"); d.back = b.into(); d }; assert_eq!((d("").dark(), d("#1C1C1E").dark(), d("#FFFFFF").dark(), d("#FF9A9E,#FAD0C4").dark(), d("#0F2027,#2C5364").dark()), (None, Some(true), Some(false), Some(false), Some(true)));
+    let c = Design::inspect("widget({ name: \"T\", look: \"dark\" })\nfunction draw() { }").unwrap(); assert_eq!(c.dark(), Some(true)); assert_eq!(Design::parse(&c.write()).unwrap().dark(), Some(true)); assert!(Design::inspect("widget({ look: \"blue\" })\nfunction draw() { }").is_err());
+    let t = crate::tocode::write(&d("#FFFFFF")); assert!(t.contains("look: \"light\""), "{}", &t[..200]); assert!(!crate::tocode::write(&d("")).contains("look:"));
+    // the widget itself knows it too
+    let mut w = Widget::new(Design::parse(&format!("GlassWidget=1\nName=T\nSize=170,170\nLook=light\nCode={}", escape("function draw() { print(dark) }"))).unwrap(), Rc::new(NoNet)); w.run(&World::sample(true), None); assert_eq!((w.error.clone(), w.log.clone()), (None, vec!["false".to_string()]));
 }

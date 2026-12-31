@@ -18,7 +18,7 @@ pub const STARTS: [(&str, &str, &str, &str); 15] = [
 ];
 /// Part, how it's written, what it does, and what a click adds.
 pub const DOCS: [(&str, &str, &str, &str); 64] = [
-    ("Start here", "widget({ name, size, refresh })", "About your widget. size: small, medium, large or [w, h]", "widget({ name: \"My widget\", size: \"medium\", refresh: 60 })"),
+    ("Start here", "widget({ name, size, refresh, look })", "About your widget. size: small, medium, large or [w, h]. look: \"dark\" or \"light\" for always", "widget({ name: \"My widget\", size: \"medium\", refresh: 60 })"),
     ("Start here", "function draw() { … }", "Draws the widget: every “refresh” seconds, after a click, and for as long as something moves", "function draw() {\n  text(\"Hello\", 20, 20)\n}"),
     ("Start here", "width, height, dark", "The widget's size, and whether it's on the dark look", "rect(0, 0, width, height, { color: dark ? \"#111\" : \"#eee\" })"),
     ("Start here", "print(value, value)", "Shows it under Output, so you can see what your code does", "print(\"here\", width)"),

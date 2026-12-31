@@ -175,3 +175,4 @@ Suggestions while you type, examples, and settings for your own widgets.	入力�
 Put it on my desktop	デスクトップに置く
 More live widgets	動くウィジェットをもっと見る
 Everything that's new	新機能をすべて見る
+Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	Windows のアニメーションがオフなので、ウィジェットは動きません。それでも動かしたい場合はオンにしてください

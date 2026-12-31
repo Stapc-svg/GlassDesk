@@ -175,3 +175,4 @@ Suggestions while you type, examples, and settings for your own widgets.	Sugest�
 Put it on my desktop	Colocar na minha área de trabalho
 More live widgets	Mais widgets animados
 Everything that's new	Todas as novidades
+Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	As animações estão desligadas no Windows, por isso os widgets ficam parados. Ligue isto se quiser que se movam mesmo assim

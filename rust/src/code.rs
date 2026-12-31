@@ -19,7 +19,7 @@ impl Block {
 pub const KEPT: &str = "\u{2699}";
 
 #[derive(Clone, Default)]
-pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block>, /** someone else made it */ pub strange: bool, /** where it came from: its name in the marketplace, and the checksum of that file */ pub store: (String, String), /** the color of the card, for widgets from the Studio: "#112233" or "#112233,#445566" */ pub back: String, /** what people can change in it */ pub settings: Value, /** the GlassDesk its file asks for (see newer) */ pub asks: String }
+pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block>, /** someone else made it */ pub strange: bool, /** where it came from: its name in the marketplace, and the checksum of that file */ pub store: (String, String), /** the color of the card, for widgets from the Studio: "#112233" or "#112233,#445566" */ pub back: String, /** what people can change in it */ pub settings: Value, /** the GlassDesk its file asks for (see newer) */ pub asks: String, /** "dark" or "light": it always has that look */ pub look: String }
 
 pub fn unescape(s: &str) -> String {
     let (mut o, mut it) = (String::with_capacity(s.len()), s.chars());
@@ -81,7 +81,7 @@ impl Design {
             match k {
                 "GlassWidget" => ok = true, "Name" => d.name = v, "Author" => d.author = v, "About" => d.about = v, "Category" => d.category = v, "Imported" => d.strange = v == "1", "Store" => { d.strange = !v.is_empty(); d.store.0 = v } "StoreHash" => d.store.1 = v, "Refresh" => d.refresh = num(&v, 1.0, 86400.0, 60.0),
                 "Size" => { let p: Vec<f32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect(); if let [w, h] = p[..] { d.w = w.clamp(80.0, 1200.0); d.h = h.clamp(50.0, 1200.0) } }
-                "Sites" => d.sites = list(&v), "Uses" => d.uses = list(&v), "Code" => d.code = v.chars().take(200_000).collect(), "Back" => d.back = v.chars().take(100).collect(), "Settings" => d.settings = serde_json::from_str(&v).unwrap_or_default(), "Needs" => d.asks = v.chars().take(12).collect(), _ => {}
+                "Sites" => d.sites = list(&v), "Uses" => d.uses = list(&v), "Code" => d.code = v.chars().take(200_000).collect(), "Back" => d.back = v.chars().take(100).collect(), "Settings" => d.settings = serde_json::from_str(&v).unwrap_or_default(), "Needs" => d.asks = v.chars().take(12).collect(), "Look" if matches!(v.as_str(), "dark" | "light") => d.look = v, _ => {}
             }
         }
         if let Some(b) = block { d.blocks.push(b) }
@@ -94,6 +94,8 @@ impl Design {
     pub fn needs(&self) -> &'static str {
         let new = if self.code.is_empty() { !self.back.is_empty() || self.blocks.iter().any(|b| !OLD.split(' ').any(|k| k == b.kind) || !b.go.is_empty() || !b.hover.is_empty() || !b.click.is_empty()) } else { calls(&self.code, NEW) }; if new { "3.8" } else { "" }
     }
+    /// Whether it always has the dark look, or the light one: its code says so, or the card has a color of its own. None: it goes with Windows.
+    pub fn dark(&self) -> Option<bool> { if !self.look.is_empty() { return Some(self.look == "dark") } let l: Vec<Rgba> = self.back.split(',').filter_map(|s| hex(s.trim())).collect(); if l.is_empty() { return None } Some(l.iter().map(|c| c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114).sum::<f32>() / (l.len() as f32) < 165.0) }
     /// It was made with a newer GlassDesk than this one: which one it needs.
     pub fn newer(&self) -> Option<&str> { let n = |s: &str| { let mut p = s.split('.').map(|x| x.trim().parse::<u32>().unwrap_or(0)); [p.next().unwrap_or(0), p.next().unwrap_or(0), p.next().unwrap_or(0)] }; (n(&self.asks) > n(env!("CARGO_PKG_VERSION"))).then_some(self.asks.as_str()) }
     pub fn shows_pc(&self) -> bool { self.blocks.iter().any(|b| matches!(b.kind.as_str(), "switch" | "slider") && !matches!(b.source.as_str(), "" | "own")) }
@@ -107,7 +109,7 @@ impl Design {
         let n = |v: f32| { let s = format!("{v:.2}"); s.trim_end_matches('0').trim_end_matches('.').to_string() };
         w("GlassWidget", "1"); w("Name", &self.name); if self.strange { w("Imported", "1") } w("Size", &format!("{},{}", n(self.w), n(self.h)));
         for (k, v) in [("Author", &self.author), ("About", &self.about), ("Category", &self.category), ("Store", &self.store.0), ("StoreHash", &self.store.1), ("Needs", &self.needs().to_string())] { if !v.is_empty() { w(k, v) } }
-        if !self.code.is_empty() { w("Refresh", &n(self.refresh)); if !self.sites.is_empty() { w("Sites", &self.sites.join("|")) } if !self.uses.is_empty() { w("Uses", &self.uses.join("|")) } if self.settings.as_array().is_some_and(|l| !l.is_empty()) { w("Settings", &self.settings.to_string()) } w("Code", &self.code); return o }
+        if !self.code.is_empty() { w("Refresh", &n(self.refresh)); if !self.look.is_empty() { w("Look", &self.look) } if !self.sites.is_empty() { w("Sites", &self.sites.join("|")) } if !self.uses.is_empty() { w("Uses", &self.uses.join("|")) } if self.settings.as_array().is_some_and(|l| !l.is_empty()) { w("Settings", &self.settings.to_string()) } w("Code", &self.code); return o }
         if !self.back.is_empty() { w("Back", &self.back) }
         for b in &self.blocks {
             o.push_str("[block]\r\n"); let mut w = |k: &str, v: &str| { o.push_str(k); o.push('='); o.push_str(&escape(v)); o.push_str("\r\n") }; let k = b.kind.as_str();
@@ -129,7 +131,7 @@ impl Design {
         let mut w = Widget::new(Design { w: 360.0, h: 170.0, code: code.into(), ..Default::default() }, Rc::new(NoNet)); let env = w.env(&World::sample(true)); let e = w.start(&env, true)?; e.stop.set(Some(Instant::now() + Duration::from_millis(1000)));
         let t: String = e.ctx.with(|c| { let f: Function = c.globals().get("__meta").map_err(|e| e.to_string())?; f.call::<_, String>((code,)).catch(&c).map_err(|e| plain(e, code)) })?;
         let m: Value = serde_json::from_str(&t).map_err(|e| e.to_string())?; let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); let l = |k: &str| m[k].as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
-        Ok(Design { name: s("name"), about: s("about"), author: s("author"), category: s("category"), w: f(&m["w"]), h: f(&m["h"]), refresh: f(&m["refresh"]), sites: l("sites"), uses: l("uses"), settings: m["settings"].clone(), code: code.into(), ..Default::default() })
+        Ok(Design { name: s("name"), about: s("about"), author: s("author"), category: s("category"), w: f(&m["w"]), h: f(&m["h"]), refresh: f(&m["refresh"]), sites: l("sites"), uses: l("uses"), settings: m["settings"].clone(), look: s("look"), code: code.into(), ..Default::default() })
     }
     /// What the widget may do, in plain words: (icon, words).
     pub fn rights(&self) -> Vec<(&'static str, String)> {
@@ -203,9 +205,11 @@ impl Widget {
     pub fn plays(&self) -> bool { self.d.code.is_empty() }
     /// It has a switch or a slider for something of the PC.
     pub fn shows_pc(&self) -> bool { self.d.shows_pc() }
+    /// The dark look or the light one. A widget can decide that itself, and a card of the Studio with a color of its own does, so its words can always be read.
+    fn dark(&self, w: &World) -> bool { self.d.dark().unwrap_or(w.dark) }
     fn env(&self, w: &World) -> String {
         let names = crate::lang::names().filter(|_| !w.sample).map(|n| json!([n.days, n.months, n.short_days, n.short_months]));
-        json!({ "t": self.time(), "names": names, "lang": if w.sample { "en" } else { crate::lang::code() }, "words": if w.sample { Value::Null } else { crate::lang::said() }, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": if self.plays() { json!(["music", "weather", "notify"]) } else { json!(self.d.uses) }, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.plays() { json!({ "blocks": self.d.blocks.iter().enumerate().map(|(i, b)| b.json(i)).collect::<Vec<_>>(), "back": self.d.back, "sys": w.cfg["sys"], "sample": w.sample }) } else if self.ours { w.cfg.clone() } else { Value::Null } }).to_string()
+        json!({ "t": self.time(), "names": names, "lang": if w.sample { "en" } else { crate::lang::code() }, "words": if w.sample { Value::Null } else { crate::lang::said() }, "width": self.d.w, "height": self.d.h, "dark": self.dark(w), "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": if self.plays() { json!(["music", "weather", "notify"]) } else { json!(self.d.uses) }, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.plays() { json!({ "blocks": self.d.blocks.iter().enumerate().map(|(i, b)| b.json(i)).collect::<Vec<_>>(), "back": self.d.back, "sys": w.cfg["sys"], "sample": w.sample }) } else if self.ours { w.cfg.clone() } else { Value::Null } }).to_string()
     }
     fn start(&mut self, env: &str, dark: bool) -> Result<Engine, String> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;
@@ -263,7 +267,7 @@ impl Widget {
     /// Tells the widget what happened and lets it draw again. Without a world it knows what it knew before.
     pub fn go(&mut self, w: Option<&World>, did: Did) {
         self.changed = true;
-        let dark = w.map_or_else(|| self.seen.is_none_or(|s| s.0), |w| w.dark); let env = w.map(|w| self.env(w)); if let Some(w) = w { self.still = w.still }
+        let dark = w.map_or_else(|| self.seen.is_none_or(|s| s.0), |w| self.dark(w)); let env = w.map(|w| self.env(w)); if let Some(w) = w { self.still = w.still }
         self.mood(true); let r = self.ask(w, env.as_deref(), did, dark); self.mood(false); let late = r.is_err() && self.engine.as_ref().is_some_and(|e| e.stop.get().is_some_and(|t| Instant::now() > t));
         match r {
             Ok(Some(mut v)) => {
@@ -283,8 +287,8 @@ impl Widget {
         }
     }
     fn ask(&mut self, w: Option<&World>, env: Option<&str>, did: Did, dark: bool) -> Result<Option<Value>, String> {
-        if self.engine.is_none() || w.is_some_and(|w| self.seen != Some((w.dark, w.sample))) {
-            let (Some(w), Some(env)) = (w, env) else { return Ok(None) }; self.seen = Some((w.dark, w.sample)); self.engine = None; self.tween = None; self.engine = Some(self.start(env, dark)?)
+        if self.engine.is_none() || w.is_some_and(|w| self.seen != Some((self.dark(w), w.sample))) {
+            let (Some(w), Some(env)) = (w, env) else { return Ok(None) }; self.seen = Some((self.dark(w), w.sample)); self.engine = None; self.tween = None; self.engine = Some(self.start(env, dark)?)
         }
         let t = self.time(); let e = self.engine.as_ref().unwrap(); let m = self.mouse.unwrap_or(Mouse { at: (-9999.0, -9999.0), from: (0.0, 0.0), down: false });
         // the first picture may take longer; after that a quarter of a second
@@ -328,7 +332,7 @@ impl Widget {
 
     /// Draws the card and everything on it, at the canvas's own place.
     pub fn draw(&self, c: &mut Canvas, w: &World) {
-        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark); let r = self.round(); self.mood(true); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
+        let (ww, hh, dark) = (self.d.w, self.d.h, self.dark(w)); let r = self.round(); self.mood(true); crate::lang::quiet(!self.ours || matches!(self.d.name.as_str(), "Notes" | "To-do" | "Clipboard"));
         match self.tween.as_ref().filter(|_| self.fading()) {
             Some(t) if t.fade => {
                 // the old picture stays the same while it goes, so it's painted once
@@ -359,7 +363,7 @@ impl Widget {
     }
     /// The card or the glass, and what the code drew on it. `from`: what it looked like before, and how far it is on the way to `what`.
     fn face(&self, c: &mut Canvas, what: &Value, from: Option<(&Value, f32)>, w: &World) {
-        let (ww, hh, dark) = (self.d.w, self.d.h, w.dark);
+        let (ww, hh, dark) = (self.d.w, self.d.h, self.dark(w));
         if self.wants().is_some() && c.ox == 0.0 && c.oy == 0.0 {
             // while something moves, the card under it stays the same: it's painted once and then copied
             let g = self.glass.as_ref().map(|g| (g.back.as_ref().map(|b| Rc::as_ptr(&b.pic) as usize), g.same, g.on, g.look.accent.map(|v| v as i32), g.look.radius)); let key = format!("{}x{} {dark} {g:?} {}", c.px.width(), c.px.height(), what["back"]); let mut kept = self.plate.borrow_mut();
@@ -494,7 +498,7 @@ impl Stage<'_> {
         match m[0].as_str().unwrap_or("") {
             "P" => if let Some(p) = self.w.pics.get(m[1].as_str().unwrap_or("")) { c.image(p, n(2), n(3), n(4), n(5), n(6), false, m[7].as_f64().unwrap_or(1.0) as f32) },
             "I" => if let Some(p) = self.w.net.picture(m[1].as_str().unwrap_or(""), 86400.0) { c.image(&p, n(2), n(3), n(4), n(5), n(6), m[7] == true, n(8)) },
-            "K" => if let Some(b) = self.w.d.blocks.get(n(1) as usize) { block(c, b, self.world, m[2].as_f64().map(|v| v as f32), n(3), n(4)) },
+            "K" => if let Some(b) = self.w.d.blocks.get(n(1) as usize) { block(c, b, self.world, self.dark, m[2].as_f64().map(|v| v as f32), n(3), n(4)) },
             "v" => if let Some(p) = svg(m[1].as_str().unwrap_or(""), n(4), n(2), n(3)) { let q = p.bounds(); let k = brush(&m[5], q.left(), q.top(), q.width().max(1.0), q.height().max(1.0), "text", self.dark); if m[6] == 0 { c.fill(&p, &k) } else { c.stroke(&p, &k, n(6) * n(4), false) } },
             // a picture made of letters
             "s" => {
@@ -596,9 +600,8 @@ pub fn curve(p: &[(f32, f32)], smooth: bool, closed: bool) -> Option<tiny_skia::
 
 // ---------- widgets from the Studio ----------
 /// `at`: how full a ring or a bar is now, while it's on its way. `hot` and `down`: the mouse is over it, and pressed.
-fn block(c: &mut Canvas, b: &Block, w: &World, at: Option<f32>, hot: f32, down: f32) {
+fn block(c: &mut Canvas, b: &Block, w: &World, dark: bool, at: Option<f32>, hot: f32, down: f32) {
     use chrono::{Datelike, Timelike};
-    let dark = w.dark;
     let now = w.now.and_then(chrono::DateTime::from_timestamp_millis).map(|t| t.with_timezone(&chrono::Local)).unwrap_or_else(chrono::Local::now);
     let [x, y, ww, h] = b.r;
     let name = match b.color.as_str() { "auto" | "" => "text", "sub" => "secondary", s => s };

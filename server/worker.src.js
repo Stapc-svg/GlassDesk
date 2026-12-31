@@ -19,7 +19,7 @@ export default {
       if (get && path === "/run") return runner()
       if (!env.DB) return json({ error: "The server isn't finished: add the D1 binding called DB." }, 500)
       await prepare(env)
-      if (get && path === "/v1/index.json") { ctx.waitUntil(appUser(request, env).catch(console.error)); return index(env) }
+      if (get && path === "/v1/index.json") { ctx.waitUntil(appUser(request, env).catch(console.error)); return index(env, request) }
       const file = path.match(/^\/v1\/widgets\/([a-z0-9-]{3,50})\.glasswidget$/)
       if (get && file) return widget(env, file[1])
       if (post && path === "/v1/submit") return submit(request, env)
@@ -123,9 +123,11 @@ async function like(request, env) {
 }
 
 // ---------- for the app
-async function index(env) {
-  const { results } = await env.DB.prepare("SELECT id, name, author, about, category, w, h, sha, bytes, added, verified FROM widgets WHERE state = 'approved' ORDER BY added DESC LIMIT 1000").all()
-  return json({ version: 1, widgets: results.map(({ sha, added, verified, ...r }) => ({ ...r, sha256: sha, added: added.slice(0, 10), ...(verified ? { verified: true } : {}) })) }, 200, { "Cache-Control": "public, max-age=60" })
+/** Widgets that move say "Needs=3.8" in their file. The website and new apps get all of them, older apps only what they can show. */
+async function index(env, request) {
+  const v = (request.headers.get("User-Agent") || "").match(APP)?.[1].split(".").map(Number), old = v && (v[0] < 3 || v[0] === 3 && v[1] < 8)
+  const { results } = await env.DB.prepare("SELECT id, name, author, about, category, w, h, sha, bytes, added, verified, instr(body, char(10) || 'Needs=') > 0 AS live FROM widgets WHERE state = 'approved' ORDER BY added DESC LIMIT 1000").all()
+  return json({ version: 1, widgets: results.filter(r => !old || !r.live).map(({ sha, added, verified, live, ...r }) => ({ ...r, sha256: sha, added: added.slice(0, 10), ...(verified ? { verified: true } : {}), ...(live ? { live: true } : {}) })) }, 200, { "Cache-Control": "public, max-age=60" })
 }
 
 async function widget(env, id) {
@@ -163,7 +165,7 @@ function check(text) {
   const bad = error => ({ error })
   const lines = text.replace(/^\uFEFF/, "").replace(/\r/g, "").split("\n").filter(l => l.length)
   if (lines[0] !== "GlassWidget=1" || text.includes("\0")) return bad("This isn't a GlassDesk widget.")
-  const kept = lines.filter(l => !/^(Id|Imported|Allowed|Store|StoreHash)=/i.test(l))
+  const blocks = lines.indexOf("[block]"), kept = lines.filter((l, k) => blocks >= 0 && k > blocks || !/^(Id|Imported|Allowed|Store|StoreHash)=/i.test(l))
   const value = k => (kept.find(l => l.startsWith(k + "=")) || "").slice(k.length + 1).trim()
   const name = value("Name"), author = value("Author"), about = value("About"), category = value("Category"), size = value("Size").match(/^(\d{2,4}),(\d{2,4})$/)
   if (!name || name.length > 60) return bad("The widget needs a name (60 letters at most).")

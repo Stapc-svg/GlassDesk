@@ -175,3 +175,4 @@ Suggestions while you type, examples, and settings for your own widgets.	输入�
 Put it on my desktop	放到我的桌面
 More live widgets	更多动态小组件
 Everything that's new	全部新功能
+Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	Windows 的动画已关闭，因此小组件静止不动。如果仍想让它们动起来，请打开此项

@@ -1,5 +1,5 @@
 // What a widget's code can call. It turns every call into a plain list, which code.rs draws.
-// The numbers and rules are the same as in GlassDesk 3.5 and in the website's previews (server/run.html).
+// The numbers and rules are the same as in GlassDesk 3.5. The website's previews (server/run.html) use this file too.
 (function (native) {
 "use strict"
 let cmds = [], taps = [], back = null, pts = 0, inTap = false, env = {}, draw = null, meta = {}
@@ -275,7 +275,7 @@ function sky(o) {
 globalThis.__start = (code, json, more) => {
   env = JSON.parse(json); still = !!env.still; T = told = env.t ?? 0; if (more) { api.app = (k, v) => more(k, v === undefined ? "" : String(v)); api.cfg = () => env.cfg; api.picture = (k, x, y, w, h, o) => add("P", String(k), x, y, w, h, on(opt(o), "radius", 0, 0, 500)); api.piece = (i, v, hot, down) => { own = true; add("K", i, none(v) ? null : num(v), num(hot, 0), num(down, 0)) }; api.pushed = (x, y, w, h) => pressed(place(x, y, w, h)) }
   const names = Object.keys(api), dims = [env.width, env.height, env.dark]
-  draw = new Function(...names, "width", "height", "dark", "return (function () {\n" + code + "\n;return typeof draw === 'function' ? draw : null }).call({})")(...names.map(n => api[n]), ...dims)
+  draw = new Function(...names, "width", "height", "dark", ...(native.hide || []), "return (function () {\n" + code + "\n;return typeof draw === 'function' ? draw : null }).call({})")(...names.map(n => api[n]), ...dims)
   if (!draw) fail("The widget needs a draw() function.")
 }
 // reads the widget({ … }) at the top of a code, without drawing
@@ -289,7 +289,7 @@ globalThis.__meta = code => {
   m.refresh = on(o, "refresh", 60, 1, 86400); m.name = str("name", 60); m.about = str("about", 300); m.author = str("author", 40); m.category = str("category", 20); if (m.category && !CATS.includes(m.category)) fail("category is one of: " + CATS.join(", ") + ".")
   for (let q of Array.isArray(o.sites) ? o.sites : []) { q = String(q).trim().toLowerCase().replace(/^https:\/\//, "").replace(/\/+$/, ""); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(q)) fail('sites needs plain names, like "api.example.com".'); if (m.sites.length >= 5) fail("A widget can use up to 5 sites."); if (!m.sites.includes(q)) m.sites.push(q) }
   for (const q of Array.isArray(o.uses) ? o.uses : []) { if (q !== "music" && q !== "weather" && q !== "notify") fail('uses can have "music", "weather" and "notify".'); if (!m.uses.includes(q)) m.uses.push(q) }
-  m.settings = options(o.settings); return JSON.stringify(m)
+  if (!none(o.look) && o.look !== "dark" && o.look !== "light") fail('look is "dark" or "light". Leave it out, and the widget goes with Windows.'); m.look = o.look ?? null; m.settings = options(o.settings); return JSON.stringify(m)
 }
 // Draws once. `json`: what the widget can know now (empty: the same as last time). `t`: the time in milliseconds. Then the mouse: where it is, where it was
 // pressed, and whether it's down. Then what happened first: 1 a click, 2 to 4 the start, the way and the end of a drag, 5 the wheel, 6 an answer to ask().

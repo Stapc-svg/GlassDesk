@@ -17,7 +17,8 @@ impl Default for Go { fn default() -> Go { let t = Instant::now(); Go { due: t, 
 impl App {
     /// Every second: may things move, and which widgets can't be seen now?
     pub(super) fn motion_check(&mut self) {
-        let (battery, saver) = os::power(); BATTERY.store(battery, Ordering::Relaxed); let on = self.cfg.on("LiveWidgets", true) && !self.cfg.on("LowPower", false) && !saver && os::animations();
+        let (battery, saver) = os::power(); BATTERY.store(battery, Ordering::Relaxed); // people who turned off the animations in Windows get still widgets, unless they turn them on in the settings here
+        let on = self.cfg.on("LiveWidgets", os::animations()) && !self.cfg.on("LowPower", false) && !saver;
         if ON.swap(on, Ordering::Relaxed) != on { for i in 0..self.wins.len() { if matches!(self.wins[i].body, Body::Widget(_)) { self.paint(i) } } }
         if !self.wins.iter().any(|w| matches!(&w.body, Body::Widget(x) if x.wants().is_some())) { return }
         let quiet = self.hidden || os::busy_screen(); let front = ABOVE.load(Ordering::Relaxed) || PEEK.load(Ordering::Relaxed); let over: Vec<RECT> = if quiet || front { vec![] } else { shell::windows().iter().map(|w| shell::bounds(shell::hw(w.h))).collect() };
