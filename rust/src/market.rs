@@ -1,5 +1,5 @@
 //! The widget marketplace: the checked widgets that come with GlassDesk, and the ones other people made.
-use crate::{code::{Design, NoNet, Widget, World}, gfx::*, sheet::*};
+use crate::{code::{Design, NoNet, Widget, World}, gfx::*, player::Player, sheet::*};
 use serde_json::Value;
 use std::{collections::HashMap, io::Read, rc::Rc};
 use tiny_skia::Pixmap;
@@ -8,13 +8,14 @@ pub const SITE: &str = "https://raw.githubusercontent.com/Stapc-svg/GlassDesk/ma
 pub const PEOPLE: &str = "https://glassdesk-community.glassdeskmarketplace.workers.dev/v1/";
 pub const TERMS: i32 = 2; // when the terms change, everyone is asked again
 #[derive(Default, Clone)]
-pub struct Item { pub id: String, pub name: String, pub author: String, pub about: String, pub kind: String, pub sum: String, pub added: String, pub featured: bool, pub checked: bool, pub people: bool, pub w: f32, pub h: f32, pub design: Option<Rc<(Design, String)>>, pub problem: Option<String>, pub asked: bool }
+pub struct Item { pub id: String, pub name: String, pub author: String, pub about: String, pub kind: String, pub sum: String, pub added: String, pub featured: bool, pub checked: bool, pub people: bool, /** it needs this version: it moves, or uses something older ones don't know */ pub live: bool, pub w: f32, pub h: f32, pub design: Option<Rc<(Design, String)>>, pub problem: Option<String>, pub asked: bool }
 /// Reads the list of widgets. Anything odd in it is skipped.
 pub fn read(t: &str, people: bool) -> Option<Vec<Item>> {
-    let v: Value = serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()?; let mut l: Vec<Item> = vec![];
-    for w in v["widgets"].as_array()? {
+    let v: Value = serde_json::from_str(t.trim_start_matches('\u{feff}')).ok()?; let mut l: Vec<Item> = vec![]; let none = vec![]; let more = v["live"].as_array().filter(|_| !people).unwrap_or(&none);
+    // the live ones come first, so they take the place of the older ones with the same name
+    for (live, w) in more.iter().map(|w| (true, w)).chain(v["widgets"].as_array()?.iter().map(|w| (false, w))) {
         let s = |k: &str, n: usize| w[k].as_str().unwrap_or("").replace(['\r', '\n'], " ").chars().take(n).collect::<String>(); let n = |k: &str, a: f64, b: f64| w[k].as_f64().unwrap_or(a).clamp(a, b) as f32;
-        let mut i = Item { id: s("id", 50), name: s("name", 60), author: s("author", 40), about: s("about", 300), kind: s("category", 20), sum: s("sha256", 64).to_lowercase(), added: s("added", 10), featured: !people && w["featured"] == true, checked: !people || w["verified"] == true, people, w: n("w", 80.0, 1200.0), h: n("h", 50.0, 1200.0), ..Default::default() };
+        let mut i = Item { id: s("id", 50), name: s("name", 60), author: s("author", 40), about: s("about", 300), kind: s("category", 20), sum: s("sha256", 64).to_lowercase(), added: s("added", 10), featured: !people && w["featured"] == true, checked: !people || w["verified"] == true, people, live, w: n("w", 80.0, 1200.0), h: n("h", 50.0, 1200.0), ..Default::default() };
         if i.id.is_empty() || !i.id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') || i.sum.len() != 64 || i.name.is_empty() || l.iter().any(|x| x.id == i.id) { continue }
         if !KINDS.iter().any(|k| k.0 == i.kind) { i.kind = "Other".into() } l.push(i)
     }
@@ -27,13 +28,14 @@ pub fn packed(name: &str) -> Option<String> {
 }
 pub fn sum(t: &str) -> String { use sha2::Digest; sha2::Sha256::digest(t.as_bytes()).iter().map(|b| format!("{b:02x}")).collect() }
 impl Item {
-    pub fn address(&self) -> String { format!("{}widgets/{}.glasswidget", if self.people { PEOPLE } else { SITE }, self.id) }
+    pub fn address(&self) -> String { format!("{}{}", if self.people { PEOPLE } else { SITE }, self.file()) }
+    pub fn file(&self) -> String { format!("{}/{}.glasswidget", if self.live { "live" } else { "widgets" }, self.id) }
     /// Only a file with exactly the right checksum is used.
     pub fn take(&mut self, t: &str) { if sum(t) != self.sum { self.problem = Some("This widget's file isn't the one that was checked, so it wasn't used".into()); return } match Design::parse(t) { Ok(mut d) => { d.store = (self.id.clone(), self.sum.clone()); d.author = self.author.clone(); self.design = Some(Rc::new((d, t.into()))); self.problem = None } Err(e) => self.problem = Some(e) } }
 }
 #[derive(Default, Clone)]
 pub struct Mine { pub id: String, pub store: String, pub sum: String, pub on: bool }
-pub struct Market { k: Kit, all: Vec<Item>, page: String, open: Option<String>, find: String, typing: bool, scroll: f32, tall: f32, body: [f32; 4], pics: HashMap<(String, bool, u32), Option<Rc<Pixmap>>>, todo: Vec<(String, bool, f32)>, mine: Vec<Mine>, agreed: bool, ask: Option<String>, toast: Option<(String, u8)>, live: Option<(String, Widget)>, state: u8, people: u8, started: bool }
+pub struct Market { k: Kit, all: Vec<Item>, page: String, open: Option<String>, find: String, typing: bool, scroll: f32, tall: f32, body: [f32; 4], pics: HashMap<(String, bool, u32), Option<Rc<Pixmap>>>, todo: Vec<(String, bool, f32)>, mine: Vec<Mine>, agreed: bool, ask: Option<String>, toast: Option<(String, u8)>, /** the widget on its own page: you can try it there */ live: Option<(String, Player)>, state: u8, people: u8, started: bool }
 impl Market {
     pub fn new(agreed: bool) -> Market {
         let all = packed("index.json").and_then(|t| read(&t, false)).unwrap_or_default();
@@ -51,15 +53,17 @@ impl Market {
     /// The files on the page that aren't here yet.
     fn wants(&mut self) -> Vec<String> {
         let ids: Vec<String> = self.shown().iter().take(60).map(|i| i.id.clone()).collect(); let mut l = vec![];
-        for i in self.all.iter_mut().filter(|i| ids.contains(&i.id) && i.design.is_none() && !i.asked) { i.asked = true; if let Some(t) = packed(&format!("{}.glasswidget", i.id)).filter(|t| sum(t) == i.sum) { i.take(&t); continue } if l.len() < 8 { l.push(format!("file:{}:{}:{}", i.id, i.sum, i.address())) } else { i.asked = false } } l
+        for i in self.all.iter_mut().filter(|i| ids.contains(&i.id) && i.design.is_none() && !i.asked) { i.asked = true; if let Some(t) = packed(&i.file()).filter(|t| sum(t) == i.sum) { i.take(&t); continue } if l.len() < 8 { l.push(format!("file:{}:{}:{}", i.id, i.sum, i.address())) } else { i.asked = false } } l
     }
     fn say(&mut self, s: &str) { self.toast = Some((s.into(), 8)) }
+    /// The widget on the page can be tried now: nothing lies over it.
+    fn tries(&self) -> bool { self.agreed && self.ask.is_none() && self.toast.is_none() && self.open.is_some() && self.live.as_ref().map(|l| &l.0) == self.open.as_ref() }
     fn command(&mut self, s: &str) -> Vec<String> {
         let (k, v) = s.split_once(':').unwrap_or((s, "")); let v = v.to_string();
         match k {
             "agree" => { self.agreed = true; return vec!["agree".into()] } "shut" => return vec!["close".into()],
             "page" => { self.page = v; self.open = None; self.find.clear(); self.typing = false; self.scroll = 0.0 } "find" => self.typing = true, "clear" => { self.find.clear(); self.typing = true }
-            "item" => { self.open = Some(v); self.scroll = 0.0; self.live = None } "back" => { self.open = None; self.scroll = 0.0 } "no" => self.ask = None,
+            "item" => { self.open = Some(v); self.scroll = 0.0 } "back" => { self.open = None; self.scroll = 0.0 } "no" => self.ask = None,
             "get" => { let Some(i) = self.item(&v) else { return vec![] }; if i.design.is_none() { return vec![] } match self.have(i) { Some(m) if m.sum == i.sum => { let (id, on) = (m.id.clone(), m.on); self.say(if on { "Hidden. It's still in your widgets" } else { "It's on your desktop" }); return vec![format!("show:{id}")] } _ => self.ask = Some(v) } }
             "yes" => { let Some(i) = self.ask.take().and_then(|a| self.item(&a).cloned()) else { return vec![] }; let Some(d) = &i.design else { return vec![] }; let old = self.have(&i).map(|m| m.id.clone()).unwrap_or_default(); self.say(if old.is_empty() { "It's on your desktop" } else { "Updated" }); return vec![format!("add:{old}:{}", stored(&d.0, &d.1))] }
             "remove" => { self.say("Removed"); return vec![format!("drop:{v}")] }
@@ -71,6 +75,8 @@ impl Market {
     }
     fn pic(&mut self, i: &Item, dark: bool, z: f32) -> Option<Rc<Pixmap>> { let key = (i.id.clone(), dark, (z * 64.0) as u32); if let Some(p) = self.pics.get(&key) { return p.clone() } i.design.as_ref()?; if !self.todo.iter().any(|t| t.0 == i.id && t.2 == z) { self.todo.push((i.id.clone(), dark, z)) } None }
 }
+/// What a widget sees while you try it: made-up data, and nothing of yours.
+fn trial(e: &Host) -> World { World { still: e.world.still, clock24: e.world.clock24, ..World::sample(e.dark) } }
 /// The widget's file, with a note of where it came from.
 fn stored(d: &Design, t: &str) -> String { let mut o = String::new(); for (n, l) in t.lines().enumerate() { o.push_str(l.trim_end_matches('\r')); o.push_str("\r\n"); if n == 0 { o.push_str(&format!("Store={}\r\nStoreHash={}\r\n", d.store.0, d.store.1)) } } o }
 const PAIRS: [[&str; 2]; 6] = [["#5E5CE6", "#BF5AF2"], ["#FF7A4A", "#EC3468"], ["#0A84FF", "#64D2FF"], ["#1FA97C", "#8FD14F"], ["#3A3F5C", "#7A86B8"], ["#F7A531", "#F26B5E"]];
@@ -81,8 +87,11 @@ impl Sheet for Market {
     fn name(&self) -> String { "GlassDesk marketplace".into() }
     fn size(&self) -> [f32; 4] { [1120.0, 760.0, 780.0, 520.0] }
     fn every(&self) -> u32 { 250 }
-    fn cursor(&self) -> u8 { u8::from(self.k.hand()) }
-    fn tell(&mut self, k: &str, v: &str) {
+    fn cursor(&self) -> u8 { let (x, y) = self.k.mouse; u8::from(self.k.hand() || self.tries() && self.live.as_ref().is_some_and(|l| l.1.hand(x, y))) }
+    fn wants(&self) -> Option<f32> { self.live.as_ref().filter(|_| self.tries())?.1.wants() }
+    fn step(&mut self) -> Option<[f32; 4]> { if !self.tries() { return None } let p = &mut self.live.as_mut()?.1; p.step().then_some(p.area) }
+    fn part(&mut self, c: &mut Canvas, e: &Host) { if let Some((id, p)) = &mut self.live { let n = seed(id); let r = p.stage; p.paint(c, &trial(e), &|c| scene(c, r, n)) } }
+    fn tell(&mut self, k: &str, v: &str, _e: &Host) {
         match k.split_once(':').unwrap_or((k, "")) {
             ("mine", _) => { let j: Value = serde_json::from_str(v).unwrap_or(Value::Null); self.mine = j.as_array().map(|l| l.iter().map(|m| { let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); Mine { id: s("id"), store: s("store"), sum: s("sum"), on: m["on"] == true } }).collect()).unwrap_or_default() }
             ("list", "site") => { self.state = if v.is_empty() { 2 } else { 1 }; if let Some(l) = read(v, false) { let old = std::mem::take(&mut self.all); self.all = l.into_iter().map(|mut i| { if let Some(o) = old.iter().find(|o| o.id == i.id && o.sum == i.sum) { i.design = o.design.clone(); i.asked = o.asked } i }).chain(old.iter().filter(|o| o.people).cloned()).collect() } }
@@ -92,8 +101,11 @@ impl Sheet for Market {
         }
     }
     fn on(&mut self, v: Ev, e: &Host) -> (bool, Vec<String>) {
+        // the widget on its page gets the mouse first. It can't do anything here but make a sound
+        if self.tries() { let free = match v { Ev::Down(x, y, _) | Ev::Twice(x, y) => self.k.at(x, y).is_none(), _ => true }; if let Some((_, p)) = self.live.as_mut().filter(|_| free) { let mine = p.on(v, &trial(e)); let l: Vec<String> = p.acts().into_iter().filter(|a| a.0 == "sound").map(|a| format!("try:sound|{}", a.1)).collect(); if mine { return (false, l) } } }
         match v {
             Ev::Tick => {
+                if self.tries() { let w = trial(e); if let Some((_, p)) = &mut self.live { if p.last.elapsed().as_secs_f32() > p.w.d.refresh.clamp(1.0, 60.0) { p.run(&w) } } }
                 let mut l = if self.started { vec![] } else { self.started = true; vec![format!("list:site:{SITE}index.json"), format!("list:people:{PEOPLE}index.json")] }; l.extend(self.wants());
                 let mut d = false; if let Some((_, n)) = &mut self.toast { *n -= 1; if *n == 0 { self.toast = None } d = true }
                 // a few pictures at a time, so the window never stops
@@ -179,6 +191,7 @@ impl Market {
             let r = [x + (m % n) as f32 * (cw + 20.0), *y + (m / n) as f32 * (ch + 10.0), cw, ch]; if r[1] + ch < 0.0 || r[1] > bottom { continue }
             let p = [r[0], r[1], cw, ph]; let hot = k.spot(r, &format!("item:{}", i.id)); scene(c, p, seed(&i.id)); if hot { c.rect(p[0], p[1], p[2], p[3], 18.0, &[255.0, 255.0, 255.0, 0.09].into()) } self.stand(c, i, p, 0.8, e);
             let (t, main) = self.word(i); let bw = text_width(t, 12.5, Face::TextBold) + 24.0; let b = [r[0] + cw - bw, r[1] + ph + 12.0, bw, 28.0]; let hot = k.spot(b, &format!("get:{}", i.id)); c.rect(b[0], b[1], b[2], b[3], 14.0, &if hot { alpha(k.ink, 0.22) } else { k.fill }.into()); c.text(t, b[0], b[1], b[2], b[3], Put::new(12.5, Face::TextBold).center().middle(), &if main { k.tone() } else { k.sub }.into());
+            if i.live { live(c, p[0] + p[2] - 12.0, p[1] + 11.0) }
             k.say(c, &i.name, 14.0, Face::TextBold, k.ink, r[0] + 2.0, r[1] + ph + 9.0, cw - bw - 10.0); let by = format!("by {}", i.author); k.say(c, &by, 12.0, Face::Text, k.sub, r[0] + 2.0, r[1] + ph + 29.0, cw - bw - 26.0); if i.checked { sign(c, r[0] + 7.0 + text_width(&by, 12.0, Face::Text).min(cw - bw - 26.0), r[1] + ph + 31.0, 13.0) }
         }
         *y += l.len().div_ceil(n) as f32 * (ch + 10.0)
@@ -186,7 +199,14 @@ impl Market {
     #[allow(clippy::too_many_arguments)]
     fn detail(&mut self, k: &mut Kit, c: &mut Canvas, i: &Item, x: f32, y: &mut f32, w: f32, e: &Host) {
         if let Some(p) = crate::code::curve(&[(x + 7.0, *y + 5.0), (x + 1.0, *y + 11.0), (x + 7.0, *y + 17.0)], false, false) { c.stroke(&p, &k.tone().into(), 2.0, false) } k.link(c, "Back", x + 16.0, *y + 1.0, "back"); *y += 38.0;
-        let ph = (w * 0.44).clamp(240.0, 380.0); scene(c, [x, *y, w, ph], seed(&i.id)); self.stand(c, i, [x, *y, w, ph], 1.25, e); *y += ph + 22.0;
+        let ph = (w * 0.44).clamp(240.0, 380.0); let r = [x, *y, w, ph]; let n = seed(&i.id); scene(c, r, n);
+        match &i.design {
+            Some(d) => {
+                let world = trial(e); if self.live.as_ref().is_none_or(|l| l.0 != i.id || l.1.w.d.store.1 != d.0.store.1) { let mut p = Player::new(d.0.clone(), Rc::new(NoNet)); p.run(&world); self.live = Some((i.id.clone(), p)) }
+                if let Some((_, p)) = &mut self.live { p.place(r, 1.3, (44.0, 40.0)); p.tight(); let [a, b, ww, hh] = p.area; c.shadow(a, b, ww, hh, 24.0 * p.at[2], 14.0, 0.32); p.paint(c, &world, &|c| scene(c, r, n)) }
+            }
+            None => self.stand(c, i, r, 1.25, e),
+        } *y += ph + 10.0; if i.design.is_some() { c.text(crate::lang::t("You can try it right here, before you add it"), x, *y, w, 18.0, Put::new(12.0, Face::Text).center().middle(), &k.sub.into()); *y += 22.0 } *y += 10.0;
         let (t, main) = self.word(i); let mut right = x + w; if i.design.is_some() { right = k.pill(c, if t == "Add" { "Add to desktop" } else { t }, right, *y + 4.0, if main { Pill::Main } else { Pill::Plain }, &format!("get:{}", i.id)) - 8.0 } if let Some(m) = self.have(i) { let id = m.id.clone(); right = k.pill(c, "Remove", right, *y + 4.0, Pill::Plain, &format!("remove:{id}")) }
         k.say(c, &i.name, 26.0, Face::DisplayBold, k.ink, x, *y, right - x - 10.0); let by = format!("by {}", i.author); k.say(c, &by, 13.0, Face::Text, k.sub, x, *y + 37.0, 300.0); let tw = text_width(&by, 13.0, Face::Text).min(300.0); if i.checked { sign(c, x + tw + 5.0, *y + 40.0, 14.0) } k.say(c, &format!("·   {}", i.kind), 13.0, Face::Text, k.sub, x + tw + if i.checked { 28.0 } else { 10.0 }, *y + 37.0, 200.0); *y += 70.0;
         *y += k.para(c, &i.about, 14.5, k.ink, x, *y, w.min(640.0)) + 20.0;
@@ -197,6 +217,8 @@ impl Market {
         } else if let Some(p) = &i.problem { k.say(c, p, 13.0, Face::Text, k.sub, x, *y, w); *y += 30.0 }
     }
 }
+/// A small sign on the picture of a widget that moves and reacts. `x`: its right edge.
+fn live(c: &mut Canvas, x: f32, y: f32) { let t = crate::lang::t("Live"); let w = text_width(t, 11.0, Face::TextBold) + 24.0; c.rect(x - w, y, w, 19.0, 9.5, &[0.0, 0.0, 0.0, 0.38].into()); c.circle(x - w + 10.0, y + 9.5, 3.0, &[52.0, 220.0, 110.0, 1.0].into()); c.text(t, x - w + 17.0, y, w - 20.0, 19.0, Put::new(11.0, Face::TextBold).middle(), &WHITE.into()) }
 /// The sign of an account that was checked: a small blue star with a tick.
 pub fn sign(c: &mut Canvas, x: f32, y: f32, d: f32) {
     let (r, mut p) = (d / 2.0, tiny_skia::PathBuilder::new()); let n = 12; for i in 0..n * 2 { let a = std::f32::consts::PI * i as f32 / n as f32; let q = if i % 2 == 0 { r } else { r * 0.84 }; let (px, py) = (x + r + q * a.sin(), y + r - q * a.cos()); if i == 0 { p.move_to(px, py) } else { p.line_to(px, py) } } p.close();

@@ -5,7 +5,9 @@ use std::rc::Rc;
 use tiny_skia::Pixmap;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Ev { Over(f32, f32), Drag(f32, f32), Down(f32, f32, bool), Up(f32, f32), Twice(f32, f32), Right(f32, f32), Wheel(f32, f32, f32), Key(u32, bool, bool), Letter(char), Leave, Tick }
+pub enum Ev { Over(f32, f32), Drag(f32, f32), Down(f32, f32, bool), Up(f32, f32), Twice(f32, f32), Right(f32, f32), Wheel(f32, f32, f32), Key(u32, bool, bool), Letter(char), Leave, Tick, /** pressed with Ctrl */ Ctrl(f32, f32) }
+/// The arrows with Alt come as keys of their own.
+pub const ALT: u32 = 0x1000;
 pub struct Host<'a> { pub dark: bool, pub accent: Rgba, pub look: &'a Look, /** the soft wallpaper behind the window */ pub behind: Option<&'a Pixmap>, pub cfg: &'a Cfg, pub icon: &'a dyn Fn(&str) -> Option<Rc<Pixmap>>, pub wall: Option<&'a Pixmap>, pub net: Rc<dyn Net>, pub world: &'a World }
 pub trait Sheet {
     fn name(&self) -> String;
@@ -17,7 +19,7 @@ pub trait Sheet {
     /// 0 an arrow, 1 a hand, 2 for text, 3 for moving, 4 and 5 for making wider or taller.
     fn cursor(&self) -> u8 { 0 }
     /// The app's answer to something the page asked for.
-    fn tell(&mut self, _what: &str, _value: &str) {}
+    fn tell(&mut self, _what: &str, _value: &str, _e: &Host) {}
     /// Unsaved work: a question to ask before the window closes.
     fn unsaved(&self) -> Option<String> { None }
     /// For the editors: the widget's file name (empty: a new one) and the file, if nothing is wrong with it.
@@ -25,11 +27,18 @@ pub trait Sheet {
     fn entries(&self) -> Vec<crate::tidy::Entry> { vec![] }
     /// How often it wants to be woken up, in milliseconds.
     fn every(&self) -> u32 { 0 }
+    /// In how many milliseconds something on it moves again. None: nothing moves.
+    fn wants(&self) -> Option<f32> { None }
+    /// Moves it, when it's time. The answer is the part of the page that has to be painted again, with `part`.
+    fn step(&mut self) -> Option<[f32; 4]> { None }
+    fn part(&mut self, _c: &mut Canvas, _e: &Host) {}
+    /// It shows the volume, dark mode or something else of the PC.
+    fn pc(&self) -> bool { false }
 }
 
 /// Colors of a page, and which button the mouse is on.
-pub struct Kit { pub dark: bool, pub back: Rgba, pub side: Rgba, pub line: Rgba, pub ink: Rgba, pub sub: Rgba, pub fill: Rgba, pub blue: Rgba, pub on_blue: Rgba, pub red: Rgba, pub spots: Vec<([f32; 4], String)>, pub mouse: (f32, f32), held: Option<String>, clip: Option<[f32; 4]> }
-impl Default for Kit { fn default() -> Kit { let mut k = Kit { dark: true, back: WHITE, side: WHITE, line: WHITE, ink: WHITE, sub: WHITE, fill: WHITE, blue: WHITE, on_blue: WHITE, red: WHITE, spots: vec![], mouse: (-1.0, -1.0), held: None, clip: None }; k.start(&Look::plain(true, [124.0, 156.0, 255.0, 1.0])); k } }
+pub struct Kit { pub dark: bool, pub back: Rgba, pub side: Rgba, pub line: Rgba, pub ink: Rgba, pub sub: Rgba, pub fill: Rgba, pub blue: Rgba, pub on_blue: Rgba, pub red: Rgba, pub spots: Vec<([f32; 4], String)>, pub mouse: (f32, f32), held: Option<String>, clip: Option<[f32; 4]>, /** only a part of the page is painted again: its places are known already */ pub again: bool }
+impl Default for Kit { fn default() -> Kit { let mut k = Kit { dark: true, back: WHITE, side: WHITE, line: WHITE, ink: WHITE, sub: WHITE, fill: WHITE, blue: WHITE, on_blue: WHITE, red: WHITE, spots: vec![], mouse: (-1.0, -1.0), held: None, clip: None, again: false }; k.start(&Look::plain(true, [124.0, 156.0, 255.0, 1.0])); k } }
 fn inside(r: &[f32; 4], x: f32, y: f32) -> bool { x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3] }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Pill { Main, Plain, Red }
@@ -45,6 +54,7 @@ impl Kit {
     pub fn within(&mut self, r: Option<[f32; 4]>) { self.clip = r }
     pub fn hot(&self, r: [f32; 4]) -> bool { inside(&r, self.mouse.0, self.mouse.1) && self.clip.is_none_or(|c| inside(&c, self.mouse.0, self.mouse.1)) }
     pub fn spot(&mut self, r: [f32; 4], cmd: &str) -> bool {
+        if self.again { return self.hot(r) }
         let r = match self.clip { Some(c) => { let (x, y) = (r[0].max(c[0]), r[1].max(c[1])); [x, y, (r[0] + r[2]).min(c[0] + c[2]) - x, (r[1] + r[3]).min(c[1] + c[3]) - y] } None => r }; if r[2] <= 0.0 || r[3] <= 0.0 { return false }
         self.spots.push((r, cmd.into())); self.hot(r)
     }
@@ -84,7 +94,8 @@ impl Kit {
     pub fn field(&mut self, c: &mut Canvas, r: [f32; 4], s: &str, hint: &str, typing: bool, cmd: &str) {
         let hint = crate::lang::t(hint); self.spot(r, cmd); c.rect(r[0], r[1], r[2], r[3], 10.0, &self.fill.into()); if typing { c.frame(r[0] + 1.0, r[1] + 1.0, r[2] - 2.0, r[3] - 2.0, 9.0, &self.blue.into(), 2.0) }
         let w = r[2] - 24.0; let tw = text_width(s, 13.5, Face::Text); let (t, x) = if s.is_empty() { (hint, r[0] + 12.0) } else { (s, r[0] + 12.0) };
-        if tw > w { let mut t: Vec<char> = s.chars().collect(); while text_width(&t.iter().collect::<String>(), 13.5, Face::Text) > w - 4.0 { t.remove(0); } let t: String = t.into_iter().collect(); c.text(&t, x, r[1], w + 4.0, r[3], Put::new(13.5, Face::Text).middle(), &self.ink.into()) } else { c.text(t, x, r[1], w + 4.0, r[3], Put::new(13.5, Face::Text).middle(), &if s.is_empty() { self.sub } else { self.ink }.into()) }
+        // while you type the end has to be seen; otherwise the beginning
+        if tw > w && typing { let mut t: Vec<char> = s.chars().collect(); while text_width(&t.iter().collect::<String>(), 13.5, Face::Text) > w - 4.0 { t.remove(0); } let t: String = t.into_iter().collect(); c.text(&t, x, r[1], w + 4.0, r[3], Put::new(13.5, Face::Text).middle(), &self.ink.into()) } else { c.text(t, x, r[1], w + if tw > w { 0.0 } else { 4.0 }, r[3], Put::new(13.5, Face::Text).middle(), &if s.is_empty() { self.sub } else { self.ink }.into()) }
         if typing { c.rect(x + if s.is_empty() { -1.0 } else { tw.min(w) + 1.0 }, r[1] + r[3] / 2.0 - 8.5, 1.5, 17.0, 0.0, &self.blue.into()) }
     }
     /// The thin bar that shows how far a list is scrolled.

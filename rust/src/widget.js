@@ -6,6 +6,7 @@ let cmds = [], taps = [], back = null, pts = 0, inTap = false, env = {}, draw = 
 // movement: the time in milliseconds, what is on its way somewhere, and how many pictures a second the code wants
 let T = 0, still = true, moving = false, fps = 0, own = false, ways = new Map(), used = new Set(), swaps = new Map(), bursts = []
 // the mouse: where it is, the places that care about it, and what is being dragged
+let told = 0, hint = "", clocks = 0, beats = new Map(), later = [], wake = null, /* settings: what they are, from widget({ … }) */ wishes = []
 let ptr = null, looks = 0, areas = [], drags = [], wheels = [], held = -1, order = 0, buttons = 0, M = null, /* what a clip lets through */ cut = null, answer = null, logs = []
 const clamp = (v, a, b) => v !== v ? a : Math.max(a, Math.min(b, v)), none = v => v === undefined || v === null
 const num = (v, d) => { v = v === undefined ? d : Number(v); return v !== v ? d : Math.round(clamp(v, -20000, 20000) * 1e4) / 1e4 }
@@ -35,7 +36,7 @@ const clicked = n => { if (!inTap) fail(n + "() only works when someone clicks: 
 
 // ---------- movement ----------
 const hex2 = v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0"), rgba = v => v && typeof v === "object" ? "color" in v ? (([r, g, b, a]) => [r, g, b, a * clamp(Number(v.alpha), 0, 1)])(rgba(v.color)) : "gradient" in v && v.gradient.length ? rgba(v.gradient[0]) : [255, 255, 255, 1] : native.color(none(v) ? "text" : String(v)), css = c => "#" + hex2(c[0]) + hex2(c[1]) + hex2(c[2]) + (c[3] < .999 ? hex2(c[3] * 255) : "")
-const mix = (a, b, t) => { t = clamp(Number(t), 0, 1); const p = rgba(a), q = rgba(b); return css(p.map((v, i) => v + (q[i] - v) * t)) }
+const mix = (a, b, t) => { t = clamp(Number(t), 0, 1); if (typeof a === "number" && typeof b === "number") return a + (b - a) * t; const p = rgba(a), q = rgba(b); return css(p.map((v, i) => v + (q[i] - v) * t)) }
 // a number, a color, a gradient, or a list of numbers or points: as one flat list, and back again
 function flat(v) {
   if (typeof v === "number") return ["n", [v === v ? v : 0]]; if (typeof v === "string") return ["c", rgba(v)]
@@ -104,12 +105,28 @@ function number(n, f) {
   return (/[1-9]/.test(t) ? sign : "") + bare(pat.slice(0, m.index) + t + pat.slice(m.index + m[0].length))
 }
 
+// what people can change in the widget's settings, without touching its code: settings: { fish: 5, color: "blue", night: false, food: ["Pizza", "Sushi"] }
+const KEPT = "\u2699", isColor = v => typeof v === "string" && /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v), TONES = ["red", "orange", "yellow", "green", "mint", "teal", "cyan", "blue", "accent", "indigo", "purple", "pink", "brown", "gray", "white", "black", "text", "secondary"]
+function options(o) {
+  if (none(o)) return []; if (typeof o !== "object" || Array.isArray(o)) fail('settings is a list of names and first values, like settings: { fish: 5, color: "blue" }.')
+  return Object.entries(o).slice(0, 30).map(([key, v]) => {
+    const q = Array.isArray(v) ? { options: v } : v && typeof v === "object" ? v : { start: v }, list = Array.isArray(q.options) ? q.options.slice(0, 60).map(x => String(x).slice(0, 80)) : null; let start = q.start; if (list) start = none(start) ? list[0] : String(start)
+    if (!list && !["string", "number", "boolean"].includes(typeof start)) fail(`The setting “${key}” needs a first value: a number, words, true or false, or a list to choose from.`)
+    const name = String(q.name ?? key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase()).slice(0, 40), s = { key: key.slice(0, 60), name: name[0].toUpperCase() + name.slice(1), kind: list ? "pick" : typeof start === "boolean" ? "switch" : typeof start === "number" ? "number" : isColor(start) || TONES.includes(start) && /colou?r/i.test(key) || q.kind === "color" ? "color" : "text", start }
+    if (list) s.options = list; if (s.kind === "number") { s.min = num(q.min, Math.min(0, start)); s.max = num(q.max, Math.max(start * 4, 10)); s.step = Math.abs(num(q.step, Number.isInteger(start) && Number.isInteger(s.min) ? 1 : (s.max - s.min) / 100)) || 1 } if (q.lines) s.lines = true; if (typeof q.about === "string") s.about = q.about.slice(0, 160); return s
+  })
+}
+// is what was kept still something this setting can be?
+const fits = (s, v) => s.kind === "pick" ? s.options.includes(v) : s.kind === "number" ? typeof v === "number" && v === v : s.kind === "switch" ? typeof v === "boolean" : typeof v === "string"
+// a number between 0 and 1 for every place, always the same one
+const speck = (x, y) => { let h = Math.imul(x + 101, 0x27d4eb2d) ^ Math.imul(y + 57, 0x165667b1); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); return ((h ^ h >>> 15) >>> 0) / 4294967296 }
+
 const api = {
-  widget() { }, background(v) { back = none(v) ? null : col(v) },
+  widget(o) { wishes = options(opt(o).settings) }, background(v) { back = none(v) ? null : col(v) },
   gradient(l, a) { if (!Array.isArray(l)) fail('gradient() needs a list of colors, like gradient(["#ff7a4a", "#ec3468"]).'); return { gradient: [...l], angle: num(a, 90) } },
   alpha: (color, a) => ({ color, alpha: num(a, 1) }),
   text(s, x, y, o) {
-    s = s === undefined ? "" : String(s).slice(0, 2000); o = opt(o); x = num(x, 0); y = num(y, 0); const w = on(o, "width", -1, 1, 5000), h = on(o, "height", -1, 1, 5000), z = half(on(o, "size", 14, 4, 300)), put = (s, dy, a) => { if (s) add("t", s, x, num(y + dy), w, h, z, os(o, "weight", "regular"), os(o, "align", "left"), !!o.wrap, a < 1 ? { c: col(o.color), o: num(a) } : col(o.color)) }
+    s = s === undefined ? "" : String(s).slice(0, 2000); o = opt(o); x = num(x, 0); y = num(y, 0); const w = on(o, "width", -1, 1, 5000), h = on(o, "height", -1, 1, 5000), z = half(on(o, "size", 14, 4, 300)), put = (s, dy, a) => { if (s) add("t", s, x, num(y + dy), w, h, z, os(o, "weight", "regular"), os(o, "align", "left"), !!o.wrap, a < 1 ? { c: col(o.color), o: num(a) } : col(o.color), !!o.middle) }
     if (none(o.swap) || o.swap === false || still) return put(s, 0, 1)
     // other words than before: the old ones go up and the new ones come from below
     own = true; const n = o.swap === true ? "\0w" + buttons++ : ".." + o.swap, q = swaps.get(n); if (!q) { swaps.set(n, { s, old: "", t: -1e9 }); return put(s, 0, 1) } if (q.s !== s) { q.old = q.s; q.s = s; q.t = T }
@@ -143,7 +160,7 @@ const api = {
     tap(x, y, w, h, f); const n = "\0b" + buttons++, hot = over(x, y, w, h), down = pressed(taps[taps.length - 1])
     add("B", s, x, y, w, h, os(o, "style", "tinted"), os(o, "icon", ""), half(on(o, "size", 13, 4, 100)), on(o, "radius", 1000, 0, 1000), os(o, "weight", "semibold"), col(o.color), none(o.textColor) ? 0 : col(o.textColor), num(glide(n + "h", +hot, 160), 0), num(glide(n + "p", +down, down ? 90 : 300), 0))
   },
-  now: () => env.now ? new Date(env.now) : new Date(),
+  now: () => env.now ? new Date(env.now + T - told) : new Date(),
   format(v, f) { f = f === undefined ? null : String(f).slice(0, 60); return v instanceof Date ? date(v, f ?? "M/d/yyyy h:mm tt") : number(Number(v), f ?? "#,0.##") },
   timeIn(c) { const d = api.now(), z = native.zone(String(c), d.getTime()); if (none(z)) fail(`I don't know the time in “${c}”.`); return new Date(d.getTime() + (z + d.getTimezoneOffset()) * 60000) },
   clock24: () => env.clock24, system: () => ({ ...env.system }),
@@ -155,6 +172,11 @@ const api = {
   // ---------- things that move
   animate(name, to, o) { if (to === undefined) fail('animate() needs a name and where to go, like animate("x", 120).'); return glide("." + String(name).slice(0, 100), to, o, true) },
   live(n) { fps = Math.max(fps, clamp(num(n, 30), 1, 60)); own = true; return still ? 3 : T / 1000 },
+  every(ms, f) {
+    does(f, "every()"); const n = clocks++; ms = clamp(num(ms, 1000), 10, 864e5); if (still) return; own = true; let at = beats.get(n); if (at === undefined) at = T
+    for (let i = 0; T - at >= ms; i++) { at += ms; if (i > 9) { at = T; break } f() } beats.set(n, at); wake = Math.min(wake ?? 1e12, Math.max(1, at + ms - T))
+  },
+  after(ms, f) { does(f, "after()"); if (later.length >= 100) fail("Too many things are waiting in after() (more than 100)."); if (!still) later.push({ at: T + clamp(num(ms, 1000), 0, 864e5), f }) },
   mix, group(o, f) {
     if (typeof o === "function") [o, f] = [{}, o]; does(f, "group()"); o = opt(o); const x = num(o.x, 0), y = num(o.y, 0), z = on(o, "scale", 1, .001, 100), r = num(o.rotate, 0), a = on(o, "alpha", 1, 0, 1), px = none(o.pixel) ? 0 : on(o, "pixel", 0, .5, 100), c = Array.isArray(o.clip) ? o.clip.slice(0, 5).map(v => num(v, 0)) : 0
     const q = r * Math.PI / 180, co = Math.cos(q) * z, si = Math.sin(q) * z, m = M, n = m || [1, 0, 0, 1, 0, 0]; if ((depth += 1) > 12) fail("Too many groups inside each other (more than 12).")
@@ -162,7 +184,7 @@ const api = {
   },
   confetti(x, y) { if (!still && bursts.length < 8) { const p = place(x === undefined ? env.width / 2 : x, y === undefined ? env.height / 2 : y, 0, 0); bursts.push({ x: p.x, y: p.y, t: T, n: bursts.length + Math.floor(T) }); moving = true } },
   // ---------- the mouse
-  hover: (x, y, w, h) => over(x, y, w, h), mouse() { looks = 2; if (!ptr) return null; const [x, y] = inward(ptr.x, ptr.y); return { x, y, down: ptr.down } }, drag,
+  hover: (x, y, w, h) => over(x, y, w, h), tip(x, y, w, h, words) { if (over(x, y, w, h) && !none(words)) { hint = String(words).slice(0, 200); looks = 2 } }, mouse() { looks = 2; if (!ptr) return null; const [x, y] = inward(ptr.x, ptr.y); return { x, y, down: ptr.down } }, drag,
   scroll(x, y, w, h, f) { does(f, "scroll()"); many(wheels, 100, "places to scroll"); wheels.push({ ...place(x, y, w, h), f, z: ++order }) },
   // ---------- ready to use
   toggle(x, y, is, f, o) {
@@ -198,6 +220,7 @@ const api = {
     if (o.bars) { const s = w / l.length, g = Math.min(s * .3, on(o, "gap", s * .3, 0, 100)); l.forEach((v, i) => { const t = at(v), q = Math.max(1, y + h - t); api.rect(x + i * s + g / 2, y + h - q, s - g, q, { radius: Math.min((s - g) / 2, on(o, "radius", 3, 0, 100)), color: k }) }); return }
     const p = l.map((v, i) => [x + w * i / (l.length - 1), at(v)]); if (o.fill !== false) api.shape([...p, [x + w, y + h], [x, y + h]], { fill: none(o.fill) || o.fill === true ? api.gradient([api.alpha(k, .4), api.alpha(k, 0)]) : o.fill, closed: true }); api.shape(p, { color: k, line: on(o, "line", 2, .2, 50), smooth: o.smooth !== false })
   },
+  path(d, x, y, size, o) { o = opt(o); d = String(d); if (d.length > 20000) fail("path() can have up to 20,000 letters."); add("v", d, num(x, 0), num(y, 0), clamp(num(size, 24), 1, 4000) / on(o, "box", 24, .1, 10000), col(o.color), none(o.line) ? 0 : on(o, "line", 2, .1, 200)) },
   sprite(rows, x, y, o) {
     o = opt(o); if (typeof rows === "string") { rows = rows.split("\n"); while (rows.length && !rows[0].trim()) rows.shift(); while (rows.length && !rows[rows.length - 1].trim()) rows.pop() } if (!Array.isArray(rows)) fail('sprite() needs rows of letters, like ["..#..", ".###."].')
     rows = rows.slice(0, 256).map(r => String(r).slice(0, 256)); const k = opt(o.colors), l = []; for (const c of new Set(rows.join(""))) { if (c === "." || c === " ") continue; const v = c in k ? k[c] : Object.keys(k).length ? null : o.color ?? "text"; if (!none(v)) l.push([c, col(v)]) } if (l.length > 64) fail("sprite() can have up to 64 colors."); if (l.length) add("s", num(x, 0), num(y, 0), on(o, "size", 3, .2, 200), rows.join("\n"), l, !!o.flip)
@@ -212,14 +235,21 @@ const api = {
   },
   // ---------- asking and telling
   ask(q, start, f, o) { clicked("ask"); if (typeof start === "function") [start, f] = ["", start]; does(f, "ask()"); answer = f; native.act("ask", JSON.stringify([String(q).slice(0, 200), String(start ?? "").slice(0, 5000), !!opt(o).lines])) },
+  choose(list, now, f) { clicked("choose"); if (typeof now === "function") [now, f] = [undefined, now]; does(f, "choose()"); if (!Array.isArray(list) || !list.length) fail('choose() needs a list, like ["Small", "Big"].'); list = list.slice(0, 60).map(v => String(v).slice(0, 80)); answer = v => { if (list.includes(v)) f(v, list.indexOf(v)) }; native.act("choose", JSON.stringify([list, none(now) ? "" : String(now)])) },
   notify(title, words) { need("notify"); if (!still) native.act("notify", JSON.stringify([String(title ?? "").slice(0, 60), String(words ?? "").slice(0, 200)])) },
   sound(n, ms) { clicked("sound"); native.act("sound", typeof n === "number" ? "note:" + clamp(n, 60, 6000) + ":" + clamp(num(ms, 300), 30, 2000) : String(n ?? "pop").slice(0, 20) + ":0:" + clamp(num(ms, 300), 30, 2000)) },
+  // ---------- numbers
+  random(a, b) { if (Array.isArray(a)) return a[Math.floor(Math.random() * a.length)]; if (none(a)) return Math.random(); if (none(b)) [a, b] = [1, a]; a = Math.ceil(num(a)); b = Math.floor(num(b)); return a + Math.floor(Math.random() * Math.max(1, b - a + 1)) },
+  noise(x, y) { x = Number(x) || 0; y = Number(y) || 0; const a = Math.floor(x), b = Math.floor(y), s = t => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b); return lerp(lerp(speck(a, b), speck(a + 1, b), u), lerp(speck(a, b + 1), speck(a + 1, b + 1), u), v) },
+  clamp: (v, a, b) => clamp(Number(v), none(a) ? 0 : Number(a), none(b) ? 1 : Number(b)),
+  settings() { const k = native.get(KEPT); let l = {}; if (!none(k)) try { l = opt(JSON.parse(k)) } catch { } const o = {}; for (const s of wishes) { const v = l[s.key]; o[s.key] = fits(s, v) ? s.kind === "number" ? clamp(v, s.min, s.max) : v : s.start } return o },
   print(...l) { if (logs.length < 30) logs.push(l.map(v => { try { return typeof v === "string" ? v : v === undefined ? "undefined" : JSON.stringify(v) } catch { return String(v) } }).join("  ").slice(0, 300)) },
   store: Object.freeze({
     get(k, d, example) { const v = native.get(String(k)); return none(v) ? env.sample && example !== undefined ? example : d : JSON.parse(v) },
-    set(k, v) { native.set(String(k), JSON.stringify(v ?? null)) }, remove(k) { native.set(String(k), null) }
+    set(k, v) { native.set(mine(k), JSON.stringify(v ?? null)) }, remove(k) { native.set(mine(k), null) }
   })
 }
+const mine = k => (k = String(k)) === KEPT ? fail("This name is for the widget's settings.") : k
 let depth = 0
 // ---------- the picture of scene(): how light it is, the colors, the clouds and where the sun is, for any moment of the day ----------
 const hexes = s => s.split(" ").flatMap(c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16))), lerp = (a, b, t) => a + (b - a) * t, blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rise = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -241,7 +271,7 @@ function sky(o) {
   const s = moment(h, up, down, kindOf(o.weather)), soft = glide(n, s.slice(0, 23), 700); return { s: [...soft, ...s.slice(23)].map(v => num(v, 0)), up, down }
 }
 globalThis.__start = (code, json, more) => {
-  env = JSON.parse(json); if (more) { api.app = (k, v) => more(k, v === undefined ? "" : String(v)); api.cfg = () => env.cfg; api.picture = (k, x, y, w, h, o) => add("P", String(k), x, y, w, h, on(opt(o), "radius", 0, 0, 500)) }
+  env = JSON.parse(json); if (more) { api.app = (k, v) => more(k, v === undefined ? "" : String(v)); api.cfg = () => env.cfg; api.picture = (k, x, y, w, h, o) => add("P", String(k), x, y, w, h, on(opt(o), "radius", 0, 0, 500)); api.piece = (i, v, hot, down) => { own = true; add("K", i, none(v) ? null : num(v), num(hot, 0), num(down, 0)) }; api.pushed = (x, y, w, h) => pressed(place(x, y, w, h)) }
   const names = Object.keys(api), dims = [env.width, env.height, env.dark]
   draw = new Function(...names, "width", "height", "dark", "return (function () {\n" + code + "\n;return typeof draw === 'function' ? draw : null }).call({})")(...names.map(n => api[n]), ...dims)
   if (!draw) fail("The widget needs a draw() function.")
@@ -249,30 +279,36 @@ globalThis.__start = (code, json, more) => {
 // reads the widget({ … }) at the top of a code, without drawing
 const CATS = ["Time", "Productivity", "System", "Weather", "Finance", "News", "Health", "Fun", "Other"]
 globalThis.__meta = code => {
-  let o = {}; const keep = ["gradient", "alpha", "now", "format", "clock24", "timeIn", "textWidth"], list = {}; for (const k of Object.keys(api)) list[k] = keep.includes(k) ? api[k] : () => null
-  list.widget = v => { o = opt(v) }; list.store = { get: (k, d) => d, set() { }, remove() { } }; list.system = () => ({ cpu: 0, memory: 0, disk: 0, battery: null })
+  let o = {}; const keep = ["gradient", "alpha", "now", "format", "clock24", "timeIn", "textWidth", "mix", "random", "noise", "clamp"], list = {}; for (const k of Object.keys(api)) list[k] = keep.includes(k) ? api[k] : () => null
+  list.widget = v => { o = opt(v) }; list.settings = () => { const l = {}; for (const s of options(o.settings)) l[s.key] = s.start; return l }; list.store = { get: (k, d) => d, set() { }, remove() { } }; list.system = () => ({ cpu: 0, memory: 0, disk: 0, battery: null })
   const names = Object.keys(list); new Function(...names, "width", "height", "dark", "return (function () {\n" + code + "\n}).call({})")(...names.map(n => list[n]), 360, 170, true)
   const m = { w: 360, h: 170, sites: [], uses: [] }, z = o.size, str = (k, n) => typeof o[k] === "string" ? o[k].replace(/[\r\n]/g, " ").slice(0, n) : null
   if (Array.isArray(z) && z.length === 2) { m.w = clamp(Number(z[0]), 100, 800); m.h = clamp(Number(z[1]), 60, 800) } else if (z === "small") m.w = m.h = 170; else if (z === "large") m.w = m.h = 360; else if (!none(z) && z !== "medium") fail('size is "small", "medium", "large" or [width, height].')
   m.refresh = on(o, "refresh", 60, 1, 86400); m.name = str("name", 60); m.about = str("about", 300); m.author = str("author", 40); m.category = str("category", 20); if (m.category && !CATS.includes(m.category)) fail("category is one of: " + CATS.join(", ") + ".")
   for (let q of Array.isArray(o.sites) ? o.sites : []) { q = String(q).trim().toLowerCase().replace(/^https:\/\//, "").replace(/\/+$/, ""); if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(q)) fail('sites needs plain names, like "api.example.com".'); if (m.sites.length >= 5) fail("A widget can use up to 5 sites."); if (!m.sites.includes(q)) m.sites.push(q) }
   for (const q of Array.isArray(o.uses) ? o.uses : []) { if (q !== "music" && q !== "weather" && q !== "notify") fail('uses can have "music", "weather" and "notify".'); if (!m.uses.includes(q)) m.uses.push(q) }
-  return JSON.stringify(m)
+  m.settings = options(o.settings); return JSON.stringify(m)
 }
 // Draws once. `json`: what the widget can know now (empty: the same as last time). `t`: the time in milliseconds. Then the mouse: where it is, where it was
 // pressed, and whether it's down. Then what happened first: 1 a click, 2 to 4 the start, the way and the end of a drag, 5 the wheel, 6 an answer to ask().
 globalThis.__run = (json, t, mx, my, px, py, down, what, x, y, more) => {
-  if (json) { env = JSON.parse(json); still = !!(env.still || env.sample) } T = t; ptr = mx < -9000 ? null : { x: mx, y: my, x0: px, y0: py, down }
+  if (json) { env = JSON.parse(json); still = !!env.still; told = t } T = t; ptr = mx < -9000 ? null : { x: mx, y: my, x0: px, y0: py, down }
   if (what) {
     let q = null, a = []
     if (what === 1) q = taps[top(taps, x, y)]; else if (what === 5) { q = wheels[top(wheels, x, y)]; a = [more] } else if (what === 6) { q = answer && { f: answer }; answer = null; a = [more] }
     else { if (what === 2) held = top(drags, x, y); q = drags[held]; if (q) a = [...inward(x, y, q.m).map(v => num(v)), what === 4] }
     if (q) { inTap = true; try { q.f(...a) } finally { inTap = false } } if (what === 4) held = -1; if (json) env = JSON.parse(json)
   }
-  const was = [taps, drags, wheels]; cmds = []; taps = []; drags = []; wheels = []; areas = []; logs = []; pts = order = buttons = looks = fps = depth = 0; back = M = cut = null; moving = own = false; used.clear()
+  if (later.length) { const l = later.filter(q => q.at <= T); if (l.length) { later = later.filter(q => q.at > T); for (const q of l) q.f() } }
+  const was = [taps, drags, wheels]; hint = ""; clocks = 0; wake = null; cmds = []; taps = []; drags = []; wheels = []; areas = []; logs = []; pts = order = buttons = looks = fps = depth = 0; back = M = cut = null; moving = own = false; used.clear()
   try { draw({ width: env.width, height: env.height, dark: env.dark }) } catch (e) { [taps, drags, wheels] = was; throw e }
-  if (bursts.length) party(); const box = q => [q.x, q.y, q.w, q.h, q.z]
-  return JSON.stringify({ back, cmds, taps: taps.map(box), drags: drags.map(box), wheels: wheels.map(box), areas: looks ? areas.map(box) : [], looks, own, next: moving ? 0 : fps ? 1000 / fps : null, logs })
+  if (bursts.length) party(); if (hint && ptr) bubble(); for (const q of later) wake = Math.min(wake ?? 1e12, Math.max(1, q.at - T)); const box = q => [q.x, q.y, q.w, q.h, q.z]
+  return JSON.stringify({ back, cmds, taps: taps.map(box), drags: drags.map(box), wheels: wheels.map(box), areas: looks ? areas.map(box) : [], looks, own, next: moving ? 0 : fps ? Math.min(1000 / fps, wake ?? 1e12) : wake, logs })
+}
+// tip(): a few words next to the mouse
+function bubble() {
+  const l = hint.split("\n"), w = Math.min(env.width - 8, Math.max(...l.map(s => native.width(s, 12, "regular"))) + 20), h = l.length * 15.5 + 10, x = clamp(ptr.x - w / 2, 4, Math.max(4, env.width - w - 4)), y = ptr.y - h - 8 > 2 ? ptr.y - h - 8 : Math.min(env.height - h - 2, ptr.y + 20)
+  add("r", num(x), num(y), num(w), num(h), 8, env.dark ? "#3c3c41f4" : "#fffffff6", { c: "text", o: .14 }, 1); l.forEach((s, i) => add("t", s, num(x + 10), num(y + 5 + i * 15.5), num(w - 20), -1, 12, "regular", "left", false, "text"))
 }
 // little pieces of paper that fly up and fall down
 function party() {

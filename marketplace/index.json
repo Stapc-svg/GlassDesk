@@ -195,5 +195,105 @@
    "sha256": "07d0e03ced747ab76d525cc21149778f0fdfc3b0fb21bcf65eb4461e3a664f23",
    "added": "2026-12-22"
   }
+ ],
+ "live": [
+  {
+   "id": "bricks",
+   "name": "Bricks",
+   "author": "GlassDesk",
+   "about": "The old game with the ball and the wall. Move your mouse to move the bar, and don't let the ball fall. Every wall is a little faster, and it keeps your best score.",
+   "category": "Fun",
+   "w": 320,
+   "h": 340,
+   "bytes": 4583,
+   "sha256": "edeb69a419d93114bcfb3dcf8db1dde267208d048eab47a721d5af4d01dc7638",
+   "added": ""
+  },
+  {
+   "id": "bubble-wrap",
+   "name": "Bubble wrap",
+   "author": "GlassDesk",
+   "about": "Pop, pop, pop. Click the bubbles or pull your mouse over them. When all of them are gone, a new sheet comes in.",
+   "category": "Fun",
+   "w": 300,
+   "h": 316,
+   "bytes": 2872,
+   "sha256": "8726280a1ff33d62dd415e481e3f2875b0e38cafbed6adbf502e40816a9b2d69",
+   "added": ""
+  },
+  {
+   "id": "dice",
+   "name": "Dice",
+   "author": "GlassDesk",
+   "about": "Dice for board games. Click and they roll. Choose how many there are, from one to five, in the settings.",
+   "category": "Fun",
+   "w": 170,
+   "h": 170,
+   "bytes": 3045,
+   "sha256": "6b111707af25849d7659521783f95413fedf79bf86667d889bdfe064a9befcba",
+   "added": ""
+  },
+  {
+   "id": "fish-tank",
+   "name": "Fish tank",
+   "author": "GlassDesk",
+   "about": "Your own little sea. The fish come to look at your mouse, and a click drops food for them. Choose how many fish there are and the color of the water in its settings.",
+   "category": "Fun",
+   "w": 360,
+   "h": 230,
+   "bytes": 6337,
+   "sha256": "4025edb8aed3916fc06a4aa2ef85230fd76f2704971c8d7d9a2f6404e220fc4d",
+   "added": "",
+   "featured": true
+  },
+  {
+   "id": "piano",
+   "name": "Piano",
+   "author": "GlassDesk",
+   "about": "A real little piano. Click the keys or pull your mouse over them. Choose a song and the piano shows you which key comes next.",
+   "category": "Fun",
+   "w": 420,
+   "h": 190,
+   "bytes": 3913,
+   "sha256": "50ce1c54ca5b487a4e0283e333a8e6dc4f600adc8a32a25c65149d9df47c3914",
+   "added": ""
+  },
+  {
+   "id": "pixel-weather",
+   "name": "Pixel weather",
+   "author": "GlassDesk",
+   "about": "Today's weather as a living pixel picture of a lighthouse bay. Pull the sun over the sky or slide along the hours, and click the sky to watch the whole day go by. Click the temperature for °C or °F. Weather by Open-Meteo.",
+   "category": "Weather",
+   "w": 324,
+   "h": 393,
+   "bytes": 9124,
+   "sha256": "007abba2863e6e2eba746935ffa04bc246fc8cb5b54c1fa79a630944ff49b143",
+   "added": "",
+   "featured": true
+  },
+  {
+   "id": "stopwatch",
+   "name": "Stopwatch",
+   "author": "GlassDesk",
+   "about": "Start, stop and laps, with a hand that really runs. It keeps counting even if you restart your PC.",
+   "category": "Productivity",
+   "w": 360,
+   "h": 170,
+   "bytes": 3035,
+   "sha256": "8a438d943ccff56af0b15b9e246ac7270e7703e20709c94ea57792a171dfa227",
+   "added": ""
+  },
+  {
+   "id": "water",
+   "name": "Water",
+   "author": "GlassDesk",
+   "about": "Click for every glass you drink and the water rises. It starts again each morning. Set your own goal in the settings.",
+   "category": "Health",
+   "w": 170,
+   "h": 170,
+   "bytes": 2996,
+   "sha256": "ef8110b785b0fb29a9e00ef2b747265d4ebfeccf9536b2980b36fab22f6315f2",
+   "added": ""
+  }
  ]
 }

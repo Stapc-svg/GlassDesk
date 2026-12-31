@@ -413,11 +413,13 @@ fn ask_picture(h: HWND, a: &Ask) -> Pixmap {
     c.px
 }
 /// Puts a picture into a normal window.
-pub fn show(dc: HDC, p: &Pixmap) {
+pub fn show(dc: HDC, p: &Pixmap) { show_at(dc, p, 0, 0) }
+/// The same, on a part of the window.
+pub fn show_at(dc: HDC, p: &Pixmap, x: i32, y: i32) {
     let (iw, ih) = (p.width() as i32, p.height() as i32);
     let mut b = vec![0u8; p.data().len()]; copy(p, b.as_mut_ptr());
     let i = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: iw, biHeight: -ih, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
-    unsafe { SetDIBitsToDevice(dc, 0, 0, iw as u32, ih as u32, 0, 0, 0, ih as u32, b.as_ptr() as *const _, &i, DIB_RGB_COLORS); }
+    unsafe { SetDIBitsToDevice(dc, x, y, iw as u32, ih as u32, 0, 0, 0, ih as u32, b.as_ptr() as *const _, &i, DIB_RGB_COLORS); }
 }
 /// The title bar gets the color of the window.
 pub fn title_bar(h: HWND) { title_color(h, ask_colors().0) }

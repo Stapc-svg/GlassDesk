@@ -60,7 +60,7 @@ impl App {
         let c = &self.cfg; let on = |id| self.by(id).is_some();
         cfg["github"] = json!(c.text("GitHubUser").trim()); cfg["cover"] = json!(self.wins.iter().any(|w| w.id == "music" && matches!(&w.body, Body::Widget(x) if x.pics.contains_key("cover"))));
         if on("clip") || on("pop") { cfg["clips"] = json!(self.clips.iter().take(8).map(|t| t.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(90).collect::<String>()).collect::<Vec<_>>()) }
-        if on("quick") || on("pop") { let mut s = sys::now(); s["dark"] = json!(os::dark_mode()); cfg["sys"] = s }
+        if on("quick") || on("pop") || self.pc_shown() { let mut s = sys::now(); s["dark"] = json!(os::dark_mode()); cfg["sys"] = s }
         if on("game") || on("pop") { cfg["gpu"] = GPU.lock().unwrap().clone() }
         cfg["photo"] = json!(self.photo.0.is_some());
         if !self.events.is_empty() {
@@ -69,11 +69,13 @@ impl App {
             cfg["events"] = json!(l)
         }
     }
+    /// A widget from the Studio shows the volume, dark mode or something else of the PC.
+    pub(super) fn pc_shown(&self) -> bool { self.wins.iter().any(|w| matches!(&w.body, Body::Widget(x) if x.shows_pc())) }
     /// Every second: what the widgets on the screen need next.
     pub(super) fn feed(&mut self) {
         let on = |a: &App, id: &str| a.by(id).is_some();
         let game = on(self, "game"); GPU_ON.store(game, Ordering::Relaxed); if game { gpu_thread() }
-        if on(self, "quick") && self.ticks % 15 == 1 { sys::ask("look:", self.main.0 as isize, WM_SYS) }
+        if (on(self, "quick") || self.pc_shown()) && self.ticks % 15 == 1 { sys::ask("look:", self.main.0 as isize, WM_SYS) }
         if on(self, "photos") && Instant::now() >= self.photo_next { self.photo(false) }
         if let Some((_, p)) = PHOTO.lock().unwrap().take() { self.photo.0 = p.map(Rc::new); if let Some(i) = self.by("photos") { let (z, s) = (self.world_for(i), self.wins[i].s); if let Body::Widget(w) = &mut self.wins[i].body { w.melt(&z, s, 700.0) } if let Body::Widget(w) = &mut self.wins[i].body { match &self.photo.0 { Some(p) => { w.pics.insert("photo".into(), p.clone()); } None => { w.pics.remove("photo"); } } } self.paint(i) } }
         if on(self, "music") && os::COVER_NEW.swap(false, Ordering::Relaxed) { let p = os::COVER.lock().unwrap().take().map(Rc::new); if let Some(i) = self.by("music") { let (z, s) = (self.world_for(i), self.wins[i].s); if let Body::Widget(w) = &mut self.wins[i].body { w.melt(&z, s, 400.0) } if let Body::Widget(w) = &mut self.wins[i].body { match p { Some(p) => { w.pics.insert("cover".into(), p); } None => { w.pics.remove("cover"); } } } self.paint(i) } }

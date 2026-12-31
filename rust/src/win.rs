@@ -353,7 +353,7 @@ impl App {
         if let Body::Widget(x) = &self.wins[i].body {
             // the code works with the colors of its glass, so it has to have some before it runs for the first time
             if x.glass.is_none() { let g = self.plain_glass(i); if let Body::Widget(x) = &mut self.wins[i].body { x.glass = g } }
-            let w = self.world_for(i); let mut l = vec![]; let id = self.wins[i].id.clone(); if let Body::Widget(x) = &mut self.wins[i].body { x.run(&w, None); l = motion::vet(&id, x.ours, std::mem::take(&mut *x.acts.borrow_mut())) } self.after(i); self.soon(l, false)
+            let w = self.world_for(i); let mut l = vec![]; let id = self.wins[i].id.clone(); if let Body::Widget(x) = &mut self.wins[i].body { x.run(&w, None); l = motion::vet(&id, x, std::mem::take(&mut *x.acts.borrow_mut())) } self.after(i); self.soon(l, false)
         }
     }
     /// The next picture of something that moves: the glass under it is still the same.
@@ -681,7 +681,7 @@ fn act(k: &str, v: &str) {
     let text = |k: &str| app(|a| a.cfg.text(k)).unwrap_or_default();
     match k {
         "open" => if v.starts_with("https://") || v.starts_with("http://") { os::open(v) },
-        "go" => go(main, v), "ask" => motion::question(v), "notify" => motion::tell(v), "sound" => { if app(|a| a.cfg.on("WidgetSounds", true)) == Some(true) { let p: Vec<&str> = v.split(':').collect(); if let [n, f, ms] = p[..] { os::sound(crate::sound::wav(n, f.parse().unwrap_or(440.0), ms.parse().unwrap_or(300.0))) } } }
+        "go" => go(main, v), "ask" => motion::question(v), "choose" => motion::chosen(main, v), "notify" => motion::tell(v), "sound" => { if app(|a| a.cfg.on("WidgetSounds", true)) == Some(true) { let p: Vec<&str> = v.split(':').collect(); if let [n, f, ms] = p[..] { os::sound(crate::sound::wav(n, f.parse().unwrap_or(440.0), ms.parse().unwrap_or(300.0))) } } }
         "playPause" | "nextSong" => os::MUSIC.lock().unwrap().1.push(k.into()),
         "todo" => { app(|a| { a.cfg.set_text("TodoText", v); if let Some(i) = a.by("todo") { a.paint(i) } }); }
         "photofolder" | "nextphoto" | "github" | "sys" | "copy" | "calendars" => extra::act(main, k, v),
@@ -943,7 +943,7 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             WM_DO if wp.0 == 16 => later(Later::Acts(app(|a| std::mem::take(&mut a.wishes)).unwrap_or_default())),
             WM_DO => { for c in app(|a| std::mem::take(&mut a.todo)).unwrap_or_default() { over::command(&c) } }
             WM_INDEX => { app(|a| a.index_mix()); }
-            WM_SYS => { app(|a| { a.over_draw(); a.bar_draw(); if let Some(i) = a.by("quick") { a.paint(i) } }); }
+            WM_SYS => { app(|a| { a.over_draw(); a.bar_draw(); for i in 0..a.wins.len() { if a.wins[i].id == "quick" || matches!(&a.wins[i].body, Body::Widget(x) if x.shows_pc()) { a.paint(i) } } }); }
             WM_CLIPBOARDUPDATE => { app(|a| { a.copied(); if let Some(i) = a.by("clip") { a.paint(i) } }); }
             WM_HOTKEY if wp.0 >= 5 => match wp.0 { 5 | 6 => over::open("search", ""), 7 => over::launchpad(), 8 => over::mission(), 9 => shell::next_window(), _ => {} },
             WM_HOTKEY => { app(|a| match wp.0 { 1 => { let n = !a.hidden; a.hide(n) } 2 => { let n = !a.peek; a.peek(n) } 4 => a.rescue(), _ => a.peek(false) }); }

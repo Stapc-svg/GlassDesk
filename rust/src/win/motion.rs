@@ -41,7 +41,7 @@ impl App {
         // the mouse can be much faster than the screen
         if now.duration_since(g.began).as_millis() < 7 { return }
         g.began = now; g.soon = false; let pull = g.pull.take(); let mut acts = vec![]; let id = self.wins[i].id.clone();
-        if let Body::Widget(x) = &mut self.wins[i].body { match pull { Some((a, b)) => x.go(None, Did::Pull(a, b)), None => if !x.only_fades() { x.frame() } } acts = vet(&id, x.ours, std::mem::take(&mut *x.acts.borrow_mut())); }
+        if let Body::Widget(x) = &mut self.wins[i].body { match pull { Some((a, b)) => x.go(None, Did::Pull(a, b)), None => if !x.only_fades() { x.frame() } } acts = vet(&id, x, std::mem::take(&mut *x.acts.borrow_mut())); }
         self.draw_again(i); let ms = now.elapsed().as_secs_f32() * 1000.0; let g = &mut self.wins[i].go; g.cost += (ms - g.cost) * 0.2; frames::note(&self.home, now, !matches!(&self.wins[i].body, Body::Widget(x) if x.wants() == Some(0.0))); self.soon(acts, pull.is_some()); self.pace(i)
     }
     /// The mouse is somewhere over a widget, or gone.
@@ -56,23 +56,28 @@ impl App {
     pub(super) fn let_go(&mut self, i: usize, x: f32, y: f32) -> Later { self.wins[i].go.pull = None; self.mouse_at(i, Some((x, y)), Some(false)); self.happen(i, Did::Drop(x, y)) }
     /// Tells a widget what happened, and shows what it looks like now. The answer is what it wants to do.
     pub(super) fn happen(&mut self, i: usize, did: Did) -> Later {
-        let w = self.world_for(i); let id = self.wins[i].id.clone(); let mut acts = vec![]; if let Body::Widget(x) = &mut self.wins[i].body { x.go(Some(&w), did); acts = vet(&id, x.ours, std::mem::take(&mut *x.acts.borrow_mut())) }
+        let w = self.world_for(i); let id = self.wins[i].id.clone(); let mut acts = vec![]; if let Body::Widget(x) = &mut self.wins[i].body { x.go(Some(&w), did); acts = vet(&id, x, std::mem::take(&mut *x.acts.borrow_mut())) }
         self.after(i); self.draw(i); self.pace(i); if acts.is_empty() { Later::Nothing } else { Later::Acts(acts) }
     }
     /// What a widget wants to do without a click: a message when a timer is done. It's done a moment later, when nothing else happens.
-    pub(super) fn soon(&mut self, mut l: Vec<(String, String)>, all: bool) { l.retain(|a| all && a.0 != "ask" || matches!(a.0.as_str(), "notify" | "bell")); if l.is_empty() { return } self.wishes.extend(l); unsafe { let _ = PostMessageW(Some(self.main), WM_DO, WPARAM(16), LPARAM(0)); } }
+    pub(super) fn soon(&mut self, mut l: Vec<(String, String)>, all: bool) { l.retain(|a| all && !matches!(a.0.as_str(), "ask" | "choose") || matches!(a.0.as_str(), "notify" | "bell")); if l.is_empty() { return } self.wishes.extend(l); unsafe { let _ = PostMessageW(Some(self.main), WM_DO, WPARAM(16), LPARAM(0)); } }
     /// The answer to a question a widget asked.
     pub(super) fn answer(&mut self, id: &str, t: &str) -> Later { match self.by(id) { Some(i) => self.happen(i, Did::Answer(t)), None => Later::Nothing } }
 }
 /// Widgets from other people can only do these things. Everything says who asked.
-pub(super) fn vet(id: &str, ours: bool, l: Vec<(String, String)>) -> Vec<(String, String)> {
-    l.into_iter().filter(|k| ours || matches!(k.0.as_str(), "open" | "playPause" | "nextSong" | "go" | "ask" | "notify" | "sound")).map(|(k, v)| if matches!(k.as_str(), "go" | "ask" | "notify") { let v = format!("{id}|{v}"); (k, v) } else { (k, v) }).collect()
+pub(super) fn vet(id: &str, x: &code::Widget, l: Vec<(String, String)>) -> Vec<(String, String)> {
+    // blocks can also turn the few things on and off that a switch or a slider in the Studio can have
+    let pc = |k: &str, v: &str| x.plays() && k == "sys" && matches!(v.split(':').next(), Some("vol" | "bright" | "dark" | "mute" | "wifi" | "bt"));
+    l.into_iter().filter(|k| x.ours || pc(&k.0, &k.1) || matches!(k.0.as_str(), "open" | "playPause" | "nextSong" | "go" | "ask" | "choose" | "notify" | "sound")).map(|(k, v)| if matches!(k.as_str(), "go" | "ask" | "choose" | "notify") { let v = format!("{id}|{v}"); (k, v) } else { (k, v) }).collect()
 }
 /// ask(): a window to type in, with the name of the widget over it. Then the widget gets the words.
 pub(super) fn question(v: &str) {
     let Some((id, q)) = v.split_once('|') else { return }; let Ok(q) = serde_json::from_str::<Value>(q) else { return }; let name = app(|a| a.name_of(id)).unwrap_or_default();
     if let Some(t) = os::ask(if name.is_empty() { "Widget" } else { &name }, q[0].as_str().unwrap_or(""), q[1].as_str().unwrap_or(""), q[2] == true) { if let Some(l) = app(|a| a.answer(id, &t)) { later(l) } }
 }
+/// choose(): a menu at the mouse. `v`: the list, and what it is now.
+pub(super) fn choice(h: HWND, v: &str) -> Option<String> { let q: Value = serde_json::from_str(v).ok()?; let l: Vec<&str> = q[0].as_array()?.iter().filter_map(|t| t.as_str()).collect(); let mut m = os::Menu::new(); for (i, t) in l.iter().enumerate() { m.add(t, &i.to_string(), q[1] == **t); } l.get(m.show(h)?.parse::<usize>().ok()?).map(|t| t.to_string()) }
+pub(super) fn chosen(h: HWND, v: &str) { let Some((id, q)) = v.split_once('|') else { return }; if let Some(t) = choice(h, q) { if let Some(l) = app(|a| a.answer(id, &t)) { later(l) } } }
 /// notify(): a message from Windows, once a minute at most.
 pub(super) fn tell(v: &str) {
     let Some((id, q)) = v.split_once('|') else { return }; let Ok(q) = serde_json::from_str::<Value>(q) else { return }; let (id, t, w) = (id.to_string(), q[0].as_str().unwrap_or("").to_string(), q[1].as_str().unwrap_or("").to_string());

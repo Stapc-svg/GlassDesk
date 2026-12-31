@@ -6,10 +6,20 @@ use std::{cell::{Cell, RefCell}, collections::BTreeMap, rc::Rc, time::{Duration,
 
 /// One piece of a widget made in the Studio, without code.
 #[derive(Clone, Default)]
-pub struct Block { pub kind: String, pub r: [f32; 4], pub text: String, pub color: String, pub size: f32, pub align: String, pub source: String, pub format: String, pub shape: String, pub radius: f32, pub opacity: f32, pub icon: String, pub when: String, pub thick: f32, pub seconds: bool, pub bold: bool, pub image: Option<Rc<tiny_skia::Pixmap>>, pub target: String, /** the picture as it stands in the file */ pub data: String }
+pub struct Block { pub kind: String, pub r: [f32; 4], pub text: String, pub color: String, pub size: f32, pub align: String, pub source: String, pub format: String, pub shape: String, pub radius: f32, pub opacity: f32, pub icon: String, pub when: String, pub thick: f32, pub seconds: bool, pub bold: bool, pub image: Option<Rc<tiny_skia::Pixmap>>, pub target: String, /** the picture as it stands in the file */ pub data: String,
+    /** the name under which it remembers things */ pub id: String, /** how it moves by itself, how fast, and what it does under the mouse */ pub go: String, pub speed: String, pub hover: String, /** what a click does */ pub click: String, pub goal: f32, pub step: f32, /** starts again every day, or picks by chance */ pub daily: bool }
+impl Block {
+    /// The way studio.js gets it.
+    fn json(&self, i: usize) -> Value {
+        let mut o = json!({ "i": i, "id": if self.id.is_empty() { format!("b{i}") } else { self.id.clone() }, "kind": self.kind, "x": self.r[0], "y": self.r[1], "w": self.r[2], "h": self.r[3], "text": self.text, "color": self.color, "size": self.size, "align": self.align, "source": self.source, "format": self.format, "shape": self.shape, "radius": self.radius, "thick": self.thick, "icon": self.icon });
+        for (k, v) in [("move", &self.go), ("speed", &self.speed), ("hover", &self.hover), ("click", &self.click), ("target", &self.target)] { if !v.is_empty() { o[k] = json!(v) } } for (k, v) in [("bold", self.bold), ("seconds", self.seconds), ("daily", self.daily)] { if v { o[k] = json!(true) } } for (k, v) in [("goal", self.goal), ("step", self.step)] { if v != 0.0 { o[k] = json!(v) } } o
+    }
+}
+/// What the settings of a widget are, from widget({ settings: … }): a list of { key, name, kind, start, … }.
+pub const KEPT: &str = "\u{2699}";
 
 #[derive(Clone, Default)]
-pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block>, /** someone else made it */ pub strange: bool, /** where it came from: its name in the marketplace, and the checksum of that file */ pub store: (String, String) }
+pub struct Design { pub name: String, pub author: String, pub about: String, pub category: String, pub w: f32, pub h: f32, pub refresh: f32, pub sites: Vec<String>, pub uses: Vec<String>, pub code: String, pub blocks: Vec<Block>, /** someone else made it */ pub strange: bool, /** where it came from: its name in the marketplace, and the checksum of that file */ pub store: (String, String), /** the color of the card, for widgets from the Studio: "#112233" or "#112233,#445566" */ pub back: String, /** what people can change in it */ pub settings: Value }
 
 pub fn unescape(s: &str) -> String {
     let (mut o, mut it) = (String::with_capacity(s.len()), s.chars());
@@ -38,6 +48,7 @@ impl Design {
                 match k {
                     "Kind" => b.kind = v, "Text" => b.text = v.chars().take(2000).collect(), "Color" => b.color = v, "Align" => b.align = v, "Source" => b.source = v, "Format" => b.format = v, "Shape" => b.shape = v, "Icon" => b.icon = v, "When" => b.when = v, "Target" => b.target = v.chars().take(1000).collect(),
                     "Rect" => { let p: Vec<f32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect(); if let [x, y, w, h] = p[..] { b.r = [x.clamp(-2000.0, 2000.0), y.clamp(-2000.0, 2000.0), w.clamp(4.0, 2400.0), h.clamp(4.0, 2400.0)] } }
+                    "Id" => b.id = v.chars().take(40).collect(), "Move" => b.go = v, "Speed" => b.speed = v, "Hover" => b.hover = v, "Click" => b.click = v, "Goal" => b.goal = num(&v, 0.0, 1e6, 0.0), "Step" => b.step = num(&v, -1e6, 1e6, 0.0), "Daily" => b.daily = v == "1",
                     "FontSize" => b.size = num(&v, 4.0, 400.0, 16.0), "Radius" => b.radius = num(&v, 0.0, 600.0, 14.0), "Opacity" => b.opacity = num(&v, 0.0, 100.0, 100.0), "Thick" => b.thick = num(&v, 1.0, 200.0, 10.0),
                     "Bold" => b.bold = v == "1", "Seconds" => b.seconds = v == "1",
                     "Image" => { use base64::Engine; b.data = v.trim().into(); b.image = base64::engine::general_purpose::STANDARD.decode(v.trim()).ok().and_then(|x| decode(&x)).map(Rc::new) }
@@ -48,13 +59,19 @@ impl Design {
             match k {
                 "GlassWidget" => ok = true, "Name" => d.name = v, "Author" => d.author = v, "About" => d.about = v, "Category" => d.category = v, "Imported" => d.strange = v == "1", "Store" => { d.strange = !v.is_empty(); d.store.0 = v } "StoreHash" => d.store.1 = v, "Refresh" => d.refresh = num(&v, 1.0, 86400.0, 60.0),
                 "Size" => { let p: Vec<f32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect(); if let [w, h] = p[..] { d.w = w.clamp(80.0, 1200.0); d.h = h.clamp(50.0, 1200.0) } }
-                "Sites" => d.sites = list(&v), "Uses" => d.uses = list(&v), "Code" => d.code = v.chars().take(200_000).collect(), _ => {}
+                "Sites" => d.sites = list(&v), "Uses" => d.uses = list(&v), "Code" => d.code = v.chars().take(200_000).collect(), "Back" => d.back = v.chars().take(100).collect(), "Settings" => d.settings = serde_json::from_str(&v).unwrap_or_default(), _ => {}
             }
         }
         if let Some(b) = block { d.blocks.push(b) }
         if !ok { return Err("This isn't a GlassDesk widget.".into()) }
         if d.code.is_empty() && d.blocks.is_empty() { return Err("This widget is empty.".into()) }
+        if d.code.is_empty() { d.refresh = d.pulse() }
         Ok(d)
+    }
+    pub fn shows_pc(&self) -> bool { self.blocks.iter().any(|b| matches!(b.kind.as_str(), "switch" | "slider") && !matches!(b.source.as_str(), "" | "own")) }
+    /// How often a widget from the Studio needs to look again, in seconds.
+    pub fn pulse(&self) -> f32 {
+        self.blocks.iter().map(|b| match b.kind.as_str() { "analog" if b.seconds => 1.0, "time" if b.format.contains('s') => 1.0, "countdown" | "music" => 5.0, "ring" | "bar" | "value" | "graph" | "water" if matches!(b.source.as_str(), "cpu" | "memory") => 2.0, "switch" | "slider" if !matches!(b.source.as_str(), "" | "own") => 3.0, _ => 60.0 }).fold(60.0, f32::min)
     }
     /// Writes the file again, the way the regular GlassDesk reads it too.
     pub fn write(&self) -> String {
@@ -62,12 +79,14 @@ impl Design {
         let n = |v: f32| { let s = format!("{v:.2}"); s.trim_end_matches('0').trim_end_matches('.').to_string() };
         w("GlassWidget", "1"); w("Name", &self.name); if self.strange { w("Imported", "1") } w("Size", &format!("{},{}", n(self.w), n(self.h)));
         for (k, v) in [("Author", &self.author), ("About", &self.about), ("Category", &self.category), ("Store", &self.store.0), ("StoreHash", &self.store.1)] { if !v.is_empty() { w(k, v) } }
-        if !self.code.is_empty() { w("Refresh", &n(self.refresh)); if !self.sites.is_empty() { w("Sites", &self.sites.join("|")) } if !self.uses.is_empty() { w("Uses", &self.uses.join("|")) } w("Code", &self.code); return o }
+        if !self.code.is_empty() { w("Refresh", &n(self.refresh)); if !self.sites.is_empty() { w("Sites", &self.sites.join("|")) } if !self.uses.is_empty() { w("Uses", &self.uses.join("|")) } if self.settings.as_array().is_some_and(|l| !l.is_empty()) { w("Settings", &self.settings.to_string()) } w("Code", &self.code); return o }
+        if !self.back.is_empty() { w("Back", &self.back) }
         for b in &self.blocks {
             o.push_str("[block]\r\n"); let mut w = |k: &str, v: &str| { o.push_str(k); o.push('='); o.push_str(&escape(v)); o.push_str("\r\n") }; let k = b.kind.as_str();
             w("Kind", k); w("Rect", &format!("{},{},{},{}", n(b.r[0]), n(b.r[1]), n(b.r[2]), n(b.r[3]))); if !b.text.is_empty() { w("Text", &b.text) } w("Color", &b.color); w("FontSize", &n(b.size)); if b.bold { w("Bold", "1") } if b.align != "left" { w("Align", &b.align) }
-            if matches!(k, "value" | "ring" | "bar") { w("Source", &b.source) } if !b.format.is_empty() { w("Format", &b.format) } if k == "shape" { w("Shape", &b.shape) } if matches!(k, "shape" | "image") { w("Radius", &n(b.radius)) } if b.opacity != 100.0 { w("Opacity", &n(b.opacity)) }
-            if !b.icon.is_empty() { w("Icon", &b.icon) } if !b.target.is_empty() { w("Target", &b.target) } if k == "countdown" { w("When", &b.when) } if matches!(k, "ring" | "bar" | "shape") { w("Thick", &n(b.thick)) } if k == "analog" { w("Seconds", if b.seconds { "1" } else { "0" }) } if !b.data.is_empty() { w("Image", &b.data) }
+            if matches!(k, "value" | "ring" | "bar" | "switch" | "slider" | "city" | "graph" | "water") { w("Source", &b.source) } if !b.format.is_empty() { w("Format", &b.format) } if matches!(k, "shape" | "water") { w("Shape", &b.shape) } if matches!(k, "shape" | "image" | "scene" | "water" | "effect") { w("Radius", &n(b.radius)) } if b.opacity != 100.0 { w("Opacity", &n(b.opacity)) }
+            if !b.icon.is_empty() { w("Icon", &b.icon) } if !b.target.is_empty() { w("Target", &b.target) } if k == "countdown" { w("When", &b.when) } if matches!(k, "ring" | "bar" | "shape") { w("Thick", &n(b.thick)) } if matches!(k, "analog" | "scene") { w("Seconds", if b.seconds { "1" } else { "0" }) } if !b.data.is_empty() { w("Image", &b.data) }
+            for (k, v) in [("Id", &b.id), ("Move", &b.go), ("Speed", &b.speed), ("Hover", &b.hover), ("Click", &b.click)] { if !v.is_empty() { w(k, v) } } if b.goal != 0.0 { w("Goal", &n(b.goal)) } if b.step != 0.0 { w("Step", &n(b.step)) } if b.daily { w("Daily", "1") }
         }
         o
     }
@@ -82,13 +101,14 @@ impl Design {
         let mut w = Widget::new(Design { w: 360.0, h: 170.0, code: code.into(), ..Default::default() }, Rc::new(NoNet)); let env = w.env(&World::sample(true)); let e = w.start(&env, true)?; e.stop.set(Some(Instant::now() + Duration::from_millis(1000)));
         let t: String = e.ctx.with(|c| { let f: Function = c.globals().get("__meta").map_err(|e| e.to_string())?; f.call::<_, String>((code,)).catch(&c).map_err(|e| plain(e, code)) })?;
         let m: Value = serde_json::from_str(&t).map_err(|e| e.to_string())?; let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); let l = |k: &str| m[k].as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
-        Ok(Design { name: s("name"), about: s("about"), author: s("author"), category: s("category"), w: f(&m["w"]), h: f(&m["h"]), refresh: f(&m["refresh"]), sites: l("sites"), uses: l("uses"), code: code.into(), ..Default::default() })
+        Ok(Design { name: s("name"), about: s("about"), author: s("author"), category: s("category"), w: f(&m["w"]), h: f(&m["h"]), refresh: f(&m["refresh"]), sites: l("sites"), uses: l("uses"), settings: m["settings"].clone(), code: code.into(), ..Default::default() })
     }
     /// What the widget may do, in plain words: (icon, words).
     pub fn rights(&self) -> Vec<(&'static str, String)> {
         let says = |w: &str| self.code.split(|c: char| !c.is_alphanumeric() && c != '_').any(|x| x == w); let mut l: Vec<(&'static str, String)> = self.sites.iter().map(|s| ("globe", format!("Gets data from {s}"))).collect();
-        if self.uses.iter().any(|u| u == "music") || self.blocks.iter().any(|b| b.kind == "music") { l.push(("music", "Sees which song is playing, and can pause or skip it".into())) } if self.uses.iter().any(|u| u == "weather") || self.blocks.iter().any(|b| b.kind == "weather") { l.push(("cloud", "Sees your weather and the city you picked".into())) }
-        if says("open") || self.blocks.iter().any(|b| !b.target.is_empty()) { l.push(("up", "Opens pages when you click".into())) } if says("system") { l.push(("chip", "Sees how busy your PC is".into())) }
+        if self.uses.iter().any(|u| u == "music") || self.blocks.iter().any(|b| b.kind == "music" || matches!(b.click.as_str(), "music" | "next")) { l.push(("music", "Sees which song is playing, and can pause or skip it".into())) } if self.uses.iter().any(|u| u == "weather") || self.blocks.iter().any(|b| b.kind == "weather" || b.kind == "scene" && b.seconds) { l.push(("cloud", "Sees your weather and the city you picked".into())) }
+        if says("open") || self.blocks.iter().any(|b| !b.target.is_empty() || b.kind == "search") { l.push(("up", "Opens pages when you click".into())) } if says("system") { l.push(("chip", "Sees how busy your PC is".into())) } if says("ask") { l.push(("note", "Asks you to type something when you click".into())) } if self.uses.iter().any(|u| u == "notify") || self.blocks.iter().any(|b| b.kind == "timer") { l.push(("bell", "Can show a message from Windows".into())) }
+        if self.blocks.iter().any(|b| matches!(b.kind.as_str(), "switch" | "slider") && !matches!(b.source.as_str(), "" | "own") || matches!(b.click.as_str(), "dark" | "mute")) { l.push(("gear", "Changes things like the volume or dark mode when you click".into())) }
         if self.sites.is_empty() { l.push(("check", "Can't use the internet".into())) } l.push(("check", "Can't see your files or start programs".into())); l
     }
     /// Reads the code people copy from the website: "GLASSDESK1." + 8 letters of the checksum + the packed file.
@@ -151,9 +171,13 @@ pub struct Glassy { pub back: Option<crate::glass::Back>, pub look: crate::fence
 impl Widget {
     pub fn new(d: Design, net: Rc<dyn Net>) -> Widget { Widget { d, store: Default::default(), store_dirty: Default::default(), acts: Default::default(), error: None, taps: vec![], ours: false, net, engine: None, seen: None, last: Value::Null, changed: true, pics: Default::default(), glass: None, mouse: None, layers: vec![], drags: vec![], wheels: vec![], areas: vec![], looks: 0, next: None, own: false, still: true, tween: None, born: Instant::now(), clock: None, log: vec![], scenes: Default::default(), plate: Default::default() } }
 
+    /// Made in the Studio, from blocks. studio.js plays it.
+    pub fn plays(&self) -> bool { self.d.code.is_empty() }
+    /// It has a switch or a slider for something of the PC.
+    pub fn shows_pc(&self) -> bool { self.d.shows_pc() }
     fn env(&self, w: &World) -> String {
         let names = crate::lang::names().filter(|_| !w.sample).map(|n| json!([n.days, n.months, n.short_days, n.short_months]));
-        json!({ "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": self.d.uses, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.ours { &w.cfg } else { &Value::Null } }).to_string()
+        json!({ "names": names, "width": self.d.w, "height": self.d.h, "dark": w.dark, "clock24": w.clock24, "sample": w.sample, "still": w.still, "now": w.now, "uses": if self.plays() { json!(["music", "weather", "notify"]) } else { json!(self.d.uses) }, "system": w.system, "weather": w.weather, "music": w.music, "cfg": if self.plays() { json!({ "blocks": self.d.blocks.iter().enumerate().map(|(i, b)| b.json(i)).collect::<Vec<_>>(), "back": self.d.back, "sys": w.cfg["sys"], "sample": w.sample }) } else if self.ours { w.cfg.clone() } else { Value::Null } }).to_string()
     }
     fn start(&mut self, env: &str, dark: bool) -> Result<Engine, String> {
         let rt = Runtime::new().map_err(|e| e.to_string())?;
@@ -196,8 +220,8 @@ impl Widget {
                 let f: Function = c.eval(include_str!("widget.js"))?;
                 f.call::<_, ()>((n.clone(),))?;
                 let s: Function = c.globals().get("__start")?;
-                // our own widgets get one more command: app("name", value)
-                if self.ours { let a: Function = n.get("act")?; s.call::<_, ()>((self.d.code.as_str(), env, a)) } else { s.call::<_, ()>((self.d.code.as_str(), env)) }
+                // our own widgets get one more command: app("name", value). So does the player of the Studio's widgets, which is ours too
+                if self.plays() { let a: Function = n.get("act")?; s.call::<_, ()>((include_str!("studio.js"), env, a)) } else if self.ours { let a: Function = n.get("act")?; s.call::<_, ()>((self.d.code.as_str(), env, a)) } else { s.call::<_, ()>((self.d.code.as_str(), env)) }
             };
             go().catch(&c).map_err(|e| plain(e, &self.d.code))
         })?;
@@ -211,13 +235,7 @@ impl Widget {
     /// Tells the widget what happened and lets it draw again. Without a world it knows what it knew before.
     pub fn go(&mut self, w: Option<&World>, did: Did) {
         self.changed = true;
-        if self.d.code.is_empty() {
-            // a widget made of blocks: its buttons, and the music
-            let l: Vec<&Block> = self.d.blocks.iter().filter(|b| b.kind == "music" || b.kind == "button" && !b.target.is_empty()).collect(); self.taps = l.iter().map(|b| b.r).collect();
-            if let Did::Tap(x, y) = did { if let Some(b) = l.iter().rev().find(|b| x >= b.r[0] && y >= b.r[1] && x < b.r[0] + b.r[2] && y < b.r[1] + b.r[3]) { self.acts.borrow_mut().push(if b.kind == "music" { ("playPause".into(), String::new()) } else { ("go".into(), b.target.clone()) }) } }
-            return
-        }
-        let dark = w.map_or_else(|| self.seen.is_none_or(|s| s.0), |w| w.dark); let env = w.map(|w| self.env(w)); if let Some(w) = w { self.still = w.still || w.sample }
+        let dark = w.map_or_else(|| self.seen.is_none_or(|s| s.0), |w| w.dark); let env = w.map(|w| self.env(w)); if let Some(w) = w { self.still = w.still }
         self.mood(true); let r = self.ask(w, env.as_deref(), did, dark); self.mood(false); let late = r.is_err() && self.engine.as_ref().is_some_and(|e| e.stop.get().is_some_and(|t| Instant::now() > t));
         match r {
             Ok(Some(mut v)) => {
@@ -319,8 +337,7 @@ impl Widget {
             let g = self.glass.as_ref().map(|g| (g.back.as_ref().map(|b| Rc::as_ptr(&b.pic) as usize), g.same, g.on, g.look.accent.map(|v| v as i32), g.look.radius)); let key = format!("{}x{} {dark} {g:?} {}", c.px.width(), c.px.height(), what["back"]); let mut kept = self.plate.borrow_mut();
             if kept.as_ref().is_none_or(|k| k.0 != key) { let mut t = Canvas::new(ww, hh, c.s); self.card(&mut t, &what["back"], dark); *kept = Some((key, t.px)) } c.px.data_mut().copy_from_slice(kept.as_ref().unwrap().1.data())
         } else { self.plate.take(); self.card(c, &what["back"], dark) }
-        if self.d.code.is_empty() { for b in &self.d.blocks { block(c, b, w) } return }
-        let Some(l) = what["cmds"].as_array() else { return }; let st = Stage { ww, hh, dark, w: self };
+        let Some(l) = what["cmds"].as_array() else { return }; let st = Stage { ww, hh, dark, w: self, world: w };
         match from.and_then(|(o, k)| Some((o["cmds"].as_array()?, k))) { Some((o, k)) => { let l: Vec<Value> = l.iter().enumerate().map(|(i, m)| o.get(i).and_then(|a| between(a, m, k)).unwrap_or_else(|| m.clone())).collect(); st.play(c, &l) } None => st.play(c, l) }
     }
     /// How round its corners are.
@@ -395,7 +412,7 @@ fn glides(a: &Value, b: &Value) -> bool { let (Some(a), Some(b)) = (a["cmds"].as
 
 // ---------- drawing what the code asked for ----------
 /// Everything one command needs to know about the widget it's in.
-struct Stage<'a> { ww: f32, hh: f32, dark: bool, w: &'a Widget }
+struct Stage<'a> { ww: f32, hh: f32, dark: bool, w: &'a Widget, world: &'a World }
 impl Stage<'_> {
     fn play(&self, c: &mut Canvas, l: &[Value]) {
         let mut i = 0; while let Some(m) = l.get(i) { if m[0] == "(" { let n = (f(&m[1]) as usize).min(l.len() - i - 1); self.group(c, m, &l[i + 1..i + 1 + n]); i += n + 1 } else { if m[0] != ")" { self.one(c, m) } i += 1 } }
@@ -431,7 +448,8 @@ impl Stage<'_> {
                 "l" => { let e = n(6); [n(1).min(n(3)) - e, n(2).min(n(4)) - e, n(1).max(n(3)) + e, n(2).max(n(4)) + e] }
                 "p" => { let e = n(4) + if m[5] == true { 6.0 } else { 0.0 }; let mut q = [f32::MAX, f32::MAX, f32::MIN, f32::MIN]; if let Some(p) = m[1].as_array() { for p in p.chunks_exact(2) { let (x, y) = (f(&p[0]), f(&p[1])); q = [q[0].min(x - e), q[1].min(y - e), q[2].max(x + e), q[3].max(y + e)] } } q }
                 "o" => { let r = n(3); [n(1) - r, n(2) - r, n(1) + r, n(2) + r] } "b" => [n(1), n(2), n(1) + n(3), n(2) + n(5)], "i" => [n(2) - 1.0, n(3) - 1.0, n(2) + n(4) + 1.0, n(3) + n(4) + 1.0], "w" => { let s = n(3); [n(1) - s * 0.07, n(2) - s * 0.07, n(1) + s * 1.07, n(2) + s * 1.07] }
-                "B" | "P" | "I" => [n(2), n(3), n(2) + n(4), n(3) + n(5)], "S" => [n(1), n(2), n(1) + n(3), n(2) + n(4)], "s" => { let t = m[4].as_str().unwrap_or(""); let w = t.split('\n').map(|l| l.chars().count()).max().unwrap_or(0) as f32; [n(1), n(2), n(1) + w * n(3), n(2) + t.split('\n').count() as f32 * n(3)] }
+                "B" | "P" | "I" => [n(2), n(3), n(2) + n(4), n(3) + n(5)], "S" => [n(1), n(2), n(1) + n(3), n(2) + n(4)], "K" => { let r = self.w.d.blocks.get(n(1) as usize).map_or([0.0; 4], |b| b.r); [r[0] - 2.0, r[1] - 2.0, r[0] + r[2] + 2.0, r[1] + r[3] + 2.0] }
+                "v" => svg(m[1].as_str().unwrap_or(""), n(4), n(2), n(3)).map_or([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |p| { let b = p.bounds(); let e = 1.0 + n(6) * n(4); [b.left() - e, b.top() - e, b.right() + e, b.bottom() + e] }), "s" => { let t = m[4].as_str().unwrap_or(""); let w = t.split('\n').map(|l| l.chars().count()).max().unwrap_or(0) as f32; [n(1), n(2), n(1) + w * n(3), n(2) + t.split('\n').count() as f32 * n(3)] }
                 "(" => { let k = (n(1) as usize).min(l.len() - i - 1); let q = self.extent(&l[i + 1..i + 1 + k]); i += k; let q = match m[7].as_array().filter(|l| l.len() > 3) { Some(c) => [q[0].max(f(&c[0])), q[1].max(f(&c[1])), q[2].min(f(&c[0]) + f(&c[2])), q[3].min(f(&c[1]) + f(&c[3]))], None => q }; if q[2] <= q[0] || q[3] <= q[1] { [f32::MAX, f32::MAX, f32::MIN, f32::MIN] } else { let (s, k) = n(5).to_radians().sin_cos(); let (s, k) = (s * n(4), k * n(4)); let p = [(q[0], q[1]), (q[2], q[1]), (q[0], q[3]), (q[2], q[3])].map(|(x, y)| (n(2) + x * k - y * s, n(3) + x * s + y * k)); let e = n(8); [p.iter().map(|p| p.0).fold(f32::MAX, f32::min) - e, p.iter().map(|p| p.1).fold(f32::MAX, f32::min) - e, p.iter().map(|p| p.0).fold(f32::MIN, f32::max) + e, p.iter().map(|p| p.1).fold(f32::MIN, f32::max) + e] } }
                 _ => { i += 1; continue }
             };
@@ -444,6 +462,8 @@ impl Stage<'_> {
         match m[0].as_str().unwrap_or("") {
             "P" => if let Some(p) = self.w.pics.get(m[1].as_str().unwrap_or("")) { c.image(p, n(2), n(3), n(4), n(5), n(6), false, m[7].as_f64().unwrap_or(1.0) as f32) },
             "I" => if let Some(p) = self.w.net.picture(m[1].as_str().unwrap_or(""), 86400.0) { c.image(&p, n(2), n(3), n(4), n(5), n(6), m[7] == true, n(8)) },
+            "K" => if let Some(b) = self.w.d.blocks.get(n(1) as usize) { block(c, b, self.world, m[2].as_f64().map(|v| v as f32), n(3), n(4)) },
+            "v" => if let Some(p) = svg(m[1].as_str().unwrap_or(""), n(4), n(2), n(3)) { let q = p.bounds(); let k = brush(&m[5], q.left(), q.top(), q.width().max(1.0), q.height().max(1.0), "text", self.dark); if m[6] == 0 { c.fill(&p, &k) } else { c.stroke(&p, &k, n(6) * n(4), false) } },
             // a picture made of letters
             "s" => {
                 let rows: Vec<Vec<char>> = m[4].as_str().unwrap_or("").split('\n').map(|r| r.chars().collect()).collect(); let w = rows.iter().map(|r| r.len()).max().unwrap_or(0); let Some(mut p) = tiny_skia::Pixmap::new(w as u32, rows.len() as u32) else { return };
@@ -473,7 +493,7 @@ fn command(c: &mut Canvas, m: &Value, ww: f32, hh: f32, dark: bool) {
             let x0 = if boxed { x } else { match align { Align::Left => x, Align::Center => x - 2000.0, Align::Right => x - 4000.0 } };
             let hei = if h > 0.0 { h } else if wrap { 4000.0 } else { size * 1.4 };
             let br = if boxed { b(10, x0, y, wid, hei.min(hh), "text") } else { b(10, 0.0, y, ww, hei.min(hh), "text") };
-            c.text(t(1), x0, y, wid, hei, Put { size, face: Face::pick(size, t(7)), align, middle: false, wrap }, &br);
+            c.text(t(1), x0, y, wid, hei, Put { size, face: Face::pick(size, t(7)), align, middle: m[11] == true && h > 0.0, wrap }, &br);
         }
         "r" => { let (x, y, w, h, r) = (n(1), n(2), n(3), n(4), n(5)); if m[6] != 0 { c.rect(x, y, w, h, r, &b(6, x, y, w, h, "text")) } if m[7] != 0 { c.frame(x, y, w, h, r, &b(7, x, y, w, h, "text"), n(8)) } }
         "c" => { let (x, y, r) = (n(1), n(2), n(3)); let d = 2.0 * r; if m[4] != 0 { c.circle(x, y, r, &b(4, x - r, y - r, d, d, "text")) } if m[5] != 0 { c.arc(x, y, r, 0.0, 360.0, n(6), &b(5, x - r, y - r, d, d, "text")) } }
@@ -543,7 +563,8 @@ pub fn curve(p: &[(f32, f32)], smooth: bool, closed: bool) -> Option<tiny_skia::
 }
 
 // ---------- widgets from the Studio ----------
-fn block(c: &mut Canvas, b: &Block, w: &World) {
+/// `at`: how full a ring or a bar is now, while it's on its way. `hot` and `down`: the mouse is over it, and pressed.
+fn block(c: &mut Canvas, b: &Block, w: &World, at: Option<f32>, hot: f32, down: f32) {
     use chrono::{Datelike, Timelike};
     let dark = w.dark;
     let now = w.now.and_then(chrono::DateTime::from_timestamp_millis).map(|t| t.with_timezone(&chrono::Local)).unwrap_or_else(chrono::Local::now);
@@ -581,14 +602,14 @@ fn block(c: &mut Canvas, b: &Block, w: &World) {
             c.circle(cx, cy, d * 0.035, &(if b.seconds { sys("accent", dark) } else { col }).into());
         }
         "ring" => {
-            let d = ww.min(h); let (t, cx, cy) = (b.thick.clamp(1.0, d / 2.2), x + ww / 2.0, y + h / 2.0);
+            let v = at.unwrap_or(v); let pc = format!("{}%", (v * 100.0).round()); let d = ww.min(h); let (t, cx, cy) = (b.thick.clamp(1.0, d / 2.2), x + ww / 2.0, y + h / 2.0);
             let named = !b.text.is_empty() && d > 60.0; let big = d * if named { 0.22 } else { 0.26 };
             c.ring(cx, cy, d / 2.0, v, t, &col.into(), soft(0.17));
             c.text(&pc, cx - d / 2.0, cy - big * 0.6 - if named { big * 0.28 } else { 0.0 }, d, big * 1.21, Put::new(big, Face::pick(big, "bold")).center().middle(), &sys("text", dark).into());
             if named { c.text(&b.text, cx - d / 2.0, cy + big * 0.2, d, big * 0.9, Put::new(d * 0.11, Face::Text).center().middle(), &sys("secondary", dark).into()) }
         }
         "bar" => {
-            let t = b.thick.clamp(2.0, h.max(2.0)); let named = !b.text.is_empty() && h >= t + 12.0; let ty = if named { y + h - t } else { y + (h - t) / 2.0 };
+            let v = at.unwrap_or(v); let pc = format!("{}%", (v * 100.0).round()); let t = b.thick.clamp(2.0, h.max(2.0)); let named = !b.text.is_empty() && h >= t + 12.0; let ty = if named { y + h - t } else { y + (h - t) / 2.0 };
             if named { let lh = h - t - 3.0; let z = (lh * 0.85).min(14.0); put(c, &b.text, z, Face::Text, sys("text", dark), x, y, ww, lh, Align::Left, false); put(c, &pc, z, Face::Text, sys("secondary", dark), x, y, ww, lh, Align::Right, false) }
             c.rect(x, ty, ww, t, t / 2.0, &soft(0.17).into()); if v > 0.001 { c.rect(x, ty, t.max(ww * v), t, t / 2.0, &col.into()) }
         }
@@ -618,9 +639,12 @@ fn block(c: &mut Canvas, b: &Block, w: &World) {
         },
         "image" => if let Some(i) = &b.image { c.image(i, x, y, ww, h, b.radius, b.format == "contain", b.opacity / 100.0) },
         "button" => {
-            let mut k = col;
-            if b.format != "text" { let r = (h / 2.0).min(22.0); if b.format == "accent" { c.rect(x, y, ww, h, r, &sys("accent", dark).into()); k = WHITE } else { c.rect(x, y, ww, h, r, &[255.0, 255.0, 255.0, if dark { 0.15 } else { 0.47 }].into()); c.frame(x, y, ww, h, r, &soft(0.2).into(), 1.0) } }
-            label(c, &b.text, &b.icon, x, y, ww, h, b.size, face, k)
+            // brighter under the mouse, and a little smaller while it's pressed
+            let keep = (c.s, c.ox, c.oy); if down.abs() > 0.002 { let z = 1.0 - down * (4.0 / ww.max(h)).min(0.08); let (mx, my) = (x + ww / 2.0, y + h / 2.0); c.s *= z; c.ox = (keep.1 + mx) / z - mx; c.oy = (keep.2 + my) / z - my }
+            let mut k = col; let r = (h / 2.0).min(22.0); let more = hot * 0.1 + down * 0.06;
+            if b.format != "text" { if b.format == "accent" { c.rect(x, y, ww, h, r, &sys("accent", dark).into()); k = WHITE } else { c.rect(x, y, ww, h, r, &[255.0, 255.0, 255.0, if dark { 0.15 } else { 0.47 }].into()); c.frame(x, y, ww, h, r, &soft(0.2).into(), 1.0) } }
+            if more > 0.002 { c.rect(x, y, ww, h, r, &if dark || b.format == "accent" { [255.0, 255.0, 255.0, more] } else { [0.0, 0.0, 0.0, more * 0.6] }.into()) }
+            label(c, &b.text, &b.icon, x, y, ww, h, b.size, face, k); (c.s, c.ox, c.oy) = keep
         }
         _ => {}
     }

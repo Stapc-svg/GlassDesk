@@ -14,10 +14,12 @@ fn main() {
 /// Packs the marketplace's own widgets into one small file, so they work without internet.
 fn market() {
     use std::io::Write;
-    let from = std::path::Path::new("../marketplace"); println!("cargo:rerun-if-changed=../marketplace/index.json"); println!("cargo:rerun-if-changed=../marketplace/widgets");
+    let from = std::path::Path::new("../marketplace"); println!("cargo:rerun-if-changed=../marketplace/index.json"); println!("cargo:rerun-if-changed=../marketplace/widgets"); println!("cargo:rerun-if-changed=../marketplace/live");
     let mut t = format!("index.json\u{2}{}", std::fs::read_to_string(from.join("index.json")).expect("the marketplace's list"));
-    let mut l: Vec<_> = std::fs::read_dir(from.join("widgets")).expect("the marketplace's widgets").flatten().map(|f| f.path()).collect(); l.sort();
-    for f in l { t.push_str(&format!("\u{1}{}\u{2}{}", f.file_name().unwrap().to_string_lossy(), std::fs::read_to_string(&f).unwrap())) }
+    for d in ["widgets", "live"] {
+        let mut l: Vec<_> = std::fs::read_dir(from.join(d)).expect("the marketplace's widgets").flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|e| e == "glasswidget")).collect(); l.sort();
+        for f in l { t.push_str(&format!("\u{1}{d}/{}\u{2}{}", f.file_name().unwrap().to_string_lossy(), std::fs::read_to_string(&f).unwrap())) }
+    }
     let mut z = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::best()); z.write_all(t.as_bytes()).unwrap();
     std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("market.bin"), z.finish().unwrap()).unwrap();
 }

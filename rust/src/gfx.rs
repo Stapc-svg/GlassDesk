@@ -306,6 +306,11 @@ impl Canvas {
         let t = self.tf();
         self.px.fill_path(&p, &paint, FillRule::Winding, t, None);
     }
+    /// Puts a picture without any see-through places on the canvas, at pixels x, y. Much faster than mixing it in.
+    pub fn stamp(&mut self, p: &Pixmap, x: i32, y: i32) {
+        let (pw, ph, w, h) = (self.px.width() as i32, self.px.height() as i32, p.width() as i32, p.height() as i32); let (a, b) = (x.max(0), (x + w).min(pw)); if a >= b { return } let (to, from) = (self.px.data_mut(), p.data());
+        for r in y.max(0)..(y + h).min(ph) { let (d, s, n) = (((r * pw + a) * 4) as usize, (((r - y) * w + a - x) * 4) as usize, ((b - a) * 4) as usize); to[d..d + n].copy_from_slice(&from[s..s + n]) }
+    }
     /// A small picture with every dot of it as a square of `size` points. The squares stay sharp, also when they don't fit the pixels of the screen.
     pub fn cells(&mut self, src: &Pixmap, x: f32, y: f32, size: f32, opacity: f32) {
         let k = size * self.s; let (sw, sh, pw, ph) = (src.width() as i32, src.height() as i32, self.px.width() as i32, self.px.height() as i32); let (x0, y0) = ((x + self.ox) * self.s, (y + self.oy) * self.s); if !(k > 0.01) { return }
@@ -395,6 +400,47 @@ fn over(d: &mut [u8], c: Rgba) {
     for k in 0..3 { d[k] = (c[k] * a + d[k] as f32 * (1.0 - a) + 0.5) as u8 }
     d[3] = (255.0 * a + d[3] as f32 * (1.0 - a) + 0.5) as u8;
     for k in 0..3 { d[k] = d[k].min(d[3]) }
+}
+
+/// Reads the numbers of an SVG path.
+struct Pen<'a> { s: &'a [u8], i: usize }
+impl Pen<'_> {
+    fn gap(&mut self) { while self.s.get(self.i).is_some_and(|c| c.is_ascii_whitespace() || *c == b',') { self.i += 1 } }
+    fn num(&mut self) -> Option<f32> {
+        self.gap(); let (a, s) = (self.i, self.s); let (mut dot, mut any) = (false, false); if matches!(s.get(self.i), Some(b'+' | b'-')) { self.i += 1 }
+        while let Some(c) = s.get(self.i) { match c { b'0'..=b'9' => any = true, b'.' if !dot => dot = true, b'e' | b'E' if any => { let j = self.i + 1 + usize::from(matches!(s.get(self.i + 1), Some(b'+' | b'-'))); if s.get(j).is_some_and(|c| c.is_ascii_digit()) { self.i = j; while s.get(self.i).is_some_and(|c| c.is_ascii_digit()) { self.i += 1 } } break } _ => break } self.i += 1 }
+        if !any { self.i = a; return None } std::str::from_utf8(&s[a..self.i]).ok()?.parse().ok().filter(|v: &f32| v.abs() < 1e6)
+    }
+    fn two(&mut self, o: (f32, f32)) -> Option<(f32, f32)> { Some((self.num()? + o.0, self.num()? + o.1)) }
+    fn flag(&mut self) -> Option<bool> { self.gap(); let c = *self.s.get(self.i)?; self.i += 1; match c { b'0' => Some(false), b'1' => Some(true), _ => None } }
+}
+/// A path the way SVG writes it ("M12 2L20 20z"), `k` times as big, with its corner at x, y. It ends where something in it can't be read.
+pub fn svg(d: &str, k: f32, x: f32, y: f32) -> Option<Path> {
+    let mut q = Pen { s: d.as_bytes(), i: 0 }; let mut p = PathBuilder::new(); let t = |a: (f32, f32)| (x + a.0 * k, y + a.1 * k); let (mut at, mut start, mut cmd) = ((0.0f32, 0.0f32), (0.0f32, 0.0f32), 0u8);
+    // the last curve's second handle: "s" and "t" go on from it
+    let mut old: (u8, (f32, f32)) = (0, (0.0, 0.0)); let mut go = || -> Option<()> {
+        for _ in 0..8000 {
+            q.gap(); let c = *q.s.get(q.i)?; if c.is_ascii_alphabetic() { cmd = c; q.i += 1 } else if cmd | 32 == b'z' { return None } let low = cmd | 32; let o = if cmd == low { at } else { (0.0, 0.0) }; let mirror = |set: &[u8]| if set.contains(&old.0) { (2.0 * at.0 - old.1.0, 2.0 * at.1 - old.1.1) } else { at };
+            match low {
+                b'z' => { p.close(); at = start; old.0 = 0; continue }
+                b'm' => { at = q.two(o)?; start = at; let (a, b) = t(at); p.move_to(a, b); cmd = if cmd == low { b'l' } else { b'L' }; old.0 = 0; continue }
+                b'l' | b'h' | b'v' => { at = match low { b'l' => q.two(o)?, b'h' => (q.num()? + o.0, at.1), _ => (at.0, q.num()? + o.1) }; let (a, b) = t(at); p.line_to(a, b) }
+                b'c' | b's' => { let a = if low == b'c' { q.two(o)? } else { mirror(b"cs") }; let b = q.two(o)?; at = q.two(o)?; old = (low, b); let (a, b, c) = (t(a), t(b), t(at)); p.cubic_to(a.0, a.1, b.0, b.1, c.0, c.1); continue }
+                b'q' | b't' => { let a = if low == b'q' { q.two(o)? } else { mirror(b"qt") }; at = q.two(o)?; old = (low, a); let (a, c) = (t(a), t(at)); p.quad_to(a.0, a.1, c.0, c.1); continue }
+                b'a' => {
+                    let (mut rx, mut ry, turn, big, sweep) = (q.num()?.abs(), q.num()?.abs(), q.num()?.to_radians(), q.flag()?, q.flag()?); let from = at; at = q.two(o)?; let end = t(at); if rx < 1e-5 || ry < 1e-5 || from == at { p.line_to(end.0, end.1); old.0 = 0; continue }
+                    // the middle of the ellipse, and from which corner to which corner it goes
+                    let (s, c) = turn.sin_cos(); let (dx, dy) = ((from.0 - at.0) / 2.0, (from.1 - at.1) / 2.0); let (a, b) = (c * dx + s * dy, c * dy - s * dx); let l = (a / rx).powi(2) + (b / ry).powi(2); if l > 1.0 { rx *= l.sqrt(); ry *= l.sqrt() }
+                    let w = (rx * b).powi(2) + (ry * a).powi(2); let m = (((rx * ry).powi(2) - w).max(0.0) / w).sqrt() * if big == sweep { -1.0 } else { 1.0 }; let (u, v) = (m * rx * b / ry, -m * ry * a / rx); let (cx, cy) = (c * u - s * v + (from.0 + at.0) / 2.0, s * u + c * v + (from.1 + at.1) / 2.0);
+                    let a0 = ((b - v) / ry).atan2((a - u) / rx); let mut d = ((-b - v) / ry).atan2((-a - u) / rx) - a0; let round = std::f32::consts::TAU; if sweep && d < 0.0 { d += round } if !sweep && d > 0.0 { d -= round }
+                    let n = (d.abs() / 1.5708).ceil().max(1.0); let step = d / n; let h = (step / 4.0).tan() * 4.0 / 3.0; let on = |x: f32, y: f32| t((cx + c * rx * x - s * ry * y, cy + s * rx * x + c * ry * y));
+                    for i in 0..n as i32 { let ((s0, c0), (s1, c1)) = ((a0 + step * i as f32).sin_cos(), (a0 + step * (i + 1) as f32).sin_cos()); let (a, b, e) = (on(c0 - h * s0, s0 + h * c0), on(c1 + h * s1, s1 - h * c1), on(c1, s1)); p.cubic_to(a.0, a.1, b.0, b.1, e.0, e.1) }
+                }
+                _ => return None,
+            }
+            old.0 = 0
+        } None
+    }; go(); p.finish()
 }
 
 /// A box with Apple-like corners: they start to bend earlier than a plain circle.

@@ -41,7 +41,7 @@ impl App {
     pub(super) fn side_click(&mut self, id: &str, x: f32, y: f32) -> Vec<(String, String)> {
         let mut w = self.world(); w.still = true; let at = |q: &Widget| (x / fit(q.d.w), y / fit(q.d.w));
         // a slider or something else to pull: a click puts it there
-        let go = |q: &mut Widget, w: &World| { let p = at(q); if q.grabs(p.0, p.1) { q.go(Some(w), code::Did::Grab(p.0, p.1)); q.go(Some(w), code::Did::Drop(p.0, p.1)) } else { q.run(w, Some(p)) } motion::vet(id, q.ours, std::mem::take(&mut *q.acts.borrow_mut())) };
+        let go = |q: &mut Widget, w: &World| { let p = at(q); if q.grabs(p.0, p.1) { q.go(Some(w), code::Did::Grab(p.0, p.1)); q.go(Some(w), code::Did::Drop(p.0, p.1)) } else { q.run(w, Some(p)) } motion::vet(id, q, std::mem::take(&mut *q.acts.borrow_mut())) };
         let acts = if let Some(i) = self.wins.iter().position(|q| q.id == id && !q.roll) { let a = if let Body::Widget(q) = &mut self.wins[i].body { go(q, &w) } else { vec![] }; self.paint(i); a } else if let Some(q) = self.side.iter_mut().find(|q| q.0 == id) { q.2 = Instant::now(); go(&mut q.1, &w) } else { vec![] };
         self.save_side(); self.side_feed(); acts
     }
