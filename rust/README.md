@@ -18,7 +18,7 @@ Since 3.7 this is GlassDesk for Windows 10 and 11 (64-bit). The C# version in [`
 ## What is different from 3.6
 
 - When windows are behind the dock or behind something that opens, the glass is made from small, blurred pictures of those windows, and changes about once a second. 3.6 showed them live
-- Some words that only this version has are in English and Hebrew. The other languages use the older words, have the new ones of 3.8, and show English for the rest
+- The list of functions in the code editor is only in English
 - There is no Linux version yet
 
 ## Build it
