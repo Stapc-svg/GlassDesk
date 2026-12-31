@@ -6,6 +6,16 @@ pub const ABOUT: &str = "3.8";
 /// The widget to play with in it.
 const SHOWN: &str = "pixel-weather";
 
+/// The text of a release as plain words, for a small question: no pictures and no marks, links as the words people see, and only as many lines as fit.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn plain(notes: &str) -> String {
+    let mut o = String::new();
+    for l in notes.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("![") && !l.starts_with('<')).take(12) {
+        let mut l = l.trim_start_matches(['#', '>', ' ']).replace(['*', '`'], "").trim().to_string();
+        while let Some((a, m, z)) = l.find("](").and_then(|m| Some((l[..m].rfind('[')?, m, l[m..].find(')')? + m))) { l = format!("{}{}{}", &l[..a], &l[a + 1..m], &l[z + 1..]) }
+        if o.chars().count() + l.chars().count() > 700 { break } if !o.is_empty() { o.push('\n') } o.push_str(&l)
+    } o
+}
 pub struct News { k: Kit, /** 0 the welcome, 1 good to know, 2 people who come from the C# version, 3 what's new */ page: u8, p: Option<Player>, /** the same widget on the desktop already: its file */ old: String, there: bool, pub spot: String, scroll: f32, tall: f32, h: f32, /** panels, widgets, and widgets that couldn't be opened */ pub count: [usize; 3], logo: Option<tiny_skia::Pixmap> }
 impl News { pub fn new(page: u8, spot: &str) -> News { News { k: Kit::default(), page, p: None, old: String::new(), there: false, spot: spot.into(), scroll: 0.0, tall: 0.0, h: 0.0, count: [0; 3], logo: decode(include_bytes!("../assets/logo.png")) } } }
 impl Sheet for News {

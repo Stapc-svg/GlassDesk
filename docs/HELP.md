@@ -125,7 +125,7 @@ No. Fences only <i>show</i> your desktop icons in groups; files stay exactly whe
 
 <details><summary><b>Will it slow down my PC or my games?</b></summary>
 
-It's one ~5 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. See <a href="../README.md#light">the numbers</a>.
+It's one app you download in 6 MB, with no browser engine inside. It uses close to 0% CPU when nothing moves, widgets stop when you can't see them, and it pauses itself (gaming mode) when a game or anything full screen is in front. See <a href="../README.md#light">the numbers</a>.
 </details>
 
 <details><summary><b>My antivirus or SmartScreen warns about it. Is it safe?</b></summary>

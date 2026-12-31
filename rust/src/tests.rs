@@ -433,3 +433,10 @@ fn frozen_code_and_kept_work() {
     let mut b = Editor::back(d, ""); assert!(b.draft().is_some() && b.unsaved().is_some(), "it still isn't saved"); b.tell("saved", "w1", &h); assert!(b.draft().is_none() && b.unsaved().is_none());
     let m = Maker::new(maker::start("today"), ""); assert!(m.draft().is_none()); let mut m = Maker::back(maker::start("today"), ""); let d = Design::parse(&m.draft().unwrap()).unwrap(); assert_eq!(d.blocks.len(), maker::start("today").blocks.len()); m.tell("shown", "w2", &h); assert!(m.draft().is_none());
 }
+
+/// What the question about an update shows of a release's text.
+#[test]
+fn release_notes_become_plain() {
+    let t = "## Widgets you can play with\r\n\r\n![Live](https://a.b/c.webp)\n<img src=x>\n- **All** of them `move`, see [the guide](https://a.b/(x)) and [more](y)\n> Quiet\n";
+    assert_eq!(crate::news::plain(t), "Widgets you can play with\n- All of them move, see the guide) and more\nQuiet"); let l = crate::news::plain(&"- a line of about thirty letters\n".repeat(40)); assert_eq!(l.lines().count(), 12); assert!(crate::news::plain(&format!("{}\n{}", "a".repeat(600), "b".repeat(300))).ends_with('a')); assert_eq!(crate::news::plain("[a] and (b)"), "[a] and (b)");
+}

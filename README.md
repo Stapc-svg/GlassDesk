@@ -6,7 +6,7 @@
 <h1 align="center">Your desktop, organized.</h1>
 
 <p align="center">Glass that <b>bends your wallpaper</b>, <b>widgets you can play with</b>, a <b>dock</b> that moves with your mouse,<br>and icons that <b>sort themselves</b>.<br>
-All in a <b>5 MB</b> download that uses about <b>30 MB</b> of memory. Free, with no account and no ads.</p>
+All in a <b>6 MB</b> download that uses about <b>30 MB</b> of memory. Free, with no account and no ads.</p>
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇%20%20Download%20for%20Windows-free-0078D6?style=for-the-badge" height="46" alt="Download GlassDesk for Windows, free"></a>
@@ -57,7 +57,7 @@ GlassDesk is made in **Rust**: one small program, and nothing else to install.
 
 | | |
 |---|---|
-| 📦 **Download** | **5 MB** |
+| 📦 **Download** | **6 MB** |
 | 💾 **Memory** | about **30 MB** with panels, dock, top bar and six widgets, **37 MB** with Pixel weather and Fish tank too |
 | 🧠 **Processor** | about **0.3%** when nothing moves, **3%** while those two move. They stop when you can't see them |
 | 🦀 **Compared with 3.6** | **less than half** the memory on the same desktop |

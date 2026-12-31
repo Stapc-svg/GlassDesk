@@ -35,7 +35,7 @@ pub(super) fn found() {
     }
 }
 pub(super) fn offer(main: HWND, u: Update) {
-    let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); let notes: String = u.notes.replace(['#', '*', '`'], "").lines().filter(|l| !l.trim().is_empty()).take(12).collect::<Vec<_>>().join("\n").chars().take(700).collect();
+    let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); let notes = crate::news::plain(&u.notes);
     if !os::sure(main, "Updates", &format!("{}\n\n{notes}\n\n{}", crate::lang::f("GlassDesk {0} is here. Update now?", &v), crate::lang::t("GlassDesk closes for a moment and comes back."))) { app(|a| a.cfg.set("SkipVersion", &v)); return }
     app(|a| a.balloon("GlassDesk", "The update is being downloaded…")); let n = main.0 as isize;
     std::thread::spawn(move || {
