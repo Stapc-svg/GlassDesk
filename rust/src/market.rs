@@ -140,13 +140,13 @@ impl Sheet for Market {
         y += 12.0; k.say(c, "Kinds", 11.5, Face::TextBold, k.sub, 20.0, y, 100.0); y += 22.0;
         for (n, ic) in KINDS { if self.all.iter().any(|i| i.kind == n) && y < h - 130.0 { nav(&mut k, c, &mut y, &format!("c:{n}"), ic, n) } }
         for (i, (t, cmd)) in [("Add a share code…", "sharecode"), ("Make your own…", "make"), ("Share a widget…", "share")].iter().enumerate() { k.link(c, t, 20.0, h - 108.0 + 24.0 * i as f32, cmd); }
-        let note = match (self.state, self.people) { (0, _) | (_, 0) => "Looking for new widgets…".to_string(), (2, 2) => "Offline".into(), _ => format!("{} widgets", self.all.len()) }; k.say(c, &note, 11.5, Face::Text, k.sub, 20.0, h - 30.0, 180.0);
+        let note = match (self.state, self.people) { (0, _) | (_, 0) => "Looking for new widgets…".to_string(), (2, 2) => "Offline".into(), _ => crate::lang::f("{0} widgets", self.all.len()) }; k.say(c, &note, 11.5, Face::Text, k.sub, 20.0, h - 30.0, 180.0);
         // the page
         self.body = [side, 0.0, w - side, h]; self.scroll = self.scroll.clamp(0.0, (self.tall - h).max(0.0)); let over = !self.agreed || self.ask.is_some(); let (x, bw) = (side + 28.0, w - side - 56.0); let mut yy = 24.0 - self.scroll; let top = yy;
         k.within(Some(if over { [0.0; 4] } else { self.body })); if over { k.spots.clear() }
         part(c, self.body, |c| {
             if let Some(i) = self.open.clone().and_then(|o| self.item(&o).cloned()) { self.detail(&mut k, c, &i, x, &mut yy, bw, e); return }
-            let find = self.find.trim().to_string(); let head = if !find.is_empty() { format!("Results for “{find}”") } else { match self.page.as_str() { "discover" => "Discover".into(), "people" => "Community".into(), "mine" => "Added".into(), "all" => "All widgets".into(), p => p[2.min(p.len())..].to_string() } };
+            let find = self.find.trim().to_string(); let head = if !find.is_empty() { crate::lang::f("Results for “{0}”", &find) } else { match self.page.as_str() { "discover" => "Discover".into(), "people" => "Community".into(), "mine" => "Added".into(), "all" => "All widgets".into(), p => p[2.min(p.len())..].to_string() } };
             k.say(c, &head, 26.0, Face::DisplayBold, k.ink, x, yy, bw); yy += 52.0;
             if page == "discover" {
                 let f: Vec<Item> = self.all.iter().filter(|i| i.featured).take(2).cloned().collect(); let cw = (bw - 20.0) / 2.0;
@@ -176,7 +176,7 @@ impl Market {
     fn question(&mut self, k: &mut Kit, c: &mut Canvas, i: &Item, w: f32, h: f32) {
         let Some(d) = &i.design else { return }; let l = d.0.rights(); let up = self.have(i).is_some(); let r = sheet(k, c, w, h, 460.0, 268.0 + l.len() as f32 * 32.0); let (x, iw) = (r[0] + 26.0, r[2] - 52.0); let mut y = r[1] + 24.0;
         scene(c, [x, y, 44.0, 44.0], seed(&i.id)); c.icon(KINDS.iter().find(|q| q.0 == i.kind).map_or("widgets", |q| q.1), x + 11.0, y + 11.0, 22.0, &WHITE.into());
-        k.say(c, &format!("{} “{}”?", if up { "Update" } else { "Add" }, i.name), 19.0, Face::TextBold, k.ink, x + 58.0, y - 1.0, iw - 58.0); k.say(c, &format!("by {}", i.author), 13.0, Face::Text, k.sub, x + 58.0, y + 25.0, iw - 58.0); y += 62.0;
+        k.say(c, &crate::lang::f(if up { "Update “{0}”?" } else { "Add “{0}”?" }, &i.name), 19.0, Face::TextBold, k.ink, x + 58.0, y - 1.0, iw - 58.0); k.say(c, &crate::lang::f("by {0}", &i.author), 13.0, Face::Text, k.sub, x + 58.0, y + 25.0, iw - 58.0); y += 62.0;
         k.para(c, "Widgets can contain mistakes or show wrong information. Only add this one if you trust who made it.", 14.0, k.ink, x, y, iw); y += 52.0; k.say(c, "What it can do", 13.0, Face::TextBold, k.sub, x, y, iw); y += 26.0;
         for (ic, t) in &l { c.icon(ic, x + 2.0, y + 2.0, 16.0, &k.tone().into()); k.say(c, t, 14.0, Face::Text, k.ink, x + 30.0, y, iw - 30.0); y += 32.0 }
         let by = r[1] + r[3] - 52.0; let bx = k.pill(c, if up { "Update" } else { "Add widget" }, x + iw, by, Pill::Main, "yes"); k.pill(c, "Cancel", bx - 8.0, by, Pill::Plain, "no");
@@ -189,8 +189,9 @@ impl Market {
     fn hero(&mut self, k: &mut Kit, c: &mut Canvas, i: &Item, r: [f32; 4], n: usize, e: &Host) {
         k.spot(r, &format!("item:{}", i.id)); scene(c, r, n); self.stand(c, i, [r[0], r[1] + 8.0, r[2], r[3] - 76.0], 1.0, e); let fy = r[1] + r[3] - 66.0;
         let mut t = Canvas::new(r[2], r[3], c.s); t.rect(0.0, 0.0, r[2], r[3], 18.0, &[0.0, 0.0, 0.0, 0.26].into()); let cut = (66.0 * c.s) as u32; let from = t.px.height() - cut; if let Some(q) = t.px.clone_rect(tiny_skia::IntRect::from_xywh(0, from as i32, t.px.width(), cut).unwrap()) { c.px.draw_pixmap(((r[0] + c.ox) * c.s).round() as i32, ((r[1] + c.oy) * c.s).round() as i32 + from as i32, q.as_ref(), &Default::default(), Default::default(), None) }
-        k.say(c, &i.name, 16.0, Face::TextBold, WHITE, r[0] + 18.0, fy + 10.0, r[2] - 124.0); k.say(c, &i.about, 12.5, Face::Text, [255.0, 255.0, 255.0, 0.88], r[0] + 18.0, fy + 34.0, r[2] - 124.0);
-        let (t, _) = self.word(i); let bw = Kit::pill_wide(t); let b = [r[0] + r[2] - bw - 18.0, fy + 17.0, bw, 32.0]; k.spot(b, &format!("get:{}", i.id)); c.rect(b[0], b[1], b[2], b[3], 16.0, &WHITE.into()); c.text(t, b[0], b[1], b[2], b[3], Put::new(13.0, Face::TextBold).center().middle(), &[20.0, 20.0, 24.0, 1.0].into())
+        let (t, _) = self.word(i); let bw = Kit::pill_wide(t); let tw = r[2] - bw - 50.0; if i.live { live(c, r[0] + r[2] - 14.0, r[1] + 13.0) }
+        k.say(c, &i.name, 16.0, Face::TextBold, WHITE, r[0] + 18.0, fy + 10.0, tw); k.say(c, &i.about, 12.5, Face::Text, [255.0, 255.0, 255.0, 0.88], r[0] + 18.0, fy + 34.0, tw);
+        let b = [r[0] + r[2] - bw - 18.0, fy + 17.0, bw, 32.0]; k.spot(b, &format!("get:{}", i.id)); c.rect(b[0], b[1], b[2], b[3], 16.0, &WHITE.into()); c.text(t, b[0], b[1], b[2], b[3], Put::new(13.0, Face::TextBold).center().middle(), &[20.0, 20.0, 24.0, 1.0].into())
     }
     #[allow(clippy::too_many_arguments)]
     fn grid(&mut self, k: &mut Kit, c: &mut Canvas, l: &[Item], x: f32, y: &mut f32, w: f32, bottom: f32, e: &Host) {
@@ -200,7 +201,7 @@ impl Market {
             let p = [r[0], r[1], cw, ph]; let hot = k.spot(r, &format!("item:{}", i.id)); scene(c, p, seed(&i.id)); if hot { c.rect(p[0], p[1], p[2], p[3], 18.0, &[255.0, 255.0, 255.0, 0.09].into()) } self.stand(c, i, p, 0.8, e);
             let (t, main) = self.word(i); let bw = text_width(t, 12.5, Face::TextBold) + 24.0; let b = [r[0] + cw - bw, r[1] + ph + 12.0, bw, 28.0]; let hot = k.spot(b, &format!("get:{}", i.id)); c.rect(b[0], b[1], b[2], b[3], 14.0, &if hot { alpha(k.ink, 0.22) } else { k.fill }.into()); c.text(t, b[0], b[1], b[2], b[3], Put::new(12.5, Face::TextBold).center().middle(), &if main { k.tone() } else { k.sub }.into());
             if i.live { live(c, p[0] + p[2] - 12.0, p[1] + 11.0) }
-            k.say(c, &i.name, 14.0, Face::TextBold, k.ink, r[0] + 2.0, r[1] + ph + 9.0, cw - bw - 10.0); let by = format!("by {}", i.author); k.say(c, &by, 12.0, Face::Text, k.sub, r[0] + 2.0, r[1] + ph + 29.0, cw - bw - 26.0); if i.checked { sign(c, r[0] + 7.0 + text_width(&by, 12.0, Face::Text).min(cw - bw - 26.0), r[1] + ph + 31.0, 13.0) }
+            k.say(c, &i.name, 14.0, Face::TextBold, k.ink, r[0] + 2.0, r[1] + ph + 9.0, cw - bw - 10.0); let by = crate::lang::f("by {0}", &i.author); k.say(c, &by, 12.0, Face::Text, k.sub, r[0] + 2.0, r[1] + ph + 29.0, cw - bw - 26.0); if i.checked { sign(c, r[0] + 7.0 + text_width(&by, 12.0, Face::Text).min(cw - bw - 26.0), r[1] + ph + 31.0, 13.0) }
         }
         *y += l.len().div_ceil(n) as f32 * (ch + 10.0)
     }
@@ -216,7 +217,7 @@ impl Market {
             None => self.stand(c, i, r, 1.25, e),
         } *y += ph + 10.0; if i.design.is_some() { c.text(crate::lang::t("You can try it right here, before you add it"), x, *y, w, 18.0, Put::new(12.0, Face::Text).center().middle(), &k.sub.into()); *y += 22.0 } *y += 10.0;
         let (t, main) = self.word(i); let mut right = x + w; if i.design.is_some() { right = k.pill(c, if t == "Add" { "Add to desktop" } else { t }, right, *y + 4.0, if main { Pill::Main } else { Pill::Plain }, &format!("get:{}", i.id)) - 8.0 } if let Some(m) = self.have(i) { let id = m.id.clone(); right = k.pill(c, "Remove", right, *y + 4.0, Pill::Plain, &format!("remove:{id}")) }
-        k.say(c, &i.name, 26.0, Face::DisplayBold, k.ink, x, *y, right - x - 10.0); let by = format!("by {}", i.author); k.say(c, &by, 13.0, Face::Text, k.sub, x, *y + 37.0, 300.0); let tw = text_width(&by, 13.0, Face::Text).min(300.0); if i.checked { sign(c, x + tw + 5.0, *y + 40.0, 14.0) } k.say(c, &format!("·   {}", crate::lang::t(&i.kind)), 13.0, Face::Text, k.sub, x + tw + if i.checked { 28.0 } else { 10.0 }, *y + 37.0, 200.0); *y += 70.0;
+        k.say(c, &i.name, 26.0, Face::DisplayBold, k.ink, x, *y, right - x - 10.0); let by = crate::lang::f("by {0}", &i.author); k.say(c, &by, 13.0, Face::Text, k.sub, x, *y + 37.0, 300.0); let tw = text_width(&by, 13.0, Face::Text).min(300.0); if i.checked { sign(c, x + tw + 5.0, *y + 40.0, 14.0) } k.say(c, &format!("·   {}", crate::lang::t(&i.kind)), 13.0, Face::Text, k.sub, x + tw + if i.checked { 28.0 } else { 10.0 }, *y + 37.0, 200.0); *y += 70.0;
         *y += k.para(c, &i.about, 14.5, k.ink, x, *y, w.min(640.0)) + 20.0;
         if let Some(d) = &i.design {
             k.say(c, "What it can do", 16.0, Face::TextBold, k.ink, x, *y, w); *y += 32.0; let l = d.0.rights(); c.rect(x, *y, w, l.len() as f32 * 40.0, 14.0, &k.side.into());

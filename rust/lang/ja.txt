@@ -181,3 +181,441 @@ This widget froze GlassDesk, so it was stopped. Change its code, or turn it off 
 This wasn't saved yet. GlassDesk kept it for you	まだ保存されていませんでした。GlassDesk が残しておきました
 A widget froze GlassDesk, so it started again without it.	ウィジェットで GlassDesk が固まったため、それを外して起動し直しました。
 Something went wrong, so GlassDesk started again.	問題が起きたため、GlassDesk を起動し直しました。
+Sound {0} %. Scroll to change it	音量 {0}%。スクロールで変更
+{0} =   Enter copies it	{0} =   Enter でコピー
+Search the web for “{0}”	「{0}」をウェブで検索
+{0} more in File Explorer	ほか {0} 個をエクスプローラーで表示
+Gets data from {0}	{0} からデータを取得します
+{0} widgets	ウィジェット {0} 個
+Results for “{0}”	「{0}」の検索結果
+by {0}	作成者: {0}
+{0} letters · Enter copies it again	{0} 文字 · Enter でもう一度コピー
+GlassDesk {0} is here	GlassDesk {0} が出ました
+GlassDesk couldn't look for updates.	GlassDesk は更新を確認できませんでした。
+GlassDesk {0} is here. Update now?	GlassDesk {0} が出ました。今すぐ更新しますか？
+GlassDesk closes for a moment and comes back.	GlassDesk はいったん閉じて、また開きます。
+GlassDesk can tidy {0} old files	GlassDesk は古いファイル {0} 個を片づけられます
+Put “{0}” and “{1}” in one stack?	「{0}」と「{1}」を 1 つのスタックにまとめますか？
+You see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one.	表示されるのは 1 つずつです。下の点をクリックするか、点の上でホイールを回すと次に進みます。
+This button opens “{0}”, but it isn't on this PC.	このボタンは「{0}」を開きますが、この PC にはありません。
+“{0}” came from someone else. Its button wants to open:	「{0}」はほかの人が作ったものです。ボタンが次のものを開こうとしています:
+Open it? You'll only be asked once.	開きますか？確認は一度だけです。
+It gets data from: {0}	データの取得元: {0}
+What it can do:	できること:
+Add “{0}” by {1}?	{1} さんの「{0}」を追加しますか？
+someone	だれか
+Only add widgets from people you trust.	信頼できる人のウィジェットだけを追加してください。
+Changed in {0} places	{0} か所を変更しました
+Changed in 1 place	1 か所を変更しました
+{0} pictures a second	毎秒 {0} 枚
+1 picture a second	毎秒 1 枚
+{0} ms each	1 枚 {0} ms
+{0} of {1}	{0} / {1}
+nothing	なし
+Close “{0}” without saving the changes?	変更を保存せずに「{0}」を閉じますか？
+Line {0}:	{0} 行目:
+From {0} to {1}	{0} から {1} まで
+The site answered {0}	サイトの応答: {0}
+The site can't be reached	サイトに接続できません
+Done. {0} files are tidy now.	完了しました。{0} 個のファイルを片づけました。
+Done. 1 file is tidy now.	完了しました。1 個のファイルを片づけました。
+{0} files are back where they were.	{0} 個のファイルを元の場所に戻しました。
+1 file is back where it was.	1 個のファイルを元の場所に戻しました。
+{0} goes to	{0} の移動先
+Message: {0}	メッセージ: {0}
+1 file	1 個のファイル
+24-hour clock	24 時間表示
+4 or more files of one type become a stack. Click it to open	同じ種類のファイルが 4 個以上になるとスタックになります。クリックで開きます
+A .glasswidget file, or a share code you copied	.glasswidget ファイル、またはコピーした共有コード
+A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.	ウィジェット、Dock、トップバー付きのデスクトップ整理アプリ。Rust 製、無料のオープンソースです。
+A drawn sky	描かれた空
+A few times a day. Nothing is installed without asking	1 日に数回。確認なしに何かが入ることはありません
+A folder	フォルダー
+A folder with pictures named like your apps: chrome.png, spotify.png…	アプリと同じ名前の画像が入ったフォルダー: chrome.png、spotify.png…
+A folder with your own pictures. Another one every 30 minutes	自分の画像が入ったフォルダー。30 分ごとに入れ替わります
+A lamp with a switch, a slider and colors	スイッチとスライダーと色のあるランプ
+A layout for every set of monitors	モニターの組み合わせごとのレイアウト
+A list that scrolls	スクロールするリスト
+A little frosted	少しすりガラス
+A living landscape	生きている風景
+A new picture every	画像を替える間隔
+A new quote every day	毎日新しい名言
+A panel appears when there's a file for it	入れるファイルがあるとパネルが現れます
+A quick 30-second game: click the star as many times as you can before it runs away. It keeps your best score, so you can always try to beat it.	30 秒のミニゲーム。星が逃げる前に、できるだけたくさんクリックします。ベストスコアが残るので、いつでも挑戦できます。
+A small game	小さなゲーム
+A word in front of it	前に付ける言葉
+A word in it	中の言葉
+A word over it	上の言葉
+A word when a game starts	ゲームが始まるときのひとこと
+A word with it	添える言葉
+A yellow note. Click it to write	黄色いメモ。クリックして書きます
+Add a panel	パネルを追加
+Add a widget	ウィジェットを追加
+Add file…	ファイルを追加…
+After the mouse has left it	マウスが離れたあと
+All drives	すべてのドライブ
+All free. See what a widget can do before you add it	すべて無料。追加する前に、できることを確かめられます
+All of it	すべて
+All your apps on one page	すべてのアプリを 1 ページに
+All your apps on one page.	すべてのアプリを 1 ページに。
+Also the ones you didn't put in the dock	Dock に入れていないものも
+Also with Ctrl + Alt + F	Ctrl + Alt + F でも
+Always there	常に表示
+An empty panel to drag files into, or a folder that stays where it is	ファイルを入れられる空のパネル、または元の場所のままのフォルダー
+Another one now	今すぐ別のものに
+Another picture from your Pictures folder	ピクチャ フォルダーから別の画像を
+At an app in the dock for its windows. At a folder, panel or widget to open it.	Dock のアプリに合わせるとウィンドウが見えます。フォルダー、パネル、ウィジェットは開きます。
+Bars that grow	伸びる棒
+Behind the time	時刻の後ろ
+Big downloads	大きなダウンロード
+Box	四角
+Bricks	ブロックくずし
+Bright edge	明るいふち
+Bubble wrap	プチプチ
+Built in	内蔵
+Busy: processor	負荷: プロセッサ
+Buttons that remember	覚えているボタン
+Card	カード
+Cards	カード
+Catch the star	星をつかまえろ
+Change it by itself	自動で替える
+City…	都市…
+Click a block on the card to change it. Drag it to move it, or its corners to make it bigger. Arrow keys move it a little.	カードのブロックをクリックすると変更できます。ドラッグで移動、角を引くと大きくなります。矢印キーで少しずつ動きます。
+Click it for Task Manager	クリックでタスク マネージャー
+Click it to hide or show everything. Right-click it for the menu	クリックですべてを隠すか表示します。右クリックでメニュー
+Click the arrow in its title	タイトルの矢印をクリック
+Click the clock in the top bar, or push the mouse into a hot corner	トップバーの時計をクリックするか、マウスをホットコーナーへ
+Clicks, and numbers that are kept	クリックと、残しておける数字
+Clock and weather	時計と天気
+Clock with a ring	リング付きの時計
+Close	閉じる
+Close GlassDesk	GlassDesk を閉じる
+Colored glass	色付きガラス
+Computer	コンピューター
+Ctrl + Alt + Space brings your panels in front of your open windows. Press it again, or Esc, to go back	Ctrl + Alt + Space で、開いているウィンドウの前にパネルが出ます。もう一度押すか Esc で戻ります
+Ctrl + Alt + X turns the dock off and brings the Windows taskbar back, at any time	Ctrl + Alt + X でいつでも Dock をオフにして、Windows のタスクバーに戻せます
+Data from the internet	インターネットのデータ
+Days until a birthday, a trip or the holidays	誕生日や旅行、休みまでの日数
+Delete…	削除…
+Desktop files	デスクトップのファイル
+Desktop panels	デスクトップのパネル
+Dice	サイコロ
+Ding	チーン
+Dock or undock a laptop, and everything goes back to its place for those monitors	ノート PC をつないでも外しても、そのモニターでの位置に戻ります
+Dots	点
+Download and upload speed, live	ダウンロードとアップロードの速度をリアルタイムで
+Downloaded over 2 weeks ago. They go to Downloads › Old installers	2 週間以上前にダウンロードしたもの。ダウンロード › Old installers に入ります
+Drag its title. Drag an edge or a corner to resize it	タイトルをドラッグ。端や角を引くと大きさが変わります
+Drag the bottom right corner of a widget, or right-click it. This makes them all normal again	ウィジェットの右下の角を引くか、右クリックします。ここですべて元の大きさに戻せます
+Draw with the mouse	マウスで描く
+Drop a panel on a panel, or a widget on a widget. The dots under it show the others.	パネルをパネルに、ウィジェットをウィジェットに重ねます。下の点でほかのものに切り替わります。
+Edge of the screen	画面の端
+Edit…	編集…
+Every	間隔
+Every file, panel and widget has its own menu	ファイル、パネル、ウィジェットそれぞれにメニューがあります
+Every icon on the same tile	すべてのアイコンを同じタイルに
+Every key and trick on one page	すべてのキーとコツを 1 ページに
+Every open window side by side. Press Ctrl + Alt + ↑	開いているウィンドウを並べて表示。Ctrl + Alt + ↑ を押します
+Everything has its own menu: files, panels, widgets, the dock and the top bar.	ファイル、パネル、ウィジェット、Dock、トップバー、すべてにメニューがあります。
+Fan out	扇状に開く
+Files between panels, a panel or an app onto the dock, and off it to take it out.	パネル間でファイルを、Dock へパネルやアプリを。Dock の外へ出すと外れます。
+Find	検索
+Find apps, files and settings, do sums, and see all your windows.	アプリ、ファイル、設定を探し、計算し、すべてのウィンドウを見渡せます。
+Fish tank	水そう
+Folders, panels and windows	フォルダー、パネル、ウィンドウ
+Folder…	フォルダー…
+For all widgets. Right-click one to give it its own	すべてのウィジェット用。右クリックで個別に変えられます
+For dark mode	ダークモード用
+For example: *.pdf goes to School, or Screenshot* goes to Images	例: *.pdf は「学校」へ、Screenshot* は「画像」へ
+For light mode	ライトモード用
+For switches, badges and highlights	スイッチ、バッジ、強調表示に
+Friendly	フレンドリー
+From the older GlassDesk	以前の GlassDesk から
+Games and a busy PC	ゲームと忙しい PC
+Get more widgets, all free	もっとウィジェットを。すべて無料
+Glass and size	ガラスと大きさ
+Glass everywhere	どこでもガラス
+Glass, colors, sizes and icons. What's in the dock stays	ガラス、色、大きさ、アイコン。Dock の中身はそのまま
+GlassDesk only draws something when it changes.	GlassDesk は変わったところだけを描きます。
+Goes to {0}	{0} へ
+Graphics card, its memory and heat, and the processor	グラフィックカード、そのメモリと温度、プロセッサ
+Greeting	あいさつ
+Grow a little	少し大きくなる
+Hello	こんにちは
+Hidden	非表示
+Hide empty panels	空のパネルを隠す
+Hide everything	すべて隠す
+Hide the normal icons	通常のアイコンを隠す
+Hides by itself	自動で隠れる
+Hides for windows	ウィンドウがあると隠れる
+Hides or shows everything.	すべてを隠すか表示します。
+Hides the normal icons while the panels show them	パネルに表示している間は通常のアイコンを隠します
+Hop	跳ねる
+How big they get	どこまで大きくなるか
+How busy the PC is	PC の忙しさ
+How much of the day, week, month and year has passed	今日・今週・今月・今年がどれだけ過ぎたか
+How they look	見た目
+Icons	アイコン
+Icons can't be moved or removed by accident	うっかりアイコンを動かしたり消したりしません
+In Downloads for over 2 weeks	ダウンロードに 2 週間以上あるもの
+In games and full-screen films, GlassDesk stops until you're done.	ゲームや全画面の映画の間、GlassDesk は終わるまで止まります。
+In one or two sentences	1〜2 文で
+In the middle	中央
+In the top bar: opens your widgets at the right of the screen. The numbers in the middle show what uses the most memory.	トップバーで: 画面右にウィジェットを開きます。中央の数字は、メモリを最も使っているものを示します。
+Installers	インストーラー
+It happens by itself. This is for when a picture of a file is wrong	自動で行われます。ファイルの画像がおかしいときに使います
+It uses the city of the Weather widget.	天気ウィジェットの都市を使います。
+Keyboard	キーボード
+Keys and tricks	キーとコツ
+Keys and tricks for GlassDesk	GlassDesk のキーとコツ
+Kind	種類
+Kinds	種類
+Light and dark wallpaper	明るい壁紙と暗い壁紙
+Light or dark	ライトかダーク
+Light or dark, your color, and the glass.	ライトかダーク、好きな色、そしてガラス。
+Lighter glass when the PC is busy	PC が忙しいときは軽いガラスに
+Like the display of a Mac. They aren't in your screenshots	Mac の画面のように。スクリーンショットには写りません
+Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory	リキッドグラスは端で壁紙が曲がって見えます。メモリを約 10 MB 多く使います
+Liquid glass is	リキッドグラスは
+Live glass	ライブガラス
+Live numbers change every 5 seconds instead of every 1 or 2, and widgets stand still	数字の更新が 1〜2 秒ごとから 5 秒ごとになり、ウィジェットは動かなくなります
+Look at the desktop again	デスクトップを読み直す
+Look for updates	更新を確認
+Look for updates by itself	自動で更新を確認
+Look for updates…	更新を確認…
+Look…	見る…
+Lower is clearer glass	低いほど透明なガラス
+Made by	作者
+Made in Rust. Every change is on GitHub	Rust 製。変更はすべて GitHub にあります
+Make a widget…	ウィジェットを作る…
+Makes text, icons and widgets bigger	文字、アイコン、ウィジェットを大きくします
+Mission Control: every open window side by side.	Mission Control: 開いているウィンドウを並べて表示。
+Mood	気分
+Move a panel	パネルを動かす
+My own photos	自分の写真
+New panel…	新しいパネル…
+No glass and no moving icons during games and full-screen films	ゲームと全画面の映画の間は、ガラスもアイコンの動きもなし
+Nothing has moved. Untick what you want to keep where it is, then press Tidy. The files go to folders you can open any time, and Undo puts them back.	まだ何も動いていません。そのままにしたいもののチェックを外して「片付ける」を押します。ファイルはいつでも開けるフォルダーに入り、「元に戻す」で戻せます。
+Nothing is updated while something fills the screen	何かが全画面の間は更新しません
+Nothing yet. store.set() keeps something.	まだ何もありません。store.set() で保存できます。
+Notifications in it	通知も表示
+Of all your processor's power, in the last seconds	プロセッサ全体の力のうち、直近の数秒
+Of your settings. Keeps the last 7	設定のバックアップ。直近の 7 つを残します
+Off: 12 hours with AM and PM	オフ: 12 時間表示 (AM/PM)
+Off: a panel or widget comes in front when you click it	オフ: クリックしたパネルやウィジェットが前に出ます
+Off: it opens the Windows Start menu	オフ: Windows のスタート メニューを開きます
+Off: only the drive with Windows	オフ: Windows のドライブだけ
+Off: these files go to Other files	オフ: これらのファイルは「その他のファイル」へ
+Off: °C	オフ: °C
+Old files	古いファイル
+Old screenshots, installers and files you don't open. Nothing moves until you say so	古いスクリーンショット、インストーラー、開いていないファイル。許可するまで何も動きません
+Older than 2 weeks	2 週間より前
+Older than 2 weeks. They go to Pictures › Old screenshots	2 週間より前。ピクチャ › Old screenshots に入ります
+On frosted glass	すりガラスの上に
+On the desktop	デスクトップに
+On the round clock. It uses a little more power	丸い時計で。少し電力を使います
+Once a week at most, when there are 5 or more old files	多くても週に 1 回、古いファイルが 5 個以上あるとき
+One color	1 色
+One for each open window, and a bar for the app in front	開いているウィンドウごとに 1 つ、手前のアプリには線
+One look for everything	すべてを同じ見た目に
+Online calendars…	オンライン カレンダー…
+Only at the edge	端だけ
+Only glass	ガラスだけ
+Open as a panel	パネルとして開く
+Open copy	コピーを開く
+Open files in panels with one click instead of two	パネルのファイルを 2 回ではなく 1 回のクリックで開く
+Open marketplace	ストアを開く
+Open one, change it and see what happens. Your own code is kept if you save it first.	どれかを開いて変えてみましょう。自分のコードは先に保存すれば残ります。
+Open…	開く…
+Organize	整理する
+Organize the desktop	デスクトップを整理
+Organize the desktop…	デスクトップを整理…
+Organize…	整理…
+Over 500 MB and a month old	500 MB 以上で 1 か月以上前
+Over 500 MB and a month old. They go to the Recycle Bin. Tick the ones you don't need	500 MB 以上で 1 か月以上前。ごみ箱に入ります。いらないものにチェックを
+Over a stack for the next one, over the dock for your next dock, over the sound icon in the top bar for the volume.	スタックの上で次へ、Dock の上で次の Dock へ、トップバーの音のアイコンの上で音量を変えます。
+Panel positions	パネルの位置
+Panels	パネル
+Panels and widgets can't be moved or resized by accident	うっかりパネルやウィジェットを動かしたり、大きさを変えたりしません
+Panels for the folders of Xbox Game Bar, NVIDIA, AMD, Steam and Windows	Xbox Game Bar、NVIDIA、AMD、Steam、Windows のフォルダー用パネル
+Panels, rules, widgets and the look, for another PC	パネル、ルール、ウィジェット、見た目を別の PC へ
+Panels, widgets, the dock, the top bar, menus and windows change together	パネル、ウィジェット、Dock、トップバー、メニュー、ウィンドウがまとめて変わります
+Paste code	コードを貼り付け
+Pause for games and films	ゲームや映画の間は休む
+Peek: your panels and widgets come in front of your windows. Esc puts them back.	ピーク: パネルとウィジェットがウィンドウの前に出ます。Esc で戻ります。
+Photos of the time of day	時間帯に合わせた写真
+Piano	ピアノ
+Picture and number	絵と数字
+Picture, temperature and place	絵、気温、場所
+Pixel art that walks	歩くドット絵
+Pixel weather	ドット絵の天気
+Pop	ポン
+Press Ctrl + Alt + G anywhere	どこでも Ctrl + Alt + G を押します
+Press Ctrl + Alt + L	Ctrl + Alt + L を押します
+Press Win + Space. It finds apps, files, settings and what you copied, and does sums	Win + Space を押します。アプリ、ファイル、設定、コピーしたものを探し、計算もします
+Press {0}. It finds apps, files, settings and what you copied, and does sums	{0} を押します。アプリ、ファイル、設定、コピーしたものを探し、計算もします
+Previews	プレビュー
+Processor	プロセッサ
+Processor, memory, drives and battery	プロセッサ、メモリ、ドライブ、バッテリー
+Push the mouse into a corner of the screen. Choose what happens in Settings › Screen.	マウスを画面の角へ。何が起こるかは 設定 › 画面 で選びます。
+Push the mouse into the corner. Never during games or full-screen films	マウスを角へ。ゲームや全画面の映画の間は働きません
+Put blocks on a card, or write it with code	カードにブロックを置くか、コードで書きます
+Puts all panels back in tidy columns on the left	すべてのパネルを左側にきれいに並べ直します
+Puts all widgets back in columns on the right	すべてのウィジェットを右側に並べ直します
+Puts the clock on glass. The photos change with the time of day	時計をガラスに載せます。写真は時間帯で変わります
+Quiet while you play	遊んでいる間は静かに
+Redo	やり直す
+Remind me	知らせる
+Reset look…	見た目をリセット…
+Reset…	リセット…
+Right-click a widget › Roll up. Only its name is left, until you click it.	ウィジェットを右クリック › たたむ。クリックするまで名前だけになります。
+Roll a panel up	パネルをたたむ
+Round corners	角を丸く
+Round screen corners	画面の角を丸く
+Safety	安全
+Same as Windows	Windows と同じ
+Same as the panels	パネルと同じ
+Save…	保存…
+Screenshots	スクリーンショット
+Screenshots of games	ゲームのスクリーンショット
+Search and apps	検索とアプリ
+Search widgets	ウィジェットを検索
+Search: finds apps, files, settings and what you copied. It also does sums.	検索: アプリ、ファイル、設定、コピーしたものを探します。計算もできます。
+See where every file goes, and leave some out	各ファイルの行き先を見て、除くものを選べます
+Set date…	日付を設定…
+Settings folder	設定フォルダー
+Settings people can change	みんなが変えられる設定
+Show clock	時計を表示
+Show everything	すべて表示
+Show minimized windows	最小化したウィンドウを表示
+Show or hide everything	すべて表示／隠す
+Show the desktop	デスクトップを表示
+Show the top bar	トップバーを表示
+Shown to everyone	みんなに見えます
+Shows what's playing in any music app. Click it on the desktop to pause it.	音楽アプリで再生中の曲を表示します。デスクトップでクリックすると一時停止します。
+Silver	シルバー
+Size and movement	大きさと動き
+Small cards that live on your desktop.	デスクトップで暮らす小さなカード。
+Small live pictures of an app's windows when you point at it	アプリを指すと、ウィンドウの小さなライブ画像が出ます
+So you know GlassDesk stopped	GlassDesk が止まったことがわかるように
+Something wrong? Turns the dock off, and brings the Windows taskbar and your panels back.	おかしいときは: Dock をオフにして、Windows のタスクバーとパネルを戻します。
+Space between icons	アイコンの間隔
+Stack	スタック
+Stack files of the same type	同じ種類のファイルをスタックに
+Stars, followers and your last 14 days	スター、フォロワー、直近 14 日間
+Stay behind windows	ウィンドウの後ろにとどめる
+Stays	そのまま
+Sun, clouds, rain, snow or stars, when the weather is on glass	天気がガラスの上にあるとき、太陽、雲、雨、雪、星が出ます
+Switches and sliders	スイッチとスライダー
+Tell people what they get	どんなものかを伝えましょう
+That you haven't opened in 2 months	2 か月開いていないもの
+The Start button in the dock opens it	Dock のスタートボタンで開きます
+The Windows key opens it	Windows キーで開きます
+The accent color comes from your wallpaper, and changes with it	アクセントカラーは壁紙から選ばれ、一緒に変わります
+The app in front	手前のアプリ
+The app in front, battery, sound and the time. It comes with the dock.	手前のアプリ、バッテリー、音、時刻。Dock と一緒に出ます。
+The apps next to the Windows clock, like Discord or Steam	Windows の時計の横にあるアプリ (Discord や Steam など)
+The clock	時計
+The corners of your panels and widgets	パネルとウィジェットの角
+The dock and the top bar	Dock とトップバー
+The dock, menus and what opens show your open windows behind them, not only your wallpaper	Dock やメニューの後ろに、壁紙だけでなく開いているウィンドウも見えます
+The first dock again: your taskbar's apps, two widgets, Downloads and the Recycle Bin	最初の Dock に戻す: タスクバーのアプリ、ウィジェット 2 つ、ダウンロード、ごみ箱
+The first one is automatic	最初のものは自動です
+The icon next to the clock	時計の横のアイコン
+The month. Click the arrows for another one	今月。矢印をクリックするとほかの月へ
+The name of an icon when you point at it	指したアイコンの名前
+The name of its window	ウィンドウの名前
+The next window of the app in front.	手前のアプリの次のウィンドウ。
+The normal look again	標準の見た目に戻す
+The sky behind the weather	天気の後ろの空
+The song that's playing, with pause and next	再生中の曲。一時停止と次へも
+The time, the month, the weather, a to-do list and more	時刻、カレンダー、天気、やることリストなど
+Their part of that size	その大きさに対する割合
+Then a break of	そのあとの休憩
+They wait next to the Recycle Bin as small pictures	ごみ箱の横に小さな画像で並びます
+Things that move	動くもの
+This is where every file on your desktop will show up. The files stay where they are. Untick a file and it goes to a panel called Unsorted.	デスクトップの各ファイルがどこに出るかを示します。ファイルは元の場所のままです。チェックを外すと「未整理」というパネルに入ります。
+Tick things off right on the desktop	デスクトップの上でそのままチェック
+Tidy panels for your files	ファイルをきれいにまとめるパネル
+Tidy the desktop into panels	デスクトップをパネルに整理
+Tidy up	片付ける
+Tidy {0} files	{0} 個のファイルを片付ける
+Time and date	時刻と日付
+Time, colors and a ring that fills	時刻と色と、満ちていくリング
+To keep them, or to take them to another PC	残しておくため、または別の PC へ移すため
+To the back	最背面へ
+To the front	最前面へ
+Today and the next days, from Open-Meteo	今日とこれから数日。データ: Open-Meteo
+Today's weather as a living pixel picture of a lighthouse bay. Pull the sun over the sky or slide along the hours, and click the sky to watch the whole day go by. Click the city to change it, and the temperature for °C or °F. Weather by Open-Meteo.	今日の天気を、灯台のある入り江の生きたドット絵で。太陽を空で動かすか、時間に沿ってスライドします。空をクリックすると一日が流れます。都市をクリックすると変更、気温をクリックすると °C と °F が切り替わります。天気: Open-Meteo。
+Turn the dock on first	先に Dock をオンにしてください
+Turn the wheel	ホイールを回す
+Type something	何か入力
+Undo the last time	前回分を元に戻す
+Username…	ユーザー名…
+Version {0}	バージョン {0}
+Wait before it hides	隠れるまでの待ち時間
+What GlassDesk uses for itself	GlassDesk 自体が使う量
+What counts as old	古いとみなすもの
+What icons do when you point at them	アイコンを指したときの動き
+What is it called?	名前は？
+What it does	何をするか
+What it remembers	覚えていること
+What it says	表示する言葉
+What it shows	表示するもの
+What it's for	何のためか
+What print() says shows up here. Write print("hello", width) in draw() to try it.	print() の内容がここに出ます。draw() に print("hello", width) と書いて試せます。
+What you copied last. Click one to copy it again	最近コピーしたもの。クリックでもう一度コピー
+What you see through it	透けて見えるもの
+What you want to do often	よくやりたいこと
+What your apps told you, with a button to clear them. They stay on this computer	アプリからの通知。消すボタン付き。このコンピューターの中だけに残ります
+What's on it at first	最初に入っているもの
+When it's there	表示するとき
+When you click a folder or a panel	フォルダーやパネルをクリックしたとき
+While the dock is on. It comes back when GlassDesk closes	Dock がオンの間。GlassDesk を閉じると戻ります
+While the dock is on. Right-click Start in the dock for the Start menu	Dock がオンの間。Dock のスタートを右クリックでスタート メニュー
+While the dock is on: all your apps. Right-click Start in the dock for the Start menu.	Dock がオンの間: すべてのアプリ。Dock のスタートを右クリックでスタート メニュー。
+While the panels are on	パネルがオンの間
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music	Wi-Fi、Bluetooth、ダークモード、明るさ、音、音楽
+Wi-Fi, Bluetooth, dark mode, sound and brightness	Wi-Fi、Bluetooth、ダークモード、音、明るさ
+Widget positions	ウィジェットの位置
+Widget sizes	ウィジェットの大きさ
+Widgets in the dock	Dock のウィジェット
+Widgets, with blocks or with code. Settings › Widgets.	ウィジェットをブロックかコードで。設定 › ウィジェット。
+Win + ` goes to the app's next window	Win + ` でアプリの次のウィンドウへ
+Windows	ウィンドウ
+Windows key	Windows キー
+With both, your wallpaper follows light and dark mode	両方を選ぶと、壁紙がライトとダークに合わせて変わります
+Words that aren't translated yet stay in English	まだ訳されていない言葉は英語のままです
+Words, a line and the time: how a widget is made	文字と線と時刻: ウィジェットの作り方
+Work for	作業時間
+Work, then a break. Click it to start	作業して、休憩。クリックで開始
+Write a widget with code…	コードでウィジェットを書く…
+Write…	書く…
+Year-month-day, like 2027-07-20	年-月-日 (例: 2027-07-20)
+Your apps in a glass bar at the bottom. Ctrl + Alt + X turns it off	アプリが下のガラスのバーに並びます。Ctrl + Alt + X でオフ
+Your apps, folders and widgets at the edge of the screen.	アプリ、フォルダー、ウィジェットを画面の端に。
+Your apps, folders and widgets in a bar of glass	アプリ、フォルダー、ウィジェットをガラスのバーに
+Your desktop files, sorted into glass panels. Files stay where they are.	デスクトップのファイルをガラスのパネルに分類。ファイルは元の場所のままです。
+Your desktop files, sorted into glass panels. Nothing is moved or deleted	デスクトップのファイルをガラスのパネルに分類。移動も削除もしません
+Your desktop icons and the taskbar come back	デスクトップのアイコンとタスクバーが戻ります
+Your docks in a file	Dock をファイルに
+Your layout as a file	レイアウトをファイルに
+Your own icons	自分のアイコン
+Your own little sea. The fish come to look at your mouse, and a click drops food for them. Choose how many fish there are and the color of the water in its settings.	自分だけの小さな海。魚がマウスを見に来て、クリックするとえさが落ちます。魚の数と水の色は設定で選べます。
+Your own panel	自分のパネル
+Your own widgets	自分のウィジェット
+Your panels	あなたのパネル
+Your settings and widgets as they were before 3.7	3.7 より前の設定とウィジェット
+Your settings, and the widgets you added	設定と、追加したウィジェット
+Your wallpaper, and the corners of your screen.	壁紙と、画面の角。
+Your widget gets a settings window, without extra code	追加のコードなしで設定ウィンドウが付きます
+Your widgets	あなたのウィジェット
+Your widgets at the right	右側のウィジェット
+Your windows and wallpaper	ウィンドウと壁紙
+Your windows stop moving behind the glass while the processor and the memory work hard	プロセッサとメモリが忙しい間、ガラスの後ろのウィンドウは動きを止めます
+Your words	あなたの言葉
+Look for a function: button, color, move…	関数を探す: button、color、move…
+{0} files	{0} 個のファイル
+Your own pictures, a new one every few minutes	自分の画像。数分ごとに入れ替わります
+Add “{0}”?	「{0}」を追加しますか？
+Update “{0}”?	「{0}」を更新しますか？

@@ -1,7 +1,7 @@
 # GlassDesk: words that aren't in ../assets/lang/de.txt. English<TAB>translation. \n = new line.
 GlassDesk is now made in Rust	GlassDesk ist jetzt in Rust geschrieben
 The same app, written again from the start. This is version {0}.	Dieselbe App, von Grund auf neu geschrieben. Das ist Version {0}.
-{0} panels and {1} widgets are here, with your settings	{0} Felder und {1} Widgets sind hier, mit deinen Einstellungen
+{0} panels and {1} widgets are here, with your settings	{0} Bereiche und {1} Widgets sind hier, mit deinen Einstellungen
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} deiner eigenen Widgets konnten nicht geöffnet werden. Ihre Dateien sind sicher in der Kopie
 Your things moved with you	Deine Sachen sind mit umgezogen
 The old ones are safe too	Die alten sind auch sicher
@@ -181,3 +181,441 @@ This widget froze GlassDesk, so it was stopped. Change its code, or turn it off 
 This wasn't saved yet. GlassDesk kept it for you	Das war noch nicht gespeichert. GlassDesk hat es für dich aufgehoben
 A widget froze GlassDesk, so it started again without it.	Ein Widget hat GlassDesk eingefroren. Es wurde ohne dieses Widget neu gestartet.
 Something went wrong, so GlassDesk started again.	Etwas ist schiefgegangen, deshalb wurde GlassDesk neu gestartet.
+Sound {0} %. Scroll to change it	Ton {0} %. Zum Ändern scrollen
+{0} =   Enter copies it	{0} =   Enter kopiert es
+Search the web for “{0}”	Im Web nach „{0}“ suchen
+{0} more in File Explorer	{0} weitere im Explorer
+Gets data from {0}	Holt Daten von {0}
+{0} widgets	{0} Widgets
+Results for “{0}”	Ergebnisse für „{0}“
+by {0}	von {0}
+{0} letters · Enter copies it again	{0} Zeichen · Enter kopiert es noch einmal
+GlassDesk {0} is here	GlassDesk {0} ist da
+GlassDesk couldn't look for updates.	GlassDesk konnte nicht nach Updates suchen.
+GlassDesk {0} is here. Update now?	GlassDesk {0} ist da. Jetzt aktualisieren?
+GlassDesk closes for a moment and comes back.	GlassDesk schließt sich kurz und kommt wieder.
+GlassDesk can tidy {0} old files	GlassDesk kann {0} alte Dateien aufräumen
+Put “{0}” and “{1}” in one stack?	„{0}“ und „{1}“ in einen Stapel legen?
+You see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one.	Du siehst immer eins. Klick auf die Punkte darunter oder dreh das Mausrad darüber, um das nächste zu sehen.
+This button opens “{0}”, but it isn't on this PC.	Dieser Knopf öffnet „{0}“, aber das gibt es auf diesem PC nicht.
+“{0}” came from someone else. Its button wants to open:	„{0}“ kommt von jemand anderem. Der Knopf möchte das öffnen:
+Open it? You'll only be asked once.	Öffnen? Du wirst nur einmal gefragt.
+It gets data from: {0}	Es holt Daten von: {0}
+What it can do:	Was es kann:
+Add “{0}” by {1}?	„{0}“ von {1} hinzufügen?
+someone	jemandem
+Only add widgets from people you trust.	Füge nur Widgets von Leuten hinzu, denen du vertraust.
+Changed in {0} places	An {0} Stellen geändert
+Changed in 1 place	An einer Stelle geändert
+{0} pictures a second	{0} Bilder pro Sekunde
+1 picture a second	1 Bild pro Sekunde
+{0} ms each	je {0} ms
+{0} of {1}	{0} von {1}
+nothing	nichts
+Close “{0}” without saving the changes?	„{0}“ schließen, ohne die Änderungen zu speichern?
+Line {0}:	Zeile {0}:
+From {0} to {1}	Von {0} bis {1}
+The site answered {0}	Die Seite antwortete mit {0}
+The site can't be reached	Die Seite ist nicht erreichbar
+Done. {0} files are tidy now.	Fertig. {0} Dateien sind jetzt aufgeräumt.
+Done. 1 file is tidy now.	Fertig. 1 Datei ist jetzt aufgeräumt.
+{0} files are back where they were.	{0} Dateien sind wieder da, wo sie waren.
+1 file is back where it was.	1 Datei ist wieder da, wo sie war.
+{0} goes to	{0} kommt nach
+Message: {0}	Nachricht: {0}
+1 file	1 Datei
+24-hour clock	24-Stunden-Uhr
+4 or more files of one type become a stack. Click it to open	4 oder mehr Dateien einer Art werden ein Stapel. Klick darauf, um ihn zu öffnen
+A .glasswidget file, or a share code you copied	Eine .glasswidget-Datei oder ein kopierter Code
+A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.	Ordnung auf dem Desktop, mit Widgets, Dock und oberer Leiste. In Rust gemacht, kostenlos und quelloffen.
+A drawn sky	Ein gezeichneter Himmel
+A few times a day. Nothing is installed without asking	Ein paar Mal am Tag. Ohne Nachfrage wird nichts installiert
+A folder	Ein Ordner
+A folder with pictures named like your apps: chrome.png, spotify.png…	Ein Ordner mit Bildern, die wie deine Apps heißen: chrome.png, spotify.png…
+A folder with your own pictures. Another one every 30 minutes	Ein Ordner mit deinen eigenen Bildern. Alle 30 Minuten ein anderes
+A lamp with a switch, a slider and colors	Eine Lampe mit Schalter, Regler und Farben
+A layout for every set of monitors	Eine Anordnung für jede Monitor-Kombination
+A list that scrolls	Eine Liste zum Scrollen
+A little frosted	Leicht mattiert
+A living landscape	Eine lebendige Landschaft
+A new picture every	Ein neues Bild alle
+A new quote every day	Jeden Tag ein neues Zitat
+A panel appears when there's a file for it	Ein Bereich erscheint, sobald es eine Datei dafür gibt
+A quick 30-second game: click the star as many times as you can before it runs away. It keeps your best score, so you can always try to beat it.	Ein schnelles Spiel für 30 Sekunden: Klick den Stern so oft du kannst, bevor er wegläuft. Dein Rekord wird gemerkt, damit du ihn schlagen kannst.
+A small game	Ein kleines Spiel
+A word in front of it	Ein Wort davor
+A word in it	Ein Wort darin
+A word over it	Ein Wort darüber
+A word when a game starts	Kurze Meldung, wenn ein Spiel startet
+A word with it	Ein Wort dazu
+A yellow note. Click it to write	Ein gelber Zettel. Klick darauf, um zu schreiben
+Add a panel	Bereich hinzufügen
+Add a widget	Widget hinzufügen
+Add file…	Datei hinzufügen…
+After the mouse has left it	Nachdem die Maus weg ist
+All drives	Alle Laufwerke
+All free. See what a widget can do before you add it	Alles kostenlos. Sieh, was ein Widget kann, bevor du es hinzufügst
+All of it	Alles
+All your apps on one page	Alle deine Apps auf einer Seite
+All your apps on one page.	Alle deine Apps auf einer Seite.
+Also the ones you didn't put in the dock	Auch die, die nicht im Dock liegen
+Also with Ctrl + Alt + F	Auch mit Strg + Alt + F
+Always there	Immer da
+An empty panel to drag files into, or a folder that stays where it is	Ein leerer Bereich für deine Dateien oder ein Ordner, der bleibt, wo er ist
+Another one now	Jetzt ein anderes
+Another picture from your Pictures folder	Ein anderes Bild aus deinem Bilder-Ordner
+At an app in the dock for its windows. At a folder, panel or widget to open it.	Auf eine App im Dock für ihre Fenster. Auf einen Ordner, Bereich oder ein Widget, um es zu öffnen.
+Bars that grow	Balken, die wachsen
+Behind the time	Hinter der Uhrzeit
+Big downloads	Große Downloads
+Box	Kasten
+Bricks	Mauersteine
+Bright edge	Heller Rand
+Bubble wrap	Luftpolsterfolie
+Built in	Eingebaut
+Busy: processor	Beschäftigt: Prozessor
+Buttons that remember	Knöpfe mit Gedächtnis
+Card	Karte
+Cards	Karten
+Catch the star	Fang den Stern
+Change it by itself	Von selbst wechseln
+City…	Stadt…
+Click a block on the card to change it. Drag it to move it, or its corners to make it bigger. Arrow keys move it a little.	Klick auf einen Baustein, um ihn zu ändern. Zieh ihn, um ihn zu verschieben, oder zieh an den Ecken, um ihn zu vergrößern. Die Pfeiltasten verschieben ihn ein wenig.
+Click it for Task Manager	Klick darauf für den Task-Manager
+Click it to hide or show everything. Right-click it for the menu	Klick darauf, um alles aus- oder einzublenden. Rechtsklick für das Menü
+Click the arrow in its title	Klick auf den Pfeil im Titel
+Click the clock in the top bar, or push the mouse into a hot corner	Klick auf die Uhr in der oberen Leiste oder schieb die Maus in eine aktive Ecke
+Clicks, and numbers that are kept	Klicks und Zahlen, die bleiben
+Clock and weather	Uhr und Wetter
+Clock with a ring	Uhr mit Ring
+Close	Schließen
+Close GlassDesk	GlassDesk beenden
+Colored glass	Farbiges Glas
+Computer	Computer
+Ctrl + Alt + Space brings your panels in front of your open windows. Press it again, or Esc, to go back	Strg + Alt + Leertaste holt deine Bereiche vor die offenen Fenster. Noch einmal drücken oder Esc, um zurückzugehen
+Ctrl + Alt + X turns the dock off and brings the Windows taskbar back, at any time	Strg + Alt + X schaltet das Dock jederzeit aus und holt die Windows-Taskleiste zurück
+Data from the internet	Daten aus dem Internet
+Days until a birthday, a trip or the holidays	Tage bis zum Geburtstag, zur Reise oder zu den Ferien
+Delete…	Löschen…
+Desktop files	Dateien auf dem Desktop
+Desktop panels	Desktop-Bereiche
+Dice	Würfel
+Ding	Ding
+Dock or undock a laptop, and everything goes back to its place for those monitors	Laptop ans Dock oder ab, und alles kehrt an den Platz für diese Monitore zurück
+Dots	Punkte
+Download and upload speed, live	Down- und Upload-Geschwindigkeit, live
+Downloaded over 2 weeks ago. They go to Downloads › Old installers	Vor über 2 Wochen heruntergeladen. Sie kommen nach Downloads › Old installers
+Drag its title. Drag an edge or a corner to resize it	Zieh am Titel. Zieh an einem Rand oder einer Ecke, um die Größe zu ändern
+Drag the bottom right corner of a widget, or right-click it. This makes them all normal again	Zieh an der unteren rechten Ecke eines Widgets oder klick es rechts an. Das hier macht alle wieder normal
+Draw with the mouse	Mit der Maus zeichnen
+Drop a panel on a panel, or a widget on a widget. The dots under it show the others.	Leg einen Bereich auf einen anderen oder ein Widget auf ein anderes. Die Punkte darunter zeigen die übrigen.
+Edge of the screen	Bildschirmrand
+Edit…	Bearbeiten…
+Every	Alle
+Every file, panel and widget has its own menu	Jede Datei, jeder Bereich und jedes Widget hat ein eigenes Menü
+Every icon on the same tile	Jedes Symbol auf der gleichen Kachel
+Every key and trick on one page	Alle Tasten und Tricks auf einer Seite
+Every open window side by side. Press Ctrl + Alt + ↑	Alle offenen Fenster nebeneinander. Drück Strg + Alt + ↑
+Everything has its own menu: files, panels, widgets, the dock and the top bar.	Alles hat ein eigenes Menü: Dateien, Bereiche, Widgets, das Dock und die obere Leiste.
+Fan out	Auffächern
+Files between panels, a panel or an app onto the dock, and off it to take it out.	Dateien zwischen Bereichen, einen Bereich oder eine App aufs Dock, und wieder herunter, um sie zu entfernen.
+Find	Suchen
+Find apps, files and settings, do sums, and see all your windows.	Apps, Dateien und Einstellungen finden, rechnen und alle Fenster sehen.
+Fish tank	Aquarium
+Folders, panels and windows	Ordner, Bereiche und Fenster
+Folder…	Ordner…
+For all widgets. Right-click one to give it its own	Für alle Widgets. Mit einem Rechtsklick bekommt eines sein eigenes
+For dark mode	Für den dunklen Modus
+For example: *.pdf goes to School, or Screenshot* goes to Images	Zum Beispiel: *.pdf kommt nach Schule, oder Screenshot* kommt nach Bilder
+For light mode	Für den hellen Modus
+For switches, badges and highlights	Für Schalter, Abzeichen und Hervorhebungen
+Friendly	Freundlich
+From the older GlassDesk	Aus dem älteren GlassDesk
+Games and a busy PC	Spiele und ein ausgelasteter PC
+Get more widgets, all free	Mehr Widgets holen, alle kostenlos
+Glass and size	Glas und Größe
+Glass everywhere	Überall Glas
+Glass, colors, sizes and icons. What's in the dock stays	Glas, Farben, Größen und Symbole. Was im Dock liegt, bleibt
+GlassDesk only draws something when it changes.	GlassDesk zeichnet nur, wenn sich etwas ändert.
+Goes to {0}	Kommt nach {0}
+Graphics card, its memory and heat, and the processor	Grafikkarte mit Speicher und Temperatur, und der Prozessor
+Greeting	Begrüßung
+Grow a little	Etwas wachsen
+Hello	Hallo
+Hidden	Ausgeblendet
+Hide empty panels	Leere Bereiche ausblenden
+Hide everything	Alles ausblenden
+Hide the normal icons	Die normalen Symbole ausblenden
+Hides by itself	Blendet sich von selbst aus
+Hides for windows	Macht Platz für Fenster
+Hides or shows everything.	Blendet alles aus oder ein.
+Hides the normal icons while the panels show them	Blendet die normalen Symbole aus, solange die Bereiche sie zeigen
+Hop	Hüpfen
+How big they get	Wie groß sie werden
+How busy the PC is	Wie beschäftigt der PC ist
+How much of the day, week, month and year has passed	Wie viel vom Tag, von der Woche, vom Monat und vom Jahr vorbei ist
+How they look	Wie sie aussehen
+Icons	Symbole
+Icons can't be moved or removed by accident	Symbole können nicht aus Versehen verschoben oder entfernt werden
+In Downloads for over 2 weeks	Seit über 2 Wochen in Downloads
+In games and full-screen films, GlassDesk stops until you're done.	In Spielen und Vollbildfilmen pausiert GlassDesk, bis du fertig bist.
+In one or two sentences	In ein oder zwei Sätzen
+In the middle	In der Mitte
+In the top bar: opens your widgets at the right of the screen. The numbers in the middle show what uses the most memory.	In der oberen Leiste: öffnet deine Widgets rechts am Bildschirm. Die Zahlen in der Mitte zeigen, was am meisten Speicher braucht.
+Installers	Installationsdateien
+It happens by itself. This is for when a picture of a file is wrong	Das passiert von selbst. Das hier ist für den Fall, dass ein Dateibild falsch ist
+It uses the city of the Weather widget.	Es nimmt die Stadt aus dem Wetter-Widget.
+Keyboard	Tastatur
+Keys and tricks	Tasten und Tricks
+Keys and tricks for GlassDesk	Tasten und Tricks für GlassDesk
+Kind	Art
+Kinds	Arten
+Light and dark wallpaper	Helles und dunkles Hintergrundbild
+Light or dark	Hell oder dunkel
+Light or dark, your color, and the glass.	Hell oder dunkel, deine Farbe und das Glas.
+Lighter glass when the PC is busy	Leichteres Glas, wenn der PC beschäftigt ist
+Like the display of a Mac. They aren't in your screenshots	Wie beim Display eines Mac. In deinen Screenshots sind sie nicht zu sehen
+Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory	Flüssiges Glas biegt dein Hintergrundbild an den Rändern. Es braucht etwa 10 MB mehr Speicher
+Liquid glass is	Flüssiges Glas ist
+Live glass	Live-Glas
+Live numbers change every 5 seconds instead of every 1 or 2, and widgets stand still	Live-Zahlen ändern sich alle 5 statt alle 1 bis 2 Sekunden, und Widgets stehen still
+Look at the desktop again	Den Desktop neu einlesen
+Look for updates	Nach Updates suchen
+Look for updates by itself	Automatisch nach Updates suchen
+Look for updates…	Nach Updates suchen…
+Look…	Ansehen…
+Lower is clearer glass	Niedriger heißt klareres Glas
+Made by	Gemacht von
+Made in Rust. Every change is on GitHub	In Rust gemacht. Jede Änderung steht auf GitHub
+Make a widget…	Widget erstellen…
+Makes text, icons and widgets bigger	Macht Text, Symbole und Widgets größer
+Mission Control: every open window side by side.	Mission Control: alle offenen Fenster nebeneinander.
+Mood	Stimmung
+Move a panel	Einen Bereich verschieben
+My own photos	Meine eigenen Fotos
+New panel…	Neuer Bereich…
+No glass and no moving icons during games and full-screen films	Kein Glas und keine bewegten Symbole in Spielen und Vollbildfilmen
+Nothing has moved. Untick what you want to keep where it is, then press Tidy. The files go to folders you can open any time, and Undo puts them back.	Noch wurde nichts verschoben. Nimm den Haken bei allem weg, was bleiben soll, und drück auf Aufräumen. Die Dateien kommen in Ordner, die du jederzeit öffnen kannst, und Rückgängig holt sie zurück.
+Nothing is updated while something fills the screen	Solange etwas den ganzen Bildschirm füllt, wird nichts aktualisiert
+Nothing yet. store.set() keeps something.	Noch nichts. store.set() merkt sich etwas.
+Notifications in it	Mit Benachrichtigungen
+Of all your processor's power, in the last seconds	Von der ganzen Leistung deines Prozessors, in den letzten Sekunden
+Of your settings. Keeps the last 7	Von deinen Einstellungen. Die letzten 7 bleiben
+Off: 12 hours with AM and PM	Aus: 12 Stunden mit AM und PM
+Off: a panel or widget comes in front when you click it	Aus: Ein Bereich oder Widget kommt nach vorn, wenn du es anklickst
+Off: it opens the Windows Start menu	Aus: Sie öffnet das Windows-Startmenü
+Off: only the drive with Windows	Aus: nur das Laufwerk mit Windows
+Off: these files go to Other files	Aus: Diese Dateien kommen nach Andere Dateien
+Off: °C	Aus: °C
+Old files	Alte Dateien
+Old screenshots, installers and files you don't open. Nothing moves until you say so	Alte Screenshots, Installationsdateien und Dateien, die du nicht öffnest. Nichts bewegt sich, bevor du es sagst
+Older than 2 weeks	Älter als 2 Wochen
+Older than 2 weeks. They go to Pictures › Old screenshots	Älter als 2 Wochen. Sie kommen nach Bilder › Old screenshots
+On frosted glass	Auf Milchglas
+On the desktop	Auf dem Desktop
+On the round clock. It uses a little more power	Bei der runden Uhr. Braucht etwas mehr Strom
+Once a week at most, when there are 5 or more old files	Höchstens einmal pro Woche, wenn es 5 oder mehr alte Dateien gibt
+One color	Eine Farbe
+One for each open window, and a bar for the app in front	Einer für jedes offene Fenster und ein Strich für die App vorn
+One look for everything	Ein Stil für alles
+Online calendars…	Online-Kalender…
+Only at the edge	Nur am Rand
+Only glass	Nur Glas
+Open as a panel	Als Bereich öffnen
+Open copy	Kopie öffnen
+Open files in panels with one click instead of two	Dateien in Bereichen mit einem Klick statt mit zweien öffnen
+Open marketplace	Marktplatz öffnen
+Open one, change it and see what happens. Your own code is kept if you save it first.	Öffne eins, ändere es und sieh, was passiert. Dein eigener Code bleibt, wenn du ihn vorher speicherst.
+Open…	Öffnen…
+Organize	Ordnen
+Organize the desktop	Den Desktop ordnen
+Organize the desktop…	Den Desktop ordnen…
+Organize…	Ordnen…
+Over 500 MB and a month old	Über 500 MB und einen Monat alt
+Over 500 MB and a month old. They go to the Recycle Bin. Tick the ones you don't need	Über 500 MB und einen Monat alt. Sie kommen in den Papierkorb. Setz einen Haken bei denen, die du nicht brauchst
+Over a stack for the next one, over the dock for your next dock, over the sound icon in the top bar for the volume.	Über einem Stapel für das nächste, über dem Dock für dein nächstes Dock, über dem Tonsymbol in der oberen Leiste für die Lautstärke.
+Panel positions	Positionen der Bereiche
+Panels	Bereiche
+Panels and widgets can't be moved or resized by accident	Bereiche und Widgets können nicht aus Versehen verschoben oder verändert werden
+Panels for the folders of Xbox Game Bar, NVIDIA, AMD, Steam and Windows	Bereiche für die Ordner von Xbox Game Bar, NVIDIA, AMD, Steam und Windows
+Panels, rules, widgets and the look, for another PC	Bereiche, Regeln, Widgets und der Stil, für einen anderen PC
+Panels, widgets, the dock, the top bar, menus and windows change together	Bereiche, Widgets, das Dock, die obere Leiste, Menüs und Fenster ändern sich zusammen
+Paste code	Code einfügen
+Pause for games and films	Pause bei Spielen und Filmen
+Peek: your panels and widgets come in front of your windows. Esc puts them back.	Vorschau: Deine Bereiche und Widgets kommen vor die Fenster. Esc bringt sie zurück.
+Photos of the time of day	Fotos passend zur Tageszeit
+Piano	Klavier
+Picture and number	Bild und Zahl
+Picture, temperature and place	Bild, Temperatur und Ort
+Pixel art that walks	Pixelkunst, die läuft
+Pixel weather	Pixel-Wetter
+Pop	Plopp
+Press Ctrl + Alt + G anywhere	Drück irgendwo Strg + Alt + G
+Press Ctrl + Alt + L	Drück Strg + Alt + L
+Press Win + Space. It finds apps, files, settings and what you copied, and does sums	Drück Win + Leertaste. Findet Apps, Dateien, Einstellungen und Kopiertes, und rechnet
+Press {0}. It finds apps, files, settings and what you copied, and does sums	Drück {0}. Findet Apps, Dateien, Einstellungen und Kopiertes, und rechnet
+Previews	Vorschauen
+Processor	Prozessor
+Processor, memory, drives and battery	Prozessor, Speicher, Laufwerke und Akku
+Push the mouse into a corner of the screen. Choose what happens in Settings › Screen.	Schieb die Maus in eine Bildschirmecke. Was dann passiert, wählst du unter Einstellungen › Bildschirm.
+Push the mouse into the corner. Never during games or full-screen films	Schieb die Maus in die Ecke. Nie in Spielen oder Vollbildfilmen
+Put blocks on a card, or write it with code	Leg Bausteine auf eine Karte oder schreib es mit Code
+Puts all panels back in tidy columns on the left	Ordnet alle Bereiche wieder in Spalten links an
+Puts all widgets back in columns on the right	Ordnet alle Widgets wieder in Spalten rechts an
+Puts the clock on glass. The photos change with the time of day	Setzt die Uhr auf Glas. Die Fotos wechseln mit der Tageszeit
+Quiet while you play	Ruhe beim Spielen
+Redo	Wiederholen
+Remind me	Erinnere mich
+Reset look…	Stil zurücksetzen…
+Reset…	Zurücksetzen…
+Right-click a widget › Roll up. Only its name is left, until you click it.	Rechtsklick auf ein Widget › Einklappen. Nur der Name bleibt, bis du darauf klickst.
+Roll a panel up	Einen Bereich einklappen
+Round corners	Runde Ecken
+Round screen corners	Runde Bildschirmecken
+Safety	Sicherheit
+Same as Windows	Wie Windows
+Same as the panels	Wie die Bereiche
+Save…	Speichern…
+Screenshots	Screenshots
+Screenshots of games	Screenshots aus Spielen
+Search and apps	Suche und Apps
+Search widgets	Widgets suchen
+Search: finds apps, files, settings and what you copied. It also does sums.	Suche: findet Apps, Dateien, Einstellungen und Kopiertes. Rechnen kann sie auch.
+See where every file goes, and leave some out	Sieh, wohin jede Datei kommt, und lass welche aus
+Set date…	Datum festlegen…
+Settings folder	Einstellungsordner
+Settings people can change	Einstellungen, die andere ändern können
+Show clock	Uhr anzeigen
+Show everything	Alles anzeigen
+Show minimized windows	Minimierte Fenster zeigen
+Show or hide everything	Alles ein- oder ausblenden
+Show the desktop	Desktop anzeigen
+Show the top bar	Obere Leiste anzeigen
+Shown to everyone	Für alle sichtbar
+Shows what's playing in any music app. Click it on the desktop to pause it.	Zeigt, was in einer Musik-App läuft. Klick auf dem Desktop darauf, um zu pausieren.
+Silver	Silber
+Size and movement	Größe und Bewegung
+Small cards that live on your desktop.	Kleine Karten, die auf deinem Desktop wohnen.
+Small live pictures of an app's windows when you point at it	Kleine Live-Bilder der Fenster, wenn du auf eine App zeigst
+So you know GlassDesk stopped	Damit du weißt, dass GlassDesk pausiert
+Something wrong? Turns the dock off, and brings the Windows taskbar and your panels back.	Etwas stimmt nicht? Schaltet das Dock aus und holt die Windows-Taskleiste und deine Bereiche zurück.
+Space between icons	Abstand zwischen Symbolen
+Stack	Stapel
+Stack files of the same type	Dateien der gleichen Art stapeln
+Stars, followers and your last 14 days	Sterne, Follower und deine letzten 14 Tage
+Stay behind windows	Hinter den Fenstern bleiben
+Stays	Bleibt
+Sun, clouds, rain, snow or stars, when the weather is on glass	Sonne, Wolken, Regen, Schnee oder Sterne, wenn das Wetter auf Glas steht
+Switches and sliders	Schalter und Regler
+Tell people what they get	Sag den Leuten, was sie bekommen
+That you haven't opened in 2 months	Die du seit 2 Monaten nicht geöffnet hast
+The Start button in the dock opens it	Die Start-Taste im Dock öffnet es
+The Windows key opens it	Die Windows-Taste öffnet es
+The accent color comes from your wallpaper, and changes with it	Die Akzentfarbe kommt aus deinem Hintergrundbild und ändert sich mit ihm
+The app in front	Die App vorn
+The app in front, battery, sound and the time. It comes with the dock.	Die App vorn, Akku, Ton und Uhrzeit. Kommt mit dem Dock.
+The apps next to the Windows clock, like Discord or Steam	Die Apps neben der Windows-Uhr, wie Discord oder Steam
+The clock	Die Uhr
+The corners of your panels and widgets	Die Ecken deiner Bereiche und Widgets
+The dock and the top bar	Das Dock und die obere Leiste
+The dock, menus and what opens show your open windows behind them, not only your wallpaper	Das Dock, Menüs und was sich öffnet zeigen die offenen Fenster dahinter, nicht nur das Hintergrundbild
+The first dock again: your taskbar's apps, two widgets, Downloads and the Recycle Bin	Wieder das erste Dock: die Apps deiner Taskleiste, zwei Widgets, Downloads und der Papierkorb
+The first one is automatic	Die erste ist automatisch
+The icon next to the clock	Das Symbol neben der Uhr
+The month. Click the arrows for another one	Der Monat. Klick auf die Pfeile für einen anderen
+The name of an icon when you point at it	Der Name eines Symbols, wenn du darauf zeigst
+The name of its window	Der Name ihres Fensters
+The next window of the app in front.	Das nächste Fenster der App vorn.
+The normal look again	Wieder das normale Aussehen
+The sky behind the weather	Der Himmel hinter dem Wetter
+The song that's playing, with pause and next	Das Lied, das gerade läuft, mit Pause und Weiter
+The time, the month, the weather, a to-do list and more	Uhrzeit, Monat, Wetter, Aufgabenliste und mehr
+Their part of that size	Ihr Anteil an dieser Größe
+Then a break of	Dann eine Pause von
+They wait next to the Recycle Bin as small pictures	Sie warten als kleine Bilder neben dem Papierkorb
+Things that move	Dinge, die sich bewegen
+This is where every file on your desktop will show up. The files stay where they are. Untick a file and it goes to a panel called Unsorted.	Hier siehst du, wo jede Datei deines Desktops erscheint. Die Dateien bleiben, wo sie sind. Ohne Haken kommt eine Datei in den Bereich Unsortiert.
+Tick things off right on the desktop	Aufgaben direkt auf dem Desktop abhaken
+Tidy panels for your files	Ordentliche Bereiche für deine Dateien
+Tidy the desktop into panels	Den Desktop in Bereiche ordnen
+Tidy up	Aufräumen
+Tidy {0} files	{0} Dateien aufräumen
+Time and date	Uhrzeit und Datum
+Time, colors and a ring that fills	Uhrzeit, Farben und ein Ring, der sich füllt
+To keep them, or to take them to another PC	Zum Aufheben oder für einen anderen PC
+To the back	Nach hinten
+To the front	Nach vorn
+Today and the next days, from Open-Meteo	Heute und die nächsten Tage, von Open-Meteo
+Today's weather as a living pixel picture of a lighthouse bay. Pull the sun over the sky or slide along the hours, and click the sky to watch the whole day go by. Click the city to change it, and the temperature for °C or °F. Weather by Open-Meteo.	Das Wetter von heute als lebendiges Pixelbild einer Bucht mit Leuchtturm. Zieh die Sonne über den Himmel oder fahr die Stunden entlang, und klick auf den Himmel, um den ganzen Tag vorbeiziehen zu sehen. Klick auf die Stadt, um sie zu ändern, und auf die Temperatur für °C oder °F. Wetter von Open-Meteo.
+Turn the dock on first	Schalte zuerst das Dock ein
+Turn the wheel	Dreh am Mausrad
+Type something	Tipp etwas ein
+Undo the last time	Das letzte Mal rückgängig machen
+Username…	Benutzername…
+Version {0}	Version {0}
+Wait before it hides	Warten vor dem Ausblenden
+What GlassDesk uses for itself	Was GlassDesk selbst braucht
+What counts as old	Was als alt gilt
+What icons do when you point at them	Was Symbole tun, wenn du darauf zeigst
+What is it called?	Wie heißt es?
+What it does	Was es tut
+What it remembers	Was es sich merkt
+What it says	Was darauf steht
+What it shows	Was es zeigt
+What it's for	Wofür es ist
+What print() says shows up here. Write print("hello", width) in draw() to try it.	Hier erscheint, was print() sagt. Schreib print("hello", width) in draw(), um es zu testen.
+What you copied last. Click one to copy it again	Was du zuletzt kopiert hast. Klick darauf, um es wieder zu kopieren
+What you see through it	Was du dadurch siehst
+What you want to do often	Was du oft tun willst
+What your apps told you, with a button to clear them. They stay on this computer	Was deine Apps dir gemeldet haben, mit einem Knopf zum Löschen. Bleibt auf diesem Computer
+What's on it at first	Was am Anfang darauf steht
+When it's there	Wann es da ist
+When you click a folder or a panel	Wenn du auf einen Ordner oder Bereich klickst
+While the dock is on. It comes back when GlassDesk closes	Solange das Dock an ist. Sie kommt zurück, wenn GlassDesk beendet wird
+While the dock is on. Right-click Start in the dock for the Start menu	Solange das Dock an ist. Rechtsklick auf Start im Dock für das Startmenü
+While the dock is on: all your apps. Right-click Start in the dock for the Start menu.	Solange das Dock an ist: alle deine Apps. Rechtsklick auf Start im Dock für das Startmenü.
+While the panels are on	Solange die Bereiche an sind
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music	WLAN, Bluetooth, dunkler Modus, Helligkeit, Ton und Musik
+Wi-Fi, Bluetooth, dark mode, sound and brightness	WLAN, Bluetooth, dunkler Modus, Ton und Helligkeit
+Widget positions	Positionen der Widgets
+Widget sizes	Größen der Widgets
+Widgets in the dock	Widgets im Dock
+Widgets, with blocks or with code. Settings › Widgets.	Widgets, mit Bausteinen oder mit Code. Einstellungen › Widgets.
+Win + ` goes to the app's next window	Win + ` wechselt zum nächsten Fenster der App
+Windows	Fenster
+Windows key	Windows-Taste
+With both, your wallpaper follows light and dark mode	Mit beiden folgt dein Hintergrundbild dem hellen und dunklen Modus
+Words that aren't translated yet stay in English	Was noch nicht übersetzt ist, bleibt auf Englisch
+Words, a line and the time: how a widget is made	Wörter, eine Linie und die Uhrzeit: so entsteht ein Widget
+Work for	Arbeiten
+Work, then a break. Click it to start	Arbeit, dann Pause. Klick darauf, um zu starten
+Write a widget with code…	Widget mit Code schreiben…
+Write…	Schreiben…
+Year-month-day, like 2027-07-20	Jahr-Monat-Tag, zum Beispiel 2027-07-20
+Your apps in a glass bar at the bottom. Ctrl + Alt + X turns it off	Deine Apps in einer Glasleiste unten. Strg + Alt + X schaltet sie aus
+Your apps, folders and widgets at the edge of the screen.	Deine Apps, Ordner und Widgets am Bildschirmrand.
+Your apps, folders and widgets in a bar of glass	Deine Apps, Ordner und Widgets in einer Leiste aus Glas
+Your desktop files, sorted into glass panels. Files stay where they are.	Die Dateien deines Desktops, in Glasbereiche sortiert. Sie bleiben, wo sie sind.
+Your desktop files, sorted into glass panels. Nothing is moved or deleted	Die Dateien deines Desktops, in Glasbereiche sortiert. Nichts wird verschoben oder gelöscht
+Your desktop icons and the taskbar come back	Deine Desktop-Symbole und die Taskleiste kommen zurück
+Your docks in a file	Deine Docks in einer Datei
+Your layout as a file	Deine Anordnung als Datei
+Your own icons	Deine eigenen Symbole
+Your own little sea. The fish come to look at your mouse, and a click drops food for them. Choose how many fish there are and the color of the water in its settings.	Dein eigenes kleines Meer. Die Fische kommen zu deiner Maus, und ein Klick wirft ihnen Futter hinein. In den Einstellungen wählst du, wie viele Fische es sind und welche Farbe das Wasser hat.
+Your own panel	Dein eigener Bereich
+Your own widgets	Deine eigenen Widgets
+Your panels	Deine Bereiche
+Your settings and widgets as they were before 3.7	Deine Einstellungen und Widgets, wie sie vor 3.7 waren
+Your settings, and the widgets you added	Deine Einstellungen und die Widgets, die du hinzugefügt hast
+Your wallpaper, and the corners of your screen.	Dein Hintergrundbild und die Ecken deines Bildschirms.
+Your widget gets a settings window, without extra code	Dein Widget bekommt ein Einstellungsfenster, ohne Extra-Code
+Your widgets	Deine Widgets
+Your widgets at the right	Deine Widgets rechts
+Your windows and wallpaper	Deine Fenster und dein Hintergrundbild
+Your windows stop moving behind the glass while the processor and the memory work hard	Deine Fenster bewegen sich hinter dem Glas nicht mehr, solange Prozessor und Speicher viel zu tun haben
+Your words	Deine Wörter
+Look for a function: button, color, move…	Funktion suchen: button, color, move…
+{0} files	{0} Dateien
+Your own pictures, a new one every few minutes	Deine eigenen Bilder, alle paar Minuten ein neues
+Add “{0}”?	„{0}“ hinzufügen?
+Update “{0}”?	„{0}“ aktualisieren?

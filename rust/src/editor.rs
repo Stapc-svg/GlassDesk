@@ -57,7 +57,7 @@ impl Editor {
             ("tab", n) => { self.tab = n.parse().unwrap_or(0); self.new = false } ("help", _) => self.to = To::Help, ("nohelp", _) => { self.help.clear(); self.to = To::Help }
             ("find", _) => { self.bar = true; self.to = To::Find; let t = self.box_.picked(); if !t.is_empty() && !t.contains('\n') { self.box_.find = t } self.search(false, true) }
             ("shut", _) => { self.bar = false; self.box_.find.clear(); self.to = To::Code } ("next", _) => self.search(false, false), ("back", _) => self.search(true, false), ("findbox", _) => self.to = To::Find, ("withbox", _) => self.to = To::With,
-            ("swap", _) => { let w = self.with.clone(); let n = self.box_.replace(&w); self.count = (0, 0); self.say(&format!("Changed in {n} places")) }
+            ("swap", _) => { let w = self.with.clone(); let n = self.box_.replace(&w); self.count = (0, 0); self.say(&if n == 1 { crate::lang::t("Changed in 1 place").to_string() } else { crate::lang::f("Changed in {0} places", n) }) }
             ("tidy", _) => { self.box_.tidy(); self.say("Every line is where it belongs") }
             ("quiet", _) => if let Some(r) = &mut self.run { r.said.clear() },
             ("forget", k) => { if let Some(r) = &self.run { let mut s = r.w.store.borrow_mut(); if k.is_empty() { s.clear() } else { s.remove(k); } } self.kept = json!({}); if !k.is_empty() { self.kept = self.run.as_ref().map_or(json!({}), |r| options::kept(&r.w.store)) } self.check(e) }
@@ -70,14 +70,14 @@ impl Editor {
         let [x, y, w, h] = self.view; let world = self.world(e); let Some(r) = &mut self.run else { c.rect(x, y, w, h, 0.0, &k.back.into()); return }; r.place(self.view, 1.2, (60.0, 50.0)); r.show(c, &world, e.wall);
         for (i, (ic, cmd)) in [(if self.light { "moon" } else { "sun" }, "light"), ("refresh", "again")].iter().enumerate() { let r = [x + w - 42.0 - i as f32 * 38.0, y + 12.0, 30.0, 30.0]; let hot = k.spot(r, cmd); c.circle(r[0] + 15.0, r[1] + 15.0, 15.0, &[20.0, 20.0, 24.0, if hot { 0.7 } else { 0.5 }].into()); c.icon(ic, r[0] + 7.5, r[1] + 7.5, 15.0, &WHITE.into()); }
         // how much work it is for the PC
-        if r.w.wants().is_some() { let t = format!("{:.0} pictures a second   ·   {:.1} ms each", r.pace.clamp(1.0, 240.0), r.cost); let tw = text_width(&t, 11.5, Face::Text) + 22.0; c.rect(x + 12.0, y + h - 34.0, tw, 23.0, 11.5, &[20.0, 20.0, 24.0, 0.55].into()); c.text(&t, x + 12.0, y + h - 34.0, tw, 23.0, Put::new(11.5, Face::Text).center().middle(), &[255.0, 255.0, 255.0, 0.9].into()) }
+        if r.w.wants().is_some() { let n = r.pace.clamp(1.0, 240.0).round(); let t = format!("{}   ·   {}", if n == 1.0 { crate::lang::t("1 picture a second").to_string() } else { crate::lang::f("{0} pictures a second", n) }, crate::lang::f("{0} ms each", format!("{:.1}", r.cost))); let tw = text_width(&t, 11.5, Face::Text) + 22.0; c.rect(x + 12.0, y + h - 34.0, tw, 23.0, 11.5, &[20.0, 20.0, 24.0, 0.55].into()); c.text(&t, x + 12.0, y + h - 34.0, tw, 23.0, Put::new(11.5, Face::Text).center().middle(), &[255.0, 255.0, 255.0, 0.9].into()) }
         if let Some((t, _)) = &self.toast { let tw = text_width(t, 13.0, Face::TextBold) + 32.0; let tx = x + (w - tw) / 2.0; c.rect(tx, y + h - 46.0, tw, 32.0, 16.0, &[24.0, 24.0, 28.0, 0.92].into()); c.text(t, tx, y + h - 46.0, tw, 32.0, Put::new(13.0, Face::TextBold).center().middle(), &WHITE.into()) }
     }
     /// The bar that looks for words in the code.
     fn finder(&mut self, k: &mut Kit, c: &mut Canvas, lw: f32) {
         let w = 372.0f32.min(lw - 24.0); let r = [lw - w - 14.0, HEAD + 8.0, w, 84.0]; k.spot(r, ""); c.shadow(r[0], r[1], r[2], r[3], 13.0, 14.0, 0.35); c.rect(r[0], r[1], r[2], r[3], 13.0, &k.back.into()); c.frame(r[0] + 0.5, r[1] + 0.5, r[2] - 1.0, r[3] - 1.0, 12.5, &k.line.into(), 1.0);
         let fw = w - 172.0; k.field(c, [r[0] + 9.0, r[1] + 9.0, fw, 30.0], &self.box_.find.clone(), "Find", self.to == To::Find, "findbox"); k.field(c, [r[0] + 9.0, r[1] + 45.0, fw, 30.0], &self.with.clone(), "Put this there", self.to == To::With, "withbox");
-        let t = if self.box_.find.is_empty() { String::new() } else if self.count.1 == 0 { "nothing".into() } else { format!("{} of {}", self.count.0, self.count.1) }; let x = r[0] + 16.0 + fw; k.say(c, &t, 11.5, Face::Text, k.sub, x, r[1] + 16.0, 62.0);
+        let t = if self.box_.find.is_empty() { String::new() } else if self.count.1 == 0 { "nothing".into() } else { crate::lang::f2("{0} of {1}", self.count.0, self.count.1) }; let x = r[0] + 16.0 + fw; k.say(c, &t, 11.5, Face::Text, k.sub, x, r[1] + 16.0, 62.0);
         for (i, (ic, cmd)) in [("up", "back"), ("down", "next"), ("x", "shut")].iter().enumerate() { let b = [r[0] + w - 88.0 + i as f32 * 27.0, r[1] + 11.0, 25.0, 25.0]; if k.spot(b, cmd) { c.rect(b[0], b[1], 25.0, 25.0, 7.0, &k.fill.into()) } c.icon(ic, b[0] + 6.5, b[1] + 6.5, 12.0, &k.ink.into()); }
         k.pill_at(c, "Change all", [x, r[1] + 45.0, w - fw - 24.0, 30.0], Pill::Plain, if self.count.1 > 0 { "swap" } else { "" })
     }
@@ -93,7 +93,7 @@ impl Sheet for Editor {
     fn every(&self) -> u32 { 350 }
     fn doc(&self) -> (String, Option<String>) { let mut d = self.doc.clone(); d.code = self.box_.text(); d.blocks.clear(); (self.id.clone(), (self.box_.bad == 0).then(|| d.write())) }
     fn draft(&self) -> Option<String> { self.dirty().then(|| { let mut d = self.doc.clone(); d.code = self.box_.text(); d.blocks.clear(); d.write() }) }
-    fn unsaved(&self) -> Option<String> { self.dirty().then(|| format!("Close “{}” without saving the changes?", self.doc.name)) }
+    fn unsaved(&self) -> Option<String> { self.dirty().then(|| crate::lang::f("Close “{0}” without saving the changes?", &self.doc.name)) }
     fn cursor(&self) -> u8 { let (x, y) = self.k.mouse; if self.box_.pulls() { return 4 } if self.k.hand() { return 1 } if y > HEAD && x < self.view[0] && x > GUTTER && y < self.docs[1] + self.docs[3] - FOOT && self.k.at(x, y).is_none() { return 2 } u8::from(self.run.as_ref().is_some_and(|r| r.hand(x, y))) }
     fn wants(&self) -> Option<f32> { self.run.as_ref()?.wants() }
     fn step(&mut self) -> Option<[f32; 4]> { let r = self.run.as_mut()?; if !r.step() { return None } let new = !r.said.is_empty(); self.look(); if new && self.tab != 2 { self.new = true } Some(self.view) }
@@ -155,7 +155,7 @@ impl Sheet for Editor {
         let (dark, typing) = (e.dark, self.to == To::Code); part(c, [0.0, HEAD, lw, h - HEAD - FOOT], |t| { let (ox, oy) = (t.ox, t.oy); t.ox = 0.0; t.oy = 0.0; self.box_.draw(t, lw, h - HEAD - FOOT, dark, typing); t.ox = ox; t.oy = oy }); if self.bar { self.finder(&mut k, c, lw) }
         // the line under it: a mistake, or how the function you're writing goes
         let sy = h - FOOT; let mut right = lw - 14.0; for (s, cmd) in [("Tidy up", "tidy"), ("Find", "find")] { let tw = text_width(crate::lang::t(s), 12.5, Face::TextBold); right -= tw; if k.spot([right - 8.0, sy + 5.0, tw + 16.0, 28.0], cmd) { c.rect(right - 8.0, sy + 5.0, tw + 16.0, 28.0, 8.0, &k.fill.into()) } k.say(c, s, 12.5, Face::TextBold, k.sub, right, sy + 10.0, tw + 4.0); right -= 22.0 }
-        let call = self.box_.calls().and_then(|n| hints().iter().find(|h| h.0 == n || h.1.starts_with(&format!("{n}(")))); let (dot, words, face) = match (&self.wrong, call) { (Some((m, l)), _) => (k.red, if *l > 0 { format!("Line {l}:  {m}") } else { m.clone() }, Face::TextBold), (_, Some(h)) if typing => (k.blue, h.1.to_string(), Face::Mono), _ => (hex(if e.dark { "#30D158" } else { "#248A3D" }).unwrap(), "Running".into(), Face::Text) };
+        let call = self.box_.calls().and_then(|n| hints().iter().find(|h| h.0 == n || h.1.starts_with(&format!("{n}(")))); let (dot, words, face) = match (&self.wrong, call) { (Some((m, l)), _) => (k.red, if *l > 0 { format!("{}  {}", crate::lang::f("Line {0}:", l), crate::lang::t(m)) } else { m.clone() }, Face::TextBold), (_, Some(h)) if typing => (k.blue, h.1.to_string(), Face::Mono), _ => (hex(if e.dark { "#30D158" } else { "#248A3D" }).unwrap(), "Running".into(), Face::Text) };
         c.circle(22.0, sy + FOOT / 2.0, 4.0, &dot.into()); k.say(c, &words, if face == Face::Mono { 11.5 } else { 12.5 }, face, if self.wrong.is_some() { k.red } else if face == Face::Mono { k.ink } else { k.sub }, 34.0, sy + 10.0, right - 40.0); if self.wrong.as_ref().is_some_and(|w| w.1 > 0) { k.spot([0.0, sy, right, FOOT], "line"); }
         // the widget, live, on your wallpaper
         let vh = ((h - HEAD) * 0.46).round(); self.view = [lw, HEAD, w - lw, vh]; self.stage(&mut k, c, e);

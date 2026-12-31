@@ -109,7 +109,7 @@ pub fn get_bytes(url: &str, allowed: &dyn Fn(&str) -> bool, most: usize) -> std:
     let mut url = url.to_string();
     for _ in 0..4 {
         if !allowed(&url) { return Err("The site sent us on to an address that isn't in this widget's list".into()) }
-        match once(&url, None, most)? { (301..=308, _, Some(to)) => url = to, (200..=299, body, _) => return Ok(body), (n, ..) => return Err(format!("The site answered {n}")) }
+        match once(&url, None, most)? { (301..=308, _, Some(to)) => url = to, (200..=299, body, _) => return Ok(body), (n, ..) => return Err(crate::lang::f("The site answered {0}", n)) }
     }
     Err("The site keeps sending us somewhere else".into())
 }

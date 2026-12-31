@@ -784,3 +784,47 @@ This widget froze GlassDesk, so it was stopped. Change its code, or turn it off 
 This wasn't saved yet. GlassDesk kept it for you	זה עדיין לא נשמר. GlassDesk שמר את זה בשבילך
 A widget froze GlassDesk, so it started again without it.	ווידג'ט הקפיא את GlassDesk, ולכן הוא הופעל מחדש בלעדיו.
 Something went wrong, so GlassDesk started again.	משהו השתבש, ולכן GlassDesk הופעל מחדש.
+Sound {0} %. Scroll to change it	צליל {0}%. גוללים כדי לשנות
+{0} =   Enter copies it	{0} =   Enter מעתיק את התוצאה
+Search the web for “{0}”	חיפוש ברשת: “{0}”
+{0} more in File Explorer	עוד {0} בסייר הקבצים
+Gets data from {0}	מקבל נתונים מ‑{0}
+{0} widgets	{0} ווידג'טים
+Results for “{0}”	תוצאות עבור “{0}”
+by {0}	מאת {0}
+{0} letters · Enter copies it again	{0} תווים · Enter מעתיק שוב
+GlassDesk {0} is here	GlassDesk {0} כבר כאן
+GlassDesk couldn't look for updates.	GlassDesk לא הצליח לחפש עדכונים.
+GlassDesk {0} is here. Update now?	GlassDesk {0} כבר כאן. לעדכן עכשיו?
+GlassDesk closes for a moment and comes back.	GlassDesk ייסגר לרגע ויחזור.
+GlassDesk can tidy {0} old files	GlassDesk יכול לסדר {0} קבצים ישנים
+Put “{0}” and “{1}” in one stack?	לשים את “{0}” ואת “{1}” בערימה אחת?
+You see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one.	רואים אחד בכל פעם. כדי לעבור לבא, לוחצים על הנקודות שמתחתיו או מסובבים מעליהן את גלגלת העכבר.
+This button opens “{0}”, but it isn't on this PC.	הכפתור הזה פותח את “{0}”, אבל זה לא נמצא במחשב הזה.
+“{0}” came from someone else. Its button wants to open:	“{0}” הגיע ממישהו אחר. הכפתור שלו רוצה לפתוח:
+Open it? You'll only be asked once.	לפתוח? השאלה תופיע רק פעם אחת.
+It gets data from: {0}	הוא מקבל נתונים מ: {0}
+What it can do:	מה הוא יכול לעשות:
+Add “{0}” by {1}?	להוסיף את “{0}” מאת {1}?
+someone	מישהו
+Only add widgets from people you trust.	מוסיפים רק ווידג'טים מאנשים שסומכים עליהם.
+Changed in {0} places	הוחלף ב‑{0} מקומות
+Changed in 1 place	הוחלף במקום אחד
+{0} pictures a second	{0} תמונות בשנייה
+1 picture a second	תמונה אחת בשנייה
+{0} ms each	{0} מ״ש לכל אחת
+{0} of {1}	{0} מתוך {1}
+nothing	אין
+Close “{0}” without saving the changes?	לסגור את “{0}” בלי לשמור את השינויים?
+Line {0}:	שורה {0}:
+From {0} to {1}	מ‑{0} עד {1}
+The site answered {0}	האתר ענה {0}
+The site can't be reached	אין גישה לאתר כרגע
+Done. {0} files are tidy now.	בוצע. {0} קבצים מסודרים עכשיו.
+Done. 1 file is tidy now.	בוצע. קובץ אחד מסודר עכשיו.
+{0} files are back where they were.	{0} קבצים חזרו למקום שבו היו.
+1 file is back where it was.	קובץ אחד חזר למקום שבו היה.
+{0} goes to	{0} עובר אל
+Message: {0}	הודעה: {0}
+Add “{0}”?	להוסיף את “{0}”?
+Update “{0}”?	לעדכן את “{0}”?

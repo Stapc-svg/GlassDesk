@@ -684,7 +684,7 @@ fn later(l: Later) {
     match l {
         Later::Nothing => {}
         Later::Turn(id, k) => { app(|a| a.turn(&id, k)); }
-        Later::Stack(id, to) => { let Some((main, a, b)) = app(|a| (a.owner(), a.name_of(&id), a.name_of(&to))) else { return }; if os::sure(main, "Make a stack", &format!("Put “{a}” and “{b}” in one stack?\n\nYou see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one.")) { app(|a| a.join(&id, &to)); } }
+        Later::Stack(id, to) => { let Some((main, a, b)) = app(|a| (a.owner(), a.name_of(&id), a.name_of(&to))) else { return }; if os::sure(main, "Make a stack", &format!("{}\n\n{}", crate::lang::f2("Put “{0}” and “{1}” in one stack?", &a, &b), crate::lang::t("You see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one."))) { app(|a| a.join(&id, &to)); } }
         Later::Open(p) if { app(|a| a.pop_close()); false } => drop(p), Later::Open(p) => os::open(if p == fence::RECYCLE { "shell:RecycleBinFolder" } else { &p }),
         Later::Drag(h, l) => { os::drag(h, &l); app(|a| { a.sync() }); }
         Later::Menu(id, t) => menu(&id, t),
@@ -729,8 +729,8 @@ fn act(k: &str, v: &str) {
 /// A button in a widget made of blocks: opens a page, a file, a folder or an app. Widgets from other people ask first, once for each thing.
 fn go(main: HWND, v: &str) {
     let (id, t) = v.split_once('|').unwrap_or(("", v)); let mut p = t.trim().trim_matches('"').to_string(); let web = p.starts_with("https://") || p.starts_with("http://"); let Some(Some((name, strange))) = app(|a| a.designs.iter().find(|d| d.0 == id).map(|d| (d.1.clone(), d.2.strange))) else { return };
-    if !web { while let Some((a, b)) = p.find('%').and_then(|a| p[a + 1..].find('%').map(|b| (a, a + 1 + b))) { let Ok(x) = std::env::var(&p[a + 1..b]) else { break }; p = format!("{}{x}{}", &p[..a], &p[b + 1..]) } if !std::path::Path::new(&p).exists() { return os::message(main, &name, &format!("This button opens “{t}”, but it isn't on this PC.")) } }
-    let key = format!("allowed.{id}.{}", fence::hash(&p)); if strange && !app(|a| a.cfg.on(&key, false)).unwrap_or(false) { if !os::sure(main, &name, &format!("“{name}” came from someone else. Its button wants to open:\n\n{p}\n\nOpen it? You'll only be asked once.")) { return } app(|a| a.cfg.set_on(&key, true)); }
+    if !web { while let Some((a, b)) = p.find('%').and_then(|a| p[a + 1..].find('%').map(|b| (a, a + 1 + b))) { let Ok(x) = std::env::var(&p[a + 1..b]) else { break }; p = format!("{}{x}{}", &p[..a], &p[b + 1..]) } if !std::path::Path::new(&p).exists() { return os::message(main, &name, &crate::lang::f("This button opens “{0}”, but it isn't on this PC.", t)) } }
+    let key = format!("allowed.{id}.{}", fence::hash(&p)); if strange && !app(|a| a.cfg.on(&key, false)).unwrap_or(false) { if !os::sure(main, &name, &format!("{}\n\n{p}\n\n{}", crate::lang::f("“{0}” came from someone else. Its button wants to open:", &name), crate::lang::t("Open it? You'll only be asked once."))) { return } app(|a| a.cfg.set_on(&key, true)); }
     os::open(&p)
 }
 /// The menu of a panel, a file or a widget.
@@ -823,9 +823,9 @@ fn add_widget(main: HWND, r: std::result::Result<(Design, String), String>) {
         Err(e) => os::message(main, "GlassDesk", &e),
         Ok((d, _)) if d.newer().is_some() => os::message(main, "GlassDesk", &crate::lang::f(crate::market::NEWER, &d.asks)),
         Ok((d, text)) => {
-            let more = if d.sites.is_empty() { String::new() } else { format!("\n\nIt gets data from: {}", d.sites.join(", ")) };
-            let who = if d.author.is_empty() { "someone".into() } else { d.author.clone() }; let more = format!("{more}\n\nWhat it can do:\n{}", d.rights().iter().map(|r| format!("•  {}", r.1)).collect::<Vec<_>>().join("\n"));
-            if !os::sure(main, "Add widget", &format!("Add “{}” by {who}?\n\n{}{more}\n\nOnly add widgets from people you trust.", d.name, d.about)) { return }
+            let more = if d.sites.is_empty() { String::new() } else { format!("\n\n{}", crate::lang::f("It gets data from: {0}", d.sites.join(", "))) };
+            let who = if d.author.is_empty() { crate::lang::plain("someone").to_string() } else { d.author.clone() }; let more = format!("{more}\n\n{}\n{}", crate::lang::t("What it can do:"), d.rights().iter().map(|r| format!("•  {}", crate::lang::t(&r.1))).collect::<Vec<_>>().join("\n"));
+            if !os::sure(main, "Add widget", &format!("{}\n\n{}{more}\n\n{}", crate::lang::f2("Add “{0}” by {1}?", &d.name, &who), d.about, crate::lang::t("Only add widgets from people you trust."))) { return }
             app(|a| { let id = format!("w{}", fence::hash(&text)); let f = a.home.join("widgets"); let _ = fs::create_dir_all(&f); let text = { let mut d = d.clone(); d.strange = true; d.write() }; if fs::write(f.join(format!("{id}.glasswidget")), &text).is_ok() { a.read_designs(); a.show_widget(&id, true); a.touch() } });
         }
     }

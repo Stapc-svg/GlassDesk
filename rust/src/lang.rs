@@ -36,6 +36,8 @@ const SAID: [&str; 14] = ["Add", "of {0}", "What do you want to add?", "Timer", 
 pub fn said() -> serde_json::Value { if code() == "en" { return serde_json::Value::Null } SAID.iter().filter(|w| t(w) != **w).map(|w| (w.to_string(), serde_json::Value::from(t(w)))).collect::<serde_json::Map<_, _>>().into() }
 /// The same, with something in the place of {0}: f("{0} files", 12).
 pub fn f(s: &str, x: impl std::fmt::Display) -> String { t(s).replace("{0}", &x.to_string()) }
+/// Two of them: {0} and {1}.
+pub fn f2(s: &str, x: impl std::fmt::Display, y: impl std::fmt::Display) -> String { t(s).replace("{1}", &y.to_string()).replace("{0}", &x.to_string()) }
 /// The names of the days (Sunday first), the months, and both short, in the language you chose. Windows knows them.
 pub struct Names { pub days: Vec<String>, pub months: Vec<String>, pub short_days: Vec<String>, pub short_months: Vec<String>, /** one letter for each day, for calendars */ pub letters: Vec<String> }
 /// The day the week starts with where you live: 0 is Sunday.

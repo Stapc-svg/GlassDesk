@@ -6,7 +6,7 @@
 <h1 align="center">Your desktop, organized.</h1>
 
 <p align="center">Glass that <b>bends your wallpaper</b>, <b>widgets you can play with</b>, a <b>dock</b> that moves with your mouse,<br>and icons that <b>sort themselves</b>.<br>
-All in a <b>5 MB</b> download that uses about <b>28 MB</b> of memory. Free, with no account and no ads.</p>
+All in a <b>5 MB</b> download that uses about <b>30 MB</b> of memory. Free, with no account and no ads.</p>
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/⬇%20%20Download%20for%20Windows-free-0078D6?style=for-the-badge" height="46" alt="Download GlassDesk for Windows, free"></a>
@@ -58,9 +58,9 @@ GlassDesk is made in **Rust**: one small program, and nothing else to install.
 | | |
 |---|---|
 | 📦 **Download** | **5 MB** |
-| 💾 **Memory** | about **28 MB** with everything in the picture at the top turned on |
-| 🧠 **Processor** | about **0.2%** when you're not touching it |
-| 🦀 **Compared with 3.6** | **less than half** the memory: 25 MB instead of 63 MB on the same desktop |
+| 💾 **Memory** | about **30 MB** with panels, dock, top bar and six widgets, **37 MB** with Pixel weather and Fish tank too |
+| 🧠 **Processor** | about **0.3%** when nothing moves, **3%** while those two move. They stop when you can't see them |
+| 🦀 **Compared with 3.6** | **less than half** the memory on the same desktop |
 | 🎮 **Games** | the dock and top bar step aside in full screen |
 
 <sub>Measured on a clean Windows PC with 4 processor cores at GitHub: the memory only GlassDesk uses, and the average processor use over a quiet minute.</sub>
@@ -138,4 +138,4 @@ Press **Win + Space** and type. Apps, files, settings, even sums.
 
 <p align="center">Made by one person in their free time. If you like it, <b><a href="../../stargazers">give it a star ⭐</a></b></p>
 
-<p align="center"><sub>The pictures are real: GlassDesk 3.8 running on Windows Server 2025, with sample files. Only the version text Windows writes in the corner was taken out. MIT license.</sub></p>
+<p align="center"><sub>The pictures are real: GlassDesk 3.7 and 3.8 running on Windows Server 2025, with sample files. The version text Windows writes in the corner was taken out, and the mouse, which recordings leave out, was put back where it was. MIT license.</sub></p>

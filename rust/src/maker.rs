@@ -199,7 +199,7 @@ impl Sheet for Maker {
     fn part(&mut self, c: &mut Canvas, e: &Host) { let mut k = std::mem::take(&mut self.k); k.again = true; self.stage(&mut k, c, e, false); k.again = false; self.k = k }
     fn doc(&self) -> (String, Option<String>) { (self.id.clone(), Some(self.doc.write())) }
     fn draft(&self) -> Option<String> { self.dirty.then(|| self.doc.write()) }
-    fn unsaved(&self) -> Option<String> { self.dirty.then(|| format!("Close “{}” without saving the changes?", self.doc.name)) }
+    fn unsaved(&self) -> Option<String> { self.dirty.then(|| crate::lang::f("Close “{0}” without saving the changes?", &self.doc.name)) }
     fn cursor(&self) -> u8 { let (x, y) = self.k.mouse; if self.k.hand() { return 1 } if !self.over_canvas(x, y) { return 0 } if self.play { return u8::from(self.p.as_ref().is_some_and(|p| p.hand(x, y))) } match self.grip(x, y) { Some((_, 0)) => 4, Some((0, _)) => 5, Some(_) => 6, None => if self.hit(x, y).is_some() { 3 } else { 0 } } }
     fn tell(&mut self, k: &str, v: &str, e: &Host) {
         match k { "say" => self.say(v), "saved" | "shown" => { self.id = v.into(); self.dirty = false; self.say(if k == "saved" { "Saved" } else { "It's on your desktop" }) } "answer" => { let w = self.world(e); if let Some(p) = &mut self.p { p.answer(v, &w) } }

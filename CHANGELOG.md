@@ -36,7 +36,7 @@
 - Fixed: widgets from the Studio with a second hand or CPU numbers only changed once a minute.
 - **The website** plays live widgets too. Try them before you add one.
 - Widgets made with something new from 3.8 say so in their file. Older versions of GlassDesk can't show them.
-- The new words are in all languages, except the list of functions in the code editor.
+- **Your language, everywhere:** Settings, menus and all windows are complete again in Chinese, Spanish, Russian, German, French, Portuguese, Japanese and Hebrew. Only the list of functions in the code editor is in English.
 
 ## Linux 3.3.2
 

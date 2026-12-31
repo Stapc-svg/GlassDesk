@@ -43,6 +43,6 @@ $base = "MovedToRust=1", "StartupV2=1", "OneLook=1", "ShowFences=1", "HideDeskto
   "dock.0=start||Start", "dock.1=app|$win\\explorer.exe|File Explorer", "dock.2=app|$win\\System32\\notepad.exe|Notepad", "dock.3=app|$win\\System32\\mspaint.exe|Paint", "dock.4=app|$win\\System32\\charmap.exe|Characters", "dock.5=fence|cat.docs|Documents", "dock.6=folder|$me\\Pictures|Pictures", "dock.7=widget|clock|Clock", "dock.8=widget|date|Calendar", "dock.9=trash||Recycle Bin"
 $full = "ShowClock=1", "ShowCalendar=1", "ShowWeather=1", "ShowTodo=1", "ShowSystem=1", "ShowNotes=0", "ShowNetwork=0", "ShowCountdown=1", "pos.clock=1580,44,320,150", "pos.calendar=1580,214,320,356", "pos.system=1580,590,320,254", "pos.weather=1240,44,320,322", "pos.todo=1240,386,320,212", "pos.countdown=1240,618,320,132"
 function Open-It($lines, $do, $wait = 14) {
-  if ($script:p -and -not $script:p.HasExited) { Stop-Process -Id $script:p.Id; Start-Sleep 2 }; [IO.File]::WriteAllText("$env:GLASSDESK_HOME\settings.ini", ($lines -join "`r`n")); $env:GLASSDESK_DO = $do; [Rec2]::Go(960, 330)
+  if ($script:p -and -not $script:p.HasExited) { Stop-Process -Id $script:p.Id; Start-Sleep 2 }; [IO.File]::WriteAllText("$env:GLASSDESK_HOME\settings.ini", ($lines -join "`r`n")); Remove-Item "$env:GLASSDESK_HOME\unsaved-*.txt" -ErrorAction SilentlyContinue; $env:GLASSDESK_DO = $do; [Rec2]::Go(960, 330)
   $script:p = Start-Process target\release\glassdesk.exe -PassThru; Start-Sleep $wait; $env:GLASSDESK_DO = ""
 }

@@ -78,7 +78,7 @@ impl App {
         for (id, n, _) in &self.designs { all.push(act(&format!("{} widget", n), if self.widget_on(id) { "GlassDesk · on, Enter hides it" } else { "GlassDesk · Enter shows it" }, "star/#BF5AF2", &format!("gd:widget {id}"))) }
         for (n, k, i, c) in [("Lock", "PC", "person/#FF453A", "sys:lock"), ("Sleep", "PC", "moon/#5E5CE6", "sys:sleep"), ("Shut down or restart", "PC", "bolt/#FF453A", "sys:off"), ("Empty the Recycle Bin", "PC", "x/#FF453A", "sys:empty"), ("Dark mode on or off", "PC", "moon/#3A3A3C", "dark:"), ("Take a screenshot", "PC", "photo/#30B0C7", "shot:"), ("Task Manager", "PC", "chart/#30D158", "app:taskmgr.exe")] { all.push(act(n, k, i, c)) }
         for (n, i, p) in SETTINGS { all.push(act(n, "Windows setting", i, &format!("url:ms-settings:{p}"))) }
-        for t in &self.clips { let one: String = t.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(90).collect(); all.push(Entry { name: one, sub: format!("{} letters · Enter copies it again", t.chars().count()), icon: "glyph:note/#FF9F0A".into(), cmd: format!("copy:{t}"), kind: views::CLIP }) }
+        for t in &self.clips { let one: String = t.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(90).collect(); all.push(Entry { name: one, sub: crate::lang::f("{0} letters · Enter copies it again", t.chars().count()), icon: "glyph:note/#FF9F0A".into(), cmd: format!("copy:{t}"), kind: views::CLIP }) }
         self.index = Rc::new(Index { all, used: self.used.clone() });
         let i = self.index.clone(); if let Some(o) = &mut self.over { o.view.learn(&i); self.over_draw() }
     }

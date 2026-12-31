@@ -41,7 +41,7 @@ impl App {
         let widgets = if u.page != 2 && !look { vec![] } else { self.designs.iter().enumerate().map(|(i, (id, name, d))| {
             let mine = i >= n;
             let pic = u.pics.entry((id.clone(), self.dark)).or_insert_with(|| Rc::new(info::picture(d, !mine, self.dark, 1.5))).clone();
-            WidgetFact { id: id.clone(), name: name.clone(), about: if mine { if d.author.is_empty() { d.about.clone() } else { format!("{} · by {}", d.about, d.author) } } else { ui::about(id).into() }, on: self.widget_on(id), mine, pic: Some(pic) }
+            WidgetFact { id: id.clone(), name: name.clone(), about: if mine { if d.author.is_empty() { d.about.clone() } else { format!("{} · {}", d.about, crate::lang::f("by {0}", &d.author)) } } else { ui::about(id).into() }, on: self.widget_on(id), mine, pic: Some(pic) }
         }).collect() };
         let title = |id: &str, def: &str| { let t = c.text(&format!("title.{id}")); if t.is_empty() { def.to_string() } else { t } };
         let panels = if u.page != 3 && !look { vec![] } else {
@@ -152,7 +152,7 @@ fn command(h: HWND, k: &str, id: &str) {
         "addrule" => {
             let Some(p) = os::ask("New rule", "File names, like *.pdf or Screenshot*", "", false).filter(|p| !p.trim().is_empty()) else { return };
             let l = app(|a| a.facts(&mut Ui::new(3), (0.0, 0.0)).panels).unwrap_or_default();
-            let mut m = os::Menu::new(); m.note(&format!("{} goes to", p.trim())).line();
+            let mut m = os::Menu::new(); m.note(&crate::lang::f("{0} goes to", p.trim())).line();
             for q in l.iter().filter(|q| q.on && !q.id.starts_with("folder.")) { m.add(&q.name, &q.id, false); }
             let Some(to) = m.show(h) else { return };
             app(|a| { let mut l: Vec<String> = a.cfg.all("rule.").into_iter().map(|x| x.1).collect(); l.push(format!("{to}|{}", code::escape(p.trim()))); a.cfg.set_list("rule.", &l); a.sync() });

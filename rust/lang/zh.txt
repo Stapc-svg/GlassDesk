@@ -181,3 +181,441 @@ This widget froze GlassDesk, so it was stopped. Change its code, or turn it off 
 This wasn't saved yet. GlassDesk kept it for you	这些内容还没有保存。GlassDesk 替你保留了下来
 A widget froze GlassDesk, so it started again without it.	有个小组件让 GlassDesk 卡死了，所以它已重新启动，并停用了该小组件。
 Something went wrong, so GlassDesk started again.	出了点问题，所以 GlassDesk 已重新启动。
+Sound {0} %. Scroll to change it	声音 {0}%。滚动滚轮可调节
+{0} =   Enter copies it	{0} =   按 Enter 复制
+Search the web for “{0}”	在网上搜索“{0}”
+{0} more in File Explorer	在文件资源管理器中查看另外 {0} 个
+Gets data from {0}	从 {0} 获取数据
+{0} widgets	{0} 个小组件
+Results for “{0}”	“{0}”的搜索结果
+by {0}	作者：{0}
+{0} letters · Enter copies it again	{0} 个字符 · 按 Enter 再次复制
+GlassDesk {0} is here	GlassDesk {0} 来了
+GlassDesk couldn't look for updates.	GlassDesk 无法检查更新。
+GlassDesk {0} is here. Update now?	GlassDesk {0} 来了。现在更新吗？
+GlassDesk closes for a moment and comes back.	GlassDesk 会关闭片刻，然后重新打开。
+GlassDesk can tidy {0} old files	GlassDesk 可以整理 {0} 个旧文件
+Put “{0}” and “{1}” in one stack?	把“{0}”和“{1}”放进同一个叠放吗？
+You see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one.	一次显示一个。点击下方的圆点，或在圆点上滚动滚轮，可切换到下一个。
+This button opens “{0}”, but it isn't on this PC.	这个按钮会打开“{0}”，但这台电脑上没有它。
+“{0}” came from someone else. Its button wants to open:	“{0}”来自其他人。它的按钮想打开：
+Open it? You'll only be asked once.	要打开吗？只会询问一次。
+It gets data from: {0}	它从以下网站获取数据：{0}
+What it can do:	它能做什么：
+Add “{0}” by {1}?	添加 {1} 制作的“{0}”吗？
+someone	某人
+Only add widgets from people you trust.	只添加你信任的人制作的小组件。
+Changed in {0} places	已替换 {0} 处
+Changed in 1 place	已替换 1 处
+{0} pictures a second	每秒 {0} 帧
+1 picture a second	每秒 1 帧
+{0} ms each	每帧 {0} 毫秒
+{0} of {1}	{0} / {1}
+nothing	没有
+Close “{0}” without saving the changes?	关闭“{0}”而不保存更改吗？
+Line {0}:	第 {0} 行：
+From {0} to {1}	从 {0} 到 {1}
+The site answered {0}	网站返回了 {0}
+The site can't be reached	无法访问该网站
+Done. {0} files are tidy now.	完成。已整理 {0} 个文件。
+Done. 1 file is tidy now.	完成。已整理 1 个文件。
+{0} files are back where they were.	{0} 个文件已放回原处。
+1 file is back where it was.	1 个文件已放回原处。
+{0} goes to	{0} 放到
+Message: {0}	消息：{0}
+1 file	1 个文件
+24-hour clock	24 小时制
+4 or more files of one type become a stack. Click it to open	同类文件达到 4 个就会叠放在一起。点击即可打开
+A .glasswidget file, or a share code you copied	.glasswidget 文件，或你复制的分享代码
+A desktop organizer with widgets, a dock and a top bar. Made in Rust, free and open source.	桌面整理工具，带有小组件、程序坞和顶栏。用 Rust 编写，免费且开源。
+A drawn sky	手绘天空
+A few times a day. Nothing is installed without asking	每天几次。未经询问不会安装任何东西
+A folder	一个文件夹
+A folder with pictures named like your apps: chrome.png, spotify.png…	一个文件夹，里面的图片以应用命名：chrome.png、spotify.png…
+A folder with your own pictures. Another one every 30 minutes	放有你自己图片的文件夹。每 30 分钟换一张
+A lamp with a switch, a slider and colors	一盏灯，带开关、滑块和颜色
+A layout for every set of monitors	每种显示器组合各有一套布局
+A list that scrolls	可以滚动的列表
+A little frosted	轻微磨砂
+A living landscape	会动的风景
+A new picture every	更换图片的间隔
+A new quote every day	每天一句新名言
+A panel appears when there's a file for it	有对应文件时，面板才会出现
+A quick 30-second game: click the star as many times as you can before it runs away. It keeps your best score, so you can always try to beat it.	30 秒小游戏：在星星跑掉之前尽可能多地点击它。会保存你的最高分，随时可以挑战。
+A small game	小游戏
+A word in front of it	前面的文字
+A word in it	里面的文字
+A word over it	上方的文字
+A word when a game starts	游戏开始时提示一下
+A word with it	旁边的文字
+A yellow note. Click it to write	黄色便签。点击即可书写
+Add a panel	添加面板
+Add a widget	添加小组件
+Add file…	添加文件…
+After the mouse has left it	鼠标离开之后
+All drives	所有驱动器
+All free. See what a widget can do before you add it	全部免费。添加前可以先看看小组件能做什么
+All of it	全部
+All your apps on one page	所有应用都在一页上
+All your apps on one page.	所有应用都在一页上。
+Also the ones you didn't put in the dock	包括没有放进程序坞的
+Also with Ctrl + Alt + F	也可以按 Ctrl + Alt + F
+Always there	始终显示
+An empty panel to drag files into, or a folder that stays where it is	可拖入文件的空面板，或保持原位的文件夹
+Another one now	现在换一张
+Another picture from your Pictures folder	从“图片”文件夹中换一张
+At an app in the dock for its windows. At a folder, panel or widget to open it.	指向程序坞中的应用可查看它的窗口。指向文件夹、面板或小组件可打开它。
+Bars that grow	会长高的条形
+Behind the time	时间的背景
+Big downloads	大型下载文件
+Box	方块
+Bricks	打砖块
+Bright edge	明亮边缘
+Bubble wrap	气泡膜
+Built in	内置
+Busy: processor	繁忙：处理器
+Buttons that remember	会记忆的按钮
+Card	卡片
+Cards	卡片
+Catch the star	抓住星星
+Change it by itself	自动更换
+City…	城市…
+Click a block on the card to change it. Drag it to move it, or its corners to make it bigger. Arrow keys move it a little.	点击卡片上的方块可进行修改。拖动可移动，拖动角落可放大。方向键可微调位置。
+Click it for Task Manager	点击打开任务管理器
+Click it to hide or show everything. Right-click it for the menu	点击可隐藏或显示全部内容。右键点击打开菜单
+Click the arrow in its title	点击标题中的箭头
+Click the clock in the top bar, or push the mouse into a hot corner	点击顶栏的时钟，或把鼠标推到触发角
+Clicks, and numbers that are kept	点击，以及会保存的数字
+Clock and weather	时钟和天气
+Clock with a ring	带圆环的时钟
+Close	关闭
+Close GlassDesk	关闭 GlassDesk
+Colored glass	彩色玻璃
+Computer	电脑
+Ctrl + Alt + Space brings your panels in front of your open windows. Press it again, or Esc, to go back	Ctrl + Alt + 空格 可把面板显示在打开的窗口前面。再按一次或按 Esc 返回
+Ctrl + Alt + X turns the dock off and brings the Windows taskbar back, at any time	随时按 Ctrl + Alt + X 可关闭程序坞并恢复 Windows 任务栏
+Data from the internet	来自网络的数据
+Days until a birthday, a trip or the holidays	距离生日、旅行或假期还有几天
+Delete…	删除…
+Desktop files	桌面文件
+Desktop panels	桌面面板
+Dice	骰子
+Ding	叮
+Dock or undock a laptop, and everything goes back to its place for those monitors	笔记本接上或断开扩展坞时，所有内容都会回到对应显示器的位置
+Dots	圆点
+Download and upload speed, live	实时下载和上传速度
+Downloaded over 2 weeks ago. They go to Downloads › Old installers	下载已超过 2 周。会移到 下载 › Old installers
+Drag its title. Drag an edge or a corner to resize it	拖动标题可移动。拖动边缘或角落可调整大小
+Drag the bottom right corner of a widget, or right-click it. This makes them all normal again	拖动小组件的右下角，或右键点击它。这里可以把它们全部恢复正常
+Draw with the mouse	用鼠标画画
+Drop a panel on a panel, or a widget on a widget. The dots under it show the others.	把面板拖到另一个面板上，或把小组件拖到另一个小组件上。下方的圆点可切换到其他的。
+Edge of the screen	屏幕边缘
+Edit…	编辑…
+Every	每隔
+Every file, panel and widget has its own menu	每个文件、面板和小组件都有自己的菜单
+Every icon on the same tile	所有图标使用相同底板
+Every key and trick on one page	所有快捷键和技巧都在一页上
+Every open window side by side. Press Ctrl + Alt + ↑	并排显示所有打开的窗口。按 Ctrl + Alt + ↑
+Everything has its own menu: files, panels, widgets, the dock and the top bar.	所有东西都有自己的菜单：文件、面板、小组件、程序坞和顶栏。
+Fan out	扇形展开
+Files between panels, a panel or an app onto the dock, and off it to take it out.	在面板之间拖动文件，把面板或应用拖到程序坞上，拖出程序坞即可移除。
+Find	查找
+Find apps, files and settings, do sums, and see all your windows.	查找应用、文件和设置，进行计算，并查看所有窗口。
+Fish tank	鱼缸
+Folders, panels and windows	文件夹、面板和窗口
+Folder…	文件夹…
+For all widgets. Right-click one to give it its own	用于所有小组件。右键点击某个小组件可单独设置
+For dark mode	用于深色模式
+For example: *.pdf goes to School, or Screenshot* goes to Images	例如：*.pdf 放到“学校”，或 Screenshot* 放到“图片”
+For light mode	用于浅色模式
+For switches, badges and highlights	用于开关、徽标和高亮
+Friendly	友好
+From the older GlassDesk	来自旧版 GlassDesk
+Games and a busy PC	游戏和电脑繁忙时
+Get more widgets, all free	获取更多小组件，全部免费
+Glass and size	玻璃和大小
+Glass everywhere	处处玻璃
+Glass, colors, sizes and icons. What's in the dock stays	玻璃、颜色、大小和图标。程序坞里的内容保持不变
+GlassDesk only draws something when it changes.	GlassDesk 只在内容变化时才重新绘制。
+Goes to {0}	放到 {0}
+Graphics card, its memory and heat, and the processor	显卡、显存和温度，以及处理器
+Greeting	问候
+Grow a little	稍微放大
+Hello	你好
+Hidden	隐藏
+Hide empty panels	隐藏空面板
+Hide everything	全部隐藏
+Hide the normal icons	隐藏普通图标
+Hides by itself	自动隐藏
+Hides for windows	有窗口时隐藏
+Hides or shows everything.	隐藏或显示全部内容。
+Hides the normal icons while the panels show them	面板显示图标时，隐藏普通图标
+Hop	跳动
+How big they get	放大到多大
+How busy the PC is	电脑有多忙
+How much of the day, week, month and year has passed	今天、本周、本月和今年已过去多少
+How they look	它们的外观
+Icons	图标
+Icons can't be moved or removed by accident	防止意外移动或移除图标
+In Downloads for over 2 weeks	在“下载”中超过 2 周
+In games and full-screen films, GlassDesk stops until you're done.	玩游戏或全屏看电影时，GlassDesk 会暂停，直到你结束。
+In one or two sentences	用一两句话
+In the middle	中间
+In the top bar: opens your widgets at the right of the screen. The numbers in the middle show what uses the most memory.	在顶栏中：在屏幕右侧打开你的小组件。中间的数字显示占用内存最多的程序。
+Installers	安装程序
+It happens by itself. This is for when a picture of a file is wrong	会自动进行。文件图片显示不对时才需要用它
+It uses the city of the Weather widget.	使用天气小组件中的城市。
+Keyboard	键盘
+Keys and tricks	快捷键和技巧
+Keys and tricks for GlassDesk	GlassDesk 的快捷键和技巧
+Kind	类型
+Kinds	分类
+Light and dark wallpaper	浅色和深色壁纸
+Light or dark	浅色或深色
+Light or dark, your color, and the glass.	浅色或深色、你的颜色，以及玻璃。
+Lighter glass when the PC is busy	电脑繁忙时使用轻量玻璃
+Like the display of a Mac. They aren't in your screenshots	就像 Mac 的屏幕一样。截图中不会出现
+Liquid glass bends your wallpaper at its edges. It uses about 10 MB more memory	液态玻璃会在边缘折射壁纸。大约多用 10 MB 内存
+Liquid glass is	液态玻璃为
+Live glass	实时玻璃
+Live numbers change every 5 seconds instead of every 1 or 2, and widgets stand still	实时数字每 5 秒更新一次，而不是每 1 到 2 秒，小组件也会静止
+Look at the desktop again	重新读取桌面
+Look for updates	检查更新
+Look for updates by itself	自动检查更新
+Look for updates…	检查更新…
+Look…	查看…
+Lower is clearer glass	数值越低，玻璃越透明
+Made by	作者
+Made in Rust. Every change is on GitHub	用 Rust 编写。每次改动都在 GitHub 上
+Make a widget…	制作小组件…
+Makes text, icons and widgets bigger	放大文字、图标和小组件
+Mission Control: every open window side by side.	调度中心：并排显示所有打开的窗口。
+Mood	心情
+Move a panel	移动面板
+My own photos	我自己的照片
+New panel…	新建面板…
+No glass and no moving icons during games and full-screen films	玩游戏和全屏看电影时，不使用玻璃和图标动画
+Nothing has moved. Untick what you want to keep where it is, then press Tidy. The files go to folders you can open any time, and Undo puts them back.	尚未移动任何内容。取消勾选想留在原处的文件，然后点击“整理”。文件会进入随时可以打开的文件夹，点击“撤销”即可放回原处。
+Nothing is updated while something fills the screen	有内容全屏显示时，不会进行更新
+Nothing yet. store.set() keeps something.	还没有内容。用 store.set() 可以保存数据。
+Notifications in it	包含通知
+Of all your processor's power, in the last seconds	最近几秒内占处理器全部性能的比例
+Of your settings. Keeps the last 7	你的设置备份。保留最近 7 份
+Off: 12 hours with AM and PM	关闭：12 小时制，带 AM 和 PM
+Off: a panel or widget comes in front when you click it	关闭：点击面板或小组件时，它会显示在最前面
+Off: it opens the Windows Start menu	关闭：打开 Windows 开始菜单
+Off: only the drive with Windows	关闭：只显示 Windows 所在的驱动器
+Off: these files go to Other files	关闭：这些文件会放到“其他文件”
+Off: °C	关闭：°C
+Old files	旧文件
+Old screenshots, installers and files you don't open. Nothing moves until you say so	旧截图、安装程序和你不打开的文件。你同意之前不会移动任何东西
+Older than 2 weeks	超过 2 周
+Older than 2 weeks. They go to Pictures › Old screenshots	超过 2 周。会移到 图片 › Old screenshots
+On frosted glass	在磨砂玻璃上
+On the desktop	在桌面上
+On the round clock. It uses a little more power	用于圆形时钟。会稍微多耗一点电
+Once a week at most, when there are 5 or more old files	每周最多一次，且旧文件达到 5 个时
+One color	单色
+One for each open window, and a bar for the app in front	每个打开的窗口一个，最前面的应用显示为一条线
+One look for everything	统一外观
+Online calendars…	在线日历…
+Only at the edge	仅在边缘
+Only glass	仅玻璃
+Open as a panel	以面板打开
+Open copy	打开备份
+Open files in panels with one click instead of two	单击而非双击打开面板中的文件
+Open marketplace	打开市场
+Open one, change it and see what happens. Your own code is kept if you save it first.	打开一个，改一改，看看会怎样。先保存，你自己的代码就不会丢。
+Open…	打开…
+Organize	整理
+Organize the desktop	整理桌面
+Organize the desktop…	整理桌面…
+Organize…	整理…
+Over 500 MB and a month old	超过 500 MB 且已满一个月
+Over 500 MB and a month old. They go to the Recycle Bin. Tick the ones you don't need	超过 500 MB 且已满一个月。会移到回收站。请勾选不需要的
+Over a stack for the next one, over the dock for your next dock, over the sound icon in the top bar for the volume.	在叠放上滚动切换下一个，在程序坞上滚动切换下一个程序坞，在顶栏声音图标上滚动调节音量。
+Panel positions	面板位置
+Panels	面板
+Panels and widgets can't be moved or resized by accident	防止意外移动面板和小组件或改变其大小
+Panels for the folders of Xbox Game Bar, NVIDIA, AMD, Steam and Windows	用于 Xbox Game Bar、NVIDIA、AMD、Steam 和 Windows 文件夹的面板
+Panels, rules, widgets and the look, for another PC	面板、规则、小组件和外观，可用于另一台电脑
+Panels, widgets, the dock, the top bar, menus and windows change together	面板、小组件、程序坞、顶栏、菜单和窗口一起改变
+Paste code	粘贴代码
+Pause for games and films	玩游戏和看电影时暂停
+Peek: your panels and widgets come in front of your windows. Esc puts them back.	速览：面板和小组件会显示在窗口前面。按 Esc 恢复。
+Photos of the time of day	随一天时间变化的照片
+Piano	钢琴
+Picture and number	图片和数字
+Picture, temperature and place	图片、温度和地点
+Pixel art that walks	会走路的像素画
+Pixel weather	像素天气
+Pop	噗
+Press Ctrl + Alt + G anywhere	在任意位置按 Ctrl + Alt + G
+Press Ctrl + Alt + L	按 Ctrl + Alt + L
+Press Win + Space. It finds apps, files, settings and what you copied, and does sums	按 Win + 空格。可查找应用、文件、设置和复制过的内容，还能计算
+Press {0}. It finds apps, files, settings and what you copied, and does sums	按 {0}。可查找应用、文件、设置和复制过的内容，还能计算
+Previews	预览
+Processor	处理器
+Processor, memory, drives and battery	处理器、内存、驱动器和电池
+Push the mouse into a corner of the screen. Choose what happens in Settings › Screen.	把鼠标推到屏幕角落。在 设置 › 屏幕 中选择要执行的操作。
+Push the mouse into the corner. Never during games or full-screen films	把鼠标推到角落。玩游戏或全屏看电影时不会触发
+Put blocks on a card, or write it with code	在卡片上放方块，或用代码编写
+Puts all panels back in tidy columns on the left	把所有面板整齐地排回左侧
+Puts all widgets back in columns on the right	把所有小组件排回右侧
+Puts the clock on glass. The photos change with the time of day	把时钟放在玻璃上。照片会随一天的时间变化
+Quiet while you play	玩游戏时保持安静
+Redo	重做
+Remind me	提醒我
+Reset look…	重置外观…
+Reset…	重置…
+Right-click a widget › Roll up. Only its name is left, until you click it.	右键点击小组件 › 收起。只留下名称，点击后恢复。
+Roll a panel up	收起面板
+Round corners	圆角
+Round screen corners	圆角屏幕
+Safety	安全
+Same as Windows	与 Windows 相同
+Same as the panels	与面板相同
+Save…	保存…
+Screenshots	截图
+Screenshots of games	游戏截图
+Search and apps	搜索和应用
+Search widgets	搜索小组件
+Search: finds apps, files, settings and what you copied. It also does sums.	搜索：查找应用、文件、设置和复制过的内容，还能计算。
+See where every file goes, and leave some out	查看每个文件的去向，并可排除一些
+Set date…	设置日期…
+Settings folder	设置文件夹
+Settings people can change	可供他人更改的设置
+Show clock	显示时钟
+Show everything	显示全部
+Show minimized windows	显示最小化的窗口
+Show or hide everything	显示或隐藏全部内容
+Show the desktop	显示桌面
+Show the top bar	显示顶栏
+Shown to everyone	所有人可见
+Shows what's playing in any music app. Click it on the desktop to pause it.	显示任意音乐应用正在播放的内容。在桌面上点击它可暂停。
+Silver	银色
+Size and movement	大小和动效
+Small cards that live on your desktop.	待在你桌面上的小卡片。
+Small live pictures of an app's windows when you point at it	指向应用时显示其窗口的实时小图
+So you know GlassDesk stopped	让你知道 GlassDesk 已暂停
+Something wrong? Turns the dock off, and brings the Windows taskbar and your panels back.	出问题了？关闭程序坞，并恢复 Windows 任务栏和你的面板。
+Space between icons	图标间距
+Stack	叠放
+Stack files of the same type	叠放同类文件
+Stars, followers and your last 14 days	星标、关注者和最近 14 天
+Stay behind windows	保持在窗口后面
+Stays	保持
+Sun, clouds, rain, snow or stars, when the weather is on glass	天气显示在玻璃上时，会有太阳、云、雨、雪或星星
+Switches and sliders	开关和滑块
+Tell people what they get	告诉大家这是什么
+That you haven't opened in 2 months	你已经 2 个月没有打开
+The Start button in the dock opens it	点击程序坞中的开始按钮打开
+The Windows key opens it	按 Windows 键打开
+The accent color comes from your wallpaper, and changes with it	强调色取自壁纸，并随之变化
+The app in front	最前面的应用
+The app in front, battery, sound and the time. It comes with the dock.	最前面的应用、电池、声音和时间。随程序坞一起显示。
+The apps next to the Windows clock, like Discord or Steam	Windows 时钟旁边的应用，例如 Discord 或 Steam
+The clock	时钟
+The corners of your panels and widgets	面板和小组件的圆角
+The dock and the top bar	程序坞和顶栏
+The dock, menus and what opens show your open windows behind them, not only your wallpaper	程序坞、菜单和弹出内容会透出后面打开的窗口，而不仅是壁纸
+The first dock again: your taskbar's apps, two widgets, Downloads and the Recycle Bin	恢复最初的程序坞：任务栏中的应用、两个小组件、下载和回收站
+The first one is automatic	第一个是自动
+The icon next to the clock	时钟旁边的图标
+The month. Click the arrows for another one	当月日历。点击箭头可切换月份
+The name of an icon when you point at it	指向图标时显示其名称
+The name of its window	其窗口的名称
+The next window of the app in front.	最前面应用的下一个窗口。
+The normal look again	恢复默认外观
+The sky behind the weather	天气后面的天空
+The song that's playing, with pause and next	正在播放的歌曲，可暂停和切换下一首
+The time, the month, the weather, a to-do list and more	时间、日历、天气、待办事项等
+Their part of that size	占该大小的比例
+Then a break of	然后休息
+They wait next to the Recycle Bin as small pictures	以小图形式停在回收站旁边
+Things that move	会动的东西
+This is where every file on your desktop will show up. The files stay where they are. Untick a file and it goes to a panel called Unsorted.	这里显示桌面上每个文件会出现在哪里。文件本身不会移动。取消勾选的文件会放到名为“未分类”的面板。
+Tick things off right on the desktop	直接在桌面上勾选待办事项
+Tidy panels for your files	整齐收纳文件的面板
+Tidy the desktop into panels	把桌面整理成面板
+Tidy up	整理
+Tidy {0} files	整理 {0} 个文件
+Time and date	时间和日期
+Time, colors and a ring that fills	时间、颜色和会填满的圆环
+To keep them, or to take them to another PC	用于保存，或带到另一台电脑
+To the back	移到最后
+To the front	移到最前
+Today and the next days, from Open-Meteo	今天和未来几天，数据来自 Open-Meteo
+Today's weather as a living pixel picture of a lighthouse bay. Pull the sun over the sky or slide along the hours, and click the sky to watch the whole day go by. Click the city to change it, and the temperature for °C or °F. Weather by Open-Meteo.	用灯塔海湾的动态像素画展示今天的天气。拖动天上的太阳或沿着时间滑动，点击天空可观看一整天的变化。点击城市可更换，点击温度可切换 °C 和 °F。天气数据来自 Open-Meteo。
+Turn the dock on first	请先打开程序坞
+Turn the wheel	滚动滚轮
+Type something	输入内容
+Undo the last time	撤销上一次
+Username…	用户名…
+Version {0}	版本 {0}
+Wait before it hides	隐藏前等待
+What GlassDesk uses for itself	GlassDesk 自身占用的资源
+What counts as old	哪些算旧文件
+What icons do when you point at them	指向图标时的效果
+What is it called?	叫什么名字？
+What it does	它的作用
+What it remembers	它记住的内容
+What it says	显示的文字
+What it shows	显示的内容
+What it's for	用途
+What print() says shows up here. Write print("hello", width) in draw() to try it.	print() 的内容会显示在这里。在 draw() 中写 print("hello", width) 试试。
+What you copied last. Click one to copy it again	你最近复制的内容。点击可再次复制
+What you see through it	透过它看到的内容
+What you want to do often	你想经常做的事
+What your apps told you, with a button to clear them. They stay on this computer	应用发来的通知，带清除按钮。只保存在这台电脑上
+What's on it at first	最初的内容
+When it's there	何时显示
+When you click a folder or a panel	点击文件夹或面板时
+While the dock is on. It comes back when GlassDesk closes	程序坞打开时生效。关闭 GlassDesk 后恢复
+While the dock is on. Right-click Start in the dock for the Start menu	程序坞打开时生效。右键点击程序坞的开始按钮可打开开始菜单
+While the dock is on: all your apps. Right-click Start in the dock for the Start menu.	程序坞打开时：显示所有应用。右键点击程序坞的开始按钮可打开开始菜单。
+While the panels are on	面板打开时生效
+Wi-Fi, Bluetooth, dark mode, brightness, sound and music	Wi-Fi、蓝牙、深色模式、亮度、声音和音乐
+Wi-Fi, Bluetooth, dark mode, sound and brightness	Wi-Fi、蓝牙、深色模式、声音和亮度
+Widget positions	小组件位置
+Widget sizes	小组件大小
+Widgets in the dock	程序坞中的小组件
+Widgets, with blocks or with code. Settings › Widgets.	小组件，用方块或代码制作。设置 › 小组件。
+Win + ` goes to the app's next window	按 Win + ` 切换到该应用的下一个窗口
+Windows	窗口
+Windows key	Windows 键
+With both, your wallpaper follows light and dark mode	两者都设置后，壁纸会跟随浅色和深色模式
+Words that aren't translated yet stay in English	尚未翻译的内容会显示为英文
+Words, a line and the time: how a widget is made	文字、线条和时间：小组件是怎么做的
+Work for	工作时长
+Work, then a break. Click it to start	先工作，再休息。点击开始
+Write a widget with code…	用代码编写小组件…
+Write…	编写…
+Year-month-day, like 2027-07-20	年-月-日，例如 2027-07-20
+Your apps in a glass bar at the bottom. Ctrl + Alt + X turns it off	应用排列在底部的玻璃栏中。按 Ctrl + Alt + X 关闭
+Your apps, folders and widgets at the edge of the screen.	应用、文件夹和小组件都在屏幕边缘。
+Your apps, folders and widgets in a bar of glass	应用、文件夹和小组件排列在玻璃栏中
+Your desktop files, sorted into glass panels. Files stay where they are.	桌面文件按类别放进玻璃面板。文件本身保持原位。
+Your desktop files, sorted into glass panels. Nothing is moved or deleted	桌面文件按类别放进玻璃面板。不会移动或删除任何文件
+Your desktop icons and the taskbar come back	桌面图标和任务栏会恢复
+Your docks in a file	把程序坞保存为文件
+Your layout as a file	把布局保存为文件
+Your own icons	你自己的图标
+Your own little sea. The fish come to look at your mouse, and a click drops food for them. Choose how many fish there are and the color of the water in its settings.	属于你的小海洋。鱼儿会游过来看你的鼠标，点击即可投喂。可在设置中选择鱼的数量和水的颜色。
+Your own panel	你自己的面板
+Your own widgets	你自己的小组件
+Your panels	你的面板
+Your settings and widgets as they were before 3.7	3.7 之前的设置和小组件
+Your settings, and the widgets you added	你的设置，以及你添加的小组件
+Your wallpaper, and the corners of your screen.	壁纸，以及屏幕的四角。
+Your widget gets a settings window, without extra code	你的小组件无需额外代码就有设置窗口
+Your widgets	你的小组件
+Your widgets at the right	右侧的小组件
+Your windows and wallpaper	你的窗口和壁纸
+Your windows stop moving behind the glass while the processor and the memory work hard	当处理器和内存繁忙时，玻璃后面的窗口画面会停止更新
+Your words	你的文字
+Look for a function: button, color, move…	查找函数：button、color、move…
+{0} files	{0} 个文件
+Your own pictures, a new one every few minutes	你自己的图片，每隔几分钟换一张
+Add “{0}”?	添加“{0}”吗？
+Update “{0}”?	更新“{0}”吗？
