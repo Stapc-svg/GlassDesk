@@ -619,3 +619,6 @@ Look for a function: button, color, move…	Funktion suchen: button, color, move
 Your own pictures, a new one every few minutes	Deine eigenen Bilder, alle paar Minuten ein neues
 Add “{0}”?	„{0}“ hinzufügen?
 Update “{0}”?	„{0}“ aktualisieren?
+Click the circle when it's done	Klick auf den Kreis, wenn es erledigt ist
+Click + to add your own	Klick auf +, um eigene zu schreiben
+This widget has a mistake	Dieses Widget hat einen Fehler

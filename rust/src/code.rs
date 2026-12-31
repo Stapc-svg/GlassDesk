@@ -359,7 +359,7 @@ impl Widget {
             None => self.face(c, &self.last, None, w),
         }
         if let Some(e) = &self.error {
-            c.rect(0.0, 0.0, ww, hh, r, &if dark { [44.0, 44.0, 47.0, 1.0] } else { WHITE }.into());
+            crate::lang::quiet(false); c.rect(0.0, 0.0, ww, hh, r, &if dark { [44.0, 44.0, 47.0, 1.0] } else { WHITE }.into());
             c.text("This widget has a mistake", 18.0, 16.0, ww - 36.0, 20.0, Put::new(14.0, Face::TextBold), &sys("orange", dark).into());
             c.text(e, 18.0, 38.0, ww - 36.0, hh - 50.0, Put::new(12.5, Face::Text).wrap(), &sys("text", dark).into());
         }

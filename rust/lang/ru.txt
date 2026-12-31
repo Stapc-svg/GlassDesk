@@ -619,3 +619,6 @@ Look for a function: button, color, move…	Найти функцию: button, c
 Your own pictures, a new one every few minutes	Ваши картинки, каждые несколько минут новая
 Add “{0}”?	Добавить «{0}»?
 Update “{0}”?	Обновить «{0}»?
+Click the circle when it's done	Нажмите на кружок, когда готово
+Click + to add your own	Нажмите +, чтобы написать свои
+This widget has a mistake	В этом виджете ошибка

@@ -828,3 +828,6 @@ Done. 1 file is tidy now.	בוצע. קובץ אחד מסודר עכשיו.
 Message: {0}	הודעה: {0}
 Add “{0}”?	להוסיף את “{0}”?
 Update “{0}”?	לעדכן את “{0}”?
+Click the circle when it's done	לוחצים על העיגול כשזה בוצע
+Click + to add your own	לוחצים על + כדי לכתוב משלך
+This widget has a mistake	יש טעות בווידג'ט הזה

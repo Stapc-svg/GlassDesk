@@ -56,6 +56,12 @@ pub fn with(kind: &str) -> Maker { let mut b = block(kind, 20.0, 20.0, 120.0, 60
 pub fn words() -> Vec<&'static str> { let mut l: Vec<&str> = BLOCKS.iter().flat_map(|b| [b.0, b.2]).chain(STARTS.iter().map(|s| s.1)).collect(); for s in [SOURCES, MOVES, HOVERS, CLICKS, include_str!("maker.rs")] { for p in s.split(if s.len() < 3000 { "\u{1}" } else { "\\u{1}" }) { if let Some((_, t)) = p.split_once(if s.len() < 3000 { "\u{2}" } else { "\\u{2}" }) { let t = t.split(['"', '\\', '\u{1}']).next().unwrap_or(""); if !t.is_empty() && t.len() < 60 && !t.contains(['{', '(', ';']) { l.push(t) } } } } l.sort(); l.dedup(); l }
 enum Hand { None, Move { dx: f32, dy: f32, kept: bool, /** just put on the card */ new: bool }, Size { side: (i32, i32), from: [f32; 4], at: (f32, f32), kept: bool }, New(String) }
 pub struct Maker { k: Kit, pub doc: Design, pub id: String, sel: Option<usize>, undo: Vec<Design>, redo: Vec<Design>, hand: Hand, p: Option<Player>, card: [f32; 3], area: [f32; 4], lines: Vec<(bool, f32)>, light: bool, /** the mouse uses the widget instead of moving its blocks */ play: bool, toast: Option<(String, u8)>, dirty: bool, scroll: f32, tall: f32, left: f32, left_tall: f32, size: (f32, f32), copy: Option<Block>, ticks: u32 }
+/// A name under an icon. A long one gets smaller letters, or a second line.
+fn under(c: &mut Canvas, s: &str, x: f32, y: f32, w: f32, ink: Rgba) {
+    let room = w - 3.0; let wide = |z: f32| text_width(s, z, Face::Text); let one = |z: f32| Put::new(z, Face::Text).center().middle();
+    if let Some(z) = [11.0, 10.5, 10.0].into_iter().find(|z| wide(*z) <= room) { c.text(s, x, y, w, 16.0, one(z), &ink.into()) }
+    else if s.contains(' ') { c.text(s, x + 1.5, y - 1.0, room, 25.0, Put::new(10.0, Face::Text).center().wrap(), &ink.into()) } else { c.text(s, x, y, w, 16.0, one((10.0 * room / wide(10.0)).max(8.0)), &ink.into()) }
+}
 impl Maker {
     pub fn new(doc: Design, id: &str) -> Maker { let mut doc = doc; for b in &mut doc.blocks { if b.id.is_empty() { b.id = fresh(&b.kind) } } Maker { k: Kit::default(), doc, id: id.into(), sel: None, undo: vec![], redo: vec![], hand: Hand::None, p: None, card: [0.0, 0.0, 1.0], area: [0.0; 4], lines: vec![], light: false, play: false, toast: None, dirty: false, scroll: 0.0, tall: 0.0, left: 0.0, left_tall: 0.0, size: (0.0, 0.0), copy: None, ticks: 0 } }
     /// What wasn't saved when GlassDesk closed.
@@ -254,7 +260,7 @@ impl Sheet for Maker {
         part(c, r, |c| { let mut group = ""; let mut i = 0; let tw = (LEFT - 20.0) / 3.0; for (g, id, name, ic) in BLOCKS {
             if g != group { if !group.is_empty() { y += 68.0 } group = g; i = 0; k.say(c, g, 12.5, Face::TextBold, k.sub, 18.0, y, 180.0); y += 24.0 } else if i % 3 == 0 { y += 64.0 }
             let t = [10.0 + (i % 3) as f32 * tw, y, tw, 62.0]; if k.spot(t, &format!("add:{id}")) { c.rect(t[0] + 2.0, t[1], t[2] - 4.0, t[3], 11.0, &k.fill.into()) } let m = t[0] + tw / 2.0; let tone = match g { "Show" => [[64.0, 156.0, 255.0, 1.0], [10.0, 108.0, 235.0, 1.0]], "Fun" => [[255.0, 159.0, 64.0, 1.0], [240.0, 84.0, 90.0, 1.0]], _ => [[72.0, 207.0, 122.0, 1.0], [32.0, 160.0, 96.0, 1.0]] };
-            c.rect(m - 15.0, y + 6.0, 30.0, 30.0, 8.5, &Brush::across(tone.to_vec(), 90.0, m - 15.0, y + 6.0, 30.0, 30.0)); c.icon(ic, m - 8.0, y + 13.0, 16.0, &WHITE.into()); c.text(crate::lang::t(name), t[0], y + 40.0, tw, 16.0, Put::new(11.0, Face::Text).center().middle(), &k.ink.into()); i += 1
+            c.rect(m - 15.0, y + 6.0, 30.0, 30.0, 8.5, &Brush::across(tone.to_vec(), 90.0, m - 15.0, y + 6.0, 30.0, 30.0)); c.icon(ic, m - 8.0, y + 13.0, 16.0, &WHITE.into()); under(c, crate::lang::t(name), t[0], y + 40.0, tw, k.ink); i += 1
         } }); k.within(None); self.left_tall = y + 74.0 + s - TOP; k.bar(c, r, self.left_tall, s);
         // the settings of what you chose
         let r = [w - RIGHT, TOP, RIGHT, h - TOP]; self.scroll = self.scroll.clamp(0.0, (self.tall - r[3]).max(0.0)); let s = self.scroll; let mut y = TOP + 18.0 - s; k.within(Some(r)); part(c, r, |c| self.draw_side(&mut k, c, w - RIGHT + 18.0, RIGHT - 40.0, &mut y, e)); k.within(None); self.tall = y + s - TOP + 12.0; k.bar(c, r, self.tall, s);

@@ -619,3 +619,6 @@ Look for a function: button, color, move…	查找函数：button、color、move
 Your own pictures, a new one every few minutes	你自己的图片，每隔几分钟换一张
 Add “{0}”?	添加“{0}”吗？
 Update “{0}”?	更新“{0}”吗？
+Click the circle when it's done	完成后点击圆圈
+Click + to add your own	点击 + 添加自己的事项
+This widget has a mistake	这个小组件有错误

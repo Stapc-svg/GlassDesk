@@ -619,3 +619,6 @@ Look for a function: button, color, move…	関数を探す: button、color、mo
 Your own pictures, a new one every few minutes	自分の画像。数分ごとに入れ替わります
 Add “{0}”?	「{0}」を追加しますか？
 Update “{0}”?	「{0}」を更新しますか？
+Click the circle when it's done	終わったら丸をクリック
+Click + to add your own	+ をクリックして自分の予定を追加
+This widget has a mistake	このウィジェットに間違いがあります
