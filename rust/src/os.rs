@@ -109,14 +109,15 @@ pub fn get_bytes(url: &str, allowed: &dyn Fn(&str) -> bool, most: usize) -> std:
     let mut url = url.to_string();
     for _ in 0..4 {
         if !allowed(&url) { return Err("The site sent us on to an address that isn't in this widget's list".into()) }
-        match once(&url, None, most)? { (301..=308, _, Some(to)) => url = to, (200..=299, body, _) => return Ok(body), (n, ..) => return Err(format!("The site answered {n}")) }
+        match once(&url, None, most)? { (301..=308, _, Some(to)) => url = to, (200..=299, body, _) => return Ok(body), (n, ..) => return Err(crate::lang::f("The site answered {0}", n)) }
     }
     Err("The site keeps sending us somewhere else".into())
 }
 struct Handle(*mut c_void);
 impl Drop for Handle { fn drop(&mut self) { if !self.0.is_null() { unsafe { let _ = WinHttpCloseHandle(self.0); } } } }
 fn once(url: &str, send: Option<&[u8]>, most: usize) -> std::result::Result<(u32, Vec<u8>, Option<String>), String> {
-    let gone = || "The site can't be reached".to_string();
+    // tests write down why
+    let gone = || { let e = unsafe { GetLastError() }; if let Some(h) = std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty()) { use std::io::Write; if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(std::path::Path::new(&h).join("net.txt")) { let _ = writeln!(f, "{} error {}", url.split('?').next().unwrap_or(url), e.0); } } "The site can't be reached".to_string() };
     let rest = url.strip_prefix("https://").ok_or("Only https addresses work")?;
     let (host, path) = match rest.find(['/', '?']) { Some(i) => (&rest[..i], if rest[i..].starts_with('?') { format!("/{}", &rest[i..]) } else { rest[i..].to_string() }), None => (rest, "/".into()) };
     let path = path.split('#').next().unwrap_or("/").replace(' ', "%20");
@@ -413,11 +414,13 @@ fn ask_picture(h: HWND, a: &Ask) -> Pixmap {
     c.px
 }
 /// Puts a picture into a normal window.
-pub fn show(dc: HDC, p: &Pixmap) {
+pub fn show(dc: HDC, p: &Pixmap) { show_at(dc, p, 0, 0) }
+/// The same, on a part of the window.
+pub fn show_at(dc: HDC, p: &Pixmap, x: i32, y: i32) {
     let (iw, ih) = (p.width() as i32, p.height() as i32);
     let mut b = vec![0u8; p.data().len()]; copy(p, b.as_mut_ptr());
     let i = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: iw, biHeight: -ih, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
-    unsafe { SetDIBitsToDevice(dc, 0, 0, iw as u32, ih as u32, 0, 0, 0, ih as u32, b.as_ptr() as *const _, &i, DIB_RGB_COLORS); }
+    unsafe { SetDIBitsToDevice(dc, x, y, iw as u32, ih as u32, 0, 0, 0, ih as u32, b.as_ptr() as *const _, &i, DIB_RGB_COLORS); }
 }
 /// The title bar gets the color of the window.
 pub fn title_bar(h: HWND) { title_color(h, ask_colors().0) }
@@ -586,6 +589,14 @@ pub fn own_cpu() -> f64 {
     unsafe { let (mut a, mut b, mut k, mut u) = (zeroed(), zeroed(), zeroed(), zeroed()); let _ = GetProcessTimes(GetCurrentProcess(), &mut a, &mut b, &mut k, &mut u); (t(k) + t(u)) / std::thread::available_parallelism().map_or(1.0, |n| n.get() as f64) }
 }
 /// Off when someone turned animations off in Windows.
+/// Is it running on its battery, and is Windows' battery saver on?
+pub fn power() -> (bool, bool) { let mut p = windows::Win32::System::Power::SYSTEM_POWER_STATUS::default(); unsafe { let _ = windows::Win32::System::Power::GetSystemPowerStatus(&mut p); } (p.ACLineStatus == 0, p.SystemStatusFlag == 1) }
+/// Plays a small sound from memory. A new one ends the one before.
+pub fn sound(wav: Vec<u8>) {
+    use windows::Win32::Media::Audio::*; static NOW: Mutex<Vec<u8>> = Mutex::new(vec![]);
+    // Windows reads it while it plays, so the old one may only go when the new one has taken its place
+    let mut now = NOW.lock().unwrap(); unsafe { let _ = PlaySoundW(None, None, SND_ASYNC); } *now = wav; unsafe { let _ = PlaySoundW(PCWSTR(now.as_ptr() as *const u16), None, SND_MEMORY | SND_ASYNC | SND_NODEFAULT); }
+}
 pub fn animations() -> bool { let mut b = BOOL(1); unsafe { let _ = SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, Some(&mut b as *mut _ as *mut c_void), Default::default()); } b.as_bool() }
 pub fn pick_folder(owner: HWND) -> Option<String> {
     unsafe {

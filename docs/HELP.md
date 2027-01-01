@@ -26,6 +26,8 @@
 | Double-click a fence title | Roll the fence up or down |
 | Double-click an icon | Open it (single-click is an option) |
 | Right-click an icon | Open, show in File Explorer, copy path, **Move to fence**, delete, properties |
+| Right-click a widget | Its size, its style, **Widget settings…** (if it has some), roll up, hide |
+| Pull something in a widget | The sun and the hours of the weather, sliders, lists. Pull an empty place to move the widget itself |
 | Right-click a fence title | Rename, sort by, add a rule, stack with, new fence, hide, delete |
 | Drag a widget onto a widget (or a fence onto a fence) | Offers to stack them. Click a tab to switch |
 | Click a file stack | Open or close it |
@@ -48,6 +50,8 @@
 
 - **It closes or something breaks:** GlassDesk shows a message with the reason and writes details to `%AppData%\GlassDesk\error.log`. Please attach that file when you open an issue.
 - **Want the normal desktop icons back:** Settings → Organizer → turn off *Hide Windows desktop icons*. Exiting GlassDesk from the tray also brings them back.
+- **“This widget froze GlassDesk”:** the code of that widget has a mistake. GlassDesk stopped it and started again without it. Look for a newer version in the marketplace, or turn the widget off and on to give it another try.
+- **Widgets stand still:** Settings → Widgets → turn on *Live widgets*. They also rest in low power mode, with Windows' battery saver, in full-screen games, and behind other windows.
 - **Panels are off-screen after changing monitors:** Settings → Widgets → *Reset widget positions*, and Settings → Organizer → *Reset fence layout*.
 
 </details>
@@ -121,7 +125,7 @@ No. Fences only <i>show</i> your desktop icons in groups; files stay exactly whe
 
 <details><summary><b>Will it slow down my PC or my games?</b></summary>
 
-It's one ~5 MB app with no browser engine inside, it uses close to 0% CPU when nothing changes, and it pauses itself (gaming mode) when a game or anything full screen is in front. See <a href="../README.md#light">the numbers</a>.
+It's one app you download in 6 MB, with no browser engine inside. It uses close to 0% CPU when nothing moves, widgets stop when you can't see them, and it pauses itself (gaming mode) when a game or anything full screen is in front. See <a href="../README.md#light">the numbers</a>.
 </details>
 
 <details><summary><b>My antivirus or SmartScreen warns about it. Is it safe?</b></summary>

@@ -30,13 +30,13 @@ pub(super) fn check(asked: bool) {
 pub(super) fn found() {
     let Some((u, e, asked)) = FOUND.lock().unwrap().take() else { return }; let Some(main) = app(|a| a.owner()) else { return };
     match u {
-        Some(u) => { let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); if !asked && !u.urgent { let skip = app(|a| a.cfg.get("SkipVersion") == Some(v.as_str())).unwrap_or(false); app(|a| { if !skip { a.balloon(&format!("GlassDesk {v} is here"), "Click here to see what's new.") } a.update = Some(u) }); return } offer(main, u) }
-        None if !asked => {} None if e.is_empty() => os::message(main, "Updates", "You have the newest version."), None => os::message(main, "Updates", &format!("GlassDesk couldn't look for updates.\n\n{e}")),
+        Some(u) => { let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); if !asked && !u.urgent { let skip = app(|a| a.cfg.get("SkipVersion") == Some(v.as_str())).unwrap_or(false); app(|a| { if !skip { a.balloon(&crate::lang::f("GlassDesk {0} is here", &v), "Click here to see what's new.") } a.update = Some(u) }); return } offer(main, u) }
+        None if !asked => {} None if e.is_empty() => os::message(main, "Updates", "You have the newest version."), None => os::message(main, "Updates", &format!("{}\n\n{}", crate::lang::t("GlassDesk couldn't look for updates."), crate::lang::t(&e))),
     }
 }
 pub(super) fn offer(main: HWND, u: Update) {
-    let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); let notes: String = u.notes.replace(['#', '*', '`'], "").lines().filter(|l| !l.trim().is_empty()).take(12).collect::<Vec<_>>().join("\n").chars().take(700).collect();
-    if !os::sure(main, "Updates", &format!("GlassDesk {v} is here. Update now?\n\n{notes}\n\nGlassDesk closes for a moment and comes back.")) { app(|a| a.cfg.set("SkipVersion", &v)); return }
+    let v = u.version.iter().take(3).map(|n| n.to_string()).collect::<Vec<_>>().join("."); let notes = crate::news::plain(&u.notes);
+    if !os::sure(main, "Updates", &format!("{}\n\n{notes}\n\n{}", crate::lang::f("GlassDesk {0} is here. Update now?", &v), crate::lang::t("GlassDesk closes for a moment and comes back."))) { app(|a| a.cfg.set("SkipVersion", &v)); return }
     app(|a| a.balloon("GlassDesk", "The update is being downloaded…")); let n = main.0 as isize;
     std::thread::spawn(move || {
         use sha2::Digest; let f = std::env::temp_dir().join(&u.name);
@@ -64,7 +64,7 @@ impl App {
             if last.is_none_or(|l| (today - l).num_days() >= 7) { let (on, n) = (self.clean_kinds(), self.main.0 as isize); std::thread::spawn(move || { let k = old_files(&on).len(); if k >= 5 { *OLD.lock().unwrap() = k; unsafe { let _ = PostMessageW(Some(HWND(n as *mut _)), WM_DO, WPARAM(13), LPARAM(0)); } } }); }
         }
     }
-    pub(super) fn remind(&mut self) { let k = std::mem::take(&mut *OLD.lock().unwrap()); if k == 0 { return } self.cfg.set("CleanLastAsk", &chrono::Local::now().format("%Y-%m-%d").to_string()); self.clean_asked = true; self.balloon(&format!("GlassDesk can tidy {k} old files"), "Nothing moves until you say yes. Click to see them.") }
+    pub(super) fn remind(&mut self) { let k = std::mem::take(&mut *OLD.lock().unwrap()); if k == 0 { return } self.cfg.set("CleanLastAsk", &chrono::Local::now().format("%Y-%m-%d").to_string()); self.clean_asked = true; self.balloon(&crate::lang::f("GlassDesk can tidy {0} old files", k), "Nothing moves until you say yes. Click to see them.") }
     /// Another picture from your folder as the wallpaper.
     pub(super) fn next_wallpaper(&mut self) {
         self.wall_next = Instant::now() + Duration::from_secs(60 * self.cfg.num("WallpaperMinutes", 30.0).clamp(1.0, 1440.0) as u64);

@@ -8,6 +8,7 @@ use windows::{core::*, Win32::{Foundation::*, Graphics::Gdi::*, System::{Com::ID
 mod bar;
 mod dockwin;
 mod extra;
+mod guard;
 mod live;
 mod more;
 mod moving;
@@ -16,6 +17,7 @@ mod notes;
 mod sheets;
 mod side;
 mod frames;
+mod motion;
 mod over;
 mod popup;
 mod settings;
@@ -36,7 +38,7 @@ static ABOVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new
 static CORNER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 enum Body { Fence(Fence), Widget(Box<Widget>) }
-struct Win { hwnd: HWND, id: String, body: Body, x: i32, y: i32, s: f32, next: Instant, hand: bool, roll: bool }
+struct Win { hwnd: HWND, id: String, body: Body, x: i32, y: i32, s: f32, next: Instant, hand: bool, roll: bool, go: motion::Go }
 impl Win {
     fn size(&self) -> (f32, f32) { match &self.body { Body::Fence(f) => (f.w, f.height()), Body::Widget(w) => if self.roll { (w.d.w.min(230.0), 44.0) } else { (w.d.w, w.d.h) } } }
     fn rect(&self) -> RECT { let (w, h) = self.size(); RECT { left: self.x, top: self.y, right: self.x + (w * self.s) as i32, bottom: self.y + (h * self.s) as i32 } }
@@ -46,12 +48,16 @@ impl Win {
 fn xy(lp: LPARAM) -> (i32, i32) { ((lp.0 & 0xffff) as i16 as i32, (lp.0 >> 16 & 0xffff) as i16 as i32) }
 
 /// What the mouse button is doing right now.
-enum Press { None, Move { id: String, dx: i32, dy: i32, from: (i32, i32), moved: bool }, Size { id: String, right: bool, bottom: bool }, Tile { id: String, i: usize, from: (i32, i32) }, Tap { id: String, x: f32, y: f32, from: (i32, i32) } }
+enum Press { None, Move { id: String, dx: i32, dy: i32, from: (i32, i32), moved: bool }, Size { id: String, right: bool, bottom: bool }, Tile { id: String, i: usize, from: (i32, i32) }, Tap { id: String, x: f32, y: f32, from: (i32, i32) }, /** something in a widget is on the mouse */ Pull { id: String } }
 
 // ---------- data from the internet for widgets ----------
-struct Entry { data: Option<String>, error: Option<String>, at: Option<Instant>, busy: bool }
+struct Entry { data: Option<String>, error: Option<String>, at: Option<Instant>, busy: bool, fails: u32 }
+/// After how many seconds to try again when something can't be loaded. Soon at first: when Windows starts, Wi-Fi comes a moment later than GlassDesk. A site that says "too often" isn't answered by asking again every minute.
+fn wait_for(fails: u32, error: &str) -> f32 { if error.contains("403") || error.contains("429") { 900.0 } else { [5.0, 10.0, 20.0, 40.0, 60.0][fails.clamp(1, 5) as usize - 1] } }
 type Answers = Arc<Mutex<Vec<(String, std::result::Result<String, String>)>>>;
-struct WinNet { main: isize, all: RefCell<HashMap<String, Entry>>, answers: Answers }
+struct Shot { pic: Option<Rc<Pixmap>>, at: Option<Instant>, busy: bool, fails: u32 }
+type Shots = Arc<Mutex<Vec<(String, Option<Pixmap>)>>>;
+struct WinNet { main: isize, all: RefCell<HashMap<String, Entry>>, answers: Answers, pics: RefCell<HashMap<String, Shot>>, shots: Shots }
 impl WinNet {
     fn fetch(&self, url: &str, sites: Vec<String>, ours: bool) {
         let (u, out, main) = (url.to_string(), self.answers.clone(), self.main);
@@ -61,6 +67,19 @@ impl WinNet {
             unsafe { let _ = PostMessageW(Some(HWND(main as *mut _)), WM_NET, WPARAM(0), LPARAM(0)); }
         });
     }
+    /// The same for a picture. It's made small enough for a widget before anyone draws it.
+    fn fetch_picture(&self, url: &str, sites: Vec<String>) {
+        let (u, out, main) = (url.to_string(), self.shots.clone(), self.main);
+        std::thread::spawn(move || {
+            let p = os::get_bytes(&u, &|x| code::site_allowed(x, &sites) && !os::private(x), 8 << 20).ok().and_then(|b| gfx::decode_turned(&b)).map(|p| { let k = 1000.0 / p.width().max(p.height()) as f32; if k >= 1.0 { p } else { gfx::shrink(&p, 0, 0, p.width(), p.height(), ((p.width() as f32 * k) as u32).max(1), ((p.height() as f32 * k) as u32).max(1)) } });
+            out.lock().unwrap().push((u, p)); unsafe { let _ = PostMessageW(Some(HWND(main as *mut _)), WM_NET, WPARAM(0), LPARAM(0)); }
+        });
+    }
+    fn picture(&self, url: &str, seconds: f32, sites: &[String]) -> Option<Rc<Pixmap>> {
+        let mut all = self.pics.borrow_mut(); if all.len() > 60 { all.retain(|_, e| e.busy || e.at.is_some_and(|t| t.elapsed().as_secs() < 600)) }
+        let e = all.entry(url.into()).or_insert(Shot { pic: None, at: None, busy: false, fails: 0 }); let wait = if e.fails > 0 { wait_for(e.fails, "") } else { seconds.max(30.0) };
+        if !e.busy && e.at.is_none_or(|t| t.elapsed().as_secs_f32() >= wait) { e.busy = true; self.fetch_picture(url, sites.to_vec()) } e.pic.clone()
+    }
 }
 /// One widget's own view of the internet: only the sites in its list.
 struct Sites { net: Rc<WinNet>, sites: Vec<String> }
@@ -68,20 +87,20 @@ impl Net for Sites {
     fn load(&self, url: &str, seconds: f32) -> Option<String> {
         let mut all = self.net.all.borrow_mut();
         if all.len() > 300 { all.retain(|_, e| e.busy || e.at.is_some_and(|t| t.elapsed().as_secs() < 3600)) }
-        let e = all.entry(url.into()).or_insert(Entry { data: None, error: None, at: None, busy: false });
-        // "too often" isn't answered by asking again every minute
-        let wait = match &e.error { Some(x) if x.contains("403") || x.contains("429") => 900.0, Some(_) => 60.0, None => seconds.max(30.0) };
+        let e = all.entry(url.into()).or_insert(Entry { data: None, error: None, at: None, busy: false, fails: 0 });
+        let wait = match &e.error { Some(x) => wait_for(e.fails, x), None => seconds.max(30.0) };
         if !e.busy && e.at.is_none_or(|t| t.elapsed().as_secs_f32() >= wait) { e.busy = true; self.net.fetch(url, self.sites.clone(), false) }
         e.data.clone()
     }
     fn error(&self, url: &str) -> Option<String> { self.net.all.borrow().get(url).and_then(|e| e.error.clone()) }
+    fn picture(&self, url: &str, seconds: f32) -> Option<Rc<Pixmap>> { self.net.picture(url, seconds, &self.sites) }
 }
 
 struct App {
     cfg: Cfg, home: PathBuf, main: HWND, wins: Vec<Win>, press: Press, look: Look, dark: bool, hidden: bool,
     icons: Icons, asked: HashSet<String>, icon_tx: mpsc::Sender<(String, i32)>, icon_rx: Arc<Mutex<Vec<(String, Option<Pixmap>)>>>,
-    wall: Wall, wall_key: (String, Option<SystemTime>), /** goes up with every new wallpaper */ wall_new: u32, backs: RefCell<Vec<(String, Instant, Back)>>, net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant, /** which way of writing the city it looks for now, and the place from before */ city_try: usize, city_old: Option<(String, String, String)>,
-    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, scenes: Vec<(String, String, Rc<Pixmap>)>, side: Vec<(String, Box<Widget>, Instant)>, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>,
+    wall: Wall, wall_key: (String, Option<SystemTime>), /** goes up with every new wallpaper */ wall_new: u32, backs: RefCell<Vec<(String, Instant, Back)>>, net: Rc<WinNet>, stats: os::Stats, drives: Vec<Value>, music: Value, forecast: Value, weather_error: String, weather_next: Instant, /** how often in a row the weather couldn't be loaded */ weather_fails: u32, /** which way of writing the city it looks for now, and the place from before */ city_try: usize, city_old: Option<(String, String, String)>,
+    desktops: Vec<PathBuf>, stamp: Vec<Option<SystemTime>>, designs: Vec<(String, String, Design)>, ticks: u64, shown: Option<settings::Shown>, taken: Vec<String>, peek: bool, photo: (Option<Rc<Pixmap>>, usize), photo_next: Instant, events: Vec<info::Event>, events_next: Instant, feeds: Vec<(String, Vec<info::Event>)>, calendar_error: bool, calendar_fails: u32, flip: Option<(String, usize)>, sheets: Vec<sheets::Open>, game: bool, wall_next: Instant, wall_mode: Option<bool>, update: Option<more::Update>, clean_asked: bool, closing: bool, scenes: Vec<(String, String, Rc<Pixmap>)>, side: Vec<(String, Box<Widget>, Instant)>, stacks: Vec<Vec<String>>, dock: Option<dockwin::Shown>, over: Option<over::Shown>, index: Rc<crate::views::Index>, index_at: Option<Instant>, used: HashMap<String, u32>, clips: Vec<String>, pics: HashMap<String, Option<Rc<Pixmap>>>, awake: bool, spot: &'static str, bar: Option<bar::Shown>, bar_ticks: u64, tray_apps: Vec<bar::Tray>, names: RefCell<HashMap<String, String>>, corner: (usize, Instant, bool), round: Vec<HWND>, todo: Vec<String>, /** what widgets want to do without a click */ wishes: Vec<(String, String)>, /** when each widget sent its last message */ told: HashMap<String, Instant>,
 }
 thread_local! { static APP: RefCell<Option<App>> = const { RefCell::new(None) }; }
 /// Everything goes through here. When Windows calls us in the middle of something, there's nothing to do (None).
@@ -92,8 +111,9 @@ enum Later { Nothing, Stack(String, String), Turn(String, usize), Open(String), 
 
 /// Gives Windows its desktop icons and its taskbar back, whatever happened.
 pub fn restore(home: &std::path::Path) { os::desktop_icons(true); dockwin::give_back(home) }
-pub fn run(home: PathBuf, hello: bool, moved: bool) {
-    let hello = hello && !home.join("settings.ini").exists();
+/// `again`: why it had to start again by itself, or nothing.
+pub fn run(home: PathBuf, hello: bool, moved: bool, again: &str) {
+    let seen = hello; let hello = hello && !home.join("settings.ini").exists();
     unsafe {
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = OleInitialize(None);
@@ -105,8 +125,9 @@ pub fn run(home: PathBuf, hello: bool, moved: bool) {
         let Ok(main) = CreateWindowExW(WS_EX_TOOLWINDOW, w!("GlassDeskRust"), w!("GlassDesk"), WS_POPUP, 0, 0, 0, 0, None, None, Some(me), None) else { return };
         // if anything goes wrong, Windows gets its desktop icons back
         let hook = std::panic::take_hook();
-        let (log, back) = (home.join("error.log"), home.clone());
-        std::panic::set_hook(Box::new(move |i| { let _ = fs::write(&log, format!("{i}")); os::desktop_icons(true); dockwin::give_back(&back); hook(i) }));
+        let (log, back) = (home.join("error.log"), home.clone()); let (me, born) = (std::thread::current().id(), Instant::now());
+        std::panic::set_hook(Box::new(move |i| { let _ = fs::write(&log, format!("{i}")); if std::thread::current().id() == me { os::desktop_icons(true); dockwin::give_back(&back); if born.elapsed().as_secs() > 30 { guard::again("crash"); } } hook(i) }));
+        guard::read(&home); guard::watch(home.clone(), main.0 as isize);
 
         let _ = os::OWN.set(popup::show); let a = App::new(home, main);
         APP.with(|x| *x.borrow_mut() = Some(a));
@@ -115,7 +136,12 @@ pub fn run(home: PathBuf, hello: bool, moved: bool) {
         os::music_thread();
         SetTimer(Some(main), 1, 1000, None);
         if moved { app(|a| a.settle()); }
-        if hello || moved { app(|a| a.todo.push(if moved { "gd:moved" } else { "gd:welcome" }.into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
+        app(|a| a.enliven());
+        match again { "" => {} "frozen" => { app(|a| a.balloon("GlassDesk", "A widget froze GlassDesk, so it started again without it.")); } _ => { app(|a| a.balloon("GlassDesk", "Something went wrong, so GlassDesk started again.")); } }
+        sheets::drafts();
+        // the first time, after the C# version, or once after an update with something big. Not while Windows starts
+        let news = seen && app(|a| { let n = a.cfg.text("News") != crate::news::ABOUT; if n { a.cfg.set_text("News", crate::news::ABOUT) } n }) == Some(true);
+        if hello || moved || news { app(|a| a.todo.push(if moved { "gd:moved" } else if hello { "gd:welcome" } else { "gd:news" }.into())); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); }
         // tests can ask for something to open right away
         if std::env::var_os("GLASSDESK_HOME").is_some_and(|h| !h.is_empty()) { if let Ok(d) = std::env::var("GLASSDESK_DO") { app(|a| a.todo.extend(d.split(';').filter(|x| !x.is_empty()).map(str::to_string))); let _ = PostMessageW(Some(main), WM_DO, WPARAM(0), LPARAM(0)); } }
         let mut m = MSG::default();
@@ -138,7 +164,7 @@ impl App {
         });
         let desktops = [&FOLDERID_Desktop, &FOLDERID_PublicDesktop].iter().filter_map(|f| os::folder(f)).filter(|p| p.is_dir()).collect();
         let mut a = App { look: Look::from(&cfg, dark), cfg, home, main, wins: vec![], press: Press::None, dark, hidden: false, icons: HashMap::new(), asked: HashSet::new(), icon_tx: tx, icon_rx: out, wall: Wall::color([20.0, 24.0, 40.0, 1.0]), wall_key: Default::default(), wall_new: 0, backs: Default::default(),
-            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), city_try: 0, city_old: None, desktops, stamp: vec![], designs: vec![], ticks: 0, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![] };
+            net: Rc::new(WinNet { main: main.0 as isize, all: Default::default(), answers: Default::default(), pics: Default::default(), shots: Default::default() }), stats: Default::default(), drives: os::drives(), music: Value::Null, forecast: Value::Null, weather_error: String::new(), weather_next: Instant::now(), weather_fails: 0, city_try: 0, city_old: None, desktops, stamp: vec![], designs: vec![], ticks: 0, shown: None, taken: vec![], peek: false, photo: (None, 0), photo_next: Instant::now(), events: vec![], events_next: Instant::now(), feeds: vec![], calendar_error: false, calendar_fails: 0, flip: None, sheets: vec![], game: false, wall_next: Instant::now() + Duration::from_secs(20), wall_mode: None, update: None, clean_asked: false, closing: false, scenes: vec![], side: vec![], stacks: vec![], dock: None, over: None, index: Default::default(), index_at: None, used: HashMap::new(), clips: vec![], pics: HashMap::new(), awake: false, spot: "", bar: None, bar_ticks: 0, tray_apps: vec![], names: Default::default(), corner: (usize::MAX, Instant::now(), false), round: vec![], todo: vec![], wishes: vec![], told: HashMap::new() };
         a.used = fs::read_to_string(a.home.join("used.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
         // the C# version looked for "Kiryat" when it didn't find "Kiryat Yam", and kept the wrong place: it's looked up once more
         if a.cfg.get("CityCheck").is_none() { a.cfg.set("CityCheck", "1"); let (x, y) = (a.cfg.text("WeatherLat"), a.cfg.text("WeatherLon")); if !x.is_empty() && a.cfg.text("WeatherCity").trim().contains([' ', '-', ',']) { a.city_old = Some((x, y, a.cfg.text("WeatherPlace"))); a.cfg.remove("WeatherLat"); a.cfg.remove("WeatherLon") } }
@@ -171,6 +197,7 @@ impl App {
     }
     fn show_widget(&mut self, id: &str, on: bool) {
         match extra::NAMES.iter().find(|n| n.0 == id) { Some(n) => self.cfg.set_on(n.1, on), None => self.cfg.set_on(&format!("mywidget.{id}"), on) }
+        if on { if let Some(d) = self.designs.iter().find(|d| d.0 == id) { guard::forgive(&self.home, &d.2) } }
         match id { "photos" => self.photo_next = Instant::now(), "music" => os::COVER_NEW.store(os::COVER.lock().unwrap().is_some(), Ordering::Relaxed), _ => {} }
         self.sync();
     }
@@ -226,7 +253,7 @@ impl App {
         let (px, py) = saved.map_or((0, 0), |r| (r[0], r[1]));
         let s = os::scale_at(px, py) * ui * if left { 1.0 } else { zoom };
         if let (Body::Fence(f), Some(r)) = (&mut body, saved) { f.w = (r[2] as f32 / s).max(170.0); if !f.rolled { f.h = (r[3] as f32 / s).max(110.0) } f.clamp() }
-        let mut w = Win { hwnd: HWND::default(), id: id.clone(), body, x: px, y: py, s, next: Instant::now(), hand: false, roll: !left && self.cfg.on(&format!("col.{id}"), false) };
+        let mut w = Win { hwnd: HWND::default(), id: id.clone(), body, x: px, y: py, s, next: Instant::now(), hand: false, roll: !left && self.cfg.on(&format!("col.{id}"), false), go: Default::default() };
         if saved.is_none() { let (x, y) = self.free(&w, left); w.x = x; w.y = y }
         let me = os::GetModuleHandle();
         let name = match &w.body { Body::Fence(f) => f.caption.clone(), Body::Widget(q) => q.d.name.clone() };
@@ -312,9 +339,9 @@ impl App {
         let c = &self.cfg;
         let cd = (!c.text("CountdownTitle").is_empty() && c.text("CountdownDate").len() == 10).then(|| json!({ "title": c.text("CountdownTitle"), "date": c.text("CountdownDate") }));
         let w = &self.forecast;
-        let mut z = World { dark: self.dark, clock24: c.on("Clock24", true), sample: false, now: None, system: self.stats.system(&self.drives), music: self.music.clone(),
+        let mut z = World { dark: self.dark, clock24: c.on("Clock24", true), sample: false, still: !motion::ON.load(Ordering::Relaxed), now: None, system: self.stats.system(&self.drives), music: self.music.clone(),
             weather: if w.is_null() { Value::Null } else { json!({ "temp": w["temp"], "high": w["high"], "low": w["low"], "city": w["city"], "text": w["text"], "code": w["code"], "day": w["day"] }) },
-            cfg: json!({ "seconds": c.on("ShowSeconds", false), "todo": c.get("TodoText").map(code::unescape).unwrap_or("[ ] Click the circle when it's done\n[ ] Click To-do to write your own".into()), "notes": c.text("NotesText"), "countdown": cd, "city": c.text("WeatherCity"), "weatherError": self.weather_error, "forecast": w, "drives": if c.on("AllDrives", true) { &self.drives[..] } else { &self.drives[..self.drives.len().min(1)] }, "week": crate::lang::t("Week {0}"), "first": crate::lang::FIRST.load(Ordering::Relaxed), "letters": crate::lang::names().map(|n| n.letters.clone()), "net": self.stats.net(), "focusMin": c.num("FocusMinutes", 25.0), "breakMin": c.num("BreakMinutes", 5.0) }) };
+            cfg: json!({ "seconds": c.on("ShowSeconds", false), "todo": c.get("TodoText").map(code::unescape).unwrap_or_else(|| format!("[ ] {}\n[ ] {}", crate::lang::plain("Click the circle when it's done"), crate::lang::plain("Click + to add your own"))), "notes": c.text("NotesText"), "countdown": cd, "city": c.text("WeatherCity"), "weatherError": self.weather_error, "forecast": w, "drives": if c.on("AllDrives", true) { &self.drives[..] } else { &self.drives[..self.drives.len().min(1)] }, "week": crate::lang::t("Week {0}"), "first": crate::lang::FIRST.load(Ordering::Relaxed), "letters": crate::lang::names().map(|n| n.letters.clone()), "net": self.stats.net(), "focusMin": c.num("FocusMinutes", 25.0), "breakMin": c.num("BreakMinutes", 5.0) }) };
         self.more(&mut z.cfg); z
     }
     /// Where a box is on its screen, and how big that screen is.
@@ -327,14 +354,23 @@ impl App {
         if let Some(b) = self.backs.borrow_mut().iter_mut().find(|b| b.0 == key) { b.1 = now; return b.2.clone() }
         let (m, q) = Self::on_screen(r); let b = self.wall.back(m, q, l, radius * s, s, false); if matches!(self.press, Press::Move { .. } | Press::Size { .. }) { return b } let mut k = self.backs.borrow_mut(); if k.len() > 20 { k.remove(0); } k.push((key, now, b.clone())); b
     }
-    fn paint(&mut self, i: usize) { if !self.hidden { self.run(i); self.draw(i) } }
+    fn paint(&mut self, i: usize) { if !self.hidden { self.run(i); self.draw(i); self.pace(i) } }
     /// Runs a widget again, and draws it only if it looks different now.
-    fn refresh(&mut self, i: usize) { self.run(i); if matches!(&self.wins[i].body, Body::Widget(x) if x.changed) { self.draw(i) } }
+    fn refresh(&mut self, i: usize) { self.run(i); if matches!(&self.wins[i].body, Body::Widget(x) if x.changed) { self.draw(i) } self.pace(i) }
+    /// What one widget may know: the PC, and its own look.
+    fn world_for(&self, i: usize) -> World { let mut w = self.world(); let id = &self.wins[i].id; if id == "pop" { w.cfg["same"] = json!(true) } else { let look = self.look_of(id); w.cfg["look"] = json!(look); w.cfg["same"] = json!(look == "same"); w.cfg["scene"] = json!(self.scene_of(id)); } w }
     fn run(&mut self, i: usize) {
-        if let Body::Widget(_) = self.wins[i].body { let mut w = self.world(); let id = &self.wins[i].id; if id == "pop" { w.cfg["same"] = json!(true) } else { let look = self.look_of(id); w.cfg["look"] = json!(look); w.cfg["same"] = json!(look == "same"); w.cfg["scene"] = json!(self.scene_of(id)); } if let Body::Widget(x) = &mut self.wins[i].body { x.run(&w, None); } self.after(i) }
+        if let Body::Widget(x) = &self.wins[i].body {
+            // the code works with the colors of its glass, so it has to have some before it runs for the first time
+            if x.glass.is_none() { let g = self.plain_glass(i); if let Body::Widget(x) = &mut self.wins[i].body { x.glass = g } }
+            let w = self.world_for(i); let mut l = vec![]; let id = self.wins[i].id.clone(); if let Body::Widget(x) = &mut self.wins[i].body { x.run(&w, None); l = motion::vet(&id, x, std::mem::take(&mut *x.acts.borrow_mut())) } self.after(i); self.soon(l, false)
+        }
     }
-    fn draw(&mut self, i: usize) {
-        if matches!(self.wins[i].body, Body::Widget(_)) && !self.wins[i].roll { self.dress(i) }
+    /// The next picture of something that moves: the glass under it is still the same.
+    fn draw_again(&mut self, i: usize) { let kept = matches!(&self.wins[i].body, Body::Widget(x) if x.glass.as_ref().is_none_or(|g| g.back.is_some())); self.draw_with(i, kept) }
+    fn draw(&mut self, i: usize) { self.draw_with(i, false) }
+    fn draw_with(&mut self, i: usize, dressed: bool) {
+        if matches!(self.wins[i].body, Body::Widget(_)) && !self.wins[i].roll && !dressed { self.dress(i) }
         let (w, h) = self.wins[i].size();
         let (s, x, y) = (self.wins[i].s, self.wins[i].x, self.wins[i].y);
         let mut c = Canvas::new(w + 2.0 * PAD, h + 2.0 * PAD, s);
@@ -347,7 +383,7 @@ impl App {
         } }
         // the dots under a stack: one for each panel in it
         if let Some((l, now)) = self.stack_of(&self.wins[i].id) { let x0 = w / 2.0 - l.len() as f32 * 6.0 + 6.0; c.rect(x0 - 12.0, h + 2.0, l.len() as f32 * 12.0 + 12.0, 12.0, 6.0, &[0.0, 0.0, 0.0, 0.42].into()); for k in 0..l.len() { c.circle(x0 + k as f32 * 12.0, h + 8.0, if k == now { 3.4 } else { 2.6 }, &[255.0, 255.0, 255.0, if k == now { 1.0 } else { 0.5 }].into()) } }
-        if let Body::Widget(w) = &mut self.wins[i].body { if let Some(g) = &mut w.glass { g.back = None } }
+        if let Body::Widget(w) = &mut self.wins[i].body { if w.wants().is_none() { if let Some(g) = &mut w.glass { g.back = None } } }
         let p = (PAD * s).round() as i32;
         present(self.wins[i].hwnd, &c.px, x - p, y - p);
     }
@@ -399,7 +435,7 @@ impl App {
         let now = self.watch();
         if now != self.stamp && self.cfg.on("ShowFences", false) { self.sync() } else { self.stamp = now }
         if self.ticks % 5 == 0 { self.wallpaper(); self.drives = if self.ticks % 30 == 0 { os::drives() } else { std::mem::take(&mut self.drives) }; self.save(false) }
-        self.backs.borrow_mut().retain(|b| b.1.elapsed().as_secs() < 8); self.measure();
+        self.backs.borrow_mut().retain(|b| b.1.elapsed().as_secs() < 8); self.measure(); self.motion_check();
         if self.hidden || self.cfg.on("PauseFullscreen", true) && os::busy_screen() { return }
         let on = |id: &str| self.wins.iter().any(|w| w.id == id);
         let net = on("network");
@@ -432,11 +468,15 @@ impl App {
         let url = if lat.is_finite() && lon.is_finite() { info::forecast_url(lat, lon, f) } else if !city.is_empty() { let l = info::city_tries(&city); let Some((n, _)) = l.get(self.city_try.min(l.len().saturating_sub(1))) else { return }; format!("https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name={}", encode(n)) } else { return };
         self.net.fetch(&url, vec!["open-meteo.com".into()], true);
     }
+    /// It couldn't be loaded: soon once more.
+    fn weather_again(&mut self) { self.weather_fails += 1; self.weather_next = Instant::now() + Duration::from_secs_f32(wait_for(self.weather_fails, "")) }
     fn answers(&mut self) {
-        let l = std::mem::take(&mut *self.net.answers.lock().unwrap());
+        // what couldn't be loaded, and in how many seconds it's tried again
+        let mut again: Vec<(String, f32)> = vec![];
+        let l = std::mem::take(&mut *self.net.answers.lock().unwrap()); for (u, p) in std::mem::take(&mut *self.net.shots.lock().unwrap()) { if let Some(e) = self.net.pics.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); match p { Some(p) => { e.pic = Some(Rc::new(p)); e.fails = 0 } None => { e.fails += 1; again.push((u, wait_for(e.fails, ""))) } } } }
         for (u, r) in l {
             if self.calendar_in(&u, &r) { if let Some(i) = self.by("calendar") { self.paint(i) } continue }
-            if let Some(e) = self.net.all.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); match r { Ok(d) => { e.data = Some(d); e.error = None } Err(x) => e.error = Some(x) } continue }
+            if let Some(e) = self.net.all.borrow_mut().get_mut(&u) { e.busy = false; e.at = Some(Instant::now()); match r { Ok(d) => { e.data = Some(d); e.error = None; e.fails = 0 } Err(x) => { e.fails += 1; again.push((u, wait_for(e.fails, &x))); e.error = Some(x) } } continue }
             let v: Value = r.as_ref().ok().and_then(|t| serde_json::from_str(t).ok()).unwrap_or(Value::Null);
             if u.contains("geocoding-api") {
                 let l = info::city_tries(&self.cfg.text("WeatherCity")); let p = l.get(self.city_try).and_then(|t| info::city_pick(&v, &t.1)).unwrap_or(Value::Null);
@@ -444,37 +484,39 @@ impl App {
                 else if r.is_ok() && self.city_try + 1 < l.len() { self.city_try += 1; self.ask_weather() }
                 // the place from before is better than none
                 else if let Some((a, b, n)) = self.city_old.take() { self.city_try = 0; self.cfg.set("WeatherLat", &a); self.cfg.set("WeatherLon", &b); self.cfg.set_text("WeatherPlace", &n); if r.is_err() { self.cfg.remove("CityCheck") } self.ask_weather() }
-                else { self.city_try = 0; self.weather_error = match r { Ok(_) => "Can't find this city. Try a bigger one nearby.".into(), Err(e) => { self.weather_next = Instant::now() + Duration::from_secs(120); e } } }
-            } else if let Some(w) = info::forecast(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_error.clear() }
-            else if let Some(w) = info::spare(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_error.clear() }
+                else { self.city_try = 0; self.weather_error = match r { Ok(_) => "Can't find this city. Try a bigger one nearby.".into(), Err(e) => { self.weather_again(); e } } }
+            } else if let Some(w) = info::forecast(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_fails = 0; self.weather_error.clear() }
+            else if let Some(w) = info::spare(&v, &Some(self.cfg.text("WeatherPlace")).filter(|p| !p.is_empty()).unwrap_or(self.cfg.text("WeatherCity")), self.cfg.on("WeatherF", false)) { self.forecast = w; self.weather_fails = 0; self.weather_error.clear() }
             else if u.contains("api.open-meteo") { let (a, b) = (self.cfg.num("WeatherLat", 0.0), self.cfg.num("WeatherLon", 0.0)); self.net.fetch(&format!("https://wttr.in/{a:.3},{b:.3}?format=j1"), vec!["wttr.in".into()], true) }
-            else { self.weather_next = Instant::now() + Duration::from_secs(120); if self.forecast.is_null() { self.weather_error = r.err().unwrap_or("The weather can't be loaded right now.".into()) } }
+            else { self.weather_again(); if self.forecast.is_null() { self.weather_error = r.err().unwrap_or("The weather can't be loaded right now.".into()) } }
         }
         for i in 0..self.wins.len() { if matches!(&self.wins[i].body, Body::Widget(x) if !x.d.sites.is_empty() || self.wins[i].id == "weather" || x.d.uses.iter().any(|u| u == "weather")) { self.paint(i) } }
+        for (u, s) in again { for w in &mut self.wins { if matches!(&w.body, Body::Widget(x) if code::site_allowed(&u, &x.d.sites)) { w.next = w.next.min(Instant::now() + Duration::from_secs_f32(s + 0.1)) } } }
         for q in &mut self.side { q.2 = Instant::now() } self.side_feed()
     }
 
     // ---------- the mouse ----------
     fn find(&self, h: HWND) -> Option<usize> { self.wins.iter().position(|w| w.hwnd == h) }
     fn by(&self, id: &str) -> Option<usize> { self.wins.iter().position(|w| w.id == id) }
-    fn down(&mut self, h: HWND, lp: LPARAM) {
-        let Some(i) = self.find(h) else { return };
+    fn down(&mut self, h: HWND, lp: LPARAM) -> Later {
+        let Some(i) = self.find(h) else { return Later::Nothing };
         let (x, y) = self.wins[i].at(lp);
         let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); SetCapture(h); }
         let w = &self.wins[i];
         let (id, locked) = (w.id.clone(), w.id == "pop" || self.cfg.on("LockPositions", false));
         let go = Press::Move { id: id.clone(), dx: p.x - w.x, dy: p.y - w.y, from: (p.x, p.y), moved: false };
         // the dots of a stack
-        if let Some((l, _)) = self.stack_of(&id) { let (sw, sh) = w.size(); if y > sh { let k = ((x - (sw / 2.0 - l.len() as f32 * 6.0)) / 12.0).floor().clamp(0.0, l.len() as f32 - 1.0) as usize; self.press = Press::None; let _ = unsafe { ReleaseCapture() }; self.flip = Some((id, k)); return } }
-        if w.roll { self.press = go; return }
+        if let Some((l, _)) = self.stack_of(&id) { let (sw, sh) = w.size(); if y > sh { let k = ((x - (sw / 2.0 - l.len() as f32 * 6.0)) / 12.0).floor().clamp(0.0, l.len() as f32 - 1.0) as usize; self.press = Press::None; let _ = unsafe { ReleaseCapture() }; self.flip = Some((id, k)); return Later::Nothing } }
+        if w.roll { self.press = go; return Later::Nothing }
         self.press = match &w.body {
-            Body::Widget(q) => if !locked && x > q.d.w - 16.0 && y > q.d.h - 16.0 { Press::Size { id, right: true, bottom: true } } else if q.hit(x, y) { Press::Tap { id, x, y, from: (p.x, p.y) } } else if locked { Press::None } else { go },
+            Body::Widget(q) => if !locked && x > q.d.w - 16.0 && y > q.d.h - 16.0 { Press::Size { id, right: true, bottom: true } } else if q.grabs(x, y) { Press::Pull { id } } else if q.hit(x, y) { Press::Tap { id, x, y, from: (p.x, p.y) } } else if locked { Press::None } else { go },
             Body::Fence(f) => {
                 let (right, bottom) = (x > f.w - 7.0, y > f.height() - 7.0);
                 if !f.rolled && !locked && (right || bottom || x > f.w - 18.0 && y > f.height() - 18.0) { let corner = !right && !bottom; Press::Size { id, right: right || corner, bottom: bottom || corner } }
                 else { match f.hit(x, y) { Hit::Tile(t) => Press::Tile { id, i: t, from: (p.x, p.y) }, Hit::Title | Hit::Chevron => go, Hit::Empty => Press::None } }
             }
         };
+        match &self.press { Press::Pull { .. } => self.grab(i, x, y), Press::Tap { .. } => { self.mouse_at(i, Some((x, y)), Some(true)); Later::Nothing } _ => Later::Nothing }
     }
     fn moving(&mut self, h: HWND, lp: LPARAM) -> Later {
         let mut p = POINT::default(); unsafe { let _ = GetCursorPos(&mut p); }
@@ -495,9 +537,11 @@ impl App {
                 let (id, x, y, from) = (id.clone(), *x, *y, *from); let Some(i) = self.by(&id) else { return Later::Nothing }; let (a, _) = self.wins[i].at(lp);
                 let to = if let Body::Widget(q) = &self.wins[i].body { q.slides(x, y).map(|r| (a.clamp(r.0, r.1), q.tap_at(x, y))) } else { None };
                 if let Some((a, old)) = to { if matches!(&self.wins[i].body, Body::Widget(q) if q.tap_at(a, y) != old) { self.press = Press::Tap { id: id.clone(), x: a, y, from }; return self.tapped(&id, a, y) } return Later::Nothing }
+                if matches!(&self.wins[i].body, Body::Widget(q) if q.grabs_under(x, y)) { self.press = Press::Pull { id }; let l = self.grab(i, x, y); let (a, b) = self.wins[i].at(lp); self.pull(i, a, b); return l }
                 if id == "pop" || self.cfg.on("LockPositions", false) { return Later::Nothing }
-                let w = &self.wins[i]; self.press = Press::Move { dx: from.0 - w.x, dy: from.1 - w.y, id, from, moved: true }; return self.moving(h, lp)
+                self.mouse_at(i, None, Some(false)); let w = &self.wins[i]; self.press = Press::Move { dx: from.0 - w.x, dy: from.1 - w.y, id, from, moved: true }; return self.moving(h, lp)
             }
+            Press::Pull { id } => { let id = id.clone(); if let Some(i) = self.by(&id) { let (x, y) = self.wins[i].at(lp); self.pull(i, x, y) } }
             Press::Size { id, right, bottom } => {
                 let (r, b) = (*right, *bottom); let id = id.clone();
                 // everything in a widget grows with it
@@ -522,9 +566,9 @@ impl App {
                 let Some(i) = self.find(h) else { return Later::Nothing };
                 let (x, y) = self.wins[i].at(lp);
                 unsafe { let mut t = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 }; let _ = TrackMouseEvent(&mut t); }
-                let mut again = false;
+                let mut again = false; if !self.wins[i].roll { self.mouse_at(i, Some((x, y)), Some(false)) }
                 match &mut self.wins[i].body {
-                    Body::Widget(w) => { let hand = w.hit(x, y); CORNER.store(x > w.d.w - 16.0 && y > w.d.h - 16.0, Ordering::Relaxed); self.wins[i].hand = hand }
+                    Body::Widget(w) => { let hand = w.hit(x, y) || w.grabs(x, y); CORNER.store(x > w.d.w - 16.0 && y > w.d.h - 16.0, Ordering::Relaxed); self.wins[i].hand = hand }
                     Body::Fence(f) => { f.inside = true; if f.auto && f.rolled { f.rolled = false; f.clamp(); again = true } let hit = f.hit(x, y); let (t, o) = (matches!(hit, Hit::Title | Hit::Chevron), if let Hit::Tile(n) = hit { Some(n) } else { None }); if t != f.hover_title || o != f.hover { f.hover_title = t; f.hover = o; again = true } }
                 }
                 if again { self.wants(); self.draw(i); if matches!(&self.wins[i].body, Body::Fence(f) if f.auto) { self.raise(i) } }
@@ -545,8 +589,8 @@ impl App {
         (best(x, xs), best(y, ys))
     }
     fn up(&mut self, h: HWND, lp: LPARAM) -> Later {
-        unsafe { let _ = ReleaseCapture(); }
         let press = std::mem::replace(&mut self.press, Press::None);
+        unsafe { let _ = ReleaseCapture(); }
         if let Some((id, k)) = self.flip.take() { return Later::Turn(id, k) }
         match press {
             Press::Move { id, moved: false, .. } if self.by(&id).is_some_and(|i| self.wins[i].roll) => self.roll(&id),
@@ -556,21 +600,20 @@ impl App {
                 let one = self.cfg.on("SingleClickOpen", false);
                 if let Some(k) = self.by(&id) { if let Body::Fence(f) = &mut self.wins[k].body { if let Some(Tile::Stack { ext, .. }) = f.tiles.get(t) { let e = ext.clone(); if !f.open.remove(&e) { f.open.insert(e); } f.tile(); self.wants(); self.draw(k) } else if one { if let Some(it) = f.at(t) { return Later::Open(it.path.clone()) } } } }
             }
-            Press::Tap { id, x, y, .. } => if let Some(i) = self.by(&id) { let (a, b) = self.wins[i].at(lp); let slider = matches!(&self.wins[i].body, Body::Widget(q) if q.slides(x, y).is_some()); if !slider && (a - x).abs() + (b - y).abs() < 24.0 && self.find(h) == Some(i) || slider { return self.tapped(&id, x, y) } }
+            Press::Pull { id } => if let Some(i) = self.by(&id) { let (x, y) = self.wins[i].at(lp); return self.let_go(i, x, y) }
+            Press::Tap { id, x, y, .. } => if let Some(i) = self.by(&id) { let (a, b) = self.wins[i].at(lp); self.mouse_at(i, Some((a, b)), Some(false)); let slider = matches!(&self.wins[i].body, Body::Widget(q) if q.slides(x, y).is_some()); if !slider && (a - x).abs() + (b - y).abs() < 24.0 && self.find(h) == Some(i) || slider { return self.tapped(&id, x, y) } }
             Press::None => {}
         }
         Later::Nothing
     }
     /// A click on something in a widget.
     fn tapped(&mut self, id: &str, x: f32, y: f32) -> Later {
-        let Some(i) = self.by(id) else { return Later::Nothing }; let w = self.world(); let mut acts = vec![];
-        if let Body::Widget(q) = &mut self.wins[i].body { q.run(&w, Some((x, y))); acts = std::mem::take(&mut *q.acts.borrow_mut()); if !q.ours { acts.retain(|k| matches!(k.0.as_str(), "open" | "playPause" | "nextSong" | "go")); for a in acts.iter_mut().filter(|a| a.0 == "go") { a.1 = format!("{id}|{}", a.1) } } }
-        self.after(i); self.draw(i); if acts.is_empty() { Later::Nothing } else { Later::Acts(acts) }
+        let Some(i) = self.by(id) else { return Later::Nothing }; self.happen(i, code::Did::Tap(x, y))
     }
     fn double(&mut self, h: HWND, lp: LPARAM) -> Later {
         let Some(i) = self.find(h) else { return Later::Nothing };
         let (x, y) = self.wins[i].at(lp);
-        let Body::Fence(f) = &self.wins[i].body else { self.down(h, lp); return Later::Nothing };
+        let Body::Fence(f) = &self.wins[i].body else { return self.down(h, lp) };
         match f.hit(x, y) { Hit::Tile(t) if !self.cfg.on("SingleClickOpen", false) => f.at(t).map_or(Later::Nothing, |it| Later::Open(it.path.clone())), Hit::Tile(_) => Later::Nothing, _ => { self.down(h, lp); Later::Nothing } }
     }
     fn keep(&mut self, id: &str) {
@@ -589,7 +632,7 @@ impl App {
     fn hide(&mut self, hide: bool) {
         self.peek(false);
         self.hidden = hide;
-        for w in &self.wins { unsafe { let _ = ShowWindow(w.hwnd, if hide { SW_HIDE } else { SW_SHOWNOACTIVATE }); } }
+        for w in &self.wins { unsafe { let _ = ShowWindow(w.hwnd, if hide { SW_HIDE } else { SW_SHOWNOACTIVATE }); } } for i in 0..self.wins.len() { self.pace(i) }
         if self.cfg.on("ShowFences", false) { os::desktop_icons(!self.icons_away()) }
         if !hide { for i in 0..self.wins.len() { self.paint(i) } }
     }
@@ -641,7 +684,7 @@ fn later(l: Later) {
     match l {
         Later::Nothing => {}
         Later::Turn(id, k) => { app(|a| a.turn(&id, k)); }
-        Later::Stack(id, to) => { let Some((main, a, b)) = app(|a| (a.owner(), a.name_of(&id), a.name_of(&to))) else { return }; if os::sure(main, "Make a stack", &format!("Put “{a}” and “{b}” in one stack?\n\nYou see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one.")) { app(|a| a.join(&id, &to)); } }
+        Later::Stack(id, to) => { let Some((main, a, b)) = app(|a| (a.owner(), a.name_of(&id), a.name_of(&to))) else { return }; if os::sure(main, "Make a stack", &format!("{}\n\n{}", crate::lang::f2("Put “{0}” and “{1}” in one stack?", &a, &b), crate::lang::t("You see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one."))) { app(|a| a.join(&id, &to)); } }
         Later::Open(p) if { app(|a| a.pop_close()); false } => drop(p), Later::Open(p) => os::open(if p == fence::RECYCLE { "shell:RecycleBinFolder" } else { &p }),
         Later::Drag(h, l) => { os::drag(h, &l); app(|a| { a.sync() }); }
         Later::Menu(id, t) => menu(&id, t),
@@ -653,7 +696,7 @@ fn act(k: &str, v: &str) {
     let text = |k: &str| app(|a| a.cfg.text(k)).unwrap_or_default();
     match k {
         "open" => if v.starts_with("https://") || v.starts_with("http://") { os::open(v) },
-        "go" => go(main, v),
+        "go" => go(main, v), "ask" => motion::question(v), "choose" => motion::chosen(main, v), "notify" => motion::tell(v), "sound" => { if app(|a| a.cfg.on("WidgetSounds", true)) == Some(true) { let p: Vec<&str> = v.split(':').collect(); if let [n, f, ms] = p[..] { os::sound(crate::sound::wav(n, f.parse().unwrap_or(440.0), ms.parse().unwrap_or(300.0))) } } }
         "playPause" | "nextSong" => os::MUSIC.lock().unwrap().1.push(k.into()),
         "todo" => { app(|a| { a.cfg.set_text("TodoText", v); if let Some(i) = a.by("todo") { a.paint(i) } }); }
         "photofolder" | "nextphoto" | "github" | "sys" | "copy" | "calendars" => extra::act(main, k, v),
@@ -686,8 +729,8 @@ fn act(k: &str, v: &str) {
 /// A button in a widget made of blocks: opens a page, a file, a folder or an app. Widgets from other people ask first, once for each thing.
 fn go(main: HWND, v: &str) {
     let (id, t) = v.split_once('|').unwrap_or(("", v)); let mut p = t.trim().trim_matches('"').to_string(); let web = p.starts_with("https://") || p.starts_with("http://"); let Some(Some((name, strange))) = app(|a| a.designs.iter().find(|d| d.0 == id).map(|d| (d.1.clone(), d.2.strange))) else { return };
-    if !web { while let Some((a, b)) = p.find('%').and_then(|a| p[a + 1..].find('%').map(|b| (a, a + 1 + b))) { let Ok(x) = std::env::var(&p[a + 1..b]) else { break }; p = format!("{}{x}{}", &p[..a], &p[b + 1..]) } if !std::path::Path::new(&p).exists() { return os::message(main, &name, &format!("This button opens “{t}”, but it isn't on this PC.")) } }
-    let key = format!("allowed.{id}.{}", fence::hash(&p)); if strange && !app(|a| a.cfg.on(&key, false)).unwrap_or(false) { if !os::sure(main, &name, &format!("“{name}” came from someone else. Its button wants to open:\n\n{p}\n\nOpen it? You'll only be asked once.")) { return } app(|a| a.cfg.set_on(&key, true)); }
+    if !web { while let Some((a, b)) = p.find('%').and_then(|a| p[a + 1..].find('%').map(|b| (a, a + 1 + b))) { let Ok(x) = std::env::var(&p[a + 1..b]) else { break }; p = format!("{}{x}{}", &p[..a], &p[b + 1..]) } if !std::path::Path::new(&p).exists() { return os::message(main, &name, &crate::lang::f("This button opens “{0}”, but it isn't on this PC.", t)) } }
+    let key = format!("allowed.{id}.{}", fence::hash(&p)); if strange && !app(|a| a.cfg.on(&key, false)).unwrap_or(false) { if !os::sure(main, &name, &format!("{}\n\n{p}\n\n{}", crate::lang::f("“{0}” came from someone else. Its button wants to open:", &name), crate::lang::t("Open it? You'll only be asked once."))) { return } app(|a| a.cfg.set_on(&key, true)); }
     os::open(&p)
 }
 /// The menu of a panel, a file or a widget.
@@ -731,6 +774,7 @@ fn menu(id: &str, tile: Option<usize>) {
         if custom { m.add("Delete this panel (files stay on the desktop)", "delete", false).icon("x"); }
         if folder { m.add("Take this folder off the desktop", "unfolder", false).icon("x"); }
     } else {
+        if app(|a| a.has_options(id)) == Some(true) { m.add("Widget settings…", "options", false).icon("gear").line(); }
         let kind = app(|a| a.cfg.get(&format!("wsize.{id}")).map(|k| k.trim().to_string())).flatten().unwrap_or(if id == "clock" { "medium" } else { "large" }.into());
         let mut s = os::Menu::new(); if info::size(id, "small").is_some() { for (k, n) in [("small", "Small"), ("medium", "Medium"), ("large", "Large")] { s.add(n, &format!("wsize:{k}"), kind == k); } s.line(); } for z in [75, 100, 125, 150, 200] { s.add(&format!("{z} %"), &format!("zoom:{z}"), zoom == z); } m.sub("Size", s).icon("up");
         let mut s = os::Menu::new(); for (k, n) in [("same", "Same as the panels"), ("card", "Card"), ("mac", "Liquid glass"), ("glass", "Glass")] { s.add(n, &format!("style:{k}"), look == k); } m.sub("Style", s).icon("drop");
@@ -747,7 +791,7 @@ fn menu(id: &str, tile: Option<usize>) {
     match k.as_str() {
         "title" => rename_panel(id), "settings" => settings::open(Some(if fence { 3 } else { 2 })),
         "new" => { new_panel(); }
-        "trash" => delete_widget(main, id), "editmine" => sheets::edit_mine(id), "sharemine" => sheets::share(id), "store" => sheets::marketplace(None), "act" => act(&v, ""), "roll" => { app(|a| a.roll(id)); } "next" => { app(|a| if let Some((l, n)) = a.stack_of(id) { a.turn(id, (n + 1) % l.len()) }); } "unstack" => { app(|a| a.leave_stack(id)); }
+        "trash" => delete_widget(main, id), "editmine" => sheets::edit_mine(id), "options" => sheets::options(id), "sharemine" => sheets::share(id), "store" => sheets::marketplace(None), "act" => act(&v, ""), "roll" => { app(|a| a.roll(id)); } "next" => { app(|a| if let Some((l, n)) = a.stack_of(id) { a.turn(id, (n + 1) % l.len()) }); } "unstack" => { app(|a| a.leave_stack(id)); }
         "style" => { app(|a| { a.cfg.set(&format!("wstyle.{id}"), &v); a.sync() }); }
         "wsize" => { app(|a| { a.cfg.set(&format!("wsize.{id}"), &v); a.again(id) }); } "scene" => { app(|a| { a.cfg.set("ClockStyle", &v); a.cfg.set("wstyle.clock", "glass"); a.sync() }); } "myphotos" => my_photos(main), "auto" => { app(|a| { a.cfg.set_on(&format!("fauto.{id}"), !auto); if auto { a.cfg.remove(&format!("fauto.{id}")) } a.sync(); a.redraw() }); }
         _ => { app(|a| {
@@ -777,10 +821,11 @@ fn new_panel() -> Option<String> {
 fn add_widget(main: HWND, r: std::result::Result<(Design, String), String>) {
     match r {
         Err(e) => os::message(main, "GlassDesk", &e),
+        Ok((d, _)) if d.newer().is_some() => os::message(main, "GlassDesk", &crate::lang::f(crate::market::NEWER, &d.asks)),
         Ok((d, text)) => {
-            let more = if d.sites.is_empty() { String::new() } else { format!("\n\nIt gets data from: {}", d.sites.join(", ")) };
-            let who = if d.author.is_empty() { "someone".into() } else { d.author.clone() }; let more = format!("{more}\n\nWhat it can do:\n{}", d.rights().iter().map(|r| format!("•  {}", r.1)).collect::<Vec<_>>().join("\n"));
-            if !os::sure(main, "Add widget", &format!("Add “{}” by {who}?\n\n{}{more}\n\nOnly add widgets from people you trust.", d.name, d.about)) { return }
+            let more = if d.sites.is_empty() { String::new() } else { format!("\n\n{}", crate::lang::f("It gets data from: {0}", d.sites.join(", "))) };
+            let who = if d.author.is_empty() { crate::lang::plain("someone").to_string() } else { d.author.clone() }; let more = format!("{more}\n\n{}\n{}", crate::lang::t("What it can do:"), d.rights().iter().map(|r| format!("•  {}", crate::lang::t(&r.1))).collect::<Vec<_>>().join("\n"));
+            if !os::sure(main, "Add widget", &format!("{}\n\n{}{more}\n\n{}", crate::lang::f2("Add “{0}” by {1}?", &d.name, &who), d.about, crate::lang::t("Only add widgets from people you trust."))) { return }
             app(|a| { let id = format!("w{}", fence::hash(&text)); let f = a.home.join("widgets"); let _ = fs::create_dir_all(&f); let text = { let mut d = d.clone(); d.strange = true; d.write() }; if fs::write(f.join(format!("{id}.glasswidget")), &text).is_ok() { a.read_designs(); a.show_widget(&id, true); a.touch() } });
         }
     }
@@ -875,18 +920,23 @@ extern "system" fn panel_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESUL
             // stay under every normal window
             WM_WINDOWPOSCHANGING => { if ABOVE.load(Ordering::Relaxed) || PEEK.load(Ordering::Relaxed) || dockwin::POP.load(Ordering::Relaxed) == h.0 as isize { return LRESULT(0) } let p = &mut *(lp.0 as *mut WINDOWPOS); p.hwndInsertAfter = HWND_BOTTOM; p.flags &= !SWP_NOZORDER; return LRESULT(0) }
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
-            WM_LBUTTONDOWN => { if ABOVE.load(Ordering::Relaxed) { let _ = SetWindowPos(h, Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } app(|a| a.down(h, lp)); None }
+            WM_LBUTTONDOWN => { if ABOVE.load(Ordering::Relaxed) { let _ = SetWindowPos(h, Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); } app(|a| a.down(h, lp)) }
             WM_LBUTTONDBLCLK => app(|a| a.double(h, lp)),
             WM_MOUSEMOVE => app(|a| a.moving(h, lp)),
             WM_LBUTTONUP => app(|a| a.up(h, lp)),
             WM_RBUTTONUP => app(|a| { let i = a.find(h)?; let (x, y) = a.wins[i].at(lp); let t = if let Body::Fence(f) = &a.wins[i].body { if let Hit::Tile(t) = f.hit(x, y) { f.at(t).map(|_| t) } else { None } } else { None }; Some(Later::Menu(a.wins[i].id.clone(), t)) }).flatten(),
             WM_MOUSEWHEEL => { let d = (wp.0 >> 16) as i16 as f32; app(|a| if let Some(i) = a.find(h) {
                 // over the dots, or over a widget: the next one in the stack
-                let mut p = POINT { x: (lp.0 & 0xffff) as i16 as i32, y: (lp.0 >> 16 & 0xffff) as i16 as i32 }; let _ = ScreenToClient(h, &mut p); let y = p.y as f32 / a.wins[i].s - PAD; let id = a.wins[i].id.clone();
+                let mut p = POINT { x: (lp.0 & 0xffff) as i16 as i32, y: (lp.0 >> 16 & 0xffff) as i16 as i32 }; let _ = ScreenToClient(h, &mut p); let (x, y) = (p.x as f32 / a.wins[i].s - PAD, p.y as f32 / a.wins[i].s - PAD); let id = a.wins[i].id.clone();
+                if matches!(&a.wins[i].body, Body::Widget(q) if q.rolls(x, y)) && !a.wins[i].roll { a.happen(i, code::Did::Wheel(x, y, -d / 120.0)); return }
                 if let Some((l, now)) = a.stack_of(&id).filter(|_| y > a.wins[i].size().1 || matches!(a.wins[i].body, Body::Widget(_))) { let n = l.len(); a.turn(&id, if d < 0.0 { (now + 1) % n } else { (now + n - 1) % n }); return }
                 if let Body::Fence(f) = &mut a.wins[i].body { if f.wheel(-d / 120.0 * 84.0) { a.wants(); a.draw(i) } }
             }); None }
-            WM_MOUSELEAVE => { app(|a| if let Some(i) = a.find(h) { if let Body::Fence(f) = &mut a.wins[i].body { f.inside = false; let shut = f.auto && !f.rolled; f.rolled |= f.auto; if shut || f.hover.is_some() || f.hover_title { f.hover = None; f.hover_title = false; a.draw(i) } } }); None }
+            WM_TIMER if wp.0 == motion::TIMER => { app(|a| a.step(h)); None }
+            frames::WM_FRAME => { app(|a| a.step(h)); frames::done(h); None }
+            // the mouse was taken away in the middle of a drag
+            WM_CAPTURECHANGED => app(|a| { if !matches!(a.press, Press::Pull { .. }) || lp.0 == h.0 as isize { return None } a.press = Press::None; let i = a.find(h)?; let (x, y) = if let Body::Widget(w) = &a.wins[i].body { w.mouse?.at } else { return None }; Some(a.let_go(i, x, y)) }).flatten(),
+            WM_MOUSELEAVE => { app(|a| if let Some(i) = a.find(h) { if matches!(a.press, Press::None) { a.mouse_at(i, None, Some(false)) } if let Body::Fence(f) = &mut a.wins[i].body { f.inside = false; let shut = f.auto && !f.rolled; f.rolled |= f.auto; if shut || f.hover.is_some() || f.hover_title { f.hover = None; f.hover_title = false; a.draw(i) } } }); None }
             WM_SETCURSOR => { if CORNER.load(Ordering::Relaxed) && app(|a| a.find(h).is_some_and(|i| matches!(a.wins[i].body, Body::Widget(_)) && a.wins[i].id != "pop") && !a.cfg.on("LockPositions", false)) == Some(true) { SetCursor(LoadCursorW(None, IDC_SIZENWSE).ok()); return LRESULT(1) } if app(|a| a.find(h).is_some_and(|i| a.wins[i].hand)).unwrap_or(false) { SetCursor(LoadCursorW(None, IDC_HAND).ok()); return LRESULT(1) } return DefWindowProcW(h, m, wp, lp) }
             _ => return DefWindowProcW(h, m, wp, lp),
         };
@@ -907,9 +957,10 @@ extern "system" fn main_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESULT
             WM_DO if wp.0 == 9 => { app(|a| a.feed()); }
             WM_DO if wp.0 == 10 => more::found(), WM_DO if wp.0 == 11 => os::message(h, "Updates", "The update couldn't be downloaded. Try again later."), WM_DO if wp.0 == 12 => PostQuitMessage(0), WM_DO if wp.0 == 13 => { app(|a| a.remind()); }
             WM_DO if wp.0 == 15 => { app(|a| a.live_in()); popup::live_in(); }
+            WM_DO if wp.0 == 16 => later(Later::Acts(app(|a| std::mem::take(&mut a.wishes)).unwrap_or_default())),
             WM_DO => { for c in app(|a| std::mem::take(&mut a.todo)).unwrap_or_default() { over::command(&c) } }
             WM_INDEX => { app(|a| a.index_mix()); }
-            WM_SYS => { app(|a| { a.over_draw(); a.bar_draw(); if let Some(i) = a.by("quick") { a.paint(i) } }); }
+            WM_SYS => { app(|a| { a.over_draw(); a.bar_draw(); for i in 0..a.wins.len() { if a.wins[i].id == "quick" || matches!(&a.wins[i].body, Body::Widget(x) if x.shows_pc()) { a.paint(i) } } }); }
             WM_CLIPBOARDUPDATE => { app(|a| { a.copied(); if let Some(i) = a.by("clip") { a.paint(i) } }); }
             WM_HOTKEY if wp.0 >= 5 => match wp.0 { 5 | 6 => over::open("search", ""), 7 => over::launchpad(), 8 => over::mission(), 9 => shell::next_window(), _ => {} },
             WM_HOTKEY => { app(|a| match wp.0 { 1 => { let n = !a.hidden; a.hide(n) } 2 => { let n = !a.peek; a.peek(n) } 4 => a.rescue(), _ => a.peek(false) }); }

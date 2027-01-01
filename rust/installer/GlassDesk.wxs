@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- GlassDesk: per user, so no admin question. Replaces the C# GlassDesk (up to 3.6), which has the same UpgradeCode.
-     Built with: wixl -D Version=3.7.1 -D Exe=... -->
+     Built with: wixl -D Version=3.8.0 -D Exe=... -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="GlassDesk" Language="1033" Version="$(var.Version)" Manufacturer="GlassDesk"
            UpgradeCode="792e2b05-a71e-4aa8-821c-740870d15968">

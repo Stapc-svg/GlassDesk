@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod bar; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod glass; mod info; mod lang; mod maker; mod market; mod menu; mod news; mod scenes; mod sheet; mod tidy; mod ui; mod themes;
+mod bar; mod bay; mod cfg; mod code; mod dock; mod edit; mod editor; mod fence; mod gfx; mod glass; mod info; mod lang; mod maker; mod player; mod help; mod options; mod tocode; mod market; mod menu; mod news; mod scenes; mod sheet; mod sound; mod tidy; mod ui; mod themes;
 mod views; mod when;
 #[cfg(test)] mod tests;
 #[cfg(windows)] mod os;
@@ -22,6 +22,10 @@ fn main() {
             x.run(&w, None); x.draw(&mut c, &w); println!("{} {}", a[1], x.error.clone().unwrap_or("ok".into()));
             c.save(&a[2]);
         }
+        // glassdesk --pack CODE.js OUT.glasswidget: a widget's file from its code
+        Some("--pack") => { let t = std::fs::read_to_string(&a[1]).unwrap().replace('\r', ""); let d = code::Design::inspect(&t).unwrap_or_else(|e| panic!("{}: {e}", a[1])); std::fs::write(&a[2], code::Design { code: t, ..d }.write()).unwrap() }
+        Some("--film") => film(&a, dark),
+        Some("--tocode") => { let d = match std::fs::read_to_string(&a[1]) { Ok(t) => code::Design::parse(&t).unwrap(), Err(_) => maker::start(&a[1]) }; std::fs::write(&a[2], tocode::write(&d)).unwrap(); if let Some(f) = a.get(3) { std::fs::write(f, d.write()).unwrap() } }
         Some("--desk") => desk(&a, &w),
         Some("--sizes") => sizes(&a, dark),
         Some("--dock") => dock(&a, dark),
@@ -39,10 +43,12 @@ fn start() { println!("GlassDesk runs on Windows for now. For tests: --draw and 
 fn start() {
     let test = std::env::var_os("GLASSDESK_HOME").filter(|h| !h.is_empty()).map(std::path::PathBuf::from);
     let user = std::env::var("USERNAME").unwrap_or_default();
-    let quiet = std::env::args().any(|a| a == "--startup"); let has = |w: &str| std::env::args().any(|a| a == w); let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
+    let has = |w: &str| std::env::args().any(|a| a == w); let again = if has("--again") { if has("frozen") { "frozen" } else { "crash" } } else { "" }; let quiet = has("--startup") || !again.is_empty(); let data = os::folder(&windows::Win32::UI::Shell::FOLDERID_RoamingAppData).unwrap_or_default();
     let home = test.clone().unwrap_or(data.join("GlassDesk")); let wait = |name: &str| { for _ in 0..80 { if !os::there(name) { return true } std::thread::sleep(std::time::Duration::from_millis(100)) } false }; let close = || os::tell("GlassDeskRust", windows::Win32::UI::WindowsAndMessaging::WM_CLOSE);
     // the installer closes the app before it changes it, and puts the taskbar and the desktop icons back when it goes
     if has("--exit") || has("--restore") { close(); wait("GlassDesk_Main"); if has("--restore") { let _ = os::startup_set(false); win::restore(&home) } return }
+    // it started itself again: the old one is just closing
+    if !again.is_empty() { wait("GlassDesk_Main"); }
     // started a second time: the first one opens its settings
     if !os::alone("GlassDesk_Main") { if !quiet { os::tell("GlassDeskRust", win::WM_SETTINGS) } return }
     // an older GlassDesk is still open: a test version, or the C# one. It closes, and this one takes over
@@ -55,7 +61,37 @@ fn start() {
     // everything people had in the C# version, or in a test version
     let moved = win::move_in(&home, test.is_none().then(|| data.join("GlassDesk Rust")).as_deref());
     if moved && test.is_none() { os::old_startup() }
-    win::run(home, !quiet && test.is_none(), moved);
+    win::run(home, !quiet && test.is_none(), moved, again);
+}
+/// The internet for test pictures: a file with { "a part of the address": the answer }.
+struct Canned(serde_json::Value);
+impl code::Net for Canned { fn load(&self, u: &str, _: f32) -> Option<String> { self.0.as_object()?.iter().find(|(k, _)| u.contains(k.as_str())).map(|(_, v)| v.to_string()) } fn error(&self, _: &str) -> Option<String> { None } fn picture(&self, _: &str, _: f32) -> Option<Rc<tiny_skia::Pixmap>> { scenes::photo("sunset").map(Rc::new) } }
+/// glassdesk --film FILE OUT.raw SCALE FPS STEPS… [net=FILE] [light]: a widget that moves, picture by picture, for tests. FILE: .glasswidget, .js, or the name of a built-in one.
+/// Steps: wait:MS  over:X,Y  move:X,Y,MS (the mouse glides there)  click:X,Y  drag:X,Y,X,Y,MS  wheel:X,Y,BY  say:WORDS (the answer to ask()).
+fn film(a: &[String], dark: bool) {
+    use code::{Did, Mouse}; use std::io::Write;
+    let ours = info::builtin().into_iter().find(|d| d.0 == a[1]); let own = ours.is_some(); let d = match ours { Some(d) => d.2, None => { let t = std::fs::read_to_string(&a[1]).unwrap(); if a[1].ends_with(".js") { let i = code::Design::inspect(&t).unwrap(); code::Design { code: t, ..i } } else { code::Design::parse(&t).unwrap() } } };
+    let (s, fps): (f32, f64) = (a[3].parse().unwrap(), a[4].parse().unwrap()); let net = a.iter().find_map(|x| x.strip_prefix("net=")).map(|f| serde_json::from_str(&std::fs::read_to_string(f).unwrap()).unwrap()).unwrap_or(serde_json::Value::Null);
+    let now = a.iter().find_map(|x| x.strip_prefix("now=")).and_then(|x| x.parse().ok()).unwrap_or(1792662060000); let mut w = code::World { sample: false, still: false, now: Some(now), cfg: info::sample(), clock24: a.iter().any(|x| x == "h24"), ..code::World::sample(dark) }; if own { w.cfg["same"] = false.into(); } for l in a { if let Some((k, v)) = l.strip_prefix("cfg.").and_then(|l| l.split_once('=')) { w.cfg[k] = serde_json::from_str(v).unwrap_or(v.into()) } } let mut d = d; if let Some((id, k)) = own.then(|| a.iter().find_map(|x| x.strip_prefix("size="))).flatten().map(|k| (a[1].clone(), k)) { if let Some((ww, hh)) = info::size(&id, k) { d.w = ww; d.h = hh } } let mut x = code::Widget::new(d, Rc::new(Canned(net))); x.ours = own;
+    let mut track = std::io::BufWriter::new(std::fs::File::create(format!("{}.mouse", a[2])).unwrap()); let mut code_ms = 0f32; let (mut t, mut film, mut n, mut cost, mut most, mut runs) = (0f64, std::io::BufWriter::new(std::fs::File::create(&a[2]).unwrap()), 0, 0f32, 0f32, 0); let step = 1000.0 / fps; x.clock = Some(0.0); let c0 = std::time::Instant::now(); x.run(&w, None); println!("first {:.1} ms", c0.elapsed().as_secs_f32() * 1000.0); let mut due = x.wants().map(|d| d as f64); let mut every = 1000.0f64;
+    let mut shot = |x: &mut code::Widget, w: &mut code::World, t: &mut f64, did: Option<Did>| {
+        x.clock = Some(*t); let c0 = std::time::Instant::now(); let mut new = false;
+        if let Some(d) = did { x.go(None, d); new = true } else if *t >= every { every += 1000.0 * x.d.refresh.max(1.0) as f64; let mut w = w.clone(); w.now = Some(now + *t as i64); x.run(&w, None); new = true } else if due.is_some_and(|d| *t >= d - 1.0) { if !x.only_fades() { x.frame() } new = true } if new { due = x.wants().map(|d| *t + d as f64) }
+        let c1 = c0.elapsed().as_secs_f32() * 1000.0; if new { code_ms += c1 } let mut c = gfx::Canvas::new(x.d.w, x.d.h, s); x.draw(&mut c, w); let q = c0.elapsed().as_secs_f32() * 1000.0; if new { cost += q; most = most.max(q); runs += 1 } film.write_all(c.px.data()).unwrap(); { let m = x.mouse.map_or((-99.0, -99.0, 0), |m| (m.at.0, m.at.1, m.down as i32)); writeln!(track, "{:.1} {:.1} {}", m.0 * s, m.1 * s, m.2).unwrap(); } if n == 0 { println!("size {}x{}", c.px.width(), c.px.height()) } n += 1; *t += step;
+        for l in &x.log { println!("{:.0}: {l}", *t) } if let Some(e) = &x.error { println!("{:.0}: {e}", *t) } let acts = std::mem::take(&mut *x.acts.borrow_mut()); if !acts.is_empty() { println!("{:.0}: {acts:?}", *t) } for (k, v) in acts { if k == "todo" { w.cfg[k] = v.into(); x.run(w, None); due = x.wants().map(|d| *t + d as f64) } }
+    };
+    for q in &a[5..] {
+        let p: Vec<f32> = q.split_once(':').map(|x| x.1.split(',').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+        match q.split(':').next().unwrap_or("") {
+            "wait" => { let end = t + p[0] as f64; while t < end { shot(&mut x, &mut w, &mut t, None) } }
+            "over" => { let old = x.mouse.map(|m| m.at); x.mouse = (p[0] >= 0.0).then_some(Mouse { at: (p[0], p[1]), from: (-1.0, -1.0), down: false }); let go = x.cares(old, x.mouse.map(|m| m.at)); shot(&mut x, &mut w, &mut t, go.then_some(Did::Nothing)) }
+            "move" => { let from = x.mouse.map_or((x.d.w + 40.0, x.d.h + 40.0), |m| m.at); let n = (p[2] as f64 / step).ceil() as i32; for i in 1..=n { let k = i as f32 / n as f32; let k = k * k * (3.0 - 2.0 * k); let at = (from.0 + (p[0] - from.0) * k, from.1 + (p[1] - from.1) * k); let old = x.mouse.map(|m| m.at); x.mouse = Some(Mouse { at, from: (-1.0, -1.0), down: false }); let go = x.cares(old, Some(at)); shot(&mut x, &mut w, &mut t, go.then_some(Did::Nothing)) } }
+            "click" => { let at = (p[0], p[1]); x.mouse = Some(Mouse { at, from: at, down: true }); for i in 0..5 { shot(&mut x, &mut w, &mut t, (i == 0).then_some(Did::Nothing)) } let drag = x.grabs(at.0, at.1); if drag { shot(&mut x, &mut w, &mut t, Some(Did::Grab(at.0, at.1))) } x.mouse = Some(Mouse { at, from: at, down: false }); shot(&mut x, &mut w, &mut t, Some(if drag { Did::Drop(at.0, at.1) } else { Did::Tap(at.0, at.1) })) }
+            "drag" => { let (from, to) = ((p[0], p[1]), (p[2], p[3])); x.mouse = Some(Mouse { at: from, from, down: true }); println!("grabs: {}", x.grabs(from.0, from.1)); shot(&mut x, &mut w, &mut t, Some(Did::Grab(from.0, from.1))); let n = (p[4] as f64 / step).ceil() as i32; for i in 1..=n { let k = i as f32 / n as f32; let k = k * k * (3.0 - 2.0 * k); let at = (from.0 + (to.0 - from.0) * k, from.1 + (to.1 - from.1) * k); x.mouse = Some(Mouse { at, from, down: true }); shot(&mut x, &mut w, &mut t, Some(Did::Pull(at.0, at.1))) } x.mouse = Some(Mouse { at: to, from, down: false }); shot(&mut x, &mut w, &mut t, Some(Did::Drop(to.0, to.1))) }
+            "wheel" => shot(&mut x, &mut w, &mut t, Some(Did::Wheel(p[0], p[1], p[2]))), "say" => shot(&mut x, &mut w, &mut t, Some(Did::Answer(&q[4..]))), _ => {}
+        }
+    }
+    println!("{n} pictures, {runs} new ones: {:.2} ms each ({:.2} for the code), {most:.2} at most", cost / runs.max(1) as f32, code_ms / runs.max(1) as f32);
 }
 /// glassdesk --sizes WALLPAPER OUT.png [light]: the clock, the calendar and the weather in every size, and on glass, for tests.
 fn sizes(a: &[String], dark: bool) {
@@ -167,15 +203,19 @@ fn desk(a: &[String], w: &code::World) {
 /// Draws one of the windows with a page: --sheet NAME WALLPAPER OUT.png [W H SCALE] [what to do first, like down:100,200]
 fn sheets(a: &[String], dark: bool) {
     use sheet::*;
-    let wall = std::fs::read(&a[2]).ok().and_then(|b| gfx::decode(&b)); let cfg = made_up(a); let world = code::World { cfg: info::sample(), ..code::World::sample(dark) };
-    let mut s: Box<dyn Sheet> = match a[1].as_str() { "code" => Box::new(editor::Editor::fresh("hello")), "share" => Box::new(maker::Share::new(maker::start("clock"), "Stapc")), "welcome" => Box::new(news::News::new(0, "Win + Space")), "keys" => Box::new(news::News::new(1, "Win + Space")), "moved" | "movedbad" => { let mut n = news::News::new(2, ""); n.count = [7, 9, usize::from(a[1] == "movedbad") * 2]; Box::new(n) } "cleanup" | "organize" => { let q = |p: &str, n: &str, t: &str, s: u64| tidy::Entry { path: p.into(), name: n.into(), to: t.into(), note: "3 weeks old".into(), size: s << 20, on: t != "big" }; let c = a[1] == "cleanup"; let l = if c { vec![q("a", "Screenshot 2026-11-02.png", "shots", 2), q("b", "Screenshot 2026-11-03.png", "shots", 3), q("c", "SteamSetup.exe", "installers", 120), q("d", "game-demo.zip", "big", 2300)] } else { vec![q("a", "Budget.xlsx", "cat.docs", 1), q("b", "Blender.lnk", "cat.apps", 1)] }; Box::new(tidy::Tidy::new(if c { tidy::Kind::Cleanup } else { tidy::Kind::Organize }, l, vec![("cat.apps".into(), "Apps & Shortcuts".into()), ("cat.docs".into(), "Documents".into())], true, false)) } n if n.starts_with("make:") => Box::new(maker::Maker::new(maker::start(&n[5..]), "")), n => { let mut m = market::Market::new(n != "terms"); if let Some(i) = n.strip_prefix("market:") { m.show(i) } Box::new(m) } };
+    let wall = std::fs::read(&a[2]).ok().and_then(|b| gfx::decode(&b)); let cfg = made_up(a); lang::choose(&cfg); let world = code::World { cfg: info::sample(), sample: false, still: false, now: Some(1792662060000), ..code::World::sample(dark) };
+    let mut s: Box<dyn Sheet> = match a[1].as_str() { "code" => Box::new(editor::Editor::fresh("hello")), q if q.starts_with("block:") => Box::new(maker::with(&q[6..])), "options" => { let d = code::Design::inspect(help::STARTS[5].3).unwrap(); Box::new(options::Options::new(d, "x", serde_json::json!({}))) } q if q.starts_with("code:") => { let mut p = q[5..].split(','); let mut s = editor::Editor::fresh(p.next().unwrap_or("hello")); if let Some(t) = p.next().and_then(|t| t.parse().ok()) { s.show(t) } Box::new(s) } "share" => Box::new(maker::Share::new(maker::start("clock"), "Stapc")), "welcome" => Box::new(news::News::new(0, "Win + Space")), "keys" => Box::new(news::News::new(1, "Win + Space")), "news" => Box::new(news::News::new(3, "")), "moved" | "movedbad" => { let mut n = news::News::new(2, ""); n.count = [7, 9, usize::from(a[1] == "movedbad") * 2]; Box::new(n) } "cleanup" | "organize" => { let q = |p: &str, n: &str, t: &str, s: u64| tidy::Entry { path: p.into(), name: n.into(), to: t.into(), note: "3 weeks old".into(), size: s << 20, on: t != "big" }; let c = a[1] == "cleanup"; let l = if c { vec![q("a", "Screenshot 2026-11-02.png", "shots", 2), q("b", "Screenshot 2026-11-03.png", "shots", 3), q("c", "SteamSetup.exe", "installers", 120), q("d", "game-demo.zip", "big", 2300)] } else { vec![q("a", "Budget.xlsx", "cat.docs", 1), q("b", "Blender.lnk", "cat.apps", 1)] }; Box::new(tidy::Tidy::new(if c { tidy::Kind::Cleanup } else { tidy::Kind::Organize }, l, vec![("cat.apps".into(), "Apps & Shortcuts".into()), ("cat.docs".into(), "Documents".into())], true, false)) } n if n.starts_with("make:") => Box::new(maker::Maker::new(maker::start(&n[5..]), "")), n => { let mut m = market::Market::new(n != "terms"); if let Some(i) = n.strip_prefix("market:") { m.show(i) } Box::new(m) } };
     let look = fence::Look::from(&cfg, dark); let z = s.size(); let soft = behind(&a[2], z[0], z[1]); let host = Host { dark, accent: look.accent, look: &look, behind: soft.as_ref(), cfg: &cfg, icon: &|_| None, wall: wall.as_ref(), net: std::rc::Rc::new(code::NoNet), world: &world };
     let n: Vec<f32> = a[4..].iter().filter_map(|x| x.parse().ok()).collect(); let z = s.size(); let (w, h, k) = (*n.first().unwrap_or(&z[0]), *n.get(1).unwrap_or(&z[1]), *n.get(2).unwrap_or(&1.0));
     let mut c = gfx::Canvas::new(w, h, k); s.draw(&mut c, w, h, &host);
     for _ in 0..8 { s.on(Ev::Tick, &host); } s.draw(&mut gfx::Canvas::new(w, h, k), w, h, &host);
     for t in &a[4..] {
         let p: Vec<f32> = t.split_once(':').map(|x| x.1.split(',').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
-        match t.split(':').next().unwrap_or("") { "click" => { for v in [Ev::Over(p[0], p[1]), Ev::Down(p[0], p[1], false), Ev::Up(p[0], p[1])] { println!("{:?}", s.on(v, &host)) } } "drag" => { s.on(Ev::Over(p[0], p[1]), &host); s.on(Ev::Down(p[0], p[1], false), &host); for i in 1..=10 { let t = i as f32 / 10.0; s.on(Ev::Drag(p[0] + (p[2] - p[0]) * t, p[1] + (p[3] - p[1]) * t), &host); } if p.len() < 5 { s.on(Ev::Up(p[2], p[3]), &host); } } "over" => { s.on(Ev::Over(p[0], p[1]), &host); } "wheel" => { s.on(Ev::Wheel(p[0], p[1], p[2]), &host); } "type" => { for l in t[5..].chars() { s.on(Ev::Letter(l), &host); } } _ => continue }
+        match t.split(':').next().unwrap_or("") { "click" => { for v in [Ev::Over(p[0], p[1]), Ev::Down(p[0], p[1], false), Ev::Up(p[0], p[1])] { println!("{:?}", s.on(v, &host)) } } "drag" => { s.on(Ev::Over(p[0], p[1]), &host); s.on(Ev::Down(p[0], p[1], false), &host); for i in 1..=10 { let t = i as f32 / 10.0; s.on(Ev::Drag(p[0] + (p[2] - p[0]) * t, p[1] + (p[3] - p[1]) * t), &host); } if p.len() < 5 { s.on(Ev::Up(p[2], p[3]), &host); } } "over" => { s.on(Ev::Over(p[0], p[1]), &host); } "wheel" => { s.on(Ev::Wheel(p[0], p[1], p[2]), &host); } "type" => { for l in t[5..].chars() { s.on(Ev::Letter(l), &host); } } "key" => { s.on(Ev::Key(p[0] as u32, p.get(1) == Some(&1.0), p.get(2) == Some(&1.0)), &host); } "twice" => { s.on(Ev::Twice(p[0], p[1]), &host); s.on(Ev::Up(p[0], p[1]), &host); }
+            "ctrl" => { println!("{:?}", s.on(Ev::Ctrl(p[0], p[1]), &host)); if let Some(x) = p.get(2) { s.on(Ev::Drag(*x, p[1]), &host); s.on(Ev::Up(*x, p[1]), &host); } } "tell" => { let (k, v) = t[5..].split_once('=').unwrap(); s.tell(k, v, &host) }
+            // lets it move for some time, painting only the part that changes, like on Windows
+            "live" => { let t0 = std::time::Instant::now(); let (mut n, mut ms) = (0, 0.0); s.draw(&mut c, w, h, &host); while (t0.elapsed().as_millis() as f32) < p[0] { std::thread::sleep(std::time::Duration::from_millis(5)); if let Some(r) = s.step() { let t1 = std::time::Instant::now(); let mut q = gfx::Canvas::new(r[2], r[3], k); q.ox = -r[0]; q.oy = -r[1]; s.part(&mut q, &host); ms += t1.elapsed().as_secs_f32() * 1000.0; n += 1; c.px.draw_pixmap((r[0] * k) as i32, (r[1] * k) as i32, q.px.as_ref(), &Default::default(), Default::default(), None) } } println!("{n} pictures, {:.1} ms each", ms / n.max(1) as f32); if p.get(1) == Some(&1.0) { c.save(&a[3]); return } }
+            _ => continue }
         for _ in 0..12 { s.on(Ev::Tick, &host); } s.draw(&mut gfx::Canvas::new(w, h, k), w, h, &host);
     }
     for _ in 0..12 { s.on(Ev::Tick, &host); } let mut c = gfx::Canvas::new(w, h, k); s.draw(&mut c, w, h, &host); c.save(&a[3]);
@@ -186,7 +226,8 @@ fn sheets(a: &[String], dark: bool) {
 fn words(l: &str) {
     let mut c = cfg::Cfg::default(); c.set("Language", l); lang::choose(&c); lang::MISSING.lock().unwrap().clear();
     let f = ui::sample(|_, _| None); ui::pages(&f, &c); for k in ["DockEdge", "DockShow", "DockTaskbar", "DockEffect", "DockLook", "DockIconStyle", "MenuBarLook", "MenuBarIsland", "MenuBarBattery", "corner0", "GlassStyle", "LiquidKind", "WidgetLook", "GlassLook", "DockStackView", "DockIconPack", "ClockStyle"] { for o in ui::options(k) { lang::t(o.1); } }
-    for n in ["welcome", "moved", "movedbad", "keys", "cleanup", "organize", "market", "market:catch-the-star", "terms", "share", "code", "make:clock"] { sheets(&["--sheet".into(), n.into(), "".into(), "/tmp/w.png".into()], true) }
+    for n in ["welcome", "news", "moved", "movedbad", "keys", "cleanup", "organize", "market", "market:catch-the-star", "terms", "share", "code:settings,3", "code:hello,2", "code:hello,1", "make:clock", "make:today", "options", "block:text", "block:time", "block:date", "block:analog", "block:value", "block:ring", "block:bar", "block:countdown", "block:weather", "block:music", "block:icon", "block:shape", "block:image", "block:list", "block:counter", "block:switch", "block:slider", "block:timer", "block:stopwatch", "block:city", "block:graph", "block:scene", "block:pet", "block:water", "block:words", "block:effect", "block:wheel", "block:note", "block:week", "block:search", "block:button"] { sheets(&["--sheet".into(), n.into(), "".into(), "/tmp/w.png".into(), format!("Language={l}")], true) }
     fn all(l: &[menu::Line]) { for l in l { lang::t(&l.text); lang::t(&l.about); if let Some(s) = &l.sub { all(s) } } } all(&menu::sample()); for w in ["Theme", "Show everything", "Second hand", "Dark", "Light", "Same as Windows", "Sort by", "Icon size", "Color", "Size", "Style", "Roll up", "Hide this widget", "Lock positions", "Card", "Glass"] { lang::t(w); }
+    for w in maker::words() { lang::t(w); } for s in help::STARTS { lang::t(s.1); lang::t(s.2); }
     let mut l: Vec<String> = lang::MISSING.lock().unwrap().iter().cloned().collect(); l.sort(); for w in l { println!("{}", w.replace('\n', "\\n")) }
 }

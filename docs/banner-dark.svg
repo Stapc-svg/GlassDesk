@@ -25,7 +25,7 @@
 <circle cx="170" cy="340" r="320" fill="url(#b2)"><animate attributeName="cy" values="340;280;340" dur="10s" repeatCount="indefinite"/></circle>
 <circle cx="640" cy="430" r="260" fill="url(#b3)"><animate attributeName="cx" values="640;720;640" dur="14s" repeatCount="indefinite"/></circle>
 <rect x="72" y="66" width="140" height="38" rx="19" fill="url(#acc)"/>
-<text x="142" y="91" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">NEW · 3.7</text>
+<text x="142" y="91" text-anchor="middle" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" font-weight="700" fill="#FFFFFF" letter-spacing="0.5">NEW · 3.8</text>
 <rect x="224" y="66" width="180" height="38" rx="19" fill="url(#rust)"/>
 <rect x="224.75" y="66.75" width="178.5" height="36.5" rx="18.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
 <path d="M251 73 L240 88 h8 l-3 10 L257 82 h-8 z" fill="#FFFFFF"/>
@@ -34,7 +34,7 @@
 <text x="70" y="184" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="86" font-weight="800" letter-spacing="-2" fill="#F4F6FC">GlassDesk</text>
 <text x="72" y="232" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="31" font-weight="600" fill="url(#acc)">Make Windows feel like a Mac.</text>
 <text x="73" y="274" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" fill="#A9B2CC">Liquid glass dock · Top bar · Launchpad · Spotlight · Control Center</text>
-<text x="73" y="300" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" fill="#A9B2CC">Widgets · Self-sorting fences · Free and open source</text>
+<text x="73" y="300" font-family="-apple-system,Segoe UI,Inter,sans-serif" font-size="17" fill="#A9B2CC">Live widgets · Self-sorting fences · Free and open source</text>
 <g clip-path="url(#scr)">
 <rect x="660" y="46" width="490" height="290" fill="rgba(255,255,255,0.10)" opacity="0.35"/>
 <rect x="660" y="46" width="490" height="26" fill="rgba(255,255,255,0.16)"/>

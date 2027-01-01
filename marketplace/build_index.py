@@ -7,7 +7,10 @@ import hashlib, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "widgets")
-FEATURED = ["world-clock", "habits"]
+# widgets that need GlassDesk 3.8 for Windows. They are in a list of their own, so older versions and Linux don't show them.
+# One with the same name as a widget in the other folder takes its place in the new version
+LIVE = os.path.join(HERE, "live")
+FEATURED = ["world-clock", "habits", "pixel-weather", "fish-tank"]
 CATEGORIES = ["Time", "Productivity", "System", "Weather", "Finance", "News", "Health", "Fun", "Other"]
 MAX_BYTES = 3 * 1024 * 1024
 
@@ -65,10 +68,11 @@ def added(path):
         return ""
 
 
-def main():
+def folder(where):
+    """The widgets in a folder, and how many of them have to be fixed."""
     widgets, bad = [], 0
-    for name in sorted(os.listdir(FOLDER)):
-        path = os.path.join(FOLDER, name)
+    for name in sorted(n for n in os.listdir(where) if n.endswith(".glasswidget") or where == FOLDER):
+        path = os.path.join(where, name)
         try:
             raw, k = read(path)
             wrong = problems(name, raw, k)
@@ -84,19 +88,25 @@ def main():
         wid = name[: -len(".glasswidget")]
         entry = {"id": wid, "name": k["Name"], "author": k["Author"], "about": k["About"], "category": k["Category"], "w": int(w), "h": int(h),
                  "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), "added": added(path)}
-        if wid in FEATURED:
+        if wid in FEATURED and not (where == FOLDER and os.path.exists(os.path.join(LIVE, name))):
             entry["featured"] = True
         widgets.append(entry)
         extra = [s for s in (k.get("Sites"), k.get("Uses")) if s]
         print(f"✓ {name}  {k['Name']}" + (f"   uses: {', '.join(extra)}" if extra else ""))
+    return widgets, bad
+
+
+def main():
+    (widgets, bad), (live, more) = folder(FOLDER), folder(LIVE)
+    bad += more
     if bad:
         print(f"\n{bad} widget(s) need fixing.")
         return 1
     if "--check" not in sys.argv:
         with open(os.path.join(HERE, "index.json"), "w", encoding="utf-8", newline="\n") as f:
-            json.dump({"version": 1, "widgets": widgets}, f, ensure_ascii=False, indent=1)
+            json.dump({"version": 1, "widgets": widgets, "live": live}, f, ensure_ascii=False, indent=1)
             f.write("\n")
-    print(f"\n{len(widgets)} widgets, all fine.")
+    print(f"\n{len(widgets)} widgets and {len(live)} live ones, all fine.")
     return 0
 
 

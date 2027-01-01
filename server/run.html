@@ -2,23 +2,20 @@
 <html lang="en">
 <meta charset="utf-8">
 <title>Widget preview</title>
-<!-- Runs widgets for the previews on the website. This page is sealed off: it can't see the website, use the internet or keep anything.
-     Every widget runs in a worker of its own, which is stopped when it takes too long. Only pictures leave this page. -->
+<!-- Runs widgets for the previews on the website, with the same language as in the app (rust/src/widget.js and studio.js, which build.py puts in here).
+     This page is sealed off: it can't see the website, use the internet or keep anything. Every widget runs in a worker of its own, which is stopped
+     when it takes too long. Only pictures leave this page, and the wish to play a sound or to ask something after a click. -->
 <script type="text/plain" id="code">
 "use strict";
-let W = 360, H = 170, S = 1, dark = true, cv, g, icons, cmds = [], taps = [], back = null, draw = null, inTap = false, blocks = null, uses = [], pts = 0
-const store = new Map(), post = self.postMessage.bind(self)
+let W = 360, H = 170, S = 1, dark = true, cv, g, icons, bay = null, blocks = null, last = null, acts = [], first = true
+const store = new Map(), post = self.postMessage.bind(self), t0 = performance.now()
 const ICONS = "heart star sun moon cloud bolt music home mail bell check play folder gear game coffee photo globe drop flame leaf clock calendar chart up down plus minus x refresh list note book person pin chip memory disk battery heat speaker next pause".split(" ")
 const SYS = { red: ["#ff453a", "#ff3b30"], orange: ["#ff9f0a", "#ff9500"], yellow: ["#ffd60a", "#ffcc00"], green: ["#30d158", "#34c759"], mint: ["#66d4cf", "#00c7be"], teal: ["#40c8e0", "#30b0c7"], cyan: ["#64d2ff", "#32ade6"], blue: ["#0a84ff", "#007aff"], indigo: ["#5e5ce6", "#5856d6"], purple: ["#bf5af2", "#af52de"], pink: ["#ff375f", "#ff2d55"], brown: ["#ac8e68", "#a2845e"], gray: ["#8e8e93", "#8e8e93"], grey: ["#8e8e93", "#8e8e93"], accent: ["#0a84ff", "#007aff"], text: ["#ffffff", "#000000"], secondary: ["#9d9da4", "#7c7c82"], track: ["#ffffff28", "#00000014"], white: ["#ffffff", "#ffffff"], black: ["#000000", "#000000"], clear: ["#00000000", "#00000000"], transparent: ["#00000000", "#00000000"] }
-const clamp = (v, a, b) => v !== v ? a : Math.max(a, Math.min(b, v)), none = v => v === undefined || v === null
-const num = (v, d) => { v = v === undefined ? d : Number(v); return v !== v ? d : clamp(v, -20000, 20000) }
-const opt = o => o && typeof o === "object" && !Array.isArray(o) && !(o instanceof Date) ? o : {}
-const on = (o, k, d, lo, hi) => { if (none(o[k])) return d; const n = Number(o[k]); return n !== n ? d : clamp(n, lo, hi) }
-const os = (o, k, d) => typeof o[k] === "string" ? o[k] : d
+const clamp = (v, a, b) => v !== v ? a : Math.max(a, Math.min(b, v)), none = v => v === undefined || v === null, WHITE = [255, 255, 255, 1]
 
-// ---- colors, as [r, g, b, a] ----
+// ---- colors, as [r, g, b, a]. A command has a name, "#rrggbb", { c: color, o: how much of it } or { g: colors, a: angle } ----
 function rgba(v, def) {
-  if (v && typeof v === "object" && "color" in v) { const c = rgba(v.color, def); return [c[0], c[1], c[2], c[3] * clamp(Number(v.alpha), 0, 1)] }
+  if (v && typeof v === "object") { if (v.g) return rgba(v.g[0], def); if ("c" in v) { const c = rgba(v.c, def); return [c[0], c[1], c[2], c[3] * clamp(Number(v.o), 0, 1)] } }
   let s = typeof v === "string" ? v : def; if (Object.hasOwn(SYS, s)) s = SYS[s][dark ? 0 : 1]
   if (/^#[0-9a-f]{3,4}$/i.test(s)) s = "#" + [...s.slice(1)].map(c => c + c).join("")
   if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) return [1, 3, 5, 7].map(i => i < s.length ? parseInt(s.substr(i, 2), 16) : 255).map((x, i) => i === 3 ? x / 255 : x)
@@ -26,8 +23,8 @@ function rgba(v, def) {
 }
 const css = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`, col = (v, def) => css(rgba(v, def))
 function brush(v, x, y, w, h, def) {
-  const l = v && Array.isArray(v.gradient) ? v.gradient : null; if (!l || !l.length) return col(v, def); if (l.length === 1 || w < .5 || h < .5) return col(l[0], def)
-  let a = Number(v.angle); if (!Number.isFinite(a)) a = 90; a *= Math.PI / 180; const c = Math.cos(a), s = Math.sin(a), d = (Math.abs(w * c) + Math.abs(h * s)) / 2, mx = x + w / 2, my = y + h / 2
+  const l = v && Array.isArray(v.g) ? v.g : null; if (!l || !l.length) return col(v, def); if (l.length === 1 || w < .5 || h < .5) return col(l[0], def)
+  let a = Number(v.a); if (!Number.isFinite(a)) a = 90; a *= Math.PI / 180; const c = Math.cos(a), s = Math.sin(a), d = (Math.abs(w * c) + Math.abs(h * s)) / 2, mx = x + w / 2, my = y + h / 2
   const b = g.createLinearGradient(mx - c * d, my - s * d, mx + c * d, my + s * d), n = Math.min(12, l.length); for (let i = 0; i < n; i++) b.addColorStop(i / (n - 1), col(l[i], def)); return b
 }
 
@@ -64,80 +61,82 @@ const glyph = (name, x, y, w, h, c) => { const d = Math.min(w, h), i = ICONS.ind
 function sky(x, y, s, c, day) { const k = c === 0 ? 0 : c <= 2 ? 2 : c === 45 || c === 48 ? 5 : c >= 95 ? 9 : c >= 71 && c <= 77 || c === 85 || c === 86 ? 8 : c >= 51 ? 7 : 4; sprite(ICONS.length + k + (k < 4 && !day ? 1 : 0), x, y, s) }
 const arc = (x, y, r, from, sweep, lw, c) => { g.beginPath(); g.lineWidth = lw; g.lineCap = "round"; g.strokeStyle = c; const a = (from - 90) * Math.PI / 180, b = a + clamp(sweep, -360, 360) * Math.PI / 180; g.arc(x, y, Math.max(0, r), a, b, sweep < 0); g.stroke() }
 
-// ---- what a script can call (the same as in GlassDesk, with made-up data) ----
-const fail = m => { throw Error(m) }
-const add = f => { if (cmds.length >= 3000) fail("This draws too many things (more than 3000)."); cmds.push(f) }
-function addTap(x, y, w, h, f) { if (typeof f !== "function") fail("A button needs something to do: add () => { … } at the end."); if (taps.length >= 500) fail("This has too many buttons (more than 500)."); taps.push({ x: num(x, 0), y: num(y, 0), w: Math.max(0, num(w, 0)), h: Math.max(0, num(h, 0)), f }) }
-const need = w => { if (!uses.includes(w)) fail(`Add uses: ["${w}"] to widget({ … }) at the top first.`) }, clicked = n => { if (!inTap) fail(n + "() only works when someone clicks: put it in a button.") }
+// ---- the language itself, and what it needs from outside ----
 const ZONES = { "Los Angeles": "America/Los_Angeles", "Denver": "America/Denver", "Chicago": "America/Chicago", "New York": "America/New_York", "São Paulo": "America/Sao_Paulo", "London": "Europe/London", "Paris": "Europe/Paris", "Berlin": "Europe/Berlin", "Madrid": "Europe/Madrid", "Rome": "Europe/Rome", "Moscow": "Europe/Moscow", "Istanbul": "Europe/Istanbul", "Jerusalem": "Asia/Jerusalem", "Cairo": "Africa/Cairo", "Johannesburg": "Africa/Johannesburg", "Dubai": "Asia/Dubai", "Delhi": "Asia/Kolkata", "Bangkok": "Asia/Bangkok", "Singapore": "Asia/Singapore", "Beijing": "Asia/Shanghai", "Seoul": "Asia/Seoul", "Tokyo": "Asia/Tokyo", "Sydney": "Australia/Sydney", "Auckland": "Pacific/Auckland", "UTC": "UTC" }
-const two = n => String(n).padStart(2, "0"), word = (d, o) => d.toLocaleDateString("en-US", o)
-function date(d, f) {
-  return f.replace(/'([^']*)'|"([^"]*)"|\\(.)|d{1,4}|M{1,4}|y{1,4}|h{1,2}|H{1,2}|m{1,2}|s{1,2}|t{1,2}|f{1,3}|%/g, (m, a, b, c) => {
-    if (a !== undefined || b !== undefined || c !== undefined) return a ?? b ?? c; const h = d.getHours()
-    switch (m) { case "%": return ""; case "d": return d.getDate(); case "dd": return two(d.getDate()); case "ddd": return word(d, { weekday: "short" }); case "dddd": return word(d, { weekday: "long" }); case "M": return d.getMonth() + 1; case "MM": return two(d.getMonth() + 1); case "MMM": return word(d, { month: "short" }); case "MMMM": return word(d, { month: "long" }); case "h": return h % 12 || 12; case "hh": return two(h % 12 || 12); case "H": return h; case "HH": return two(h); case "m": return d.getMinutes(); case "mm": return two(d.getMinutes()); case "s": return d.getSeconds(); case "ss": return two(d.getSeconds()); case "t": return h < 12 ? "A" : "P"; case "tt": return h < 12 ? "AM" : "PM" }
-    return m[0] === "y" ? m.length > 2 ? String(d.getFullYear()).padStart(m.length, "0") : two(d.getFullYear() % 100) : two(d.getMilliseconds()).padStart(3, "0").slice(0, m.length)
-  })
+const language =
+@@LANG@@
+;language({
+  // names a widget can't see, so it stays with its own functions
+  hide: ["self", "globalThis", "postMessage", "onmessage", "importScripts", "fetch", "XMLHttpRequest", "WebSocket", "Worker", "indexedDB", "caches", "setTimeout", "setInterval", "WebAssembly", "OffscreenCanvas"],
+  color: s => rgba(s, "text"), icon: n => ICONS.includes(n) || n === "wifi" || n === "bt", width: (s, z, w) => wide(s, font(z, w)),
+  zone(city, ms) { if (!Object.hasOwn(ZONES, city)) return null; const p = {}; for (const q of new Intl.DateTimeFormat("en-US", { timeZone: ZONES[city], hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(new Date(ms))) p[q.type] = +q.value; return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - ms) / 6e4) },
+  load: () => null, loadError: () => null, image: () => false, act: (k, v) => { if (acts.length < 20) acts.push([k, String(v).slice(0, 6000)]) },
+  get: k => store.has(k) ? store.get(k) : null, set(k, v) { if (none(v)) return store.delete(k); let n = v.length; for (const [a, b] of store) if (a !== k) n += a.length + b.length; if (k.length > 200 || n > 60000) throw Error("store can keep about 60,000 letters per widget."); store.set(k, v) }
+})
+const start = self.__start, run = self.__run; delete self.__start; delete self.__run; delete self.__meta
+
+// ---- drawing what the code asked for, the way the app does it ----
+const layers = [], cells = new Map(); let deep = 0
+/** Draws something on a canvas of its own first, so it can fade as one thing. */
+function layer(f, a) { const l = layers[deep] ??= new OffscreenCanvas(cv.width, cv.height), q = l.getContext("2d"), was = g; q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, l.width, l.height); q.setTransform(g.getTransform()); g = q; deep++; try { f() } finally { deep--; g = was } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha *= a; g.drawImage(l, 0, 0); g.restore() }
+function dots(pic, x, y, w, h) { g.imageSmoothingEnabled = false; g.drawImage(pic, x, y, w, h); g.imageSmoothingEnabled = true }
+function play(l, from, to) {
+  for (let i = from; i < to; i++) {
+    const m = l[i]; if (m[0] !== "(") { if (m[0] !== ")") { g.save(); one(m); g.restore() } continue }
+    const [, n, x, y, z, turn, a, c, px] = m, end = Math.min(i + 1 + n, to); if (a > .004 && n) {
+      g.save(); g.translate(x, y); if (turn) g.rotate(turn * Math.PI / 180); g.scale(z, z); if (c) { round(c[0], c[1], c[2], c[3], c[4] || 0); g.clip() } const all = () => play(l, i + 1, end)
+      if (px > 0) { const w = Math.min(1500, Math.ceil(W / px / z) * 2), h = Math.min(1500, Math.ceil(H / px / z) * 2), t = new OffscreenCanvas(w, h), was = g; g = t.getContext("2d"); g.setTransform(1 / px, 0, 0, 1 / px, w / 2, h / 2); try { all() } finally { g = was } g.globalAlpha *= a; dots(t, -w / 2 * px, -h / 2 * px, w * px, h * px) }
+      else if (a > .996) all(); else if (n < 2) { g.globalAlpha *= a; all() } else layer(all, a)
+      g.restore()
+    } i = end - 1
+  }
 }
-function number(n, f) {
-  if (!Number.isFinite(n)) return String(n); let std = f.match(/^([NFPCDG])(\d*)$/i)
-  if (std) { const k = std[1].toUpperCase(), p = std[2] === "" ? k === "D" || k === "G" ? 0 : 2 : Math.min(15, +std[2]); if (k === "G") return String(n); if (k === "D") return (n < 0 ? "-" : "") + String(Math.abs(Math.round(n))).padStart(p, "0"); return (k === "C" ? "$" : "") + (k === "P" ? n * 100 : n).toLocaleString("en-US", { minimumFractionDigits: p, maximumFractionDigits: p, useGrouping: k !== "F" }) + (k === "P" ? "%" : "") }
-  const parts = f.split(";"); let pat = parts[0], v = n, sign = ""; if (n < 0) { if (parts[1]) { pat = parts[1]; v = -n } else { v = -n; sign = "-" } } else if (n === 0 && parts[2]) pat = parts[2]
-  if (pat.includes("%")) v *= 100; const m = pat.match(/[#0][#0,]*(\.[#0]*)?/); if (!m) return sign + pat.replace(/['"\\]/g, "")
-  const [whole, dec = ""] = m[0].split("."), t = v.toLocaleString("en-US", { minimumIntegerDigits: Math.max(1, (whole.match(/0/g) || []).length), minimumFractionDigits: (dec.match(/0/g) || []).length, maximumFractionDigits: dec.length, useGrouping: whole.includes(",") })
-  return (/[1-9]/.test(t) ? sign : "") + (pat.slice(0, m.index) + t + pat.slice(m.index + m[0].length)).replace(/['"\\]/g, "")
+/** A picture made of letters. */
+function letters(rows, colors, flip) {
+  const key = rows + "|" + JSON.stringify(colors) + flip + dark; let p = cells.get(key); if (p) return p; const l = rows.split("\n"), w = Math.max(1, ...l.map(r => r.length)); p = new OffscreenCanvas(w, Math.max(1, l.length)); const q = p.getContext("2d"), ink = new Map(colors.map(([c, v]) => [c, col(v, "text")]))
+  l.forEach((r, y) => { [...r].forEach((c, x) => { const k = ink.get(c); if (k) { q.fillStyle = k; q.fillRect(flip ? w - 1 - x : x, y, 1, 1) } }) }); if (cells.size > 300) cells.clear(); cells.set(key, p); return p
 }
-const api = {
-  widget() { }, background(v) { back = none(v) ? null : v },
-  gradient(l, a) { if (!Array.isArray(l)) fail('gradient() needs a list of colors, like gradient(["#ff7a4a", "#ec3468"]).'); return { gradient: [...l], angle: num(a, 90) } },
-  alpha: (color, a) => ({ color, alpha: num(a, 1) }),
-  text(s, x, y, o) {
-    s = s === undefined ? "" : String(s).slice(0, 2000); x = num(x, 0); y = num(y, 0); o = opt(o); const size = Math.round(on(o, "size", 14, 4, 300) * 2) / 2, f = font(size, os(o, "weight", "regular")), align = os(o, "align", "left"), wrap = !!o.wrap, w = on(o, "width", -1, 1, 5000), h = on(o, "height", -1, 1, 5000), c = o.color
-    add(() => { if (!s) return; const ww = w > 0 ? w : 4000, xx = w > 0 ? x : align === "center" ? x - 2000 : align === "right" ? x - 4000 : x, hh = h > 0 ? h : wrap ? 4000 : size * 1.4; write(s, xx, y, ww, hh, size, f, align, false, wrap, w > 0 ? brush(c, xx, y, ww, hh, "text") : brush(c, 0, y, W, hh, "text")) })
-  },
-  textWidth(s, o) { o = opt(o); return wide(String(s ?? "").slice(0, 2000), font(Math.round(on(o, "size", 14, 4, 300) * 2) / 2, os(o, "weight", "regular"))) },
-  rect(x, y, w, h, o) { x = num(x, 0); y = num(y, 0); w = num(w, 0); h = num(h, 0); o = opt(o); const { color: c, stroke: k } = o, r = on(o, "radius", 0, 0, 5000), l = on(o, "line", 1, .2, 200); if (w > 0 && h > 0) add(() => { round(x, y, w, h, r); if (!none(c) || none(k)) { g.fillStyle = brush(c, x, y, w, h, "text"); g.fill() } if (!none(k)) { g.strokeStyle = brush(k, x, y, w, h, "text"); g.lineWidth = l; g.stroke() } }) },
-  circle(x, y, r, o) { x = num(x, 0); y = num(y, 0); r = num(r, 0); o = opt(o); const { color: c, stroke: k } = o, l = on(o, "line", 1, .2, 200); if (r > 0) add(() => { g.beginPath(); g.arc(x, y, r, 0, 7); if (!none(c) || none(k)) { g.fillStyle = brush(c, x - r, y - r, r * 2, r * 2, "text"); g.fill() } if (!none(k)) { g.strokeStyle = brush(k, x - r, y - r, r * 2, r * 2, "text"); g.lineWidth = l; g.stroke() } }) },
-  line(a, b, c, d, o) { a = num(a, 0); b = num(b, 0); c = num(c, 0); d = num(d, 0); o = opt(o); const k = o.color, l = on(o, "line", 1, .2, 200), dash = !!o.dash; add(() => { g.beginPath(); g.lineCap = "round"; g.lineWidth = l; g.strokeStyle = col(k, "text"); if (dash) g.setLineDash([l * 3, l * 3]); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([]) }) },
-  shape(l, o) {
-    if (!Array.isArray(l)) fail("shape() needs a list of points, like [[0, 10], [20, 30]]."); o = opt(o); const p = l.map(q => Array.isArray(q) && q.length > 1 ? [num(q[0], 0), num(q[1], 0)] : fail("Each point in shape() is a pair, like [10, 20].")); pts += p.length; if (pts > 20000) fail("This draws too many points."); if (p.length < 2) return
-    const { fill, color: c, smooth, closed } = o, lw = on(o, "line", 2, .2, 200), n = p.length
-    add(() => {
-      g.beginPath(); g.moveTo(...p[0]); const at = i => closed ? p[(i + n) % n] : p[clamp(i, 0, n - 1)], K = .4 / 3
-      for (let i = 0; i < (closed ? n : n - 1); i++) { const a = at(i), b = at(i + 1); if (smooth && n > 2) { const z = at(i - 1), e = at(i + 2); g.bezierCurveTo(a[0] + (b[0] - z[0]) * K, a[1] + (b[1] - z[1]) * K, b[0] - (e[0] - a[0]) * K, b[1] - (e[1] - a[1]) * K, b[0], b[1]) } else g.lineTo(...b) } if (closed) g.closePath()
-      if (!none(fill)) { const X = p.map(q => q[0]), Y = p.map(q => q[1]), x = Math.min(...X), y = Math.min(...Y); g.fillStyle = brush(fill, x, y, Math.max(...X) - x, Math.max(...Y) - y, "text"); g.fill() }
-      if (!none(c) || none(fill)) { g.strokeStyle = col(c, "text"); g.lineWidth = lw; g.lineCap = g.lineJoin = "round"; g.stroke() }
-    })
-  },
-  ring(x, y, r, v, o) {
-    x = num(x, 0); y = num(y, 0); r = num(r, 0); v = clamp(num(v, 0), 0, 1); o = opt(o); const { color: c, track: t } = o, l = Math.min(on(o, "line", 8, .5, 400), r), from = on(o, "from", 0, -3600, 3600), sw = on(o, "sweep", 360, -360, 360); if (r <= 0) return
-    add(() => { const k = rgba(c && Array.isArray(c.gradient) && c.gradient.length ? c.gradient[0] : c, "accent"); arc(x, y, r - l / 2, from, sw, l, none(t) ? css([k[0], k[1], k[2], (dark ? 54 : 38) / 255]) : col(t, "track")); if (v > .003) arc(x, y, r - l / 2, from, sw * v, l, brush(c, x - r, y - r, r * 2, r * 2, "accent")) })
-  },
-  bar(x, y, w, v, o) { x = num(x, 0); y = num(y, 0); w = num(w, 0); v = clamp(num(v, 0), 0, 1); o = opt(o); const h = on(o, "height", 6, .5, 1000), { color: c, track: t } = o; if (w > 0) add(() => { g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fillStyle = brush(t, x, y, w, h, "track"); g.fill(); if (v > .003) { g.beginPath(); g.roundRect(x, y, Math.max(h, w * v), h, h / 2); g.fillStyle = brush(c, x, y, w, h, "accent"); g.fill() } }) },
-  icon(n, x, y, s, o) { n = String(n); x = num(x, 0); y = num(y, 0); s = clamp(num(s, 20), 2, 2000); if (!ICONS.includes(n)) fail(`There's no icon called “${n}”.`); const c = opt(o).color; add(() => glyph(n, x, y, s, s, col(c, "text"))) },
-  weatherIcon(x, y, s, c, day) { x = num(x, 0); y = num(y, 0); s = clamp(num(s, 24), 2, 1000); c = c === undefined ? 1 : Math.trunc(clamp(num(c, 0), 0, 99)); add(() => sky(x, y, s, c, day === undefined || !!day)) },
-  tap: addTap,
-  button(s, x, y, w, h, a, b) {
-    s = s === undefined ? "" : String(s).slice(0, 200); x = num(x, 0); y = num(y, 0); w = num(w, 80); h = num(h, 30); const o = opt(typeof a === "function" ? b : a), f = typeof a === "function" ? a : b; if (w <= 0 || h <= 0) return; addTap(x, y, w, h, f)
-    const { color: c, textColor: ink } = o, ic = os(o, "icon", ""), style = os(o, "style", "tinted"), size = Math.round(on(o, "size", 13, 4, 100) * 2) / 2, rad = Math.min(on(o, "radius", 1000, 0, 1000), w / 2, h / 2), fn = font(size, os(o, "weight", "semibold"))
-    add(() => { const k = rgba(c, "accent"), t = none(ink) ? style === "filled" ? "#fff" : css(k) : col(ink, "text"); round(x, y, w, h, rad); if (style === "filled") { g.fillStyle = brush(c, x, y, w, h, "accent"); g.fill() } else if (style !== "plain") { g.fillStyle = css([k[0], k[1], k[2], (dark ? 56 : 34) / 255]); g.fill() }
-      const is = ic ? size * 1.15 : 0, tw = s ? wide(s, fn) : 0, gap = is && tw ? 6 : 0, x0 = x + (w - is - gap - tw) / 2; if (is) glyph(ic, x0, y + (h - is) / 2, is, is, t); if (s) write(s, tw + is + gap > w ? x : x0 + is + gap, y, Math.min(w, tw + 2), h, size, fn, "left", true, false, t) })
-  },
-  now: () => new Date(),
-  format(v, f) { f = f === undefined ? null : String(f).slice(0, 60); return v instanceof Date ? date(v, f ?? "M/d/yyyy h:mm tt") : number(Number(v), f ?? "#,0.##") },
-  timeIn(c) { if (!Object.hasOwn(ZONES, c)) fail(`I don't know the time in “${c}”. Try: ${Object.keys(ZONES).join(", ")}.`); return new Date(new Date().toLocaleString("en-US", { timeZone: ZONES[c] })) },
-  clock24: () => false, system: () => ({ cpu: .34 + .08 * Math.sin(Date.now() / 2300), memory: .58, disk: .63, battery: .82, charging: false }),
-  weather() { need("weather"); return { temp: 21, high: 24, low: 15, city: "Lisbon", text: "Partly cloudy", code: 1 } },
-  music() { need("music"); return { title: "Neon Avenue", artist: "Glass Echoes", playing: song } }, playPause() { clicked("playPause"); need("music"); song = !song }, nextSong() { clicked("nextSong"); need("music") },
-  open() { clicked("open") }, load: (u, s, example) => example === undefined ? null : example, loadError: () => null,
-  store: Object.freeze({ get(k, d, example) { k = String(k); return store.has(k) ? JSON.parse(store.get(k)) : example !== undefined ? example : d }, set(k, v) { const j = JSON.stringify(v ?? null); if (String(k).length > 200 || j.length > 60000 || store.size > 500) fail("store can keep about 60,000 letters per widget."); store.set(String(k), j) }, remove(k) { store.delete(String(k)) } })
+// the living landscape: the app's own code (rust/src/bay.rs), as WebAssembly
+const places = new Map()
+function landscape(x, y, w, h, r, place, t, dot, v) {
+  if (!bay || w < 4 || h < 4) return; const cw = clamp(Math.round(w / dot), 16, 700), size = w / cw, ch = clamp(Math.ceil(h / size - .01), 16, 700), key = place + cw + "," + ch
+  if (!places.has(key)) { if (places.size > 4) { for (const p of places.values()) bay.close(p.at); places.clear() } places.set(key, { at: bay.open(["bay", "mountains", "city"].indexOf(place) < 0 ? 0 : ["bay", "mountains", "city"].indexOf(place), cw, ch), pic: new OffscreenCanvas(cw, ch) }) }
+  const q = places.get(key); new Float32Array(bay.memory.buffer, bay.input(), 64).set(v.slice(0, 26)); const p = bay.paint(q.at, t); q.pic.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(bay.memory.buffer, p, cw * ch * 4).slice(), cw, ch), 0, 0)
+  round(x, y, w, h, r); g.clip(); dots(q.pic, x, y, cw * size, ch * size)
+}
+function line(p, smooth, closed) {
+  const n = p.length, at = i => closed ? p[(i + n) % n] : p[clamp(i, 0, n - 1)], K = .4 / 3; g.beginPath(); g.moveTo(...p[0])
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const a = at(i), b = at(i + 1); if (smooth && n > 2) { const z = at(i - 1), e = at(i + 2); g.bezierCurveTo(a[0] + (b[0] - z[0]) * K, a[1] + (b[1] - z[1]) * K, b[0] - (e[0] - a[0]) * K, b[1] - (e[1] - a[1]) * K, b[0], b[1]) } else g.lineTo(...b) } if (closed) g.closePath()
+}
+/** An icon and a word, together in the middle of a box. */
+function label(s, ic, x, y, w, h, size, fn, k) { const is = ic ? size * 1.15 : 0, tw = s ? wide(s, fn) : 0, gap = is && tw ? 6 : 0, x0 = x + Math.max(0, w - is - gap - tw) / 2; if (is) glyph(ic, x0, y + (h - is) / 2, is, is, k); if (s) write(s, x0 + is + gap, y, Math.min(w - is - gap, tw + 2), h, size, fn, "left", true, false, k) }
+const shrink = (x, y, w, h, z) => { g.translate(x + w / 2, y + h / 2); g.scale(z, z); g.translate(-x - w / 2, -y - h / 2) }
+function one(m) {
+  switch (m[0]) {
+    case "t": { const [, s, x, y, w, h, z, we, al, wrap, c, mid] = m, box = w > 0, ww = box ? w : 4000, xx = box ? x : al === "center" ? x - 2000 : al === "right" ? x - 4000 : x, hh = h > 0 ? h : wrap ? 4000 : z * 1.4; write(s, xx, y, ww, hh, z, font(z, we), al, mid && h > 0, wrap, brush(c, box ? xx : 0, y, box ? ww : W, Math.min(hh, H), "text")); break }
+    case "r": { const [, x, y, w, h, r, c, k, l] = m; round(x, y, w, h, r); if (c !== 0) { g.fillStyle = brush(c, x, y, w, h, "text"); g.fill() } if (k !== 0) { g.strokeStyle = brush(k, x, y, w, h, "text"); g.lineWidth = l; g.stroke() } break }
+    case "c": { const [, x, y, r, c, k, l] = m; g.beginPath(); g.arc(x, y, r, 0, 7); if (c !== 0) { g.fillStyle = brush(c, x - r, y - r, r * 2, r * 2, "text"); g.fill() } if (k !== 0) { g.strokeStyle = brush(k, x - r, y - r, r * 2, r * 2, "text"); g.lineWidth = l; g.stroke() } break }
+    case "l": { const [, a, b, c, d, k, l, dash] = m; g.beginPath(); g.lineCap = "round"; g.lineWidth = l; g.strokeStyle = col(k, "text"); if (dash) g.setLineDash([l * 3, l * 3]); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); break }
+    case "p": { const [, l, fill, c, lw, smooth, closed] = m, p = []; for (let i = 0; i + 1 < l.length; i += 2) p.push([l[i], l[i + 1]]); if (p.length < 2) break; line(p, smooth, closed); if (fill !== 0) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y) } g.fillStyle = brush(fill, a, b, c - a, d - b, "text"); g.fill() } if (c !== 0) { g.strokeStyle = col(c, "text"); g.lineWidth = lw; g.lineCap = g.lineJoin = "round"; g.stroke() } break }
+    case "o": { const [, x, y, r, v, l, from, sw, c, t] = m, k = rgba(c, "accent"); arc(x, y, r - l / 2, from, sw, l, t === 0 ? css([k[0], k[1], k[2], (dark ? 54 : 38) / 255]) : col(t, "track")); if (v > .003) arc(x, y, r - l / 2, from, sw * v, l, brush(c, x - r, y - r, r * 2, r * 2, "accent")); break }
+    case "b": { const [, x, y, w, v, h, c, t] = m; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fillStyle = brush(t, x, y, w, h, "track"); g.fill(); if (v > .003) { g.beginPath(); g.roundRect(x, y, Math.max(h, w * v), h, h / 2); g.fillStyle = brush(c, x, y, w, h, "accent"); g.fill() } break }
+    case "i": glyph(m[1], m[2], m[3], m[4], m[4], col(m[5], "text")); break
+    case "w": if (m[6] > .004) { g.globalAlpha *= m[6]; sky(m[1], m[2], m[3], m[4], m[5]) } break
+    case "B": {
+      const [, s, x, y, w, h, style, ic, size, rad, we, c, ink, hot, down] = m, r = Math.min(rad, w / 2, h / 2), k = rgba(c, "accent"), t = ink === 0 ? style === "filled" ? WHITE : k : rgba(ink, "text"), more = hot * .09 + down * .07; if (Math.abs(down) > .002) shrink(x, y, w, h, 1 - down * Math.min(3 / Math.max(w, h), .07)); round(x, y, w, h, r)
+      if (style === "filled") { g.fillStyle = brush(c, x, y, w, h, "accent"); g.fill(); if (more > .002) { g.fillStyle = css([255, 255, 255, more * 1.4]); g.fill() } } else { const a = (style === "plain" ? 0 : dark ? .22 : .133) + Math.max(0, more); if (a > .002) { g.fillStyle = css([k[0], k[1], k[2], a]); g.fill() } } label(s, ic, x, y, w, h, size, font(size, we), css(t)); break
+    }
+    case "v": { const [, d, x, y, z, c, l] = m, p = new Path2D(d); g.translate(x, y); g.scale(z, z); const k = c && c.g ? brush(c, 0, 0, 24, 24, "text") : col(c, "text"); if (l) { g.lineWidth = l; g.lineCap = g.lineJoin = "round"; g.strokeStyle = k; g.stroke(p) } else { g.fillStyle = k; g.fill(p) } break }
+    case "s": { const p = letters(m[4], m[5], m[6]); dots(p, m[1], m[2], p.width * m[3], p.height * m[3]); break }
+    case "S": landscape(m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9]); break
+    case "K": if (blocks?.[m[1]]) block(blocks[m[1]], new Date(), m[2], m[3], m[4]); break
+  }
 }
 let song = true
-
-// ---- widgets made in the Studio, without code ----
 const bcol = c => c === "auto" || !c ? "text" : c === "sub" ? "secondary" : c, soft = a => css([dark ? 255 : 0, dark ? 255 : 0, dark ? 255 : 0, a])
 function value(s, n) { const y = n.getFullYear(), m = n.getMonth(), day = (n - new Date(y, m, n.getDate())) / 864e5; switch (s) { case "day": return day; case "week": return ((n.getDay() + 6) % 7 + day) / 7; case "month": return (n.getDate() - 1 + day) / new Date(y, m + 1, 0).getDate(); case "year": return (n - new Date(y, 0, 1)) / (new Date(y + 1, 0, 1) - new Date(y, 0, 1)) } return { cpu: .34, memory: .58, disk: .63, battery: .82 }[s] ?? 0 }
-function block(b, n) {
-  const [x, y, w, h] = b.r, size = b.size, f = font(size, b.bold ? "bold" : "regular"), op = b.opacity / 100, c = css((k => [k[0], k[1], k[2], k[3] * op])(rgba(bcol(b.color), "text"))), T = (s, sz, fnt, k, X, Y, WW, HH, al, wrap) => write(s, X + sz * .16, Y, Math.max(4, WW - sz * .3), HH, sz, fnt, al || "left", true, wrap, k), pc = v => Math.round(v * 100) + "%", v = value(b.source, n)
+function block(b, n, at, hot, down) {
+  const [x, y, w, h] = b.r, size = b.size, f = font(size, b.bold ? "bold" : "regular"), op = b.opacity / 100, c = css((k => [k[0], k[1], k[2], k[3] * op])(rgba(bcol(b.color), "text"))), T = (s, sz, fnt, k, X, Y, WW, HH, al, wrap) => write(s, X + sz * .16, Y, Math.max(4, WW - sz * .3), HH, sz, fnt, al || "left", true, wrap, k), pc = v => Math.round(v * 100) + "%", v = at ?? value(b.source, n)
   switch (b.kind) {
     case "text": T(b.text, size, f, c, x, y, w, h, b.align, true); break
     case "time": T(date(n, !b.format || b.format === "auto" ? "h:mm" : b.format), size, f, c, x, y, w, h, b.align); break
@@ -157,63 +156,95 @@ function block(b, n) {
       const lh = b.text ? Math.min(h * .3, 15) : 0, z = Math.max(9, size * .38), q = font(z, "regular"), aw = wide(String(a), f) + size * .3, uw = u ? wide(u, q) + z * .3 : 0, x0 = b.align === "center" ? x + (w - aw - uw) / 2 : b.align === "right" ? x + w - aw - uw : x; T(String(a), size, f, c, x0, y, aw + 4, h - lh); if (u) T(u, z, q, col("secondary"), x0 + aw, y + (size - z) * .36, uw + 6, h - lh); if (lh) T(b.text, lh * .82, font(lh * .82, "regular"), col("secondary"), x, y + h - lh, w, lh, b.align); break
     }
     case "weather": { let X = x; if (b.format !== "place") { const s = Math.min(h, size * 1.5); sky(X, y + (h - s) / 2, s, 1, true); X += s + 6 } T("21°" + (b.format === "place" || b.format === "both" ? "  Lisbon" : ""), size, f, c, X, y, x + w - X, h); break }
-    case "music": { const s = Math.min(h, 34), bx = x + w - s, tw = bx - x - 6; T("Neon Avenue", size, font(size, "bold"), c, x, y, tw, h * .55); T("Glass Echoes", size * .85, font(size * .85, "regular"), col("secondary"), x, y + h / 2, tw, h / 2); g.beginPath(); g.arc(bx + s / 2, y + h / 2, s / 2, 0, 7); g.fillStyle = `rgba(255,255,255,${dark ? .16 : .27})`; g.fill(); glyph("pause", bx + s * .28, y + h / 2 - s * .22, s * .44, s * .44, col("text")); break }
+    case "music": { const s = Math.min(h, 34), bx = x + w - s, tw = bx - x - 6; T("Neon Avenue", size, font(size, "bold"), c, x, y, tw, h * .55); T("Glass Echoes", size * .85, font(size * .85, "regular"), col("secondary"), x, y + h / 2, tw, h / 2); g.beginPath(); g.arc(bx + s / 2, y + h / 2, s / 2, 0, 7); g.fillStyle = `rgba(255,255,255,${dark ? .16 : .27})`; g.fill(); glyph(song ? "pause" : "play", bx + s * .28, y + h / 2 - s * .22, s * .44, s * .44, col("text")); break }
     case "shape": if (b.shape === "line") { g.beginPath(); g.lineCap = "round"; g.lineWidth = Math.max(1, b.thick * .3); g.strokeStyle = c; if (w >= h) { g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2) } else { g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h) } g.stroke() } else { g.beginPath(); if (b.shape === "circle") g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); else g.roundRect(x, y, w, h, Math.min(b.radius, w / 2, h / 2)); g.fillStyle = c; g.fill() } break
     case "image": if (b.bmp) { const iw = b.bmp.width, ih = b.bmp.height, k = b.format === "contain" ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih), dw = Math.min(w, iw * k), dh = Math.min(h, ih * k), dx = x + (w - dw) / 2, dy = y + (h - dh) / 2; g.save(); g.beginPath(); g.roundRect(dx, dy, dw, dh, Math.min(b.radius, dw / 2, dh / 2)); g.clip(); g.globalAlpha = op; g.drawImage(b.bmp, (iw - dw / k) / 2, (ih - dh / k) / 2, dw / k, dh / k, dx, dy, dw, dh); g.restore() } break
-    case "button": { let k = c; if (b.format !== "text") { g.beginPath(); g.roundRect(x, y, w, h, Math.min(h / 2, 22)); g.fillStyle = b.format === "accent" ? col("accent") : `rgba(255,255,255,${dark ? .15 : .47})`; g.fill(); if (b.format === "accent") k = "#fff"; else { g.lineWidth = 1; g.strokeStyle = soft(.2); g.stroke() } } const is = b.icon ? Math.min(h / 2, size * 1.15) : 0, tw = b.text ? wide(b.text, f) : 0, gap = is && tw ? 6 : 0, x0 = x + (w - is - gap - tw) / 2; if (is) glyph(b.icon, x0, y + (h - is) / 2, is, is, k); if (tw) write(b.text, x0 + is + gap, y, tw + 2, h, size, f, "left", true, false, k) }
+    case "button": { let k = c; const more = hot * .1 + down * .06; if (Math.abs(down) > .002) shrink(x, y, w, h, 1 - down * Math.min(4 / Math.max(w, h), .08)); if (b.format !== "text") { g.beginPath(); g.roundRect(x, y, w, h, Math.min(h / 2, 22)); g.fillStyle = b.format === "accent" ? col("accent") : `rgba(255,255,255,${dark ? .15 : .47})`; g.fill(); if (b.format === "accent") k = "#fff"; else { g.lineWidth = 1; g.strokeStyle = soft(.2); g.stroke() } } if (more > .002) { g.beginPath(); g.roundRect(x, y, w, h, Math.min(h / 2, 22)); g.fillStyle = dark || b.format === "accent" ? css([255, 255, 255, more]) : css([0, 0, 0, more * .6]); g.fill() } label(b.text, b.icon, x, y, w, h, size, f, k) }
   }
 }
 
 // ---- reading the file, and running ----
-const unesc = s => s.replace(/\\([\s\S])/g, (m, c) => c === "n" ? "\n" : c)
-async function open(text) {
-  let b = null, code = "", refresh = 60; const list = []
+const unesc = s => s.replace(/\\([\s\S])/g, (m, c) => c === "n" ? "\n" : c), fail = m => { throw Error(m) }, STUDIO = "@@STUDIO@@"
+let env = {}, code = "", refresh = 60, own = false
+const what = () => JSON.stringify({ ...env, t: now(), dark, system: { cpu: .34 + .08 * Math.sin(Date.now() / 2300), memory: .58, disk: .63, battery: .82, charging: false }, weather: { temp: 21, high: 24, low: 15, city: "Lisbon", text: "Partly cloudy", code: 1, day: true }, music: { title: "Neon Avenue", artist: "Glass Echoes", playing: song } }), now = () => performance.now() - t0
+async function open(text, still) {
+  let b = null, uses = [], back = "", look = ""; const list = []
   for (const line of text.replace(/\r/g, "").split("\n")) {
-    if (line === "[block]") { if (list.length >= 200) break; b = { kind: "text", r: [0, 0, 160, 30], text: "", color: "auto", size: 16, align: "left", source: "cpu", format: "", shape: "round", radius: 14, opacity: 100, icon: "", when: new Date(Date.now() + 2592e6), thick: 10, seconds: true }; list.push(b); continue }
+    if (line === "[block]") { if (list.length >= 200) break; b = { kind: "text", r: [0, 0, 160, 30], text: "", color: "auto", size: 16, align: "left", source: "cpu", format: "", shape: "round", radius: 14, opacity: 100, icon: "", when: new Date(Date.now() + 2592e6), thick: 10, seconds: true, id: "", target: "", move: "", speed: "", hover: "", click: "", goal: 0, step: 0, daily: false }; list.push(b); continue }
     const e = line.indexOf("="); if (e < 1) continue; const k = line.slice(0, e), v = unesc(line.slice(e + 1)), n = Number(v)
-    if (!b) { if (k === "Size") { const p = v.split(",").map(Number); W = clamp(p[0], 80, 1200); H = clamp(p[1], 50, 1200) } else if (k === "Refresh") refresh = clamp(n, 1, 86400); else if (k === "Uses") uses = v.split("|"); else if (k === "Code") code = v.slice(0, 200000); continue }
-    if (k === "Rect") { const p = v.split(",").map(Number); if (p.length === 4 && p.every(Number.isFinite)) b.r = [clamp(p[0], -2000, 2000), clamp(p[1], -2000, 2000), clamp(p[2], 4, 2400), clamp(p[3], 4, 2400)] } else if (k === "FontSize") b.size = clamp(n, 4, 400); else if (k === "Bold") b.bold = v === "1"; else if (k === "Seconds") b.seconds = v === "1"; else if (k === "Radius") b.radius = clamp(n, 0, 600); else if (k === "Opacity") b.opacity = clamp(n, 0, 100); else if (k === "Thick") b.thick = clamp(n, 1, 200); else if (k === "When") { const d = new Date(v.replace(" ", "T")); if (d == d && !isNaN(d)) b.when = d } else if (k === "Image") b.image = v; else if (["Kind", "Text", "Color", "Align", "Source", "Format", "Shape", "Icon"].includes(k)) b[k.toLowerCase()] = v.slice(0, 2000)
+    if (!b) { if (k === "Size") { const p = v.split(",").map(Number); W = clamp(p[0], 80, 1200); H = clamp(p[1], 50, 1200) } else if (k === "Refresh") refresh = clamp(n, 1, 86400); else if (k === "Uses") uses = v.split("|"); else if (k === "Code") code = v.slice(0, 200000); else if (k === "Back") back = v.slice(0, 100); else if (k === "Look") look = v; else if (k === "Needs" && n > @@NEEDS@@) fail(`This widget needs GlassDesk ${v.slice(0, 12)}.`); continue }
+    if (k === "Rect") { const p = v.split(",").map(Number); if (p.length === 4 && p.every(Number.isFinite)) b.r = [clamp(p[0], -2000, 2000), clamp(p[1], -2000, 2000), clamp(p[2], 4, 2400), clamp(p[3], 4, 2400)] } else if (k === "FontSize") b.size = clamp(n, 4, 400); else if (["Bold", "Seconds", "Daily"].includes(k)) b[k.toLowerCase()] = v === "1"; else if (k === "Radius") b.radius = clamp(n, 0, 600); else if (k === "Opacity") b.opacity = clamp(n, 0, 100); else if (k === "Thick") b.thick = clamp(n, 1, 200); else if (k === "Goal") b.goal = clamp(n, 0, 1e6); else if (k === "Step") b.step = clamp(n, -1e6, 1e6); else if (k === "When") { const d = new Date(v.replace(" ", "T")); if (d == d && !isNaN(d)) b.when = d } else if (k === "Image") b.image = v; else if (["Kind", "Text", "Color", "Align", "Source", "Format", "Shape", "Icon", "Id", "Move", "Speed", "Hover", "Click", "Target"].includes(k)) b[k.toLowerCase()] = v.slice(0, 2000)
   }
+  // a widget can always have the dark look, or the light one. A card with a color of its own decides that by its color
+  const tones = back.split(",").filter(c => /^#[0-9a-f]{6}$/i.test(c)).map(c => rgba(c, "text")); if (look === "dark" || look === "light") dark = look === "dark"; else if (!code && tones.length) dark = tones.reduce((n, c) => n + c[0] * .299 + c[1] * .587 + c[2] * .114, 0) / tones.length < 165
   cv = new OffscreenCanvas(Math.round(W * S), Math.round(H * S)); g = cv.getContext("2d")
-  if (!code) { if (!list.length) fail("This widget is empty."); blocks = list; for (const q of list) if (q.kind === "image" && q.image) try { q.bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(q.image), c => c.charCodeAt(0))])) } catch { } return list.some(q => /time|analog|countdown/.test(q.kind)) ? 1 : 60 }
-  const names = Object.keys(api), off = ["self", "globalThis", "postMessage", "onmessage", "importScripts", "fetch", "XMLHttpRequest", "WebSocket", "Worker", "indexedDB", "caches", "setTimeout", "setInterval"]
-  draw = new Function(...names, "width", "height", "dark", ...off, "return (function () {\n" + code + "\n;return typeof draw === 'function' ? draw : null }).call({})")(...names.map(n => api[n]), W, H, dark); if (!draw) fail("The widget needs a draw() function."); return refresh
+  env = { names: null, lang: "en", words: null, width: W, height: H, clock24: false, sample: true, still, uses, cfg: null }
+  if (code) return start(code, what())
+  // made in the Studio, from blocks: studio.js plays it
+  if (!list.length) fail("This widget is empty."); blocks = list; refresh = list.some(q => /time|analog|countdown/.test(q.kind)) ? 1 : 60; for (const q of list) if (q.kind === "image" && q.image) try { q.bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(q.image), c => c.charCodeAt(0))])) } catch { }
+  env.uses = ["music", "weather", "notify"]; env.cfg = { back, sample: true, sys: { wifi: true, bt: false, dark, mute: false, vol: .6, bright: .8 }, blocks: list.map((q, i) => ({ i, id: q.id || "b" + i, kind: q.kind, x: q.r[0], y: q.r[1], w: q.r[2], h: q.r[3], ...Object.fromEntries(["text", "color", "size", "align", "source", "format", "shape", "radius", "thick", "icon"].map(k => [k, q[k]])), ...Object.fromEntries(["move", "speed", "hover", "click", "target", "bold", "seconds", "daily", "goal", "step"].filter(k => q[k]).map(k => [k, q[k]])) })) }
+  start(STUDIO, what(), (k, v) => { if (k === "playPause") song = !song; else if (k === "sys") { const [n, w] = v.split(":"), q = env.cfg.sys; if (Object.hasOwn(q, n)) q[n] = w === "" ? !q[n] : clamp(+w / 100, 0, 1) } else if (k === "sound") acts.push([k, v]) })
+}
+// ---- the mouse: the same rules as in the app ----
+let ptr = null, held = 0, from = [0, 0], fresh = true
+const inside = (t, x, y) => x >= t[0] && y >= t[1] && x < t[0] + t[2] && y < t[1] + t[3], top = (l, x, y) => l.reduce((z, t) => inside(t, x, y) ? Math.max(z, t[4]) : z, -1)
+const hit = (x, y) => !!last && last.taps.some(t => inside(t, x, y)), grabs = (x, y) => { if (!last) return false; const d = top(last.drags, x, y); return d >= 0 && d > top(last.taps, x, y) }, under = (x, y) => !!last && last.drags.some(t => inside(t, x, y))
+const cares = (a, b) => !last || !last.looks ? false : last.looks > 1 ? a !== b : last.areas.some(t => (!!a && inside(t, a.x, a.y)) !== (!!b && inside(t, b.x, b.y)))
+/** Runs the code: 1 a click, 2 to 4 the start, the way and the end of a drag, 5 the wheel, 6 an answer. */
+function go(did, x, y, more, news) { const m = ptr ?? { x: -9999, y: -9999, fx: 0, fy: 0, down: false }; last = JSON.parse(run(news || did ? what() : "", now(), m.x, m.y, m.fx, m.fy, m.down, did || 0, x || 0, y || 0, more ?? 0)); if (last.own) own = true }
+/** What the mouse did. True: there's something new to see. */
+function mouse(m) {
+  const { x, y } = m, was = ptr
+  if (m.how === "leave") { if (held) return false; ptr = null; return cares(was, null) }
+  if (m.how === "wheel") { if (!last || top(last.wheels, x, y) < 0) return false; go(5, x, y, m.by); return true }
+  if (m.how === "down") { from = [x, y]; ptr = { x, y, fx: x, fy: y, down: true }; if (grabs(x, y)) { held = 2; go(2, x, y) } else held = hit(x, y) ? 1 : 0; return true }
+  if (m.how === "move") { ptr = { x, y, fx: was?.fx ?? x, fy: was?.fy ?? y, down: !!was?.down }; if (held === 1 && Math.hypot(x - from[0], y - from[1]) > 6 && under(...from)) { held = 2; go(2, ...from) } if (held === 2) { go(3, x, y); return true } return cares(was, ptr) }
+  if (m.how === "up") { const h = held; held = 0; if (ptr) ptr.down = false; if (h === 2) go(4, x, y); else if (h === 1 && Math.hypot(x - from[0], y - from[1]) < 24) go(1, x, y); return true }
+  if (m.how === "say") { go(6, 0, 0, String(m.words)); return true } return false
 }
 function paint() {
-  cmds = []; taps = []; pts = 0; if (draw) { back = null; draw({ width: W, height: H, dark }) }
-  g.setTransform(S, 0, 0, S, 0, 0); const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, dark ? "#2c2c2f" : "#fff"); b.addColorStop(1, dark ? "#1c1c1e" : "#f7f7fa"); g.fillStyle = b; g.fillRect(0, 0, W, H); if (back) { g.fillStyle = brush(back, 0, 0, W, H, "clear"); g.fillRect(0, 0, W, H) }
-  if (blocks) { const n = new Date(); for (const q of blocks) block(q, n) } else for (const c of cmds) { g.save(); c(); g.restore() }
-  const bitmap = cv.transferToImageBitmap(); post({ bitmap, taps: taps.map(({ x, y, w, h }) => [x, y, w, h]), refresh: every }, [bitmap])
+  g.setTransform(S, 0, 0, S, 0, 0); g.globalAlpha = 1; const b = g.createLinearGradient(0, 0, 0, H); b.addColorStop(0, dark ? "#2c2c2f" : "#fff"); b.addColorStop(1, dark ? "#1c1c1e" : "#f7f7fa"); g.fillStyle = b; g.fillRect(0, 0, W, H); if (last.back) { g.fillStyle = brush(last.back, 0, 0, W, H, "clear"); g.fillRect(0, 0, W, H) } play(last.cmds, 0, last.cmds.length)
 }
-let every = 60
+function send() {
+  paint(); const bitmap = cv.transferToImageBitmap(), four = l => l.map(t => t.slice(0, 5)), wish = acts.splice(0).filter(a => ["sound", "ask", "choose", "notify"].includes(a[0])).slice(-4)
+  post({ bitmap, refresh, next: last.next, taps: four(last.taps), drags: four(last.drags), wheels: four(last.wheels), areas: four(last.areas), looks: last.looks, wish }, [bitmap])
+}
 self.onmessage = async ({ data: m }) => {
   try {
     if (m.file !== undefined) {
-      S = m.scale; dark = m.dark; try { icons = await createImageBitmap(m.icons); for (const [n, w, b] of m.fonts) { const f = new FontFace(n, b, { weight: w }); await f.load(); self.fonts.add(f) } } catch { }
-      post({ up: true }); every = await open(m.file); paint()
-    } else { if (m.x !== undefined) { const t = taps.findLast(t => m.x >= t.x && m.y >= t.y && m.x < t.x + t.w && m.y < t.y + t.h); if (t) { inTap = true; try { t.f() } finally { inTap = false } } } paint() }
+      S = m.scale; dark = m.dark; try { icons = await createImageBitmap(m.icons); bay = (await WebAssembly.instantiate(m.bay)).instance.exports; for (const [n, w, b] of m.fonts) { const f = new FontFace(n, b, { weight: w }); await f.load(); self.fonts.add(f) } } catch { }
+      post({ up: true }); await open(m.file, !!m.still); go(0, 0, 0, 0, true); send(); return
+    }
+    let done = false; for (const q of m.mouse ?? []) if (mouse(q)) done = true; if (!done || m.news) go(0, 0, 0, 0, !!m.news); send()
   } catch (e) { post({ error: String(e && e.message || e).slice(0, 300) }) }
 }
 </script>
 <script nonce="NONCE">
-const live = new Map(), src = URL.createObjectURL(new Blob([document.getElementById("code").textContent], { type: "text/javascript" })), icons = new Blob([Uint8Array.from(atob("@@ICONS@@"), c => c.charCodeAt(0))], { type: "image/png" }); let fonts = []
+const live = new Map(), src = URL.createObjectURL(new Blob([document.getElementById("code").textContent], { type: "text/javascript" })), bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), icons = new Blob([bytes("@@ICONS@@")], { type: "image/png" }), bay = bytes("@@BAY@@").buffer; let fonts = []
 const say = (m, t) => parent.postMessage(m, "*", t)
-function stop(id, error) { const v = live.get(id); if (!v) return; clearTimeout(v.timer); v.w.terminate(); live.delete(id); if (error) say({ id, error }) }
+function stop(id, error) { const v = live.get(id); if (!v) return; clearTimeout(v.timer); clearTimeout(v.soon); v.w.terminate(); live.delete(id); if (error) say({ id, error }) }
 // a widget has 6 seconds to get going and 1.5 seconds for each picture; then it's stopped
 const wait = (id, v, ms) => { clearTimeout(v.timer); v.busy = true; v.timer = setTimeout(() => stop(id, "This widget took too long, so it was stopped."), ms) }
+const list = (l, n) => Array.isArray(l) ? l.slice(0, 1000).map(t => Array.from(t).slice(0, n).map(Number)) : []
+/** Asks for the next picture, with everything the mouse did since the last one. */
+function next(id, v) { if (v.busy) return; clearTimeout(v.soon); const m = { mouse: v.todo, news: v.news }; v.todo = []; v.news = false; wait(id, v, 1500); v.last = performance.now(); v.w.postMessage(m) }
 onmessage = ({ source, data: m }) => {
   if (source !== parent || !m) return; if (m.fonts) { fonts = m.fonts; return }
-  const v = live.get(m.id); if (m.stop) return stop(m.id)
+  const v = live.get(m.id); if (m.stop) return stop(m.id); if (m.rest !== undefined) { if (v) { v.rest = !!m.rest; if (!v.rest && v.ms !== null) next(m.id, v) } return }
   if (m.file !== undefined) {
-    stop(m.id); const w = new Worker(src), n = { w, busy: true }; live.set(m.id, n); wait(m.id, n, 6000)
+    stop(m.id); const w = new Worker(src), n = { w, busy: true, todo: [], news: false, ms: null, last: performance.now(), rest: false, looks: 0, drags: [], wheels: [] }; live.set(m.id, n); wait(m.id, n, 6000)
     w.onmessage = ({ data: d }) => {
       if (live.get(m.id) !== n) return; if (!n.busy || !d || typeof d !== "object") return stop(m.id, "This widget did something it can't do here.")
       if (d.up === true && !n.up) { n.up = true; return wait(m.id, n, 1500) } clearTimeout(n.timer); n.busy = false; if (!(d.bitmap instanceof ImageBitmap)) return stop(m.id, String(d.error || "Something in this widget went wrong.").slice(0, 300))
-      say({ id: m.id, bitmap: d.bitmap, refresh: Math.max(1, Number(d.refresh) || 60), taps: Array.isArray(d.taps) ? d.taps.slice(0, 500).map(t => Array.from(t).slice(0, 4).map(Number)) : [] }, [d.bitmap])
-      if (n.next) { const q = n.next; n.next = null; wait(m.id, n, 1500); w.postMessage(q) }
+      n.ms = d.next === null || d.next === undefined ? null : Math.max(0, Number(d.next) || 0); const wish = Array.isArray(d.wish) ? d.wish.slice(0, 4).map(a => [String(a[0]), String(a[1]).slice(0, 6000)]) : []
+      say({ id: m.id, bitmap: d.bitmap, refresh: Math.max(1, Number(d.refresh) || 60), taps: list(d.taps, 5), drags: list(d.drags, 5), wheels: list(d.wheels, 5), areas: list(d.areas, 4), looks: Number(d.looks) || 0, wish }, [d.bitmap])
+      // what moves goes on by itself, with 60 pictures a second at most
+      if (n.todo.length || n.news) next(m.id, n); else if (n.ms !== null && !n.rest) n.soon = setTimeout(() => next(m.id, n), Math.max(0, Math.max(15, n.ms) - (performance.now() - n.last)))
     }
-    w.onerror = e => { e.preventDefault(); stop(m.id, "Something in this widget went wrong.") }; w.postMessage({ file: m.file, dark: !!m.dark, scale: Math.max(.5, Math.min(3, m.scale)), icons, fonts })
-  } else if (v) { const q = m.x === undefined ? {} : { x: +m.x, y: +m.y }; if (v.busy) { if (q.x !== undefined) v.next = q } else { wait(m.id, v, 1500); v.w.postMessage(q) } }
+    w.onerror = e => { e.preventDefault(); stop(m.id, "Something in this widget went wrong.") }; w.postMessage({ file: m.file, dark: !!m.dark, still: !!m.still, scale: Math.max(.5, Math.min(3, m.scale)), icons, bay, fonts })
+  } else if (v) {
+    if (m.how) { const q = { how: String(m.how), x: +m.x || 0, y: +m.y || 0, by: +m.by || 0, words: m.words === undefined ? undefined : String(m.words).slice(0, 5000) }, l = v.todo[v.todo.length - 1]; if (q.how === "move" && l?.how === "move") v.todo[v.todo.length - 1] = q; else if (v.todo.length < 40) v.todo.push(q) } else v.news = true; next(m.id, v)
+  }
 }
 say({ ready: true })
 </script>

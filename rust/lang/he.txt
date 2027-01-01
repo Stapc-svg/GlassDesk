@@ -541,7 +541,7 @@ Your settings and widgets as they were before 3.7	ההגדרות והווידג�
 Open copy	פתיחת העותק
 An older GlassDesk is still open. Close it first: right-click its icon next to the clock and choose Exit. Then open this one again.	GlassDesk ישן עדיין פתוח. סגרו אותו קודם: לחיצה ימנית על הסמל שלו ליד השעון ובחירה ביציאה. אחר כך פתחו את זה שוב.
 GlassDesk is now made in Rust	GlassDesk כתוב עכשיו ב‑Rust
-The same app, written again from the start. This is version 3.7.	אותה אפליקציה, שנכתבה מחדש מההתחלה. זו גרסה 3.7.
+The same app, written again from the start. This is version {0}.	אותה אפליקציה, שנכתבה מחדש מההתחלה. זו גרסה {0}.
 {0} panels and {1} widgets are here, with your settings	{0} לוחות ו‑{1} ווידג׳טים נמצאים כאן, עם ההגדרות שלך
 {0} of your own widgets couldn't be opened. Their files are safe in the copy	{0} מהווידג׳טים שיצרת לא נפתחו. הקבצים שלהם שמורים בעותק
 Your things moved with you	הדברים שלך עברו איתך
@@ -556,3 +556,278 @@ Open the copy	פתיחת העותק
 Done	סיום
 What do you want on your desktop?	מה לשים על שולחן העבודה?
 Almost everything moved with you	כמעט הכול עבר איתך
+A lamp with a switch, a slider and colors	מנורה עם מתג, מחוון וצבעים
+A list that scrolls	רשימה שנגללת
+A living landscape	נוף חי
+A small game	משחק קטן
+A small sound when you click something in a widget that has one	צליל קטן כשלוחצים על משהו בווידג'ט שיש לו צליל
+A word in it	מילה בתוכו
+A word over it	מילה מעליו
+All of it	הכול
+Animal	חיה
+Another name for it	שם אחר בשבילה
+Asks you to type something when you click	מבקש להקליד משהו כשלוחצים
+Back to how it was	חזרה למה שהיה
+Bars that grow	עמודות שגדלות
+Beats like a heart	פועם כמו לב
+Brightness	בהירות
+Bricks	לבנים
+Bubble wrap	פצפצים
+Bubbles	בועות
+Buttons that remember	כפתורים שזוכרים
+Can show a message from Windows	יכול להציג הודעה של Windows
+Cat	חתול
+Catch the star	תופסים את הכוכב
+Change all	להחליף הכול
+Change it	עריכה
+Changes	משנה את
+Changes things like the volume or dark mode when you click	משנה דברים כמו עוצמת הקול או מצב כהה כשלוחצים
+Checklist	רשימה
+Choices	אפשרויות
+City time	שעון עולמי
+Click a day when you did it. The flame counts the days in a row.	לוחצים על יום שבו עשיתם את זה. הלהבה סופרת ימים ברצף.
+Click and use	ללחוץ ולהשתמש
+Click it on your desktop and it decides for you.	לוחצים עליו בשולחן העבודה והוא מחליט בשבילכם.
+Click it on your desktop to write on it.	לוחצים עליו בשולחן העבודה כדי לכתוב.
+Click it to start and to pause. Windows tells you when the time is up. Make it wide to see the name and a bigger clock.	לוחצים כדי להתחיל ולעצור. Windows מודיע כשהזמן נגמר. מרחיבים אותו כדי לראות את השם ושעון גדול יותר.
+Clicks until it's full	לחיצות עד שמתמלא
+Clicks, and numbers that are kept	לחיצות, ומספרים שנשמרים
+Clock with a ring	שעון עם טבעת
+Color of the card	צבע הכרטיס
+Confetti	קונפטי
+Counter	מונה
+Counts	סופר
+Dark mode on or off	הפעלה וכיבוי של מצב כהה
+Data from the internet	נתונים מהאינטרנט
+Dice	קוביות
+Ding	צלצול
+Dog	כלב
+Draw with the mouse	ציור עם העכבר
+Duck	ברווז
+Every 10 seconds	כל 10 שניות
+Every click adds	כל לחיצה מוסיפה
+Every day	כל יום
+Every hour	כל שעה
+Every line is where it belongs	כל שורה במקום שלה
+Every minute	כל דקה
+Everything it remembered is gone	כל מה שהוא זכר נמחק
+Examples	דוגמאות
+Fast	מהר
+Find	חיפוש
+Fireflies	גחליליות
+Fish tank	אקווריום
+Floats up and down	מרחף למעלה ולמטה
+Forget everything	לשכוח הכול
+Friendly	ידידותי
+Functions	פונקציות
+Gets bigger	גדל
+Ghost	רוח רפאים
+Glasses of water	כוסות מים
+Glows on and off	נדלק וכבה
+Goal (0: none)	יעד (0: בלי)
+Goes left and right	הולך ימינה ושמאלה
+Goes up a little	עולה קצת
+Greeting	ברכה
+Habit	הרגל
+Hearts	לבבות
+Hello	שלום
+How busy the PC is	כמה המחשב עמוס
+How fast	באיזו מהירות
+How many	כמה
+How they act	איך הם מתנהגים
+In any order	בסדר אקראי
+It has the light of now. On your desktop you can pull the sun over the sky.	האור בו הוא של השעה הנוכחית. בשולחן העבודה אפשר למשוך את השמש על פני השמיים.
+It's on your desktop. Right-click it for its settings	הוא בשולחן העבודה. לחיצה ימנית פותחת את ההגדרות שלו
+Jump	קפיצה
+Jumps now and then	קופץ מדי פעם
+Lake	אגם
+Landscape	נוף
+Leaves	עלים
+Lighthouse	מגדלור
+Like: Grandma	למשל: סבתא
+Live	חי
+Live graph	גרף חי
+Live numbers change every 5 seconds instead of every 1 or 2, and widgets stand still	מספרים חיים מתעדכנים כל 5 שניות במקום כל שנייה או שתיים, והווידג'טים עומדים במקום
+Live widgets	ווידג'טים חיים
+Living landscape	נוף חי
+Look for a function: button, color, move…	חיפוש פונקציה: button, color, move…
+Make its place wider and it walks further.	מרחיבים את המקום שלה והיא הולכת רחוק יותר.
+Minutes	דקות
+Mood	מצב רוח
+Moves	תנועה
+Mute	השתקה
+My clicks	הלחיצות שלי
+My day	היום שלי
+My day: list, water and tea	היום שלי: רשימה, מים ותה
+My switch	המתג שלי
+Note	פתק
+Nothing yet. store.set() keeps something.	עוד כלום. ‎store.set()‎ שומר משהו.
+Nothing, it only remembers	כלום, הוא רק זוכר
+On your desktop you can tick things, add new ones and take them away.	בשולחן העבודה אפשר לסמן דברים, להוסיף חדשים ולהסיר.
+One on each line	אחד בכל שורה
+One thing on each line	דבר אחד בכל שורה
+Only then you see it	רואים אותו רק אז
+Only when I click	רק כשאני לוחץ
+Open a page, an app or a folder	פתיחת דף, אפליקציה או תיקייה
+Open one, change it and see what happens. Your own code is kept if you save it first.	פותחים דוגמה, משנים אותה ורואים מה קורה. הקוד שלך נשאר אם שומרים אותו קודם.
+Opens a copy in the code editor, where you can change everything. This one stays as it is.	פותח עותק בעורך הקוד, ושם אפשר לשנות הכול. הווידג'ט הזה נשאר כמו שהוא.
+Output	פלט
+Piano	פסנתר
+Picture, temperature and place	תמונה, טמפרטורה ומקום
+Pixel art that walks	ציור פיקסלים שהולך
+Pixel pet	חיית פיקסלים
+Pixel weather	מזג אוויר בפיקסלים
+Play or pause the music	הפעלה או עצירה של המוזיקה
+Pop	פופ
+Put this there	להחליף בזה
+Quotes	משפטים
+Robot	רובוט
+Search the web	חיפוש ברשת
+Searches with	מחפש עם
+Settings people can change	הגדרות שאנשים יכולים לשנות
+Show clock	הצגת השעון
+Slider	מחוון
+Slow	לאט
+Snow, rain	שלג, גשם
+Snow, rain and more	שלג, גשם ועוד
+Sound and light	צליל ואור
+Sound on or off	הפעלה וכיבוי של הצליל
+Sounds	צלילים
+Sport	ספורט
+Stars	כוכבים
+Start again every day	מתחיל מחדש כל יום
+Started again	התחיל מחדש
+Stays awake at night	ערה גם בלילה
+Stays still	עומד במקום
+Stopwatch	שעון עצר
+Swings	מתנדנד
+Switch	מתג
+Switches and sliders	מתגים ומחוונים
+Tea	תה
+They move smoothly and react to your mouse. They rest when you can't see them, in games and in low power mode	הם זזים בצורה חלקה ומגיבים לעכבר. הם נחים כשלא רואים אותם, במשחקים ובמצב חיסכון
+Things on the list	הדברים ברשימה
+Things that move	דברים שזזים
+Time, colors and a ring that fills	זמן, צבעים וטבעת שמתמלאת
+Timer	טיימר
+Today and the next days, from Open-Meteo	היום והימים הבאים, מ-Open-Meteo
+Turn around once	סיבוב אחד
+Turn it into code…	להפוך לקוד…
+Turns a little	מסתובב קצת
+Turns around	מסתובב
+Turns on and off	מפעיל ומכבה את
+Type something	הקלדה
+Water	מים
+What it remembers	מה הוא זוכר
+What it says when you click it	מה היא אומרת כשלוחצים עליה
+What you count	מה סופרים
+What you want to do often	מה רוצים לעשות לעיתים קרובות
+What's on it at first	מה כתוב עליו בהתחלה
+Wheel	גלגל
+Wheel that decides	גלגל שמחליט
+When you click it	כשלוחצים עליו
+Widget settings…	הגדרות הווידג'ט…
+Wiggles now and then	מתנועע מדי פעם
+With the real weather	עם מזג האוויר האמיתי
+Words, a line and the time: how a widget is made	מילים, קו והשעה: איך עושים ווידג'ט
+You can try it right here, before you add it	אפשר לנסות אותו כאן, לפני שמוסיפים
+Your own icons	סמלים משלך
+Your widget gets a settings window, without extra code	הווידג'ט שלך מקבל חלון הגדרות, בלי עוד קוד
+What print() says shows up here. Write print("hello", width) in draw() to try it.	מה ש-‎print()‎ אומר מופיע כאן. כותבים ‎print("hello", width)‎ בתוך ‎draw()‎ כדי לנסות.
+Let people change things in your widget: write settings: { color: "blue", fish: 5 } in widget({ … }) and use settings() in your code.	אפשר לתת לאנשים לשנות דברים בווידג'ט שלך: כותבים ‎settings: { color: "blue", fish: 5 }‎ בתוך ‎widget({ … })‎ ומשתמשים ב-‎settings()‎ בקוד.
+Your own little sea. The fish come to look at your mouse, and a click drops food for them. Choose how many fish there are and the color of the water in its settings.	ים קטן משלך. הדגים באים להסתכל על העכבר, ולחיצה מפזרת להם אוכל. בהגדרות בוחרים כמה דגים יש ואת צבע המים.
+Tell people what they get	מספרים לאנשים מה הם מקבלים
+Year-month-day, like 2027-07-20	שנה-חודש-יום, למשל 2027-07-20
+For example: *.pdf goes to School, or Screenshot* goes to Images	למשל: ‎*.pdf עובר ללימודים, או Screenshot*‎ עובר לתמונות
+A quick 30-second game: click the star as many times as you can before it runs away. It keeps your best score, so you can always try to beat it.	משחק מהיר של 30 שניות: לוחצים על הכוכב כמה שיותר פעמים לפני שהוא בורח. השיא נשמר, ותמיד אפשר לנסות לשבור אותו.
+Today's weather as a living pixel picture of a lighthouse bay. Pull the sun over the sky or slide along the hours, and click the sky to watch the whole day go by. Click the city to change it, and the temperature for °C or °F. Weather by Open-Meteo.	מזג האוויר של היום כתמונת פיקסלים חיה של מפרץ עם מגדלור. מושכים את השמש על פני השמיים או מחליקים לאורך השעות, ולוחצים על השמיים כדי לראות את כל היום עובר. לחיצה על העיר מחליפה אותה, ולחיצה על הטמפרטורה מחליפה בין ‎°C ל-‎°F. מזג האוויר מ-Open-Meteo.
+Pack my bag	לארוז תיק
+Call a friend	להתקשר לחבר
+Water the plants	להשקות את הצמחים
+You can do it	אתם יכולים
+Drink some water	לשתות מים
+Go outside for a bit	לצאת קצת החוצה
+Small steps count	גם צעד קטן נחשב
+Hi!	היי!
+Purr	פררר
+Scratch my back	לגרד לי בגב
+Pizza	פיצה
+Sushi	סושי
+Pasta	פסטה
+Burger	המבורגר
+Salad	סלט
+Tacos	טאקו
+What do we eat?	מה אוכלים?
+Click a block on the left, then put it on your desktop.	לוחצים על רכיב בצד, ואז שמים את הווידג'ט בשולחן העבודה.
+added {0}	נוסף ב-{0}
+of {0}	מתוך {0}
+What do you want to add?	מה להוסיף?
+The time is up	הזמן נגמר
+Again	שוב
+Yesterday	אתמול
+Click to write	לוחצים כדי לכתוב
+Your note	הפתק שלך
+This widget needs GlassDesk {0} or newer. Update GlassDesk first, then try again.	הווידג'ט הזה צריך GlassDesk {0} או חדש יותר. מעדכנים קודם את GlassDesk ומנסים שוב.
+Widgets are alive now	הווידג'טים התעוררו לחיים
+This is GlassDesk {0}. Try it: pull the sun over the sky.	זה GlassDesk {0}. אפשר לנסות: מושכים את השמש על פני השמיים.
+They move and answer your mouse	הם זזים ומגיבים לעכבר
+Weather, music, to-do and all the others. They rest when you can't see them.	מזג האוויר, המוזיקה, המשימות וכל השאר. הם נחים כשלא רואים אותם.
+Widget Studio: 17 new blocks	Widget Studio: ‏17 רכיבים חדשים
+Lists, timers, switches, a pixel pet… No code, and everything can move.	רשימות, טיימרים, מתגים, חיית פיקסלים… בלי קוד, והכול יכול לזוז.
+Code editor: 31 new functions	עורך הקוד: ‏31 פונקציות חדשות
+Suggestions while you type, examples, and settings for your own widgets.	הצעות בזמן ההקלדה, דוגמאות, והגדרות לווידג'טים שלך.
+Put it on my desktop	לשים אותו בשולחן העבודה שלי
+More live widgets	עוד ווידג'טים חיים
+Everything that's new	כל החידושים
+Animations are off in Windows, so widgets stand still. Turn this on if you want them to move anyway	ההנפשות כבויות ב-Windows, ולכן הווידג'טים עומדים במקום. מפעילים כאן כדי שיזוזו בכל זאת
+This widget takes too long.	הווידג'ט הזה לוקח יותר מדי זמן.
+This widget froze GlassDesk, so it was stopped. Change its code, or turn it off and on, to try again.	הווידג'ט הזה הקפיא את GlassDesk, ולכן הוא נעצר. כדי לנסות שוב, משנים את הקוד שלו, או מכבים ומפעילים אותו.
+This wasn't saved yet. GlassDesk kept it for you	זה עדיין לא נשמר. GlassDesk שמר את זה בשבילך
+A widget froze GlassDesk, so it started again without it.	ווידג'ט הקפיא את GlassDesk, ולכן הוא הופעל מחדש בלעדיו.
+Something went wrong, so GlassDesk started again.	משהו השתבש, ולכן GlassDesk הופעל מחדש.
+Sound {0} %. Scroll to change it	צליל {0}%. גוללים כדי לשנות
+{0} =   Enter copies it	{0} =   Enter מעתיק את התוצאה
+Search the web for “{0}”	חיפוש ברשת: “{0}”
+{0} more in File Explorer	עוד {0} בסייר הקבצים
+Gets data from {0}	מקבל נתונים מ‑{0}
+{0} widgets	{0} ווידג'טים
+Results for “{0}”	תוצאות עבור “{0}”
+by {0}	מאת {0}
+{0} letters · Enter copies it again	{0} תווים · Enter מעתיק שוב
+GlassDesk {0} is here	GlassDesk {0} כבר כאן
+GlassDesk couldn't look for updates.	GlassDesk לא הצליח לחפש עדכונים.
+GlassDesk {0} is here. Update now?	GlassDesk {0} כבר כאן. לעדכן עכשיו?
+GlassDesk closes for a moment and comes back.	GlassDesk ייסגר לרגע ויחזור.
+GlassDesk can tidy {0} old files	GlassDesk יכול לסדר {0} קבצים ישנים
+Put “{0}” and “{1}” in one stack?	לשים את “{0}” ואת “{1}” בערימה אחת?
+You see one at a time. Click the dots under it, or turn the mouse wheel over them, for the next one.	רואים אחד בכל פעם. כדי לעבור לבא, לוחצים על הנקודות שמתחתיו או מסובבים מעליהן את גלגלת העכבר.
+This button opens “{0}”, but it isn't on this PC.	הכפתור הזה פותח את “{0}”, אבל זה לא נמצא במחשב הזה.
+“{0}” came from someone else. Its button wants to open:	“{0}” הגיע ממישהו אחר. הכפתור שלו רוצה לפתוח:
+Open it? You'll only be asked once.	לפתוח? השאלה תופיע רק פעם אחת.
+It gets data from: {0}	הוא מקבל נתונים מ: {0}
+What it can do:	מה הוא יכול לעשות:
+Add “{0}” by {1}?	להוסיף את “{0}” מאת {1}?
+someone	מישהו
+Only add widgets from people you trust.	מוסיפים רק ווידג'טים מאנשים שסומכים עליהם.
+Changed in {0} places	הוחלף ב‑{0} מקומות
+Changed in 1 place	הוחלף במקום אחד
+{0} pictures a second	{0} תמונות בשנייה
+1 picture a second	תמונה אחת בשנייה
+{0} ms each	{0} מ״ש לכל אחת
+{0} of {1}	{0} מתוך {1}
+nothing	אין
+Close “{0}” without saving the changes?	לסגור את “{0}” בלי לשמור את השינויים?
+Line {0}:	שורה {0}:
+From {0} to {1}	מ‑{0} עד {1}
+The site answered {0}	האתר ענה {0}
+The site can't be reached	אין גישה לאתר כרגע
+Done. {0} files are tidy now.	בוצע. {0} קבצים מסודרים עכשיו.
+Done. 1 file is tidy now.	בוצע. קובץ אחד מסודר עכשיו.
+{0} files are back where they were.	{0} קבצים חזרו למקום שבו היו.
+1 file is back where it was.	קובץ אחד חזר למקום שבו היה.
+{0} goes to	{0} עובר אל
+Message: {0}	הודעה: {0}
+Add “{0}”?	להוסיף את “{0}”?
+Update “{0}”?	לעדכן את “{0}”?
+Click the circle when it's done	לוחצים על העיגול כשזה בוצע
+Click + to add your own	לוחצים על + כדי לכתוב משלך
+This widget has a mistake	יש טעות בווידג'ט הזה

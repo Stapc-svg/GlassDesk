@@ -100,8 +100,8 @@ impl Search {
         if !(q.is_empty() && self.only == Some(CLIP)) { l.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.name.len().cmp(&b.1.name.len())).then_with(|| a.1.name.cmp(&b.1.name))) }
         self.hits = l.into_iter().take(60).map(|x| x.1.clone()).collect();
         if self.only.is_none() {
-            if let Some(v) = calculate(&q) { let n = number(v); self.hits.insert(0, Entry { name: n.clone(), sub: format!("{q} =   Enter copies it"), icon: "glyph:chart/#FF9500".into(), cmd: format!("copy:{n}"), kind: ACTION }) }
-            if !q.is_empty() { let web = Entry { name: format!("Search the web for “{q}”"), sub: "Google".into(), icon: "glyph:globe/#0A84FF".into(), cmd: format!("url:https://www.google.com/search?q={}", encode(&q)), kind: ACTION }; let n = self.hits.len().min(7); self.hits.insert(n, web) }
+            if let Some(v) = calculate(&q) { let n = number(v); self.hits.insert(0, Entry { name: n.clone(), sub: crate::lang::f("{0} =   Enter copies it", &q), icon: "glyph:chart/#FF9500".into(), cmd: format!("copy:{n}"), kind: ACTION }) }
+            if !q.is_empty() { let web = Entry { name: crate::lang::f("Search the web for “{0}”", &q), sub: "Google".into(), icon: "glyph:globe/#0A84FF".into(), cmd: format!("url:https://www.google.com/search?q={}", encode(&q)), kind: ACTION }; let n = self.hits.len().min(7); self.hits.insert(n, web) }
         }
     }
     fn chips(&self) -> Vec<([f32; 4], u8, &'static str, &'static str)> { [(APP, "Apps", "home"), (FILE, "Files", "folder"), (ACTION, "Actions", "bolt"), (CLIP, "Clipboard", "note")].iter().enumerate().map(|(i, k)| ([554.0 + 62.0 * i as f32, 20.0, 54.0, 54.0], k.0, k.1, k.2)).collect() }
@@ -380,7 +380,7 @@ pub struct Fan { /** name and path */ pub list: Vec<(String, String)>, more: Opt
 const STEP: f32 = 58.0;
 impl Fan {
     /// `most`: how many fit on the screen. `side`: 0 above the dock, 1 or -1 beside it.
-    pub fn new(mut list: Vec<(String, String)>, folder: Option<String>, most: usize, side: i8, still: bool) -> Fan { let n = list.len(); list.truncate(most.max(1)); let left = n - list.len(); let more = folder.map(|f| (if left > 0 { format!("{left} more in File Explorer") } else { "Open in File Explorer".into() }, f)); Fan { list, more, hover: None, at: std::time::Instant::now(), still, side } }
+    pub fn new(mut list: Vec<(String, String)>, folder: Option<String>, most: usize, side: i8, still: bool) -> Fan { let n = list.len(); list.truncate(most.max(1)); let left = n - list.len(); let more = folder.map(|f| (if left > 0 { crate::lang::f("{0} more in File Explorer", left) } else { "Open in File Explorer".into() }, f)); Fan { list, more, hover: None, at: std::time::Instant::now(), still, side } }
     fn rows(&self) -> usize { self.list.len() + usize::from(self.more.is_some()) }
     fn t(&self, i: usize) -> f32 { if self.still { return 1.0 } let t = ((self.at.elapsed().as_secs_f32() - i as f32 * 0.016) / 0.26).clamp(0.0, 1.0); 1.0 - (1.0 - t).powi(3) }
     /// The middle of icon i: the row at the bottom is the first one.

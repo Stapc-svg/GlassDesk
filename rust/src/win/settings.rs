@@ -41,7 +41,7 @@ impl App {
         let widgets = if u.page != 2 && !look { vec![] } else { self.designs.iter().enumerate().map(|(i, (id, name, d))| {
             let mine = i >= n;
             let pic = u.pics.entry((id.clone(), self.dark)).or_insert_with(|| Rc::new(info::picture(d, !mine, self.dark, 1.5))).clone();
-            WidgetFact { id: id.clone(), name: name.clone(), about: if mine { if d.author.is_empty() { d.about.clone() } else { format!("{} · by {}", d.about, d.author) } } else { ui::about(id).into() }, on: self.widget_on(id), mine, pic: Some(pic) }
+            WidgetFact { id: id.clone(), name: name.clone(), about: if mine { if d.author.is_empty() { d.about.clone() } else { format!("{} · {}", d.about, crate::lang::f("by {0}", &d.author)) } } else { ui::about(id).into() }, on: self.widget_on(id), mine, pic: Some(pic) }
         }).collect() };
         let title = |id: &str, def: &str| { let t = c.text(&format!("title.{id}")); if t.is_empty() { def.to_string() } else { t } };
         let panels = if u.page != 3 && !look { vec![] } else {
@@ -133,7 +133,7 @@ fn command(h: HWND, k: &str, id: &str) {
         "delwidget" => delete_widget(h, id), "theme" => { app(|a| a.theme(id)); os::title_bar(h) }
         "mymenu" => { let mut m = os::Menu::new(); m.add("Edit…", "edit", false).add("Share…", "share", false).line().add("Delete…", "delete", false); match m.show(h).as_deref() { Some("edit") => sheets::edit_mine(id), Some("share") => sheets::share(id), Some("delete") => delete_widget(h, id), _ => {} } }
         "packs" => { let l = app(|a| a.packs()).unwrap_or_default(); let mut m = os::Menu::new(); for (id, n, on) in &l { m.add(n, &format!("p:{id}"), *on); } m.line().add("Choose a folder of pictures…", "folder", false); match m.show(h).as_deref() { Some("folder") => dockwin::pack_folder(h), Some(p) => { let p = p[2..].to_string(); app(|a| { a.cfg.set_text("DockIconPack", &p); a.changed("DockIconPack") }); } None => {} } }
-        "studio" => sheets::studio("blank"), "code" => sheets::edit(None, ""), "photofolder" | "calendars" => extra::act(h, k, ""), "ghuser" => extra::act(h, "github", ""), "organize" => sheets::organize(), "cleanup" => sheets::cleanup(), "keys" => sheets::news(1),
+        "studio" => sheets::studio("blank"), "code" => sheets::edit(None, ""), "photofolder" | "calendars" => extra::act(h, k, ""), "ghuser" => extra::act(h, "github", ""), "organize" => sheets::organize(), "cleanup" => sheets::cleanup(), "keys" => sheets::news(1), "whatsnew" => sheets::news(3),
         "check" => more::check(true), "export" => more::save_layout(h), "importfile" => more::open_layout(h), "backups" => { if let Some(p) = app(|a| { a.backup(None); a.home.join("backups") }) { let _ = fs::create_dir_all(&p); os::open(&p.to_string_lossy()) } }
         "wallfolder" => if let Some(p) = os::pick_folder(h) { app(|a| { a.cfg.set_text("WallpaperFolder", &p); a.cfg.set_on("WallpaperOn", true); a.next_wallpaper() }); }, "wallnext" => { app(|a| a.next_wallpaper()); } "wallnone" => { app(|a| { a.cfg.remove("WallpaperLight"); a.cfg.remove("WallpaperDark") }); }
         "walllight" | "walldark" => if let Some(p) = os::pick(h, "Pictures\0*.jpg;*.jpeg;*.png;*.bmp\0") { app(|a| { a.cfg.set_text(if k == "walllight" { "WallpaperLight" } else { "WallpaperDark" }, &p); a.wall_mode = None; a.day_and_night() }); },
@@ -152,7 +152,7 @@ fn command(h: HWND, k: &str, id: &str) {
         "addrule" => {
             let Some(p) = os::ask("New rule", "File names, like *.pdf or Screenshot*", "", false).filter(|p| !p.trim().is_empty()) else { return };
             let l = app(|a| a.facts(&mut Ui::new(3), (0.0, 0.0)).panels).unwrap_or_default();
-            let mut m = os::Menu::new(); m.note(&format!("{} goes to", p.trim())).line();
+            let mut m = os::Menu::new(); m.note(&crate::lang::f("{0} goes to", p.trim())).line();
             for q in l.iter().filter(|q| q.on && !q.id.starts_with("folder.")) { m.add(&q.name, &q.id, false); }
             let Some(to) = m.show(h) else { return };
             app(|a| { let mut l: Vec<String> = a.cfg.all("rule.").into_iter().map(|x| x.1).collect(); l.push(format!("{to}|{}", code::escape(p.trim()))); a.cfg.set_list("rule.", &l); a.sync() });

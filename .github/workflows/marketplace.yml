@@ -7,7 +7,7 @@ on:
     paths: ["marketplace/**"]
   push:
     branches: ["main"]
-    paths: ["marketplace/widgets/**", "marketplace/build_index.py"]
+    paths: ["marketplace/widgets/**", "marketplace/live/**", "marketplace/build_index.py"]
   workflow_dispatch:
 
 permissions:
